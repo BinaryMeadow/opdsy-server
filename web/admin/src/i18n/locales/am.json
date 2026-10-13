@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "ላይብረሪዎች",
+    "settings": "ቅንብሮች"
+  },
+  "common": {
+    "cancel": "ይቅር",
+    "copy": "ቅዳ",
+    "continue": "ቀጥል",
+    "save": "ለውጦችን አስቀምጥ"
+  },
+  "errors": {
+    "generic": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።"
+  },
+  "setup": {
+    "library": {
+      "short": "ላይብረሪ",
+      "defaultName": "መጻሕፍት"
+    }
+  },
+  "users": {
+    "deleteMessage": "ይህ መልሶ ሊቀር አይችልም።"
+  },
+  "appPasswords": {
+    "name": "ስም"
+  },
+  "library": {
+    "name": "ስም",
+    "path": "አቃፊ",
+    "dangerZone": "ሰርዝ",
+    "pick": "ላይብረሪ"
+  },
+  "libraries": {
+    "title": "ላይብረሪዎች",
+    "add": "ላይብረሪ ጨምር"
+  },
+  "organisation": {
+    "preview": "ቅድመ ዕይታ",
+    "folder": "አቃፊ",
+    "count": "መጻሕፍት",
+    "rule": {
+      "directory": "አቃፊ"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "አልተሳካም"
+    }
+  },
+  "scans": {
+    "libraries": "ላይብረሪዎች",
+    "library": "ላይብረሪ",
+    "completed": "ተጠናቋል",
+    "failed": "አልተሳካም"
+  },
+  "files": {
+    "library": "ላይብረሪ"
+  },
+  "metadata": {
+    "fields": {
+      "language": "ቋንቋ"
+    }
+  },
+  "dashboard": {
+    "libraries": "ላይብረሪዎች"
+  },
+  "health": {
+    "ok": "እሺ",
+    "version": "ስሪት",
+    "unknown": "ያልታወቀ",
+    "mounted": "አቃፊ"
+  },
+  "settings": {
+    "title": "ቅንብሮች"
+  },
+  "appearance": {
+    "title": "መልክ",
+    "themes": {
+      "dark": "ጨለማ",
+      "light": "ብሩህ"
+    },
+    "accent": "የመለያ ቀለም",
+    "language": "ቋንቋ"
+  },
+  "pager": {
+    "label": "ገጾች"
+  }
+}

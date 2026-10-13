@@ -1,0 +1,103 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
+import { api, request } from './client';
+import { keys } from './keys';
+import type {
+  FileListItem,
+  FileState,
+  MetadataEdit,
+  MetadataOverride,
+  Paged,
+  PublicationDetail,
+  PublicationListItem,
+} from './types';
+
+const PAGE_SIZE = 25;
+
+function search(values: Record<string, string | number | null>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== null && value !== '') {
+      params.set(key, String(value));
+    }
+  }
+  return params.toString();
+}
+
+export function usePublications(
+  query: string,
+  libraryId: number | null,
+  skip: number,
+): UseQueryResult<Paged<PublicationListItem>> {
+  return useQuery({
+    queryKey: keys.publications(query, libraryId, skip),
+    queryFn: () =>
+      api.get<Paged<PublicationListItem>>(
+        `/api/admin/publications?${search({ q: query, libraryId, skip, take: PAGE_SIZE })}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useFiles(state: FileState, skip: number): UseQueryResult<Paged<FileListItem>> {
+  return useQuery({
+    queryKey: keys.files(state, skip),
+    queryFn: () =>
+      api.get<Paged<FileListItem>>(`/api/admin/files?${search({ state, skip, take: PAGE_SIZE })}`),
+    placeholderData: keepPreviousData,
+    refetchInterval: 10_000,
+  });
+}
+
+export function usePublication(id: number): UseQueryResult<PublicationDetail> {
+  return useQuery({
+    queryKey: keys.publication(id),
+    queryFn: () => api.get<PublicationDetail>(`/api/admin/publications/${String(id)}`),
+  });
+}
+
+export function useHistory(id: number): UseQueryResult<MetadataEdit[]> {
+  return useQuery({
+    queryKey: keys.history(id),
+    queryFn: () =>
+      api.get<MetadataEdit[]>(`/api/admin/publications/${String(id)}/metadata/history`),
+  });
+}
+
+export type MetadataAction =
+  | { kind: 'save'; override: MetadataOverride }
+  | { kind: 'clear' }
+  | { kind: 'rollback'; editId: number };
+
+export function useMetadataAction(id: number): UseMutationResult<unknown, Error, MetadataAction> {
+  const client = useQueryClient();
+  const base = `/api/admin/publications/${String(id)}/metadata`;
+  return useMutation({
+    mutationFn: (action: MetadataAction) => {
+      switch (action.kind) {
+        case 'save':
+          return api.put(base, action.override);
+        case 'clear':
+          return api.delete(base);
+        case 'rollback':
+          return api.post(`${base}/history/${String(action.editId)}/rollback`);
+      }
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: keys.publication(id) }),
+        client.invalidateQueries({ queryKey: ['publications'] }),
+      ]);
+    },
+  });
+}
+
+export function useCoverAction(id: number): UseMutationResult<unknown, Error, File | null> {
+  const client = useQueryClient();
+  const path = `/api/admin/publications/${String(id)}/cover`;
+  return useMutation({
+    mutationFn: (file: File | null) =>
+      file === null ? api.delete(path) : request('PUT', path, { raw: file }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.publication(id) }),
+  });
+}

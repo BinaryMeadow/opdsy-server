@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "title": "Authors",
+    "modified": "2025-03-05T05:06:07+00:00",
+    "numberOfItems": 1,
+    "itemsPerPage": 50,
+    "currentPage": 1
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/authors",
+      "type": "application/opds+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2",
+      "type": "application/opds+json",
+      "rel": "start"
+    },
+    {
+      "href": "{origin}/opds/v2/search{?query,title,author,language}",
+      "type": "application/opds+json",
+      "rel": "search",
+      "title": "Search",
+      "templated": true
+    },
+    {
+      "href": "{origin}/opds/v2/authors",
+      "type": "application/opds+json",
+      "rel": "first"
+    },
+    {
+      "href": "{origin}/opds/v2/authors",
+      "type": "application/opds+json",
+      "rel": "last"
+    },
+    {
+      "href": "{origin}/opds/v1.2/authors",
+      "type": "application/atom+xml;profile=opds-catalog;kind=navigation",
+      "rel": "alternate"
+    }
+  ],
+  "navigation": [
+    {
+      "href": "{origin}/opds/v2/contributors/1",
+      "type": "application/opds+json",
+      "title": "Ada Quill",
+      "properties": {
+        "numberOfItems": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "metadata": {
+    "@type": "http://schema.org/Audiobook",
+    "identifier": "urn:uuid:00000000-0000-0000-0000-000000000002",
+    "title": "The Long Listen",
+    "narrator": [
+      {
+        "name": "Ned Narrator",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/9",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "modified": "2025-03-04T05:08:07+00:00",
+    "duration": 3723.5,
+    "accessibility": {
+      "accessMode": [
+        "auditory"
+      ],
+      "accessModeSufficient": [
+        [
+          "auditory"
+        ]
+      ]
+    }
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/publications/2",
+      "type": "application/opds-publication+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2/publications/2/files/3",
+      "type": "audio/mpeg",
+      "rel": "http://opds-spec.org/acquisition/open-access",
+      "size": 500,
+      "properties": {
+        "availability": {
+          "state": "available"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/publications/2/files/2",
+      "type": "audio/mpeg",
+      "rel": "http://opds-spec.org/acquisition/open-access",
+      "size": 1002,
+      "properties": {
+        "availability": {
+          "state": "available"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/publications/2/progression",
+      "type": "application/opds-progression+json",
+      "rel": "http://opds-spec.org/progression",
+      "properties": {
+        "authenticate": {
+          "href": "{origin}/opds/auth",
+          "type": "application/opds-authentication+json"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v1.2/publications/2",
+      "type": "application/atom+xml;type=entry;profile=opds-catalog",
+      "rel": "alternate"
+    }
+  ]
+}

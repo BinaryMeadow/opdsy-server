@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "библиотеки",
+    "settings": "Настройки"
+  },
+  "common": {
+    "cancel": "Отказ",
+    "copy": "копие",
+    "continue": "Продължи",
+    "save": "Запазете промените"
+  },
+  "errors": {
+    "generic": "Нещо се обърка. Моля, опитайте отново."
+  },
+  "setup": {
+    "library": {
+      "short": "Библиотека",
+      "defaultName": "Книги"
+    }
+  },
+  "users": {
+    "deleteMessage": "Това не може да бъде отменено."
+  },
+  "appPasswords": {
+    "name": "Име"
+  },
+  "library": {
+    "name": "Име",
+    "path": "Папка",
+    "dangerZone": "Изтриване",
+    "pick": "Библиотека"
+  },
+  "libraries": {
+    "title": "библиотеки",
+    "add": "Добавете библиотека"
+  },
+  "organisation": {
+    "preview": "Преглед",
+    "folder": "Папка",
+    "count": "Книги",
+    "rule": {
+      "directory": "Папка"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Неуспешно"
+    }
+  },
+  "scans": {
+    "libraries": "библиотеки",
+    "library": "Библиотека",
+    "completed": "Готово",
+    "failed": "Неуспешно"
+  },
+  "files": {
+    "library": "Библиотека"
+  },
+  "metadata": {
+    "fields": {
+      "language": "език"
+    }
+  },
+  "dashboard": {
+    "libraries": "библиотеки"
+  },
+  "health": {
+    "version": "Версия",
+    "unknown": "неизвестен",
+    "mounted": "Папка"
+  },
+  "settings": {
+    "title": "Настройки"
+  },
+  "appearance": {
+    "title": "Външен вид",
+    "themes": {
+      "dark": "Тъмно",
+      "light": "светлина"
+    },
+    "accent": "Цвят на акцента",
+    "language": "език"
+  },
+  "pager": {
+    "label": "Страници"
+  }
+}

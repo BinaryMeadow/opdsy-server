@@ -1,0 +1,108 @@
+using Opdsy.Server.Auth.Transfer;
+using Opdsy.Server.Library.Publications;
+
+namespace Opdsy.Server.Admin.Transfer;
+
+public static class TransferValidator
+{
+    public const string SettingPrefix = "admin.";
+    public const int MaxLibraries = 1000;
+    public const int MaxSettings = 1000;
+    public const int MaxMetadata = 500_000;
+    public const int MaxProgress = 2_000_000;
+    public const int MaxText = 20_000;
+    public const int MaxListItems = 500;
+    private const int MaxErrors = 50;
+    private const int MaxName = 200;
+    private const int MaxPath = 4096;
+
+    public static IReadOnlyList<string> Validate(TransferContents contents)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        var errors = new List<string>();
+        errors.AddRange(ValidateConfiguration(contents.Configuration));
+        errors.AddRange(UserTransfer.Validate(contents.Users));
+        errors.AddRange(ValidateMetadata(contents.Metadata));
+        errors.AddRange(ValidateProgress(contents.Progress));
+        return [.. errors.Take(MaxErrors)];
+    }
+
+    private static IEnumerable<string> ValidateConfiguration(TransferConfiguration configuration)
+    {
+        if (configuration.Libraries.Count > MaxLibraries || configuration.Settings.Count > MaxSettings)
+        {
+            yield return "The configuration has too many entries.";
+            yield break;
+        }
+
+        if (configuration.Libraries.Any(l => l is null || !IsName(l.Name)))
+        {
+            yield return "A library name is missing or too long.";
+        }
+
+        if (configuration.Settings.Any(s => s is null || !s.Key.StartsWith(SettingPrefix, StringComparison.Ordinal) || s.Key.Length > MaxName || s.Value.Length > MaxText))
+        {
+            yield return "Only administration settings can be imported.";
+        }
+    }
+
+    private static IEnumerable<string> ValidateMetadata(IReadOnlyList<TransferMetadata> metadata)
+    {
+        if (metadata.Count > MaxMetadata)
+        {
+            yield return "The archive has too many metadata edits.";
+            yield break;
+        }
+
+        for (var index = 0; index < metadata.Count; index++)
+        {
+            var item = metadata[index];
+            if (item is null || !IsName(item.Library) || !IsRelativePath(item.Path))
+            {
+                yield return $"Metadata {index}: the library or path is not valid.";
+                continue;
+            }
+
+            if (!IsOverride(item.Override) || item.History.Count > MetadataOverrideService.MaxHistory || !item.History.All(IsEdit))
+            {
+                yield return $"Metadata {index}: the edit or its history is not valid.";
+            }
+        }
+    }
+
+    private static IEnumerable<string> ValidateProgress(IReadOnlyList<TransferProgress> progress)
+    {
+        if (progress.Count > MaxProgress)
+        {
+            yield return "The archive has too many reading positions.";
+            yield break;
+        }
+
+        for (var index = 0; index < progress.Count; index++)
+        {
+            var item = progress[index];
+            if (item is null || !IsName(item.UserName) || !IsName(item.Library) || !IsRelativePath(item.Path)
+                || item.Progression is < 0 or > 1 or double.NaN || item.Page is < 0 || item.Document is { Length: > MaxPath })
+            {
+                yield return $"Reading position {index} is not valid.";
+            }
+        }
+    }
+
+    private static bool IsEdit(TransferMetadataEdit? edit) =>
+        edit is not null && MetadataEditKinds.IsKnown(edit.Kind) && IsOverride(edit.Override) && edit.EditedBy is not { Length: > 64 };
+
+    private static bool IsOverride(MetadataOverride? value) =>
+        value is null || (Texts(value).All(t => t is not { Length: > MaxText })
+            && (value.Authors?.Count ?? 0) <= MaxListItems
+            && (value.Tags?.Count ?? 0) <= MaxListItems);
+
+    private static IEnumerable<string?> Texts(MetadataOverride value) =>
+        [value.Title, value.SortTitle, value.Subtitle, value.Language, value.Publisher, value.Description, value.Series, .. value.Authors ?? [], .. value.Tags ?? []];
+
+    private static bool IsName(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= MaxName && !value.Any(char.IsControl);
+
+    private static bool IsRelativePath(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length <= MaxPath && !value.Any(char.IsControl)
+        && !Path.IsPathRooted(value) && !value.Split('/', '\\').Any(segment => segment == "..");
+}

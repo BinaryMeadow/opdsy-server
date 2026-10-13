@@ -1,0 +1,15 @@
+.qr {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 240px;
+  block-size: auto;
+  aspect-ratio: 1;
+}
+
+.light {
+  fill: var(--color-qr-light);
+}
+
+.dark {
+  fill: var(--color-qr-dark);
+}

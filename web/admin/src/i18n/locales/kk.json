@@ -1,0 +1,93 @@
+{
+  "nav": {
+    "libraries": "Кітапханалар",
+    "settings": "Параметрлер"
+  },
+  "common": {
+    "cancel": "Болдырмау",
+    "copy": "Көшіру",
+    "continue": "Жалғастыру",
+    "save": "Өзгерістерді сақтау",
+    "yes": "Иә",
+    "no": "Жоқ"
+  },
+  "errors": {
+    "generic": "Бірдеңе дұрыс болмады. Қайталап көріңіз."
+  },
+  "setup": {
+    "library": {
+      "short": "Кітапхана",
+      "defaultName": "Кітаптар"
+    }
+  },
+  "users": {
+    "deleteMessage": "Бұл әрекетті болдырмау мүмкін емес."
+  },
+  "appPasswords": {
+    "name": "Атауы"
+  },
+  "library": {
+    "name": "Атауы",
+    "path": "Бума",
+    "dangerZone": "Жою",
+    "pick": "Кітапхана"
+  },
+  "libraries": {
+    "title": "Кітапханалар",
+    "add": "Кітапхана қосу"
+  },
+  "organisation": {
+    "preview": "Алдын ала тыңдау",
+    "folder": "Бума",
+    "count": "Кітаптар",
+    "rule": {
+      "directory": "Бума"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Сәтсіз"
+    }
+  },
+  "scans": {
+    "libraries": "Кітапханалар",
+    "library": "Кітапхана",
+    "completed": "Аяқталған",
+    "failed": "Сәтсіз"
+  },
+  "files": {
+    "library": "Кітапхана"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Тіл"
+    }
+  },
+  "dashboard": {
+    "libraries": "Кітапханалар"
+  },
+  "health": {
+    "ok": "Жарайды",
+    "version": "Нұсқа",
+    "unknown": "Белгісіз",
+    "mounted": "Бума"
+  },
+  "audit": {
+    "address": "Мекенжай"
+  },
+  "settings": {
+    "title": "Параметрлер"
+  },
+  "appearance": {
+    "title": "Көрініс",
+    "themes": {
+      "dark": "Қою",
+      "light": "Ашық"
+    },
+    "accent": "Екпін түсі",
+    "language": "Тіл"
+  },
+  "pager": {
+    "label": "Беттер"
+  }
+}

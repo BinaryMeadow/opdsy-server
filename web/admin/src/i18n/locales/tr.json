@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Kitaplıklar",
+    "settings": "Ayarlar"
+  },
+  "common": {
+    "cancel": "İptal",
+    "copy": "Kopyala",
+    "continue": "Devam et",
+    "save": "Değişiklikleri kaydet"
+  },
+  "errors": {
+    "generic": "Bir şey ters gitti. Lütfen tekrar dene."
+  },
+  "setup": {
+    "library": {
+      "short": "Kitaplık",
+      "defaultName": "Kitaplar"
+    }
+  },
+  "users": {
+    "deleteMessage": "Bu işlem geri alınamaz."
+  },
+  "appPasswords": {
+    "name": "Ad"
+  },
+  "library": {
+    "name": "Ad",
+    "path": "Klasör",
+    "dangerZone": "Sil",
+    "pick": "Kitaplık"
+  },
+  "libraries": {
+    "title": "Kitaplıklar",
+    "add": "Kitaplık ekle"
+  },
+  "organisation": {
+    "preview": "Önizle",
+    "folder": "Klasör",
+    "count": "Kitaplar",
+    "rule": {
+      "directory": "Klasör"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Başarısız"
+    }
+  },
+  "scans": {
+    "libraries": "Kitaplıklar",
+    "library": "Kitaplık",
+    "completed": "Bitti",
+    "failed": "Başarısız"
+  },
+  "files": {
+    "library": "Kitaplık"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Dil"
+    }
+  },
+  "dashboard": {
+    "libraries": "Kitaplıklar"
+  },
+  "health": {
+    "ok": "Tamam",
+    "version": "Sürüm",
+    "unknown": "Bilinmiyor",
+    "mounted": "Klasör"
+  },
+  "settings": {
+    "title": "Ayarlar"
+  },
+  "appearance": {
+    "title": "Görünüm",
+    "themes": {
+      "dark": "Koyu",
+      "light": "Açık"
+    },
+    "accent": "Vurgu rengi",
+    "language": "Dil"
+  },
+  "pager": {
+    "label": "Sayfalar"
+  }
+}

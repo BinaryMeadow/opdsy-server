@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Librerie",
+    "settings": "Impostazioni"
+  },
+  "common": {
+    "cancel": "Annulla",
+    "copy": "Copia",
+    "continue": "Continua",
+    "save": "Salva modifiche"
+  },
+  "errors": {
+    "generic": "Qualcosa è andato storto. Riprova."
+  },
+  "setup": {
+    "library": {
+      "short": "Libreria",
+      "defaultName": "Libri"
+    }
+  },
+  "users": {
+    "deleteMessage": "Questa operazione non può essere annullata."
+  },
+  "appPasswords": {
+    "name": "Nome"
+  },
+  "library": {
+    "name": "Nome",
+    "path": "Cartella",
+    "dangerZone": "Elimina",
+    "pick": "Libreria"
+  },
+  "libraries": {
+    "title": "Librerie",
+    "add": "Aggiungi libreria"
+  },
+  "organisation": {
+    "preview": "Anteprima",
+    "folder": "Cartella",
+    "count": "Libri",
+    "rule": {
+      "directory": "Cartella"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Non riuscito"
+    }
+  },
+  "scans": {
+    "libraries": "Librerie",
+    "library": "Libreria",
+    "completed": "Finito",
+    "failed": "Non riuscito"
+  },
+  "files": {
+    "library": "Libreria"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Lingua"
+    }
+  },
+  "dashboard": {
+    "libraries": "Librerie"
+  },
+  "health": {
+    "version": "Versione",
+    "unknown": "Sconosciuta",
+    "mounted": "Cartella"
+  },
+  "settings": {
+    "title": "Impostazioni"
+  },
+  "appearance": {
+    "title": "Aspetto",
+    "themes": {
+      "dark": "Scuro",
+      "light": "Chiaro"
+    },
+    "accent": "Colore d’accento",
+    "language": "Lingua"
+  },
+  "pager": {
+    "label": "Pagine"
+  }
+}

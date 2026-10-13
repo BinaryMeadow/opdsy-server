@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Maktaba",
+    "settings": "Mipangilio"
+  },
+  "common": {
+    "cancel": "Ghairi",
+    "copy": "Nakili",
+    "continue": "Endelea",
+    "save": "Hifadhi mabadiliko"
+  },
+  "errors": {
+    "generic": "Kuna jambo limeenda vibaya. Tafadhali jaribu tena."
+  },
+  "setup": {
+    "library": {
+      "short": "Maktaba",
+      "defaultName": "Vitabu"
+    }
+  },
+  "users": {
+    "deleteMessage": "Hili haliwezi kutenduliwa."
+  },
+  "appPasswords": {
+    "name": "Jina"
+  },
+  "library": {
+    "name": "Jina",
+    "path": "Folda",
+    "dangerZone": "Futa",
+    "pick": "Maktaba"
+  },
+  "libraries": {
+    "title": "Maktaba",
+    "add": "Ongeza maktaba"
+  },
+  "organisation": {
+    "preview": "Hakiki",
+    "folder": "Folda",
+    "count": "Vitabu",
+    "rule": {
+      "directory": "Folda"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Imeshindwa"
+    }
+  },
+  "scans": {
+    "libraries": "Maktaba",
+    "library": "Maktaba",
+    "completed": "Imekamilika",
+    "failed": "Imeshindwa"
+  },
+  "files": {
+    "library": "Maktaba"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Lugha"
+    }
+  },
+  "dashboard": {
+    "libraries": "Maktaba"
+  },
+  "health": {
+    "ok": "Sawa",
+    "version": "Toleo",
+    "unknown": "Haijulikani",
+    "mounted": "Folda"
+  },
+  "settings": {
+    "title": "Mipangilio"
+  },
+  "appearance": {
+    "title": "Mwonekano",
+    "themes": {
+      "dark": "Giza",
+      "light": "Angavu"
+    },
+    "accent": "Rangi ya lafudhi",
+    "language": "Lugha"
+  },
+  "pager": {
+    "label": "Kurasa"
+  }
+}

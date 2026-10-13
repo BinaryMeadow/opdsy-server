@@ -1,0 +1,295 @@
+{
+  "metadata": {
+    "title": "OPDSy Server",
+    "modified": "2025-03-05T05:06:07+00:00"
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2",
+      "type": "application/opds+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2",
+      "type": "application/opds+json",
+      "rel": "start"
+    },
+    {
+      "href": "{origin}/opds/v2/search{?query,title,author,language}",
+      "type": "application/opds+json",
+      "rel": "search",
+      "title": "Search",
+      "templated": true
+    },
+    {
+      "href": "{origin}/opds/auth",
+      "type": "application/opds-authentication+json",
+      "rel": "http://opds-spec.org/auth/document"
+    },
+    {
+      "href": "{origin}/opds/v1.2",
+      "type": "application/atom+xml;profile=opds-catalog;kind=navigation",
+      "rel": "alternate"
+    }
+  ],
+  "navigation": [
+    {
+      "href": "{origin}/opds/v2/libraries",
+      "type": "application/opds+json",
+      "title": "Libraries",
+      "properties": {
+        "numberOfItems": 2
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/folders",
+      "type": "application/opds+json",
+      "title": "Folders",
+      "properties": {
+        "numberOfItems": 2
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/authors",
+      "type": "application/opds+json",
+      "title": "Authors",
+      "properties": {
+        "numberOfItems": 1
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/series",
+      "type": "application/opds+json",
+      "title": "Series",
+      "properties": {
+        "numberOfItems": 1
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/tags",
+      "type": "application/opds+json",
+      "title": "Tags",
+      "properties": {
+        "numberOfItems": 2
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/languages",
+      "type": "application/opds+json",
+      "title": "Languages",
+      "properties": {
+        "numberOfItems": 2
+      }
+    }
+  ],
+  "groups": [
+    {
+      "metadata": {
+        "title": "Recently added",
+        "numberOfItems": 2
+      },
+      "links": [
+        {
+          "href": "{origin}/opds/v2/recent",
+          "type": "application/opds+json",
+          "rel": "self"
+        }
+      ],
+      "publications": [
+        {
+          "metadata": {
+            "@type": "http://schema.org/Book",
+            "identifier": "urn:uuid:00000000-0000-0000-0000-000000000003",
+            "title": "Catalogue of Shelves",
+            "editor": [
+              {
+                "name": "Bram Fennick",
+                "sortAs": "Fennick, Bram",
+                "links": [
+                  {
+                    "href": "{origin}/opds/v2/contributors/2",
+                    "type": "application/opds+json"
+                  }
+                ]
+              }
+            ],
+            "modified": "2025-03-04T05:09:07+00:00",
+            "subject": [
+              {
+                "name": "Adventure",
+                "links": [
+                  {
+                    "href": "{origin}/opds/v2/tags/1",
+                    "type": "application/opds+json"
+                  }
+                ]
+              }
+            ]
+          },
+          "links": [
+            {
+              "href": "{origin}/opds/v2/publications/3",
+              "type": "application/opds-publication+json",
+              "rel": "self"
+            },
+            {
+              "href": "{origin}/opds/v2/publications/3/files/3",
+              "type": "application/epub+zip",
+              "rel": "http://opds-spec.org/acquisition/open-access",
+              "size": 1003,
+              "properties": {
+                "availability": {
+                  "state": "unavailable"
+                }
+              }
+            },
+            {
+              "href": "{origin}/opds/v2/publications/3/progression",
+              "type": "application/opds-progression+json",
+              "rel": "http://opds-spec.org/progression",
+              "properties": {
+                "authenticate": {
+                  "href": "{origin}/opds/auth",
+                  "type": "application/opds-authentication+json"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "@type": "http://schema.org/Book",
+            "identifier": "urn:uuid:00000000-0000-0000-0000-000000000001",
+            "title": "The Lantern Keeper",
+            "sortAs": "Lantern Keeper, The",
+            "subtitle": "A Tale of Light",
+            "author": [
+              {
+                "name": "Ada Quill",
+                "sortAs": "Quill, Ada",
+                "links": [
+                  {
+                    "href": "{origin}/opds/v2/contributors/1",
+                    "type": "application/opds+json"
+                  }
+                ]
+              }
+            ],
+            "translator": [
+              {
+                "name": "Bram Fennick",
+                "sortAs": "Fennick, Bram",
+                "links": [
+                  {
+                    "href": "{origin}/opds/v2/contributors/2",
+                    "type": "application/opds+json"
+                  }
+                ]
+              }
+            ],
+            "narrator": [
+              {
+                "name": "Cora Voice",
+                "links": [
+                  {
+                    "href": "{origin}/opds/v2/contributors/3",
+                    "type": "application/opds+json"
+                  }
+                ]
+              }
+            ],
+            "language": "en-GB",
+            "publisher": "Sample Press",
+            "published": "2001-02-03",
+            "modified": "2025-03-04T05:07:07+00:00",
+            "description": "A keeper tends a lantern.",
+            "subject": [
+              {
+                "name": "Adventure",
+                "links": [
+                  {
+                    "href": "{origin}/opds/v2/tags/1",
+                    "type": "application/opds+json"
+                  }
+                ]
+              },
+              {
+                "name": "Fiction / General",
+                "scheme": "https://www.bisg.org/bisac",
+                "links": [
+                  {
+                    "href": "{origin}/opds/v2/tags/2",
+                    "type": "application/opds+json"
+                  }
+                ]
+              }
+            ],
+            "belongsTo": {
+              "series": [
+                {
+                  "name": "The Lantern Cycle",
+                  "position": 2,
+                  "links": [
+                    {
+                      "href": "{origin}/opds/v2/series/1",
+                      "type": "application/opds+json"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "links": [
+            {
+              "href": "{origin}/opds/v2/publications/1",
+              "type": "application/opds-publication+json",
+              "rel": "self"
+            },
+            {
+              "href": "{origin}/opds/v2/publications/1/files/1",
+              "type": "application/epub+zip",
+              "rel": "http://opds-spec.org/acquisition/open-access",
+              "size": 1001,
+              "properties": {
+                "availability": {
+                  "state": "available"
+                }
+              }
+            },
+            {
+              "href": "{origin}/opds/v2/publications/1/progression",
+              "type": "application/opds-progression+json",
+              "rel": "http://opds-spec.org/progression",
+              "properties": {
+                "authenticate": {
+                  "href": "{origin}/opds/auth",
+                  "type": "application/opds-authentication+json"
+                }
+              }
+            }
+          ],
+          "images": [
+            {
+              "href": "{origin}/opds/v2/publications/1/images/cover",
+              "type": "image/png",
+              "width": 600,
+              "height": 900
+            },
+            {
+              "href": "{origin}/opds/v2/publications/1/images/thumbnail-512",
+              "type": "image/png",
+              "width": 512,
+              "height": 768
+            },
+            {
+              "href": "{origin}/opds/v2/publications/1/images/thumbnail-256",
+              "type": "image/png",
+              "width": 256,
+              "height": 384
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

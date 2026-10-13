@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "书库",
+    "settings": "设置"
+  },
+  "common": {
+    "cancel": "取消",
+    "copy": "复制",
+    "continue": "继续",
+    "save": "保存更改"
+  },
+  "errors": {
+    "generic": "出错了。请重试。"
+  },
+  "setup": {
+    "library": {
+      "short": "书库",
+      "defaultName": "图书"
+    }
+  },
+  "users": {
+    "deleteMessage": "此操作无法撤销。"
+  },
+  "appPasswords": {
+    "name": "名称"
+  },
+  "library": {
+    "name": "名称",
+    "path": "文件夹",
+    "dangerZone": "删除",
+    "pick": "书库"
+  },
+  "libraries": {
+    "title": "书库",
+    "add": "添加书库"
+  },
+  "organisation": {
+    "preview": "试听",
+    "folder": "文件夹",
+    "count": "图书",
+    "rule": {
+      "directory": "文件夹"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "失败"
+    }
+  },
+  "scans": {
+    "libraries": "书库",
+    "library": "书库",
+    "completed": "已读完",
+    "failed": "失败"
+  },
+  "files": {
+    "library": "书库"
+  },
+  "metadata": {
+    "fields": {
+      "language": "语言"
+    }
+  },
+  "dashboard": {
+    "libraries": "书库"
+  },
+  "health": {
+    "ok": "确定",
+    "version": "版本",
+    "unknown": "未知",
+    "mounted": "文件夹"
+  },
+  "settings": {
+    "title": "设置"
+  },
+  "appearance": {
+    "title": "外观",
+    "themes": {
+      "dark": "深色",
+      "light": "浅色"
+    },
+    "accent": "强调色",
+    "language": "语言"
+  },
+  "pager": {
+    "label": "页面"
+  }
+}

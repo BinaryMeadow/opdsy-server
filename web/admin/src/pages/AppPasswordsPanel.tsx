@@ -1,0 +1,164 @@
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { AppPasswordSummary, CreatedAppPassword } from '../api/types';
+import { useAppPasswords, useCreateAppPassword, useRevokeAppPassword } from '../api/users';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { CopyButton } from '../components/CopyButton';
+import { Field } from '../components/Field';
+import { ErrorMessage, QueryState } from '../components/Feedback';
+import { formatDateTime } from '../components/format';
+import styles from '../styles/ui.module.css';
+import formStyles from './forms.module.css';
+import { TableWrap } from '../components/TableWrap';
+
+function CreatedNotice({ created }: { created: CreatedAppPassword }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.notice} role="status" data-testid="app-password-created">
+      <div className={styles.stack}>
+        <p>{t('appPasswords.createdOnce', { name: created.appPassword.name })}</p>
+        <div className={styles.row}>
+          <code className={styles.code}>{created.password}</code>
+          <CopyButton value={created.password} label={t('appPasswords.copy')} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AppPasswordRow({
+  item,
+  onRevoke,
+}: {
+  item: AppPasswordSummary;
+  onRevoke: () => void;
+}): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <tr>
+      <td>{item.name}</td>
+      <td>{formatDateTime(item.createdAt)}</td>
+      <td>
+        {item.lastUsedAt === null ? t('appPasswords.neverUsed') : formatDateTime(item.lastUsedAt)}
+      </td>
+      <td>
+        {item.revokedAt === null ? (
+          <button
+            type="button"
+            className={styles.danger}
+            aria-label={t('appPasswords.revokeNamed', { name: item.name })}
+            onClick={onRevoke}
+          >
+            {t('appPasswords.revoke')}
+          </button>
+        ) : (
+          <span className={styles.badgeWarning}>{t('appPasswords.revoked')}</span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+export function AppPasswordsPanel({ userId }: { userId: number }): ReactNode {
+  const { t } = useTranslation();
+  const list = useAppPasswords(userId);
+  const create = useCreateAppPassword(userId);
+  const revoke = useRevokeAppPassword(userId);
+  const [name, setName] = useState('');
+  const [target, setTarget] = useState<AppPasswordSummary | null>(null);
+  return (
+    <div className={styles.stack}>
+      <p className={styles.muted}>{t('appPasswords.description')}</p>
+      {create.isSuccess ? <CreatedNotice created={create.data} /> : null}
+      {create.isError ? <ErrorMessage error={create.error} /> : null}
+      {revoke.isError ? <ErrorMessage error={revoke.error} /> : null}
+      <form
+        className={formStyles.inlineForm}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (name.trim() !== '') {
+            create.mutate(name.trim(), {
+              onSuccess: () => {
+                setName('');
+              },
+            });
+          }
+        }}
+      >
+        <Field label={t('appPasswords.name')}>
+          {({ id, describedBy }) => (
+            <input
+              id={id}
+              className={styles.input}
+              aria-describedby={describedBy}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <button
+          type="submit"
+          className={styles.primary}
+          disabled={create.isPending || name.trim() === ''}
+        >
+          {t('appPasswords.create')}
+        </button>
+      </form>
+      <QueryState query={list}>
+        {(items) =>
+          items.length === 0 ? (
+            <p className={styles.muted}>{t('appPasswords.none')}</p>
+          ) : (
+            <TableWrap label={t('appPasswords.title')}>
+              <table className={styles.table}>
+                <caption className={styles.visuallyHidden}>{t('appPasswords.title')}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('appPasswords.name')}</th>
+                    <th scope="col">{t('appPasswords.createdAt')}</th>
+                    <th scope="col">{t('appPasswords.lastUsed')}</th>
+                    <th scope="col">{t('appPasswords.status')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <AppPasswordRow
+                      key={item.id}
+                      item={item}
+                      onRevoke={() => {
+                        setTarget(item);
+                      }}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          )
+        }
+      </QueryState>
+      <ConfirmDialog
+        open={target !== null}
+        destructive
+        busy={revoke.isPending}
+        title={t('appPasswords.revokeTitle', { name: target?.name ?? '' })}
+        message={t('appPasswords.revokeMessage')}
+        confirmLabel={t('appPasswords.revoke')}
+        onCancel={() => {
+          setTarget(null);
+        }}
+        onConfirm={() => {
+          if (target !== null) {
+            revoke.mutate(target.id, {
+              onSettled: () => {
+                setTarget(null);
+              },
+            });
+          }
+        }}
+      />
+    </div>
+  );
+}

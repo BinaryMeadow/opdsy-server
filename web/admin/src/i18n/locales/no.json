@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Bibliotek",
+    "settings": "Innstillinger"
+  },
+  "common": {
+    "cancel": "Avbryt",
+    "copy": "Kopier",
+    "continue": "Fortsett",
+    "save": "Lagre endringer"
+  },
+  "errors": {
+    "generic": "Noe gikk galt. Prøv igjen."
+  },
+  "setup": {
+    "library": {
+      "short": "Bibliotek",
+      "defaultName": "Bøker"
+    }
+  },
+  "users": {
+    "deleteMessage": "Dette kan ikke angres."
+  },
+  "appPasswords": {
+    "name": "Navn"
+  },
+  "library": {
+    "name": "Navn",
+    "path": "Mappe",
+    "dangerZone": "Slett",
+    "pick": "Bibliotek"
+  },
+  "libraries": {
+    "title": "Bibliotek",
+    "add": "Legg til bibliotek"
+  },
+  "organisation": {
+    "preview": "Forhåndslytt",
+    "folder": "Mappe",
+    "count": "Bøker",
+    "rule": {
+      "directory": "Mappe"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Mislyktes"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliotek",
+    "library": "Bibliotek",
+    "completed": "Fullført",
+    "failed": "Mislyktes"
+  },
+  "files": {
+    "library": "Bibliotek"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Språk"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliotek"
+  },
+  "health": {
+    "version": "Versjon",
+    "unknown": "Ukjent",
+    "mounted": "Mappe"
+  },
+  "settings": {
+    "title": "Innstillinger"
+  },
+  "appearance": {
+    "title": "Utseende",
+    "themes": {
+      "dark": "Mørk",
+      "light": "Lys"
+    },
+    "accent": "Aksentfarge",
+    "language": "Språk"
+  },
+  "pager": {
+    "label": "Sider"
+  }
+}

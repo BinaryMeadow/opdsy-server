@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "लाइब्रेरी",
+    "settings": "सेटिंग"
+  },
+  "common": {
+    "cancel": "रद्द करें",
+    "copy": "कॉपी करें",
+    "continue": "जारी रखें",
+    "save": "बदलाव सेव करें"
+  },
+  "errors": {
+    "generic": "कुछ गलत हुआ। कृपया फिर कोशिश करें।"
+  },
+  "setup": {
+    "library": {
+      "short": "लाइब्रेरी",
+      "defaultName": "किताबें"
+    }
+  },
+  "users": {
+    "deleteMessage": "इसे वापस नहीं किया जा सकता।"
+  },
+  "appPasswords": {
+    "name": "नाम"
+  },
+  "library": {
+    "name": "नाम",
+    "path": "फ़ोल्डर",
+    "dangerZone": "मिटाएँ",
+    "pick": "लाइब्रेरी"
+  },
+  "libraries": {
+    "title": "लाइब्रेरी",
+    "add": "लाइब्रेरी जोड़ें"
+  },
+  "organisation": {
+    "preview": "प्रीव्यू",
+    "folder": "फ़ोल्डर",
+    "count": "किताबें",
+    "rule": {
+      "directory": "फ़ोल्डर"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "विफल"
+    }
+  },
+  "scans": {
+    "libraries": "लाइब्रेरी",
+    "library": "लाइब्रेरी",
+    "completed": "समाप्त",
+    "failed": "विफल"
+  },
+  "files": {
+    "library": "लाइब्रेरी"
+  },
+  "metadata": {
+    "fields": {
+      "language": "भाषा"
+    }
+  },
+  "dashboard": {
+    "libraries": "लाइब्रेरी"
+  },
+  "health": {
+    "ok": "ठीक है",
+    "version": "संस्करण",
+    "unknown": "अज्ञात",
+    "mounted": "फ़ोल्डर"
+  },
+  "settings": {
+    "title": "सेटिंग"
+  },
+  "appearance": {
+    "title": "दिखावट",
+    "themes": {
+      "dark": "गहरा",
+      "light": "हल्का"
+    },
+    "accent": "ऐक्सेंट रंग",
+    "language": "भाषा"
+  },
+  "pager": {
+    "label": "पेज"
+  }
+}

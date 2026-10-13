@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Knjižnice",
+    "settings": "Postavke"
+  },
+  "common": {
+    "cancel": "Odustani",
+    "copy": "Kopiraj",
+    "continue": "Nastavi",
+    "save": "Spremite promjene"
+  },
+  "errors": {
+    "generic": "Nešto nije u redu. Molimo pokušajte ponovo."
+  },
+  "setup": {
+    "library": {
+      "short": "Knjižnica",
+      "defaultName": "Knjige"
+    }
+  },
+  "users": {
+    "deleteMessage": "Ovo se ne može poništiti."
+  },
+  "appPasswords": {
+    "name": "Ime"
+  },
+  "library": {
+    "name": "Ime",
+    "path": "Mapa",
+    "dangerZone": "Izbriši",
+    "pick": "Knjižnica"
+  },
+  "libraries": {
+    "title": "Knjižnice",
+    "add": "Dodaj knjižnicu"
+  },
+  "organisation": {
+    "preview": "Pregled",
+    "folder": "Mapa",
+    "count": "Knjige",
+    "rule": {
+      "directory": "Mapa"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Nije uspjelo"
+    }
+  },
+  "scans": {
+    "libraries": "Knjižnice",
+    "library": "Knjižnica",
+    "completed": "Završeno",
+    "failed": "Nije uspjelo"
+  },
+  "files": {
+    "library": "Knjižnica"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Jezik"
+    }
+  },
+  "dashboard": {
+    "libraries": "Knjižnice"
+  },
+  "health": {
+    "version": "Verzija",
+    "unknown": "Nepoznato",
+    "mounted": "Mapa"
+  },
+  "settings": {
+    "title": "Postavke"
+  },
+  "appearance": {
+    "title": "Izgled",
+    "themes": {
+      "dark": "Tamno",
+      "light": "Svjetlo"
+    },
+    "accent": "Boja naglaska",
+    "language": "Jezik"
+  },
+  "pager": {
+    "label": "Stranice"
+  }
+}

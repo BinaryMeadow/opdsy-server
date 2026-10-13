@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>opdsy-conformance</AssemblyName>
+    <RootNamespace>Opdsy.Conformance</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NJsonSchema" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Schemas/schemas.lock.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

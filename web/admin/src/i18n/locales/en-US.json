@@ -1,0 +1,93 @@
+{
+  "nav": {
+    "libraries": "Libraries",
+    "settings": "Settings"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "copy": "Copy",
+    "continue": "Continue",
+    "save": "Save changes",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again."
+  },
+  "setup": {
+    "library": {
+      "short": "Library",
+      "defaultName": "Books"
+    }
+  },
+  "users": {
+    "deleteMessage": "This cannot be undone."
+  },
+  "appPasswords": {
+    "name": "Name"
+  },
+  "library": {
+    "name": "Name",
+    "path": "Folder",
+    "dangerZone": "Delete",
+    "pick": "Library"
+  },
+  "libraries": {
+    "title": "Libraries",
+    "add": "Add library"
+  },
+  "organisation": {
+    "preview": "Preview",
+    "folder": "Folder",
+    "count": "Books",
+    "rule": {
+      "directory": "Folder"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Failed"
+    }
+  },
+  "scans": {
+    "libraries": "Libraries",
+    "library": "Library",
+    "completed": "Finished",
+    "failed": "Failed"
+  },
+  "files": {
+    "library": "Library"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Language"
+    }
+  },
+  "dashboard": {
+    "libraries": "Libraries"
+  },
+  "health": {
+    "ok": "OK",
+    "version": "Version",
+    "unknown": "Unknown",
+    "mounted": "Folder"
+  },
+  "audit": {
+    "address": "Address"
+  },
+  "settings": {
+    "title": "Settings"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "themes": {
+      "dark": "Dark",
+      "light": "Light"
+    },
+    "accent": "Accent colour",
+    "language": "Language"
+  },
+  "pager": {
+    "label": "Pages"
+  }
+}

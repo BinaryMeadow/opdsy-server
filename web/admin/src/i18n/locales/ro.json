@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "libraries": "Biblioteci",
+    "settings": "Setări"
+  },
+  "common": {
+    "cancel": "Anulează",
+    "copy": "Copiază",
+    "continue": "Continuă",
+    "save": "Salvează modificările"
+  },
+  "errors": {
+    "generic": "Ceva nu a mers bine. Te rog încearcă din nou."
+  },
+  "setup": {
+    "library": {
+      "short": "Bibliotecă",
+      "defaultName": "Cărți"
+    }
+  },
+  "users": {
+    "deleteMessage": "Această acțiune nu poate fi anulată."
+  },
+  "appPasswords": {
+    "name": "Nume"
+  },
+  "library": {
+    "name": "Nume",
+    "dangerZone": "Șterge",
+    "pick": "Bibliotecă"
+  },
+  "libraries": {
+    "title": "Biblioteci",
+    "add": "Adaugă bibliotecă"
+  },
+  "organisation": {
+    "preview": "Previzualizare",
+    "count": "Cărți"
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Eșuat"
+    }
+  },
+  "scans": {
+    "libraries": "Biblioteci",
+    "library": "Bibliotecă",
+    "completed": "Terminat",
+    "failed": "Eșuat"
+  },
+  "files": {
+    "library": "Bibliotecă"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Limbă"
+    }
+  },
+  "dashboard": {
+    "libraries": "Biblioteci"
+  },
+  "health": {
+    "version": "Versiune",
+    "unknown": "Necunoscut"
+  },
+  "settings": {
+    "title": "Setări"
+  },
+  "appearance": {
+    "title": "Aspect",
+    "themes": {
+      "dark": "Întunecat",
+      "light": "Luminos"
+    },
+    "accent": "Culoare de accent",
+    "language": "Limbă"
+  },
+  "pager": {
+    "label": "Pagini"
+  }
+}

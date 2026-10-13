@@ -1,0 +1,66 @@
+namespace Opdsy.Server.Auth.Users;
+
+internal static class CredentialRules
+{
+    public const int MinimumPasswordLength = 12;
+    public const int MaximumPasswordLength = 256;
+    public const int MaximumUserNameLength = 64;
+    public const int MaximumAppPasswordNameLength = 100;
+
+    public static string? ValidateUserName(string? userName)
+    {
+        var trimmed = userName?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return "A user name is required.";
+        }
+
+        if (trimmed.Length > MaximumUserNameLength)
+        {
+            return $"User names must be at most {MaximumUserNameLength} characters.";
+        }
+
+        if (trimmed.Contains(':', StringComparison.Ordinal) || trimmed.Any(char.IsControl))
+        {
+            return "User names must not contain colons or control characters.";
+        }
+
+        return null;
+    }
+
+    public static string? ValidatePassword(string? password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length < MinimumPasswordLength)
+        {
+            return $"Passwords must be at least {MinimumPasswordLength} characters.";
+        }
+
+        if (password.Length > MaximumPasswordLength)
+        {
+            return $"Passwords must be at most {MaximumPasswordLength} characters.";
+        }
+
+        if (password.Any(char.IsControl))
+        {
+            return "Passwords must not contain control characters.";
+        }
+
+        return null;
+    }
+
+    public static string? ValidateAppPasswordName(string? name)
+    {
+        var trimmed = name?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return "A device name is required.";
+        }
+
+        if (trimmed.Length > MaximumAppPasswordNameLength || trimmed.Any(char.IsControl))
+        {
+            return $"Device names must be at most {MaximumAppPasswordNameLength} characters with no control characters.";
+        }
+
+        return null;
+    }
+}

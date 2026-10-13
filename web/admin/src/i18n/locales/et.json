@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Teegid",
+    "settings": "Seaded"
+  },
+  "common": {
+    "cancel": "Loobu",
+    "copy": "Kopeeri",
+    "continue": "Jätka",
+    "save": "Salvesta muudatused"
+  },
+  "errors": {
+    "generic": "Midagi läks valesti. Proovi uuesti."
+  },
+  "setup": {
+    "library": {
+      "short": "Teek",
+      "defaultName": "Raamatud"
+    }
+  },
+  "users": {
+    "deleteMessage": "Seda ei saa tagasi võtta."
+  },
+  "appPasswords": {
+    "name": "Nimi"
+  },
+  "library": {
+    "name": "Nimi",
+    "path": "Kaust",
+    "dangerZone": "Kustuta",
+    "pick": "Teek"
+  },
+  "libraries": {
+    "title": "Teegid",
+    "add": "Lisa teek"
+  },
+  "organisation": {
+    "preview": "Näidis",
+    "folder": "Kaust",
+    "count": "Raamatud",
+    "rule": {
+      "directory": "Kaust"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Ebaõnnestus"
+    }
+  },
+  "scans": {
+    "libraries": "Teegid",
+    "library": "Teek",
+    "completed": "Lõpetatud",
+    "failed": "Ebaõnnestus"
+  },
+  "files": {
+    "library": "Teek"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Keel"
+    }
+  },
+  "dashboard": {
+    "libraries": "Teegid"
+  },
+  "health": {
+    "version": "Versioon",
+    "unknown": "Tundmatu",
+    "mounted": "Kaust"
+  },
+  "settings": {
+    "title": "Seaded"
+  },
+  "appearance": {
+    "title": "Välimus",
+    "themes": {
+      "dark": "Tume",
+      "light": "Hele"
+    },
+    "accent": "Rõhuvärv",
+    "language": "Keel"
+  },
+  "pager": {
+    "label": "Leheküljed"
+  }
+}

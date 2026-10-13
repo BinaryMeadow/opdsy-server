@@ -1,0 +1,9 @@
+{
+  "health": {
+    "maxCyclomatic": 15,
+    "maxCognitive": 15
+  },
+  "rules": {
+    "complexity-crap": "off"
+  }
+}

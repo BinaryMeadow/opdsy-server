@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/TestResults/
+.git/
+.vs/
+.vscode/
+.idea/
+docs/
+tests/
+web/**/node_modules/
+*.db
+*.db-*
+artifacts/
+web/admin/dist/
+web/admin/test-results/
+web/admin/playwright-report/

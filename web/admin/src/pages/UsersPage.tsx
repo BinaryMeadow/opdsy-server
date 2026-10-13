@@ -1,0 +1,121 @@
+import type { FormEvent, ReactNode } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import type { Role } from '../api/types';
+import { useCreateUser, useUsers } from '../api/users';
+import { Field } from '../components/Field';
+import { ErrorMessage, QueryState, Status } from '../components/Feedback';
+import { formatDateTime } from '../components/format';
+import type { PasswordDraft } from '../components/NewPassword';
+import { NewPassword, passwordProblem } from '../components/NewPassword';
+import { Card, Page } from '../components/Page';
+import { RoleSelect } from '../components/RoleSelect';
+import styles from '../styles/ui.module.css';
+import formStyles from './forms.module.css';
+import { TableWrap } from '../components/TableWrap';
+
+function CreateUser(): ReactNode {
+  const { t } = useTranslation();
+  const create = useCreateUser();
+  const [userName, setUserName] = useState('');
+  const [role, setRole] = useState<Role>('reader');
+  const [password, setPassword] = useState<PasswordDraft>({ password: '', confirm: '' });
+  const [submitted, setSubmitted] = useState(false);
+  const nameProblem = userName.trim() === '' ? t('users.userNameRequired') : undefined;
+  const submit = (event: FormEvent): void => {
+    event.preventDefault();
+    setSubmitted(true);
+    if (nameProblem !== undefined || passwordProblem(password) !== null) {
+      return;
+    }
+    create.mutate(
+      { userName: userName.trim(), password: password.password, role },
+      {
+        onSuccess: () => {
+          setUserName('');
+          setPassword({ password: '', confirm: '' });
+          setRole('reader');
+          setSubmitted(false);
+        },
+      },
+    );
+  };
+  return (
+    <form className={formStyles.narrowForm} onSubmit={submit} noValidate>
+      {create.isError ? <ErrorMessage error={create.error} /> : null}
+      <Field label={t('users.userName')} error={submitted ? nameProblem : undefined}>
+        {({ id, describedBy, invalid }) => (
+          <input
+            id={id}
+            className={styles.input}
+            autoComplete="off"
+            aria-describedby={describedBy}
+            aria-invalid={invalid}
+            value={userName}
+            onChange={(event) => {
+              setUserName(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+      <RoleSelect value={role} onChange={setRole} />
+      <NewPassword value={password} onChange={setPassword} showErrors={submitted} />
+      <div className={styles.row}>
+        <button type="submit" className={styles.primary} disabled={create.isPending}>
+          {t('users.create')}
+        </button>
+        <Status message={create.isSuccess ? t('users.created') : null} />
+      </div>
+    </form>
+  );
+}
+
+export function UsersPage(): ReactNode {
+  const { t } = useTranslation();
+  const users = useUsers();
+  return (
+    <Page title={t('users.title')} description={t('users.description')}>
+      <Card title={t('users.list')}>
+        <QueryState query={users}>
+          {(items) => (
+            <TableWrap label={t('users.list')}>
+              <table className={styles.table}>
+                <caption className={styles.visuallyHidden}>{t('users.list')}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('users.userName')}</th>
+                    <th scope="col">{t('users.role')}</th>
+                    <th scope="col">{t('users.status')}</th>
+                    <th scope="col">{t('users.createdAt')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((user) => (
+                    <tr key={user.id}>
+                      <td>
+                        <Link to={`/users/${String(user.id)}`}>{user.userName}</Link>
+                      </td>
+                      <td>{t(`users.roles.${user.role}`)}</td>
+                      <td>
+                        <span
+                          className={user.isDisabled ? styles.badgeWarning : styles.badgeSuccess}
+                        >
+                          {user.isDisabled ? t('users.disabled') : t('users.active')}
+                        </span>
+                      </td>
+                      <td>{formatDateTime(user.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          )}
+        </QueryState>
+      </Card>
+      <Card title={t('users.add')}>
+        <CreateUser />
+      </Card>
+    </Page>
+  );
+}

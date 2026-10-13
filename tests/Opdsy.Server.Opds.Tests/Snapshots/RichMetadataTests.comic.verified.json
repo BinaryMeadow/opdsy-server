@@ -1,0 +1,198 @@
+{
+  "metadata": {
+    "@type": "http://schema.org/Book",
+    "identifier": "urn:uuid:00000000-0000-0000-0000-000000000001",
+    "title": "The Heist",
+    "author": [
+      {
+        "name": "Person 0",
+        "sortAs": "0, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/1",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "editor": [
+      {
+        "name": "Person 7",
+        "sortAs": "7, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/8",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "artist": [
+      {
+        "name": "Person 5",
+        "sortAs": "5, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/6",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "illustrator": [
+      {
+        "name": "Person 6",
+        "sortAs": "6, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/7",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "letterer": [
+      {
+        "name": "Person 4",
+        "sortAs": "4, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/5",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "penciler": [
+      {
+        "name": "Person 1",
+        "sortAs": "1, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/2",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "colorist": [
+      {
+        "name": "Person 3",
+        "sortAs": "3, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/4",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "inker": [
+      {
+        "name": "Person 2",
+        "sortAs": "2, Person",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/3",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "modified": "2025-03-04T05:07:07+00:00",
+    "subject": [
+      {
+        "name": "Adventure",
+        "code": "ADV",
+        "scheme": "https://example.com/genres",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/tags/1",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "belongsTo": {
+      "series": [
+        {
+          "name": "Capers",
+          "position": 4,
+          "links": [
+            {
+              "href": "{origin}/opds/v2/series/1",
+              "type": "application/opds+json"
+            }
+          ]
+        }
+      ],
+      "collection": [
+        {
+          "name": "Heroes"
+        }
+      ],
+      "storyArc": [
+        {
+          "name": "The Long Arc",
+          "position": 2
+        }
+      ]
+    },
+    "readingProgression": "rtl",
+    "numberOfPages": 24,
+    "accessibility": {
+      "accessMode": [
+        "visual"
+      ],
+      "accessModeSufficient": [
+        [
+          "visual"
+        ]
+      ]
+    }
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/publications/1",
+      "type": "application/opds-publication+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2/publications/1/files/1",
+      "type": "application/vnd.comicbook+zip",
+      "rel": "http://opds-spec.org/acquisition/open-access",
+      "size": 1001,
+      "properties": {
+        "availability": {
+          "state": "available"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/publications/1/divina",
+      "type": "application/divina+json",
+      "rel": "alternate"
+    },
+    {
+      "href": "{origin}/opds/v2/publications/1/divina/sample",
+      "type": "application/divina+json",
+      "rel": "http://opds-spec.org/acquisition/sample"
+    },
+    {
+      "href": "{origin}/opds/v2/publications/1/progression",
+      "type": "application/opds-progression+json",
+      "rel": "http://opds-spec.org/progression",
+      "properties": {
+        "authenticate": {
+          "href": "{origin}/opds/auth",
+          "type": "application/opds-authentication+json"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v1.2/publications/1",
+      "type": "application/atom+xml;type=entry;profile=opds-catalog",
+      "rel": "alternate"
+    }
+  ]
+}

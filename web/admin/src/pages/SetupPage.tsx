@@ -1,0 +1,228 @@
+import type { FormEvent, ReactNode } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Navigate, useNavigate } from 'react-router';
+import { toRequest, useLibraries, useSaveLibrary, useStartScan } from '../api/libraries';
+import { isAdmin, useCompleteSetup, useSession } from '../api/session';
+import type { LibraryRequest } from '../api/types';
+import { ErrorMessage, Loading } from '../components/Feedback';
+import { Field } from '../components/Field';
+import { emptyLibrary, LibraryBasics, OrganisationFields } from '../components/LibraryFields';
+import { NewPassword, passwordProblem } from '../components/NewPassword';
+import type { PasswordDraft } from '../components/NewPassword';
+import { Card, Page } from '../components/Page';
+import styles from '../styles/ui.module.css';
+import formStyles from './forms.module.css';
+
+const STEPS = ['account', 'library', 'organisation', 'scan'] as const;
+type Step = (typeof STEPS)[number];
+
+function AccountStep(): ReactNode {
+  const { t } = useTranslation();
+  const setup = useCompleteSetup();
+  const [userName, setUserName] = useState('admin');
+  const [password, setPassword] = useState<PasswordDraft>({ password: '', confirm: '' });
+  const [submitted, setSubmitted] = useState(false);
+  const submit = (event: FormEvent): void => {
+    event.preventDefault();
+    setSubmitted(true);
+    if (userName.trim() === '' || passwordProblem(password) !== null) {
+      return;
+    }
+    setup.mutate({ userName: userName.trim(), password: password.password });
+  };
+  return (
+    <Card title={t('setup.account.title')}>
+      <form className={formStyles.narrowForm} onSubmit={submit} noValidate>
+        <p className={styles.muted}>{t('setup.account.description')}</p>
+        {setup.isError ? <ErrorMessage error={setup.error} /> : null}
+        <Field
+          label={t('users.userName')}
+          error={submitted && userName.trim() === '' ? t('users.userNameRequired') : undefined}
+        >
+          {({ id, describedBy, invalid }) => (
+            <input
+              id={id}
+              className={styles.input}
+              autoComplete="username"
+              aria-describedby={describedBy}
+              aria-invalid={invalid}
+              required
+              value={userName}
+              onChange={(event) => {
+                setUserName(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <NewPassword value={password} onChange={setPassword} showErrors={submitted} />
+        <div>
+          <button type="submit" className={styles.primary} disabled={setup.isPending}>
+            {t('setup.account.submit')}
+          </button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+interface LibraryStepProps {
+  step: 'library' | 'organisation';
+  onDone: (libraryId: number) => void;
+  onBack: (() => void) | undefined;
+}
+
+function LibraryStep({ step, onDone, onBack }: LibraryStepProps): ReactNode {
+  const { t } = useTranslation();
+  const libraries = useLibraries();
+  const save = useSaveLibrary();
+  const [draft, setDraft] = useState<LibraryRequest | null>(null);
+  if (libraries.isPending) {
+    return <Loading />;
+  }
+  const existing = libraries.data?.find((library) => library.editable) ?? null;
+  const current =
+    draft ??
+    (existing === null
+      ? { ...emptyLibrary(), name: t('setup.library.defaultName') }
+      : toRequest(existing));
+  const submit = (event: FormEvent): void => {
+    event.preventDefault();
+    save.mutate(
+      { id: existing?.id ?? null, request: current },
+      {
+        onSuccess: (result) => {
+          onDone(result.id);
+        },
+      },
+    );
+  };
+  return (
+    <Card title={t(`setup.${step}.title`)}>
+      <form className={formStyles.narrowForm} onSubmit={submit} noValidate>
+        <p className={styles.muted}>{t(`setup.${step}.description`)}</p>
+        {save.isError ? <ErrorMessage error={save.error} /> : null}
+        {step === 'library' ? (
+          <LibraryBasics draft={current} onChange={setDraft} />
+        ) : (
+          <OrganisationFields draft={current} onChange={setDraft} />
+        )}
+        <div className={formStyles.actions}>
+          {onBack === undefined ? null : (
+            <button type="button" className={styles.button} onClick={onBack}>
+              {t('common.back')}
+            </button>
+          )}
+          <button
+            type="submit"
+            className={styles.primary}
+            disabled={save.isPending || current.name.trim() === ''}
+          >
+            {t('common.continue')}
+          </button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function ScanStep({
+  libraryId,
+  onBack,
+}: {
+  libraryId: number | null;
+  onBack: () => void;
+}): ReactNode {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const scan = useStartScan();
+  return (
+    <Card title={t('setup.scan.title')}>
+      <p className={styles.muted}>{t('setup.scan.description')}</p>
+      {scan.isError ? <ErrorMessage error={scan.error} /> : null}
+      <div className={formStyles.actions}>
+        <button type="button" className={styles.button} onClick={onBack}>
+          {t('common.back')}
+        </button>
+        <button
+          type="button"
+          className={styles.primary}
+          disabled={scan.isPending}
+          onClick={() => {
+            scan.mutate(libraryId, {
+              onSuccess: () => {
+                void navigate('/', { replace: true });
+              },
+            });
+          }}
+        >
+          {t('setup.scan.submit')}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function stepClass(position: number, current: number): string | undefined {
+  if (position === current) {
+    return formStyles.stepCurrent;
+  }
+  return position < current ? formStyles.stepDone : formStyles.step;
+}
+
+export function SetupPage(): ReactNode {
+  const { t } = useTranslation();
+  const session = useSession();
+  const [step, setStep] = useState<Step | null>(null);
+  const [libraryId, setLibraryId] = useState<number | null>(null);
+  if (session.isPending) {
+    return <Loading />;
+  }
+  const admin = isAdmin(session.data);
+  if (session.data?.setupRequired !== true && !admin) {
+    return <Navigate to="/sign-in" replace />;
+  }
+  const current: Step = step ?? (admin ? 'library' : 'account');
+  const index = STEPS.indexOf(current);
+  return (
+    <Page title={t('setup.title')} description={t('setup.description')}>
+      <ol className={formStyles.steps} aria-label={t('setup.progress')}>
+        {STEPS.map((item, position) => (
+          <li
+            key={item}
+            className={stepClass(position, index)}
+            aria-current={position === index ? 'step' : undefined}
+          >
+            {t('setup.stepLabel', { number: position + 1, name: t(`setup.${item}.short`) })}
+          </li>
+        ))}
+      </ol>
+      {current === 'account' ? <AccountStep /> : null}
+      {current === 'library' || current === 'organisation' ? (
+        <LibraryStep
+          key={current}
+          step={current}
+          onBack={
+            current === 'organisation'
+              ? () => {
+                  setStep('library');
+                }
+              : undefined
+          }
+          onDone={(id) => {
+            setLibraryId(id);
+            setStep(current === 'library' ? 'organisation' : 'scan');
+          }}
+        />
+      ) : null}
+      {current === 'scan' ? (
+        <ScanStep
+          libraryId={libraryId}
+          onBack={() => {
+            setStep('organisation');
+          }}
+        />
+      ) : null}
+    </Page>
+  );
+}

@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Amalabhulali",
+    "settings": "Izilungiselelo"
+  },
+  "common": {
+    "cancel": "Khansela",
+    "copy": "Kopisha",
+    "continue": "Qhubeka",
+    "save": "Londoloza izinguquko"
+  },
+  "errors": {
+    "generic": "Kukhona okungahambanga kahle. Sicela uzame futhi."
+  },
+  "setup": {
+    "library": {
+      "short": "Ilabhulali",
+      "defaultName": "Izincwadi"
+    }
+  },
+  "users": {
+    "deleteMessage": "Lokhu ngeke kubuyiselwe emuva."
+  },
+  "appPasswords": {
+    "name": "Igama"
+  },
+  "library": {
+    "name": "Igama",
+    "path": "Ifolda",
+    "dangerZone": "Susa",
+    "pick": "Ilabhulali"
+  },
+  "libraries": {
+    "title": "Amalabhulali",
+    "add": "Engeza ilabhulali"
+  },
+  "organisation": {
+    "preview": "Buka kuqala",
+    "folder": "Ifolda",
+    "count": "Izincwadi",
+    "rule": {
+      "directory": "Ifolda"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Kwehlulekile"
+    }
+  },
+  "scans": {
+    "libraries": "Amalabhulali",
+    "library": "Ilabhulali",
+    "completed": "Kuqediwe",
+    "failed": "Kwehlulekile"
+  },
+  "files": {
+    "library": "Ilabhulali"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Ulimi"
+    }
+  },
+  "dashboard": {
+    "libraries": "Amalabhulali"
+  },
+  "health": {
+    "ok": "YE",
+    "version": "Inguqulo",
+    "unknown": "Akwaziwa",
+    "mounted": "Ifolda"
+  },
+  "settings": {
+    "title": "Izilungiselelo"
+  },
+  "appearance": {
+    "title": "Ukubukeka",
+    "themes": {
+      "dark": "Mnyama",
+      "light": "Khanya"
+    },
+    "accent": "Umbala wokugcizelela",
+    "language": "Ulimi"
+  },
+  "pager": {
+    "label": "Amakhasi"
+  }
+}

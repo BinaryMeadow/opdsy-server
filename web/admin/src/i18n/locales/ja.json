@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "ライブラリ",
+    "settings": "設定"
+  },
+  "common": {
+    "cancel": "キャンセル",
+    "copy": "コピー",
+    "continue": "続行",
+    "save": "変更を保存"
+  },
+  "errors": {
+    "generic": "問題が発生しました。もう一度お試しください。"
+  },
+  "setup": {
+    "library": {
+      "short": "ライブラリ",
+      "defaultName": "本"
+    }
+  },
+  "users": {
+    "deleteMessage": "この操作は元に戻せません。"
+  },
+  "appPasswords": {
+    "name": "名前"
+  },
+  "library": {
+    "name": "名前",
+    "path": "フォルダ",
+    "dangerZone": "削除",
+    "pick": "ライブラリ"
+  },
+  "libraries": {
+    "title": "ライブラリ",
+    "add": "ライブラリを追加"
+  },
+  "organisation": {
+    "preview": "プレビュー",
+    "folder": "フォルダ",
+    "count": "本",
+    "rule": {
+      "directory": "フォルダ"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "失敗"
+    }
+  },
+  "scans": {
+    "libraries": "ライブラリ",
+    "library": "ライブラリ",
+    "completed": "読み終わりました",
+    "failed": "失敗"
+  },
+  "files": {
+    "library": "ライブラリ"
+  },
+  "metadata": {
+    "fields": {
+      "language": "言語"
+    }
+  },
+  "dashboard": {
+    "libraries": "ライブラリ"
+  },
+  "health": {
+    "version": "バージョン",
+    "unknown": "不明",
+    "mounted": "フォルダ"
+  },
+  "settings": {
+    "title": "設定"
+  },
+  "appearance": {
+    "title": "外観",
+    "themes": {
+      "dark": "ダーク",
+      "light": "ライト"
+    },
+    "accent": "アクセントカラー",
+    "language": "言語"
+  },
+  "pager": {
+    "label": "ページ"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Biblioteke",
+    "settings": "Instellings"
+  },
+  "common": {
+    "cancel": "Kanselleer",
+    "copy": "Kopieer",
+    "continue": "Gaan voort",
+    "save": "Stoor veranderinge"
+  },
+  "errors": {
+    "generic": "Iets het verkeerd geloop. Probeer asseblief weer."
+  },
+  "setup": {
+    "library": {
+      "short": "Biblioteek",
+      "defaultName": "Boeke"
+    }
+  },
+  "users": {
+    "deleteMessage": "Dit kan nie ontdoen word nie."
+  },
+  "appPasswords": {
+    "name": "Naam"
+  },
+  "library": {
+    "name": "Naam",
+    "path": "Vouer",
+    "dangerZone": "Vee uit",
+    "pick": "Biblioteek"
+  },
+  "libraries": {
+    "title": "Biblioteke",
+    "add": "Voeg biblioteek by"
+  },
+  "organisation": {
+    "preview": "Voorskou",
+    "folder": "Vouer",
+    "count": "Boeke",
+    "rule": {
+      "directory": "Vouer"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Het misluk"
+    }
+  },
+  "scans": {
+    "libraries": "Biblioteke",
+    "library": "Biblioteek",
+    "completed": "Klaar",
+    "failed": "Het misluk"
+  },
+  "files": {
+    "library": "Biblioteek"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Taal"
+    }
+  },
+  "dashboard": {
+    "libraries": "Biblioteke"
+  },
+  "health": {
+    "version": "Weergawe",
+    "unknown": "Onbekend",
+    "mounted": "Vouer"
+  },
+  "settings": {
+    "title": "Instellings"
+  },
+  "appearance": {
+    "title": "Voorkoms",
+    "themes": {
+      "dark": "Donker",
+      "light": "Lig"
+    },
+    "accent": "Aksentkleur",
+    "language": "Taal"
+  },
+  "pager": {
+    "label": "Bladsye"
+  }
+}

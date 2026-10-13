@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "لائبریریاں",
+    "settings": "ترتیبات"
+  },
+  "common": {
+    "cancel": "منسوخ",
+    "copy": "کاپی",
+    "continue": "جاری رکھیں",
+    "save": "تبدیلیاں محفوظ کریں"
+  },
+  "errors": {
+    "generic": "کچھ غلط ہوا۔ براہ کرم دوبارہ کوشش کریں۔"
+  },
+  "setup": {
+    "library": {
+      "short": "لائبریری",
+      "defaultName": "کتابیں"
+    }
+  },
+  "users": {
+    "deleteMessage": "اسے واپس نہیں کیا جا سکتا۔"
+  },
+  "appPasswords": {
+    "name": "نام"
+  },
+  "library": {
+    "name": "نام",
+    "path": "فولڈر",
+    "dangerZone": "حذف",
+    "pick": "لائبریری"
+  },
+  "libraries": {
+    "title": "لائبریریاں",
+    "add": "لائبریری شامل کریں"
+  },
+  "organisation": {
+    "preview": "پیش منظر",
+    "folder": "فولڈر",
+    "count": "کتابیں",
+    "rule": {
+      "directory": "فولڈر"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "ناکام"
+    }
+  },
+  "scans": {
+    "libraries": "لائبریریاں",
+    "library": "لائبریری",
+    "completed": "مکمل",
+    "failed": "ناکام"
+  },
+  "files": {
+    "library": "لائبریری"
+  },
+  "metadata": {
+    "fields": {
+      "language": "زبان"
+    }
+  },
+  "dashboard": {
+    "libraries": "لائبریریاں"
+  },
+  "health": {
+    "ok": "ٹھیک ہے",
+    "version": "ورژن",
+    "unknown": "نامعلوم",
+    "mounted": "فولڈر"
+  },
+  "settings": {
+    "title": "ترتیبات"
+  },
+  "appearance": {
+    "title": "ظاہری شکل",
+    "themes": {
+      "dark": "گہرا",
+      "light": "ہلکا"
+    },
+    "accent": "accent رنگ",
+    "language": "زبان"
+  },
+  "pager": {
+    "label": "صفحات"
+  }
+}

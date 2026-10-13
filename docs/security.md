@@ -1,0 +1,143 @@
+# Security model
+
+This page describes how OPDSy Server authenticates users, decides what each user may see and protects credentials. The settings it mentions are listed in the [configuration reference](configuration.md).
+
+## Accounts and first-run setup
+
+There are two roles: `admin` and `reader`. There are no default credentials. Until an administrator exists, the server logs a warning at start-up and the catalogue cannot be used.
+
+Create the first administrator in one of two ways:
+
+- **Setup endpoint.** `POST /api/setup` with a JSON body `{ "userName": "...", "password": "..." }`. It succeeds only while no administrator exists and answers `409 Conflict` afterwards. Two simultaneous requests cannot both succeed. Like any request that carries credentials, it must arrive over HTTPS unless plain HTTP is allowed for local networks. `GET /api/setup` returns `{ "setupRequired": true }` or `false`.
+- **Configuration.** Set `Opdsy:Setup:AdminUser` and `Opdsy:Setup:AdminPassword`, ideally the password as a Docker secret file named `Opdsy__Setup__AdminPassword`. The account is created at start-up only if no administrator exists; otherwise the settings are ignored, so they never reset a password. Remove them once the server is set up.
+
+User names are up to 64 characters without colons or control characters, and are matched without regard to case. Passwords must be 12 to 256 characters. Passwords are stored as PBKDF2 hashes from ASP.NET Core Identity's `PasswordHasher`; hashes are never returned by the API or written to logs.
+
+## OPDS authentication
+
+OPDS clients use HTTP Basic authentication on every route under `/opds`. An unauthenticated request receives:
+
+- `401 Unauthorized` with an [Authentication for OPDS 1.0](https://drafts.opds.io/authentication-for-opds-1.0) document (`application/opds-authentication+json`) as the body;
+- `WWW-Authenticate: Basic realm="OPDSy Server", charset="UTF-8"`;
+- `Link: <https://host/opds/auth>; rel="http://opds-spec.org/auth/document"`.
+
+The document is also served anonymously at `/opds/auth`, and every root feed links to it. Wrong credentials get the same `401`. A signed-in user who asks for a library they cannot see gets `403` Problem Details.
+
+Credentials are accepted only in the `Authorization` header. User names and passwords in query strings, paths or URL user information never authenticate. Passwords are compared with constant-time hash verification, and unknown user names are checked against a dummy hash so that response times do not reveal which accounts exist.
+
+### App passwords
+
+Each user can have up to 25 app passwords, one per device. An app password works with the user's name wherever the main password does, and can be revoked on its own: the next request with it gets `401` while the main password and other app passwords keep working. App passwords are 32 random characters, shown once when created and stored hashed like passwords.
+
+## Library access
+
+Each library is either open to every signed-in user (the default) or restricted to selected users. Administrators can see every library. Anonymous access is off by default and can be turned on per library; an anonymous client then sees only those libraries.
+
+Feeds, counts, author, series, tag and language navigation, publication documents, covers and downloads only include libraries the user may see. An entry that exists only in hidden libraries returns `404`.
+
+## HTTPS and reverse proxies
+
+Credentials are refused over plain HTTP. A request over HTTP that carries an `Authorization` header, or that would otherwise be challenged, receives `403` Problem Details titled `HTTPS required`, and the credentials are not checked.
+
+Set `Opdsy:Security:AllowInsecureLocalHttp` to `true` to accept credentials over plain HTTP from local addresses: loopback (`127.0.0.0/8`, `::1`), private IPv4 ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local (`169.254.0.0/16`, `fe80::/10`) and IPv6 unique local addresses (`fc00::/7`). `Opdsy:Security:LocalNetworks` replaces that list. Requests from any other address still need HTTPS. Only enable this on a network you trust: anyone who can observe the traffic can read the password.
+
+When TLS terminates at a reverse proxy, list the proxy's addresses or networks in `Opdsy:Security:TrustedProxies`. `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` are honoured only from those addresses, and only when the list is not empty; from anywhere else they are ignored, so a forged `X-Forwarded-Proto: https` cannot unlock plain HTTP. A trusted proxy's `X-Forwarded-For` value also decides whether the client counts as local.
+
+## Failed sign-ins and rate limits
+
+- **Lockout.** After 5 failed attempts for an account, or 20 from one address, within 15 minutes, further attempts for that account or from that address get `429` Problem Details with a `Retry-After` header for 15 minutes, even with the right password. A successful sign-in clears the account's failure count.
+- **Rate limits.** `/api/setup` and `/api/admin` allow 30 requests per minute per address. Search (`/opds/v2/search`) allows 60 requests per minute and page streaming (DiViNa manifests, samples and pages) 600 per minute, per user or per address. Rejected requests get `429` Problem Details with `Retry-After`.
+
+Successful verifications are cached in memory for up to 10 minutes, keyed by a keyed hash of the credentials, so PBKDF2 does not run on every feed request. The cache entry is ignored as soon as the password or app password changes or is revoked, and a disabled account is refused even with a cached entry.
+
+## Audit log
+
+Authentication and administrative events are written to the `AuditEvents` table and to the server log (event id `3100`, message starting `Audit`): setup, the configured administrator being created, failed and successful sign-ins, lockouts, users created, app passwords created and revoked, and library access changes. Each entry records the time, the user, the client address and a short description. Successful sign-ins are recorded at most once an hour per user, app password and address. Passwords, hashes and `Authorization` header values are never logged. Request logs record the matched route pattern, such as `/opds/v2/libraries/{id}`, instead of the requested path and query string, and the ASP.NET Core hosting and verbose routing diagnostics that echo raw URLs are switched off whatever the log level, so credentials a client wrongly puts in a URL are not logged either. The quality gate scans the server log for credentials. Import previews, confirmations and undos are also recorded in the `AuditEvents` table, with the user, address and batch, and logged with their own messages.
+
+## Admin interface
+
+The [admin interface](admin.md) at `/admin` is for administrators only. Readers cannot sign in to it.
+
+### Session cookie
+
+Signing in with `POST /api/session` sets the `opdsy.session` cookie. It is `HttpOnly`, so scripts cannot read it, and `SameSite=Strict`, so other sites cannot send it. It is marked `Secure` whenever the request arrived over HTTPS, including through a trusted reverse proxy. Over plain HTTP the sign-in is refused unless `Opdsy:Security:AllowInsecureLocalHttp` is `true` and the client is on a local network, and the cookie is then sent without `Secure` so the browser keeps it. The session lasts eight hours and is renewed while it is used. Each request checks that the account still exists, is enabled, is an administrator and has the same password, so disabling a user, removing the administrator role or changing the password ends their sessions at once. `DELETE /api/session` signs out.
+
+The cookie is accepted only on `/api`, `/openapi` and `/scalar`, and only when the request has no `Authorization` header. OPDS feeds never accept it, so a browser session cannot be used to download books.
+
+### Antiforgery
+
+Every request to `/api` that changes something (any method other than `GET`, `HEAD`, `OPTIONS` or `TRACE`) needs an antiforgery token, whether it uses the session cookie or Basic authentication. Fetch one from `GET /api/antiforgery`, which also sets the `opdsy.csrf` cookie (`HttpOnly`, `SameSite=Strict`), and send the token in the `X-CSRF-TOKEN` header. A missing or invalid token is answered with `400` and logged with event id `3120`. Tokens are tied to the signed-in user, so fetch a new one after signing in or out.
+
+### Security headers
+
+Every response carries:
+
+| Header                         | Value                                                              |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `X-Content-Type-Options`       | `nosniff`                                                          |
+| `X-Frame-Options`              | `DENY`                                                             |
+| `Referrer-Policy`              | `no-referrer`                                                      |
+| `Cross-Origin-Opener-Policy`   | `same-origin`                                                      |
+| `Permissions-Policy`           | `camera=(), microphone=(), geolocation=(), payment=(), usb=()`     |
+| `Content-Security-Policy`      | See below.                                                         |
+| `Cross-Origin-Resource-Policy` | `same-origin`, on `/admin`, `/api`, `/openapi` and `/scalar` only. |
+
+The admin interface has a strict content security policy with no inline scripts or styles:
+
+```text
+default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+```
+
+Everything else, including OPDS feeds, gets `default-src 'none'; img-src 'self'; style-src 'self'; sandbox; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. The API reference page at `/scalar` is the one exception: its scripts run with a fresh random nonce per response and it allows inline styles, because the reference page needs them. Turn it off with `Opdsy:ApiReference=false` if you do not use it. The interface itself never renders HTML from book metadata; descriptions are shown as plain text.
+
+### Update checks
+
+The update notice asks only the configured release feed, sends no cookies, credentials or details about the server, and makes no request at all when update checks are off. See [configuration](configuration.md#admin-interface-and-updates).
+
+## Admin API
+
+The admin interface uses these endpoints, and scripts can use them too, with the session cookie or with Basic authentication as an administrator, plus an antiforgery token for changes. They accept and return JSON, and errors are Problem Details. The full list, including libraries, scans, publications, metadata edits and their history, covers, health, settings, logs and updates, is in the OpenAPI document at `/openapi/v1.json`. The endpoints below are the ones for accounts, access, imports, backups and data transfer.
+
+| Method and path                                            | Purpose                                                                                                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/users`                                     | List users.                                                                                                                   |
+| `POST /api/admin/users`                                    | Create a user: `{ "userName", "password", "role" }`, where `role` is `admin` or `reader`.                                     |
+| `GET /api/admin/users/{id}/app-passwords`                  | List a user's app passwords without their values.                                                                             |
+| `POST /api/admin/users/{id}/app-passwords`                 | Create an app password: `{ "name" }`. The response contains the password, which is not shown again.                           |
+| `DELETE /api/admin/users/{id}/app-passwords/{passwordId}`  | Revoke an app password.                                                                                                       |
+| `GET /api/admin/libraries/{id}/access`                     | Show a library's access settings.                                                                                             |
+| `PUT /api/admin/libraries/{id}/access`                     | Set `{ "restricted", "allowAnonymous", "userIds" }`.                                                                          |
+| `GET /api/admin/audit?limit=100`                           | Recent audit events, newest first, up to 500.                                                                                 |
+| `POST /api/admin/libraries/{id}/organisation/preview`      | Preview a mode, template or rules: `{ "mode", "template", "rules" }`. Changes nothing.                                        |
+| `POST /api/admin/libraries/{id}/imports`                   | Plan an import from a managed library's incoming directory. Moves nothing; returns `201` with the plan and its `fingerprint`. |
+| `GET /api/admin/libraries/{id}/imports`                    | List import batches, newest first.                                                                                            |
+| `GET /api/admin/libraries/{id}/imports/{batchId}`          | Show a batch and the state of every file.                                                                                     |
+| `POST /api/admin/libraries/{id}/imports/{batchId}/confirm` | Move the planned files: `{ "fingerprint" }` from the preview.                                                                 |
+| `POST /api/admin/libraries/{id}/imports/{batchId}/undo`    | Move imported files back to the incoming directory.                                                                           |
+| `GET /api/admin/backups`                                   | Backup schedule and the list of backups.                                                                                      |
+| `POST /api/admin/backups`                                  | Take a backup now. Returns `201` with its name and size.                                                                      |
+| `GET /api/admin/backups/{name}`                            | Download a backup. Only names of existing backups are accepted; anything else is `404`.                                       |
+| `GET /api/admin/export`                                    | Download an export archive.                                                                                                   |
+| `POST /api/admin/import`                                   | Import an export archive sent as the request body, up to 256 MB.                                                              |
+| `GET /api/admin/users/{id}/progress`                       | Download one user's reading progress as JSON.                                                                                 |
+
+## Backups, exports and metrics
+
+- Backups and exports can be created and downloaded by administrators only. Downloading a backup, an export or a user's reading progress, and importing an archive, need HTTPS unless `Opdsy:Security:AllowInsecureLocalHttp` allows plain HTTP on the local network. Every export and import is written to the audit log.
+- A backup is a full copy of the database, including password hashes, app password hashes and reading history. An export holds the same hashes. Neither ever contains a password or app password in clear, but both should be stored as carefully as the config directory itself.
+- Imports are read entirely in memory with fixed limits (256 MB archive, 128 MB per file, 512 MB in total, measured while decompressing), accept only the five expected file names, check the format version and validate every record before anything is written. An import that fails validation changes nothing. Imported passwords must already be supported hashes, so an archive cannot set a plain-text password.
+- Backups are written inside the backups folder with the permissions of the user the server runs as, so run it as your own user (see the [operations guide](operations.md)) and keep the config directory private. Backup names are matched against a fixed pattern before any file is opened.
+- `/health/live` and `/health/ready` need no account and report only check names and states, never paths or errors.
+- The metrics endpoint is off by default. When on, it requires a bearer token of at least 16 characters, compared in constant time, and answers `401` without it. Metrics carry library names and counts, so keep the endpoint on a private network as well.
+
+## Moving files
+
+OPDSy Server writes inside a library folder only when an administrator confirms an import into a managed library. Filesystem and hybrid libraries, and books already in a managed library, are never moved, renamed or written to, so those libraries can be mounted read-only.
+
+Imports are guarded as follows:
+
+- Only administrators can preview, confirm or undo an import, and nothing moves without a confirmation that quotes the preview's fingerprint.
+- Folder and file names built from book metadata are sanitised (see [library organisation](library-organisation.md#safe-folder-and-file-names)), and every final path is resolved, including symbolic links, and checked to be inside the library folder before anything is created or moved. Hidden files and symbolic links in the incoming directory are skipped.
+- An existing file is never overwritten: the plan picks a free name and the move itself refuses to replace a file.
+- Each move is written to a journal in the config directory, and flushed to disk, before it starts. An interrupted batch is recovered from the journal at start-up and can be resumed or undone.
+- Batch ids are 32 hexadecimal characters; anything else is answered with `404` and never used as a path.

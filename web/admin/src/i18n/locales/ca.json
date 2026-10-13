@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Llibres",
+    "settings": "Configuracions"
+  },
+  "common": {
+    "cancel": "Cancel·lar",
+    "copy": "Copia",
+    "continue": "Continua",
+    "save": "Guarda canvis"
+  },
+  "errors": {
+    "generic": "Algo ha anat mal. Prova novament."
+  },
+  "setup": {
+    "library": {
+      "short": "Biblioteca",
+      "defaultName": "Llibres"
+    }
+  },
+  "users": {
+    "deleteMessage": "Aquesta acció no pot ser desfentada."
+  },
+  "appPasswords": {
+    "name": "Nom"
+  },
+  "library": {
+    "name": "Nom",
+    "path": "Càtedra de llibre",
+    "dangerZone": "Eliminar",
+    "pick": "Biblioteca"
+  },
+  "libraries": {
+    "title": "Llibres",
+    "add": "Afegeix biblioteca"
+  },
+  "organisation": {
+    "preview": "Previsualització",
+    "folder": "Càtedra de llibre",
+    "count": "Llibres",
+    "rule": {
+      "directory": "Càtedra de llibre"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Eslòganat"
+    }
+  },
+  "scans": {
+    "libraries": "Llibres",
+    "library": "Biblioteca",
+    "completed": "Finalitzat",
+    "failed": "Eslòganat"
+  },
+  "files": {
+    "library": "Biblioteca"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Idioma"
+    }
+  },
+  "dashboard": {
+    "libraries": "Llibres"
+  },
+  "health": {
+    "version": "Versió",
+    "unknown": "Codi desconegut",
+    "mounted": "Càtedra de llibre"
+  },
+  "settings": {
+    "title": "Configuracions"
+  },
+  "appearance": {
+    "title": "Aspecte",
+    "themes": {
+      "dark": "Fosc",
+      "light": "Clar"
+    },
+    "accent": "Color de tinta",
+    "language": "Idioma"
+  },
+  "pager": {
+    "label": "Pàgines"
+  }
+}

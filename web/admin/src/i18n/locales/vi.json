@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Thư viện",
+    "settings": "Cài đặt"
+  },
+  "common": {
+    "cancel": "Huỷ",
+    "copy": "Sao chép",
+    "continue": "Tiếp tục",
+    "save": "Lưu thay đổi"
+  },
+  "errors": {
+    "generic": "Đã xảy ra lỗi. Vui lòng thử lại."
+  },
+  "setup": {
+    "library": {
+      "short": "Thư viện",
+      "defaultName": "Sách"
+    }
+  },
+  "users": {
+    "deleteMessage": "Không thể hoàn tác."
+  },
+  "appPasswords": {
+    "name": "Tên"
+  },
+  "library": {
+    "name": "Tên",
+    "path": "Thư mục",
+    "dangerZone": "Xoá",
+    "pick": "Thư viện"
+  },
+  "libraries": {
+    "title": "Thư viện",
+    "add": "Thêm thư viện"
+  },
+  "organisation": {
+    "preview": "Nghe thử",
+    "folder": "Thư mục",
+    "count": "Sách",
+    "rule": {
+      "directory": "Thư mục"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Thất bại"
+    }
+  },
+  "scans": {
+    "libraries": "Thư viện",
+    "library": "Thư viện",
+    "completed": "Đã đọc xong",
+    "failed": "Thất bại"
+  },
+  "files": {
+    "library": "Thư viện"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Ngôn ngữ"
+    }
+  },
+  "dashboard": {
+    "libraries": "Thư viện"
+  },
+  "health": {
+    "version": "Phiên bản",
+    "unknown": "Không rõ",
+    "mounted": "Thư mục"
+  },
+  "settings": {
+    "title": "Cài đặt"
+  },
+  "appearance": {
+    "title": "Giao diện",
+    "themes": {
+      "dark": "Tối",
+      "light": "Sáng"
+    },
+    "accent": "Màu nhấn",
+    "language": "Ngôn ngữ"
+  },
+  "pager": {
+    "label": "Số trang"
+  }
+}

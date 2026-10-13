@@ -1,0 +1,9 @@
+Copyright BinaryMeadow. All rights reserved.
+
+The files in this directory are the OPDSy brand assets. They are excluded from
+the Apache License, Version 2.0 that covers the rest of this repository.
+
+You may not use, copy, modify or distribute these files, or any derivative of
+them, except in official builds published from
+github.com/BinaryMeadow/opdsy-server. Forks and redistributions must build with
+the placeholder set (the default) or their own assets. See TRADEMARKS.md.

@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Библиотеке",
+    "settings": "Подешавања"
+  },
+  "common": {
+    "cancel": "Откажи",
+    "copy": "Копија",
+    "continue": "Настави",
+    "save": "Сачувај промене"
+  },
+  "errors": {
+    "generic": "Нешто је пошло наопако. Покушајте поново."
+  },
+  "setup": {
+    "library": {
+      "short": "Библиотека",
+      "defaultName": "Књиге"
+    }
+  },
+  "users": {
+    "deleteMessage": "Ово се не може опозвати."
+  },
+  "appPasswords": {
+    "name": "Име"
+  },
+  "library": {
+    "name": "Име",
+    "path": "Фасцикла",
+    "dangerZone": "Избриши",
+    "pick": "Библиотека"
+  },
+  "libraries": {
+    "title": "Библиотеке",
+    "add": "Додај библиотеку"
+  },
+  "organisation": {
+    "preview": "Преглед",
+    "folder": "Фасцикла",
+    "count": "Књиге",
+    "rule": {
+      "directory": "Фасцикла"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Није успело"
+    }
+  },
+  "scans": {
+    "libraries": "Библиотеке",
+    "library": "Библиотека",
+    "completed": "Завршено",
+    "failed": "Није успело"
+  },
+  "files": {
+    "library": "Библиотека"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Језик"
+    }
+  },
+  "dashboard": {
+    "libraries": "Библиотеке"
+  },
+  "health": {
+    "ok": "ОК",
+    "version": "Верзија",
+    "unknown": "Непознато",
+    "mounted": "Фасцикла"
+  },
+  "settings": {
+    "title": "Подешавања"
+  },
+  "appearance": {
+    "title": "Изглед",
+    "themes": {
+      "dark": "Тамно",
+      "light": "Светлост"
+    },
+    "accent": "Боја акцента",
+    "language": "Језик"
+  },
+  "pager": {
+    "label": "Пагес"
+  }
+}

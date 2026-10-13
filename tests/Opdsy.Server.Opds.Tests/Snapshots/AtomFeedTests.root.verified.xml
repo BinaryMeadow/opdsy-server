@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:thr="http://purl.org/syndication/thread/1.0" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns="http://www.w3.org/2005/Atom">
+  <id>{origin}/opds/v1.2</id>
+  <title>OPDSy Server</title>
+  <updated>2025-03-05T05:06:07Z</updated>
+  <author>
+    <name>OPDSy Server</name>
+    <uri>{origin}/opds/v1.2</uri>
+  </author>
+  <link rel="self" href="{origin}/opds/v1.2" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  <link rel="start" href="{origin}/opds/v1.2" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  <link rel="search" href="{origin}/opds/v1.2/opensearch.xml" type="application/opensearchdescription+xml" title="Search" />
+  <link rel="search" href="{origin}/opds/v1.2/search?query={searchTerms}" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Search" />
+  <link rel="http://opds-spec.org/auth/document" href="{origin}/opds/auth" type="application/opds-authentication+json" />
+  <link rel="alternate" href="{origin}/opds/v2" type="application/opds+json" />
+  <entry>
+    <title>Libraries</title>
+    <id>{origin}/opds/v1.2/libraries</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">2 items</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/libraries" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Libraries" thr:count="2" />
+  </entry>
+  <entry>
+    <title>Folders</title>
+    <id>{origin}/opds/v1.2/folders</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">2 items</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/folders" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Folders" thr:count="2" />
+  </entry>
+  <entry>
+    <title>Authors</title>
+    <id>{origin}/opds/v1.2/authors</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">1 item</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/authors" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Authors" thr:count="1" />
+  </entry>
+  <entry>
+    <title>Series</title>
+    <id>{origin}/opds/v1.2/series</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">1 item</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/series" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Series" thr:count="1" />
+  </entry>
+  <entry>
+    <title>Tags</title>
+    <id>{origin}/opds/v1.2/tags</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">2 items</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/tags" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Tags" thr:count="2" />
+  </entry>
+  <entry>
+    <title>Languages</title>
+    <id>{origin}/opds/v1.2/languages</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">2 items</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/languages" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Languages" thr:count="2" />
+  </entry>
+  <entry>
+    <title>Recently added</title>
+    <id>{origin}/opds/v1.2/recent</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">2 items</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/recent" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Recently added" thr:count="2" />
+  </entry>
+</feed>

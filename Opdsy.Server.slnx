@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Opdsy.Server.Admin/Opdsy.Server.Admin.csproj" />
+    <Project Path="src/Opdsy.Server.Auth/Opdsy.Server.Auth.csproj" />
+    <Project Path="src/Opdsy.Server.Data/Opdsy.Server.Data.csproj" />
+    <Project Path="src/Opdsy.Server.Host/Opdsy.Server.Host.csproj" />
+    <Project Path="src/Opdsy.Server.Library/Opdsy.Server.Library.csproj" />
+    <Project Path="src/Opdsy.Server.Metadata/Opdsy.Server.Metadata.csproj" />
+    <Project Path="src/Opdsy.Server.Opds/Opdsy.Server.Opds.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Opdsy.Conformance/Opdsy.Conformance.csproj" />
+    <Project Path="tests/Opdsy.Server.Architecture.Tests/Opdsy.Server.Architecture.Tests.csproj" />
+    <Project Path="tests/Opdsy.Server.Auth.Tests/Opdsy.Server.Auth.Tests.csproj" />
+    <Project Path="tests/Opdsy.Server.Data.Tests/Opdsy.Server.Data.Tests.csproj" />
+    <Project Path="tests/Opdsy.Server.Host.Tests/Opdsy.Server.Host.Tests.csproj" />
+    <Project Path="tests/Opdsy.Server.Library.Tests/Opdsy.Server.Library.Tests.csproj" />
+    <Project Path="tests/Opdsy.Server.Metadata.Tests/Opdsy.Server.Metadata.Tests.csproj" />
+    <Project Path="tests/Opdsy.Server.Opds.Tests/Opdsy.Server.Opds.Tests.csproj" />
+    <Project Path="tests/Opdsy.Server.Testing/Opdsy.Server.Testing.csproj" />
+  </Folder>
+</Solution>

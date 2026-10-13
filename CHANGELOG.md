@@ -1,0 +1,128 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Solution structure, analyser configuration and central package management.
+- Host with `/health/live`, structured JSON logging and Problem Details errors.
+- Configuration from `appsettings.json`, environment variables and `/run/secrets`, validated at start-up.
+- SQLite database in WAL mode with migrations on start-up and an automatic pre-migration copy.
+- Container image on the .NET chiseled base, running as a non-root user.
+- Conformance suite skeleton with pinned OPDS and Readium schemas.
+- Local quality gate (`verify.sh`, `verify.ps1`).
+- Library scanning of EPUB files, with a file watcher, scheduled reconciliation scans and scans that resume after a restart.
+- EPUB metadata extraction (title, authors, language, publisher, description, identifiers, subjects, series, publication date and cover), with title and author taken from the file name and folder when metadata is missing.
+- Moved and renamed books keep their identity; missing books are marked unavailable and removed after a grace period; unreachable libraries are marked offline.
+- Cover and thumbnail cache with a size limit.
+- Manual metadata overrides kept separately from extracted metadata.
+- Fixture register check in the quality gate.
+- OPDS 2.0 catalogue at `/opds/v2`: root feed, paginated library feeds, navigation feeds for authors, series, tags and languages, and a publication document for every book with cover and thumbnail images.
+- Book downloads with the correct media type and size, range requests, `ETag`, `Last-Modified` and `304` responses.
+- Content negotiation on every OPDS route, with `Vary: Accept` and `406` Problem Details.
+- Settings `Opdsy:Opds:PageSize` and `Opdsy:Opds:Title`.
+- OPDS 2.0 conformance checks, including a crawler that validates every reachable feed and publication against the pinned schemas.
+- Sample library generator (`build/sample-library.cs`) used by the quality gate.
+- User accounts with `admin` and `reader` roles and PBKDF2 password hashes. No default credentials: the first administrator is created with `POST /api/setup`, which works only once, or from the `Opdsy:Setup:AdminUser` and `Opdsy:Setup:AdminPassword` settings or secrets.
+- HTTP Basic authentication on every OPDS route, advertised by an Authentication for OPDS document at `/opds/auth`. `401` responses carry the document, a `Link` header and a `WWW-Authenticate: Basic` challenge, and root feeds link to the document. Credentials in query strings, paths or URL user information never authenticate.
+- Per-library access control, with anonymous access off by default and available per library. Feeds, counts, navigation, publication documents and downloads show only permitted libraries; denied requests get `403` Problem Details.
+- Credentials are refused over plain HTTP unless `Opdsy:Security:AllowInsecureLocalHttp` allows them from local networks. `X-Forwarded-*` headers are honoured only from `Opdsy:Security:TrustedProxies`.
+- Lockout after repeated failed sign-ins per account and per address, and rate limits for setup and admin requests, with `429` Problem Details and `Retry-After`. Search and page streaming policies are defined for later endpoints.
+- Audit log of sign-ins, setup and administrative changes, in the database and the server log. The quality gate fails if the server log contains credentials.
+- Revocable per-device app passwords.
+- Admin API under `/api/admin` for users, app passwords, library access and the audit log.
+- Authentication conformance checks. The quality gate now runs the server in Production with a generated administrator password.
+- PDF metadata (Info dictionary and XMP), page counts and first-page covers rendered with PDFium.
+- MOBI, AZW and AZW3, FictionBook (FB2), Markdown with YAML front matter and plain text books.
+- Comic archives (CBZ, CBR, CB7, CBT) with `ComicInfo.xml` metadata, page counts and covers, protected by entry count, size, per-entry and compression ratio limits.
+- Audiobooks from MP3, M4A, M4B, OGG, FLAC, AAC and WAV files, with tags, artwork, durations and chapters. A folder of tracks becomes one audiobook ordered by disc, track number and file name.
+- Richer publication metadata: contributor roles and sort names, subject codes and schemes, series and collections with positions, reading progression, page counts and durations.
+- Accessibility metadata from EPUB files, and inferred access modes for comics and audiobooks.
+- Settings under `Opdsy:Formats` for archive limits, cover and metadata sizes, the PDF render limit, the audiobook track limit and the per-file extraction timeout.
+- Format conformance check (`opds2.formats`) and a sample library with one publication of every supported format.
+- Full-text search at `/opds/v2/search`, advertised in every feed by a templated `search` link (`query`, `title`, `author`, `language`). It uses an SQLite FTS5 index that ignores accents, finds Chinese, Japanese and Korean text inside longer titles, treats every word as a prefix and never interprets user input as query syntax. The index follows every scan, move, purge and metadata override, and is built automatically for existing libraries on upgrade. Search is rate limited per user.
+- Facets for format, language, series, read status and sort order on library, author, tag, language, series, recently added and search feeds, with `numberOfItems` on every link and the active facet marked `rel="self"`. Facets combine with each other, with search and with paging.
+- A "Recently added" shelf in the root feed's `groups`, and a full recently added feed at `/opds/v2/recent`.
+- Storage for per-user reading progress, used by the read status facet and filled by progression sync in a later release.
+- Conformance checks for search (`opds2.search`), facets (`opds2.facets`) and groups (`opds2.groups`).
+- Comic page streaming at `/opds/v2/publications/{id}/pages/{index}` (numbered from 0) for CBZ, CBR, CB7, CBT and PDF. Pages are read one entry at a time without extracting the archive; solid RAR and 7z archives are read once in order and their pages kept in a size-capped cache. PDF pages are rendered with PDFium. Page dimensions are read from image headers and stored with a page index in the database.
+- A DiViNa manifest (`application/divina+json`) for every comic, linked from feeds and publication documents as `alternate`, with one `readingOrder` item per page carrying `href`, `type`, `width` and `height`.
+- `maxWidth` resizing of pages to one of ten fixed widths, preserving aspect ratio, with resized pages cached. Pages carry `ETag`, `Last-Modified` and `Cache-Control`, answer conditional and range requests, and are rate limited per user.
+- A comic sample: a DiViNa manifest of the first 10 pages, linked with rel `http://opds-spec.org/acquisition/sample`. It never records reading progress.
+- Settings `Opdsy:Pages:CacheSizeLimitMegabytes`, `Opdsy:Pages:PdfDpi`, `Opdsy:Pages:PdfMaxWidth` and `Opdsy:Formats:MaxPageMegabytes`.
+- Conformance checks for DiViNa manifests (`divina.manifest`), pages (`divina.pages`) and samples (`divina.sample`).
+- A Readium audiobook manifest (`application/audiobook+json`) at `/opds/v2/publications/{id}/audiobook` for every audiobook, linked as `alternate`, with one `readingOrder` item per track carrying `href`, `type`, `duration`, `title` and `bitrate` where known, and a `toc` built from M4B chapters (as `#t=` media fragments) or track titles.
+- Track streaming through the existing download route, with the audio media type, range requests, `ETag`, `Last-Modified` and conditional requests.
+- Packaged audiobooks (`application/audiobook+zip`) for books of two or more tracks, built on the fly with stored entries and an embedded `manifest.json`, described by `indirectAcquisition`, resumable with range requests and using ZIP64 when an audiobook passes 4 GB or 65,535 entries. Nothing is written to disk.
+- An audiobook sample of the first five minutes, linked with rel `http://opds-spec.org/acquisition/sample`. A track that crosses the five-minute mark is cut at an MP3 frame boundary; books whose crossing track is not MP3 have no sample yet.
+- Per-track titles, bitrates and cached CRC-32 checksums for audiobook files (migration `AudiobookTracks`).
+- Conformance checks for audiobook manifests (`audiobook.manifest`), tracks (`audiobook.tracks`), packages (`audiobook.package`) and samples (`audiobook.sample`), and an M4B audiobook with chapters in the sample library.
+- OPDS Progression at `/opds/v2/publications/{id}/progression`: `GET` returns the signed-in user's last progression document and `PUT` stores one, validated against the OPDS Progression draft, with `400` `progression-invalid-payload`, `403` `progression-incorrect-user` and `409` `progression-date` Problem Details. Older writes are rejected, equal timestamps are accepted, and dates more than `Opdsy:Opds:ProgressionClockSkew` (10 minutes) in the future are refused (migration `ReadingProgression`).
+- A progression link, with `properties.authenticate`, on every publication in feeds, groups and publication documents.
+- A "Continue reading" root group and a paginated `/opds/v2/reading` feed of the signed-in user's unfinished publications, most recently read first.
+- A page number derived from each progression document for comics and other paged publications, from a page reference or from `progression`, stored for OPDS-PSE.
+- Conformance checks for progression (`progression.round-trip`, `progression.invalid`, `progression.stale`), structured metadata (`opds2.metadata`) and accessibility metadata (`opds2.accessibility`), a crawler check that every publication links progression, and a mapping of every spec 4.2 row to its checks in `docs/conformance.md`.
+- An OPDS 1.2 Atom catalogue under `/opds/v1.2`, rendered from the same model as OPDS 2.0: navigation and acquisition feeds, entries with Dublin Core metadata, `related` links, acquisition, cover, thumbnail and progression links, and an authentication document link.
+- OPDS 1.2 pagination links with OpenSearch totals, an OpenSearch 1.1 description at `/opds/v1.2/opensearch.xml` served as `application/opensearchdescription+xml`, and facets with `opds:facetGroup`, `opds:activeFacet` and `thr:count` matching the OPDS 2.0 counts.
+- OPDS-PSE 1.2 page streaming at `/opds/v1.2/publications/{id}/pse/{pageNumber}` with `pse:count`, `pse:lastRead` and `pse:lastReadDate` from the stored progression. WebP pages are transcoded once to JPEG or PNG and cached; comics with AVIF or JPEG XL pages have no PSE link (migration `AddUndecodablePagesFlag`).
+- Conformance checks for OPDS 1.2 (`opds12.crawl`, `opds12.pagination`, `opds12.opensearch`, `opds12.facets`, `opds12.pse`), an `--atom-dump` option, a WebP comic in the sample library, and a verify step that validates every crawled Atom document with jing against the RFC 4287 RELAX NG schema, skipped when Java is not installed.
+- Library organisation modes, set per library with `Opdsy:Libraries:<n>:Mode`: `Filesystem` (the default, the directory tree as it is, safe on read-only mounts), `Managed` (a hierarchy from a path template such as `{author}/{series}/{title}`, with safe folder names) and `Hybrid` (the directory tree with rules per directory or metadata field).
+- Folder navigation at `/opds/v2/folders` and `/opds/v1.2/folders`, with a feed per folder showing subfolders with recursive counts and the books inside, and a "Folders" entry in the root feed (migration `LibraryOrganisation`).
+- Imports from a managed library's incoming directory through `/api/admin/libraries/{id}/imports`: a preview that moves nothing, confirmation by fingerprint, moves journalled before each file, undo, collision-safe names, and recovery of an interrupted batch at start-up. Import actions are audited.
+- An organisation preview at `/api/admin/libraries/{id}/organisation/preview` showing the folders a mode, template or rule set would produce.
+- A guide to library organisation (`docs/library-organisation.md`) and a conformance check comparing the OPDS 2.0 and OPDS 1.2 folder trees (`folders.tree`).
+- A web admin interface at `/admin` (React, served by the server) with a set-up wizard, dashboard, libraries with OPDS 2.0 and OPDS 1.2 addresses, copy buttons and QR codes, organisation and imports, publications with metadata and cover edits, scans and files needing attention, users and app passwords, logs and audit, health and settings. It has dark and light themes and accent colours from the OPDSy app, the app's languages with right-to-left layouts, and works from 320 pixels wide with a keyboard alone. See `docs/admin.md`.
+- Session sign-in for administrators at `/api/session` with an `HttpOnly`, `SameSite=Strict` cookie, and antiforgery tokens from `/api/antiforgery` required on every state-changing API request.
+- Security headers and a content security policy on every response, with a strict policy for `/admin`.
+- Admin API endpoints for libraries (stored in `libraries.json` and applied without a restart), scans and their history, files that are missing, not indexed or out of date, publications, metadata edits with history and rollback, covers, health, settings, server logs, user changes and the update notice.
+- An OpenAPI document at `/openapi/v1.json` and an API reference at `/scalar` for administrators, which `Opdsy:ApiReference` turns off.
+- An optional update notice that checks the release feed at most once a day, configured under `Opdsy:Updates` and turned off without any outbound request.
+- The quality gate lints, tests and builds the admin interface and runs its Playwright end to end and axe accessibility tests, and the container image builds the interface.
+- ADR 0022 for the admin interface architecture.
+- Daily database backups with `VACUUM INTO`, checked and kept for seven runs by default (`Opdsy:Backup`), manual backups and downloads in the admin interface, and a `restore` command that keeps the previous database.
+- Versioned export and import archive with administration settings, users with password hashes only, metadata edits and reading progress, validated strictly before anything is written; per-user reading progress download.
+- "Backups and data" screen in the admin interface.
+- `/health/ready`, checking the database and every library folder.
+- Optional Prometheus metrics for requests, scans, libraries and caches, off by default and protected by a bearer token (`Opdsy:Metrics`).
+- Log timestamps in the `TZ` time zone with their offset, and `user` in the Compose file from `OPDSY_UID` and `OPDSY_GID`.
+- Sample Compose file for two instances on one host.
+- Local release script (`build/release.sh`) with a dry run, self-contained builds for Linux, macOS and Windows, SBOM, release notes and checksums, and generated third-party notices.
+- Operations guide and ADR 0023 for backups, data transfer, readiness and metrics.
+- Load test tool (`build/load-test.cs`) and a 50,000 publication performance run (`build/perf.sh`, `build/sample-library.cs --bulk`), replacing k6 (ADR 0007), with results in `docs/performance.md`.
+- Feed summary cache: the ordered ids and facets of each feed are kept until the catalogue changes (ADR 0024).
+- The image cache index is built in the background at start-up instead of on the first cover request.
+- Quick start, reverse proxy, reading apps, upgrading and troubleshooting guides, a Caddy Compose example, and the documentation checklist and 1.0 acceptance review under `docs/acceptance`.
+
+### Changed
+
+- The read status facet counts a publication as read when its stored progression is 1 and as reading when it has any other stored progression.
+- The sample library's non-fiction EPUB books carry EPUB accessibility metadata.
+- The cover cache ignores the new `cache/pages` folder, and cache temporary files are removed only once they are ten minutes old, so a write in progress is never deleted.
+- The sample library's comics have larger pages and its CBR is solid, and `opds2.formats` no longer treats sample links as acquisitions.
+- The conformance crawler and the catalogue crawl test no longer follow links inside `facets`, which `opds2.facets` covers.
+- The sample library's MP3 audiobook is now six minutes long, so its sample is cut, and `opds2.formats` treats audiobook packages as audiobooks.
+- Book descriptions are sanitised with HtmlSanitizer before they are stored, and plain text descriptions are HTML-encoded.
+- Books are read again once after an upgrade that improves metadata extraction, and files with newly supported extensions are picked up by the next scan.
+- The container image keeps only the native libraries for its own architecture.
+- Request logs record the matched route pattern instead of the requested path and query string, and ASP.NET Core diagnostics that log raw URLs are switched off, so credentials sent in a URL are never logged.
+- OPDS 2.0 feeds and publication documents link their OPDS 1.2 equivalent with `rel="alternate"`; nothing else in the OPDS 2.0 output changes.
+- Comics are read again once after the upgrade so pages that cannot be decoded are flagged, and the sample library now has 73 publications.
+- The root feed has a "Folders" navigation entry, and the quality gate waits for the folder index before running the conformance suite.
+- Requests to `/api/admin` have their own rate limit per administrator, `Opdsy:Security:AdminPermitsPerMinute` (600 by default), so the admin interface is not held to the sign-in limit.
+- Metadata overrides keep an edit history (migration `MetadataEditHistory`).
+- The quality gate keeps its working files under `artifacts/verify-work` instead of the system temporary folder.
+- Facet "All" counts reuse the feed total when the facet is not filtered, read status counts start from the user's progress rows, and a page's files are loaded by publication id.
+- The container image uses workstation garbage collection with `DOTNET_GCConserveMemory=7`, which lowers resident memory with a large library.
+
+### Removed
+
+- The temporary Development-only access to the OPDS catalogue and the `503` response in other environments.
+
+### Fixed
+
+- When a track of a multi-file audiobook goes missing, the audiobook's duration and track list are recomputed, and again when the track comes back.
+- The coverage gate no longer counts a file twice when test projects report it against different source roots.
+- Scans no longer slow down as the library grows: each batch tracked every earlier scan entity through the scan's library, so 5,000 books took 554 s and now take 78 s.
+- The image cache no longer sorts its whole index on every write while under its size limit.

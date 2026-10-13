@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Catalogue server">
+  <rect width="512" height="512" rx="96" fill="#3a4a5c"/>
+  <path d="M136 128h96a40 40 0 0 1 40 40v216a32 32 0 0 0-32-32h-104z" fill="#f2f4f7"/>
+  <path d="M376 128h-72a40 40 0 0 0-40 40v216a32 32 0 0 1 32-32h80z" fill="#d5dbe3"/>
+</svg>

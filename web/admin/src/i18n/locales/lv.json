@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Bibliotēkas",
+    "settings": "Iestatījumi"
+  },
+  "common": {
+    "cancel": "Atcelt",
+    "copy": "Kopēt",
+    "continue": "Turpināt",
+    "save": "Saglabāt izmaiņas"
+  },
+  "errors": {
+    "generic": "Kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
+  },
+  "setup": {
+    "library": {
+      "short": "Bibliotēka",
+      "defaultName": "Grāmatas"
+    }
+  },
+  "users": {
+    "deleteMessage": "Šo darbību nevar atsaukt."
+  },
+  "appPasswords": {
+    "name": "Vārds"
+  },
+  "library": {
+    "name": "Vārds",
+    "path": "Mape",
+    "dangerZone": "Dzēst",
+    "pick": "Bibliotēka"
+  },
+  "libraries": {
+    "title": "Bibliotēkas",
+    "add": "Pievienot bibliotēku"
+  },
+  "organisation": {
+    "preview": "Priekšskatījums",
+    "folder": "Mape",
+    "count": "Grāmatas",
+    "rule": {
+      "directory": "Mape"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Neizdevās"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliotēkas",
+    "library": "Bibliotēka",
+    "completed": "Pabeigts",
+    "failed": "Neizdevās"
+  },
+  "files": {
+    "library": "Bibliotēka"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Valoda"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliotēkas"
+  },
+  "health": {
+    "version": "Versija",
+    "unknown": "Nezināms",
+    "mounted": "Mape"
+  },
+  "settings": {
+    "title": "Iestatījumi"
+  },
+  "appearance": {
+    "title": "Izskats",
+    "themes": {
+      "dark": "Tumšs",
+      "light": "Gaisma"
+    },
+    "accent": "Akcenta krāsa",
+    "language": "Valoda"
+  },
+  "pager": {
+    "label": "Lapas"
+  }
+}

@@ -1,0 +1,161 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Opdsy.Server.Data;
+using Opdsy.Server.Data.Entities;
+using Opdsy.Server.Library.Configuration;
+using Opdsy.Server.Library.Scanning;
+
+namespace Opdsy.Server.Admin.Libraries;
+
+public sealed record AdminResult<T>(T? Value, int StatusCode, string? Error, IReadOnlyList<string>? Errors = null)
+{
+    public bool Succeeded => Error is null;
+}
+
+public static class AdminResult
+{
+    public static AdminResult<T> Ok<T>(T value) => new(value, StatusCodes.Status200OK, null);
+
+    public static AdminResult<T> Fail<T>(int statusCode, string error, IReadOnlyList<string>? errors = null) => new(default, statusCode, error, errors);
+}
+
+public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStore store, LibraryCatalogue catalogue, ScanCoordinator coordinator)
+{
+    public const string ConfiguredElsewhere = "This library is defined in the server configuration. Change it there and restart the server.";
+    public const string NotFound = "Library not found.";
+
+    public async Task<IReadOnlyList<LibrarySummary>> ListAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var ids = catalogue.ConfiguredLibraryIds;
+        var libraries = await db.Libraries.AsNoTracking().Where(l => ids.Contains(l.Id)).OrderBy(l => l.Name).ToListAsync(cancellationToken);
+        var counts = await CountsAsync(ids, cancellationToken);
+        var scans = await db.LibraryScans.AsNoTracking().Where(s => ids.Contains(s.LibraryId))
+            .GroupBy(s => s.LibraryId).Select(g => g.OrderByDescending(s => s.Id).First()).ToListAsync(cancellationToken);
+        var stored = store.List();
+        var origin = request.Scheme + "://" + request.Host.ToUriComponent() + request.PathBase.ToUriComponent();
+        return [.. libraries.Select(l => Summarise(l, stored, counts.GetValueOrDefault(l.Id, new LibraryCounts(0, 0, 0, 0)), scans.FirstOrDefault(s => s.LibraryId == l.Id), origin))];
+    }
+
+    public async Task<AdminResult<int>> CreateAsync(LibraryRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var definition = ToDefinition(request);
+        var result = await store.AddAsync(definition, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status400BadRequest, "The library settings are not valid.", result.Errors);
+        }
+
+        await coordinator.ApplyLibraryChangesAsync(cancellationToken);
+        var id = await db.Libraries.AsNoTracking().Where(l => l.Name == definition.Name).Select(l => l.Id).FirstAsync(cancellationToken);
+        return AdminResult.Ok(id);
+    }
+
+    public async Task<AdminResult<int>> UpdateAsync(int id, LibraryRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var name = catalogue.DefinitionOf(id)?.Name;
+        if (name is null)
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status404NotFound, NotFound);
+        }
+
+        if (!store.IsManaged(name))
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status409Conflict, ConfiguredElsewhere);
+        }
+
+        var result = await store.UpdateAsync(name, ToDefinition(request), cancellationToken);
+        if (!result.Succeeded)
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status400BadRequest, "The library settings are not valid.", result.Errors);
+        }
+
+        await coordinator.ApplyLibraryChangesAsync(cancellationToken);
+        return AdminResult.Ok(id);
+    }
+
+    public async Task<AdminResult<int>> DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        var name = catalogue.DefinitionOf(id)?.Name;
+        if (name is null)
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status404NotFound, NotFound);
+        }
+
+        if (!store.IsManaged(name))
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status409Conflict, ConfiguredElsewhere);
+        }
+
+        var result = await store.RemoveAsync(name, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status400BadRequest, "The library could not be removed.", result.Errors);
+        }
+
+        await coordinator.ApplyLibraryChangesAsync(cancellationToken);
+        return AdminResult.Ok(id);
+    }
+
+    private async Task<Dictionary<int, LibraryCounts>> CountsAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)
+    {
+        var rows = await db.LibraryFiles.AsNoTracking().Where(f => ids.Contains(f.LibraryId))
+            .GroupBy(f => f.LibraryId)
+            .Select(g => new
+            {
+                LibraryId = g.Key,
+                Files = g.Count(),
+                Missing = g.Count(f => f.IsMissing),
+                Failed = g.Count(f => f.ScanError != null),
+            })
+            .ToListAsync(cancellationToken);
+        var publications = await db.LibraryFiles.AsNoTracking().Where(f => ids.Contains(f.LibraryId) && !f.IsMissing && f.PublicationId != null)
+            .Select(f => new { f.LibraryId, f.PublicationId }).Distinct()
+            .GroupBy(f => f.LibraryId).Select(g => new { LibraryId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(
+            r => r.LibraryId,
+            r => new LibraryCounts(publications.FirstOrDefault(p => p.LibraryId == r.LibraryId)?.Count ?? 0, r.Files, r.Missing, r.Failed));
+    }
+
+    private LibrarySummary Summarise(Data.Entities.Library library, IReadOnlyList<StoredLibrary> stored, LibraryCounts counts, LibraryScan? scan, string origin)
+    {
+        var entry = stored.FirstOrDefault(s => string.Equals(s.Definition.Name.Trim(), library.Name, StringComparison.OrdinalIgnoreCase));
+        var definition = entry?.Definition ?? new LibraryDefinition { Name = library.Name };
+        var id = library.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return new LibrarySummary(
+            library.Id,
+            library.Name,
+            library.RootPath,
+            definition.Path,
+            definition.Include,
+            definition.Exclude,
+            library.OrganisationMode,
+            definition.Template,
+            definition.Incoming,
+            definition.Rules,
+            entry?.Source == LibrarySource.Managed,
+            library.IsOffline,
+            library.IsRestricted,
+            library.AllowAnonymous,
+            coordinator.RunningLibraryId == library.Id,
+            coordinator.QueuedLibraryIds.Contains(library.Id),
+            counts,
+            scan is null ? null : new LibraryScanSummary(scan.Id, scan.StartedAt, scan.CompletedAt, scan.FilesProcessed, scan.FilesFailed),
+            new OpdsLinks(origin + "/opds/v2/libraries/" + id, origin + "/opds/v1.2/libraries/" + id));
+    }
+
+    private static LibraryDefinition ToDefinition(LibraryRequest request) => new()
+    {
+        Name = request.Name?.Trim() ?? string.Empty,
+        Path = string.IsNullOrWhiteSpace(request.Path) ? null : request.Path.Trim(),
+        Include = [.. request.Include ?? []],
+        Exclude = [.. request.Exclude ?? []],
+        Mode = request.Mode ?? OrganisationMode.Filesystem,
+        Template = string.IsNullOrWhiteSpace(request.Template) ? null : request.Template.Trim(),
+        Incoming = string.IsNullOrWhiteSpace(request.Incoming) ? null : request.Incoming.Trim(),
+        Rules = [.. request.Rules ?? []],
+    };
+}

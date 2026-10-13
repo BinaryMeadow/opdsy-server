@@ -1,0 +1,30 @@
+namespace Opdsy.Server.Metadata.Tests;
+
+public sealed class FilenameMetadataParserTests
+{
+    [Theory]
+    [InlineData("Fiction/Ursula K. Le Guin - A Wizard of Earthsea.epub", "A Wizard of Earthsea", "Ursula K. Le Guin")]
+    [InlineData("Terry Pratchett/Mort.epub", "Mort", "Terry Pratchett")]
+    [InlineData("Neil_Gaiman & Terry_Pratchett - Good_Omens.epub", "Good Omens", "Neil Gaiman|Terry Pratchett")]
+    [InlineData("Loose.epub", "Loose", "")]
+    public void Filename_and_folder_fill_missing_metadata(string path, string title, string authors)
+    {
+        var metadata = FilenameMetadataParser.Parse(path);
+
+        Assert.Equal(title, metadata.Title);
+        Assert.Equal(authors, string.Join('|', metadata.GetAuthors().Select(a => a.Name)));
+    }
+
+    [Fact]
+    public void Fallback_only_fills_gaps()
+    {
+        var extracted = new BookMetadata { Title = "Real Title", Contributors = [new BookContributor("Ed", ContributorRoles.Editor)] };
+        var fallback = FilenameMetadataParser.Parse("Someone - Other.epub");
+
+        var merged = extracted.WithFallback(fallback);
+
+        Assert.Equal("Real Title", merged.Title);
+        Assert.Equal(["Someone"], merged.GetAuthors().Select(a => a.Name));
+        Assert.Contains(merged.Contributors, c => c.Role == ContributorRoles.Editor);
+    }
+}

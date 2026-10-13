@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "bibliotekos",
+    "settings": "Nustatymai"
+  },
+  "common": {
+    "cancel": "Atšaukti",
+    "copy": "Kopijuoti",
+    "continue": "Tęsti",
+    "save": "Išsaugoti pakeitimus"
+  },
+  "errors": {
+    "generic": "Kažkas nutiko. Bandykite dar kartą."
+  },
+  "setup": {
+    "library": {
+      "short": "biblioteka",
+      "defaultName": "Knygos"
+    }
+  },
+  "users": {
+    "deleteMessage": "To negalima anuliuoti."
+  },
+  "appPasswords": {
+    "name": "Vardas"
+  },
+  "library": {
+    "name": "Vardas",
+    "path": "Aplankas",
+    "dangerZone": "Ištrinti",
+    "pick": "biblioteka"
+  },
+  "libraries": {
+    "title": "bibliotekos",
+    "add": "Pridėti biblioteką"
+  },
+  "organisation": {
+    "preview": "Peržiūra",
+    "folder": "Aplankas",
+    "count": "Knygos",
+    "rule": {
+      "directory": "Aplankas"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Nepavyko"
+    }
+  },
+  "scans": {
+    "libraries": "bibliotekos",
+    "library": "biblioteka",
+    "completed": "Baigta",
+    "failed": "Nepavyko"
+  },
+  "files": {
+    "library": "biblioteka"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Kalba"
+    }
+  },
+  "dashboard": {
+    "libraries": "bibliotekos"
+  },
+  "health": {
+    "version": "Versija",
+    "unknown": "Nežinoma",
+    "mounted": "Aplankas"
+  },
+  "settings": {
+    "title": "Nustatymai"
+  },
+  "appearance": {
+    "title": "Išvaizda",
+    "themes": {
+      "dark": "Tamsus",
+      "light": "Šviesa"
+    },
+    "accent": "Akcentinė spalva",
+    "language": "Kalba"
+  },
+  "pager": {
+    "label": "Puslapiai"
+  }
+}

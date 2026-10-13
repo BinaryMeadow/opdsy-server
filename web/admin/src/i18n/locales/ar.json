@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "المكتبات",
+    "settings": "الإعدادات"
+  },
+  "common": {
+    "cancel": "إلغاء",
+    "copy": "نسخ",
+    "continue": "متابعة",
+    "save": "حفظ التغييرات"
+  },
+  "errors": {
+    "generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+  },
+  "setup": {
+    "library": {
+      "short": "المكتبة",
+      "defaultName": "الكتب"
+    }
+  },
+  "users": {
+    "deleteMessage": "لا يمكن التراجع عن هذا."
+  },
+  "appPasswords": {
+    "name": "الاسم"
+  },
+  "library": {
+    "name": "الاسم",
+    "path": "مجلد",
+    "dangerZone": "حذف",
+    "pick": "المكتبة"
+  },
+  "libraries": {
+    "title": "المكتبات",
+    "add": "إضافة مكتبة"
+  },
+  "organisation": {
+    "preview": "معاينة",
+    "folder": "مجلد",
+    "count": "الكتب",
+    "rule": {
+      "directory": "مجلد"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "فشل"
+    }
+  },
+  "scans": {
+    "libraries": "المكتبات",
+    "library": "المكتبة",
+    "completed": "منتهٍ",
+    "failed": "فشل"
+  },
+  "files": {
+    "library": "المكتبة"
+  },
+  "metadata": {
+    "fields": {
+      "language": "اللغة"
+    }
+  },
+  "dashboard": {
+    "libraries": "المكتبات"
+  },
+  "health": {
+    "ok": "حسنًا",
+    "version": "الإصدار",
+    "unknown": "غير معروف",
+    "mounted": "مجلد"
+  },
+  "settings": {
+    "title": "الإعدادات"
+  },
+  "appearance": {
+    "title": "المظهر",
+    "themes": {
+      "dark": "داكن",
+      "light": "فاتح"
+    },
+    "accent": "لون التمييز",
+    "language": "اللغة"
+  },
+  "pager": {
+    "label": "الصفحات"
+  }
+}

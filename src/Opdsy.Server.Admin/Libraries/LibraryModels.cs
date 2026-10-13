@@ -1,0 +1,42 @@
+using System.Text.Json.Serialization;
+using Opdsy.Server.Data.Entities;
+using Opdsy.Server.Library.Organisation;
+
+namespace Opdsy.Server.Admin.Libraries;
+
+public sealed record LibraryRequest(
+    string? Name,
+    string? Path,
+    IReadOnlyList<string>? Include,
+    IReadOnlyList<string>? Exclude,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<OrganisationMode>))] OrganisationMode? Mode,
+    string? Template,
+    string? Incoming,
+    IReadOnlyList<HybridRuleDefinition>? Rules);
+
+public sealed record LibraryScanSummary(int Id, DateTimeOffset StartedAt, DateTimeOffset? CompletedAt, int FilesProcessed, int FilesFailed);
+
+public sealed record LibraryCounts(int Publications, int Files, int Missing, int Failed);
+
+public sealed record OpdsLinks(string V2, string V1);
+
+public sealed record LibrarySummary(
+    int Id,
+    string Name,
+    string RootPath,
+    string? Path,
+    IReadOnlyList<string> Include,
+    IReadOnlyList<string> Exclude,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<OrganisationMode>))] OrganisationMode Mode,
+    string? Template,
+    string? Incoming,
+    IReadOnlyList<HybridRuleDefinition> Rules,
+    bool Editable,
+    bool IsOffline,
+    bool Restricted,
+    bool AllowAnonymous,
+    bool Scanning,
+    bool Queued,
+    LibraryCounts Counts,
+    LibraryScanSummary? LastScan,
+    OpdsLinks Opds);

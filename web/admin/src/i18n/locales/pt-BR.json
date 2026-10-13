@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Bibliotecas",
+    "settings": "Configurações"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "copy": "Copiar",
+    "continue": "Continuar",
+    "save": "Salvar alterações"
+  },
+  "errors": {
+    "generic": "Algo deu errado. Tente novamente."
+  },
+  "setup": {
+    "library": {
+      "short": "Biblioteca",
+      "defaultName": "Livros"
+    }
+  },
+  "users": {
+    "deleteMessage": "Isso não pode ser desfeito."
+  },
+  "appPasswords": {
+    "name": "Nome"
+  },
+  "library": {
+    "name": "Nome",
+    "path": "Pasta",
+    "dangerZone": "Excluir",
+    "pick": "Biblioteca"
+  },
+  "libraries": {
+    "title": "Bibliotecas",
+    "add": "Adicionar biblioteca"
+  },
+  "organisation": {
+    "preview": "Ouvir prévia",
+    "folder": "Pasta",
+    "count": "Livros",
+    "rule": {
+      "directory": "Pasta"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Falhou"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliotecas",
+    "library": "Biblioteca",
+    "completed": "Concluído",
+    "failed": "Falhou"
+  },
+  "files": {
+    "library": "Biblioteca"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Idioma"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliotecas"
+  },
+  "health": {
+    "version": "Versão",
+    "unknown": "Desconhecido",
+    "mounted": "Pasta"
+  },
+  "settings": {
+    "title": "Configurações"
+  },
+  "appearance": {
+    "title": "Aparência",
+    "themes": {
+      "dark": "Escuro",
+      "light": "Claro"
+    },
+    "accent": "Cor de destaque",
+    "language": "Idioma"
+  },
+  "pager": {
+    "label": "Páginas"
+  }
+}

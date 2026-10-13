@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "title": "Languages",
+    "modified": "2025-03-05T05:06:07+00:00",
+    "numberOfItems": 2
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/languages",
+      "type": "application/opds+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2",
+      "type": "application/opds+json",
+      "rel": "start"
+    },
+    {
+      "href": "{origin}/opds/v2/search{?query,title,author,language}",
+      "type": "application/opds+json",
+      "rel": "search",
+      "title": "Search",
+      "templated": true
+    },
+    {
+      "href": "{origin}/opds/v1.2/languages",
+      "type": "application/atom+xml;profile=opds-catalog;kind=navigation",
+      "rel": "alternate"
+    }
+  ],
+  "navigation": [
+    {
+      "href": "{origin}/opds/v2/languages/en_GB",
+      "type": "application/opds+json",
+      "title": "English (United Kingdom)",
+      "properties": {
+        "numberOfItems": 1
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/languages/not%20a%20language%21",
+      "type": "application/opds+json",
+      "title": "not a language!",
+      "properties": {
+        "numberOfItems": 1
+      }
+    }
+  ]
+}

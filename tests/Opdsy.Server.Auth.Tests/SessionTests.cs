@@ -1,0 +1,184 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Opdsy.Server.Testing;
+
+namespace Opdsy.Server.Auth.Tests;
+
+public sealed class SessionTests
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Administrators_sign_in_with_a_strict_http_only_cookie_and_sign_out()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var client = host.CreateClient();
+
+        using var before = await client.GetAsync(new Uri("/api/session", UriKind.Relative), Token);
+        using var beforeBody = JsonDocument.Parse(await before.Content.ReadAsStringAsync(Token));
+        Assert.False(beforeBody.RootElement.GetProperty("authenticated").GetBoolean());
+
+        using var signIn = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = AuthTestHost.AdminName, password = AuthTestHost.AdminPassword }, Token);
+        Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        var cookie = Assert.Single(signIn.Headers.GetValues("Set-Cookie"), c => c.StartsWith(AuthConstants.SessionCookieName + "=", StringComparison.Ordinal));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
+
+        using var users = await client.GetAsync(new Uri("/api/admin/users", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.OK, users.StatusCode);
+        using var after = await client.GetAsync(new Uri("/api/session", UriKind.Relative), Token);
+        using var afterBody = JsonDocument.Parse(await after.Content.ReadAsStringAsync(Token));
+        Assert.True(afterBody.RootElement.GetProperty("authenticated").GetBoolean());
+        Assert.Equal(AuthTestHost.AdminName, afterBody.RootElement.GetProperty("userName").GetString());
+
+        using var opds = await client.GetAsync(new Uri("/protected", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, opds.StatusCode);
+
+        using var signOut = await client.DeleteAsync(new Uri("/api/session", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.NoContent, signOut.StatusCode);
+        using var denied = await client.GetAsync(new Uri("/api/admin/users", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.SessionStarted)));
+        Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.SessionEnded)));
+    }
+
+    [Fact]
+    public async Task Readers_wrong_passwords_and_app_passwords_cannot_start_a_session()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var admin = host.CreateClient(AuthTestHost.AdminName, AuthTestHost.AdminPassword);
+        var adminId = await host.WithDbAsync(db => db.Users.Where(u => u.UserName == AuthTestHost.AdminName).Select(u => u.Id).SingleAsync());
+        using var created = await admin.PostAsJsonAsync(new Uri($"/api/admin/users/{adminId}/app-passwords", UriKind.Relative), new { name = "Script" }, Token);
+        using var json = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
+        var appPassword = json.RootElement.GetProperty("password").GetString()!;
+        using var client = host.CreateClient();
+
+        foreach (var (user, password) in new[] { (AuthTestHost.ReaderName, AuthTestHost.ReaderPassword), (AuthTestHost.AdminName, "not the password"), (AuthTestHost.AdminName, appPassword) })
+        {
+            using var response = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = user, password }, Token);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.False(response.Headers.Contains("Set-Cookie") && response.Headers.GetValues("Set-Cookie").Any(c => c.StartsWith(AuthConstants.SessionCookieName + "=", StringComparison.Ordinal)));
+        }
+
+        Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.SessionRefused)));
+    }
+
+    [Fact]
+    public async Task State_changing_requests_without_an_antiforgery_token_are_rejected()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var admin = host.CreateClient(AuthTestHost.AdminName, AuthTestHost.AdminPassword);
+
+        using var missing = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/admin/users", UriKind.Relative))
+        {
+            Content = JsonContent.Create(new { userName = "carol", password = "carol's long secret" }),
+        };
+        missing.Headers.Add(AntiforgeryHandler.SkipHeader, "1");
+        using var forged = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/admin/users", UriKind.Relative))
+        {
+            Content = JsonContent.Create(new { userName = "carol", password = "carol's long secret" }),
+        };
+        forged.Headers.Add(AntiforgeryHandler.TokenHeader, "forged");
+        using var signIn = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/session", UriKind.Relative))
+        {
+            Content = JsonContent.Create(new { userName = AuthTestHost.AdminName, password = AuthTestHost.AdminPassword }),
+        };
+        signIn.Headers.Add(AntiforgeryHandler.SkipHeader, "1");
+
+        using var missingResponse = await admin.SendAsync(missing, Token);
+        using var forgedResponse = await admin.SendAsync(forged, Token);
+        using var anonymous = host.CreateClient();
+        using var signInResponse = await anonymous.SendAsync(signIn, Token);
+        using var withToken = await admin.PostAsJsonAsync(new Uri("/api/admin/users", UriKind.Relative), new { userName = "carol", password = "carol's long secret" }, Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, missingResponse.StatusCode);
+        Assert.Equal("application/problem+json", missingResponse.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.BadRequest, forgedResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, signInResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, withToken.StatusCode);
+        Assert.Contains(host.Logs.Messages, m => m.Contains("without a valid antiforgery token", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Antiforgery_token_endpoint_is_not_cacheable_and_requires_a_secure_transport()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var secure = host.CreateClient();
+        using var insecure = host.CreateClient(https: false);
+
+        using var token = await secure.GetAsync(new Uri("/api/antiforgery", UriKind.Relative), Token);
+        using var refused = await insecure.GetAsync(new Uri("/api/antiforgery", UriKind.Relative), Token);
+        using var body = JsonDocument.Parse(await token.Content.ReadAsStringAsync(Token));
+
+        Assert.Equal(HttpStatusCode.OK, token.StatusCode);
+        Assert.True(token.Headers.CacheControl?.NoStore);
+        Assert.Equal(AuthConstants.AntiforgeryHeaderName, body.RootElement.GetProperty("headerName").GetString());
+        Assert.False(string.IsNullOrEmpty(body.RootElement.GetProperty("token").GetString()));
+        Assert.NotEqual(HttpStatusCode.OK, refused.StatusCode);
+    }
+
+    [Fact]
+    public async Task Changing_a_password_ends_existing_sessions()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var client = host.CreateClient();
+        using (var signIn = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = AuthTestHost.AdminName, password = AuthTestHost.AdminPassword }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        }
+
+        var adminId = await host.WithDbAsync(db => db.Users.Where(u => u.UserName == AuthTestHost.AdminName).Select(u => u.Id).SingleAsync());
+        using var changed = await client.PutAsJsonAsync(new Uri($"/api/admin/users/{adminId}/password", UriKind.Relative), new { password = "a brand new admin secret" }, Token);
+        using var after = await client.GetAsync(new Uri("/api/admin/users", UriKind.Relative), Token);
+
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
+    }
+
+    [Fact]
+    public async Task Administrators_can_update_and_delete_users_but_never_remove_the_last_administrator()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var admin = host.CreateClient(AuthTestHost.AdminName, AuthTestHost.AdminPassword);
+        var adminId = await host.WithDbAsync(db => db.Users.Where(u => u.UserName == AuthTestHost.AdminName).Select(u => u.Id).SingleAsync());
+        var readerId = await host.WithDbAsync(db => db.Users.Where(u => u.UserName == AuthTestHost.ReaderName).Select(u => u.Id).SingleAsync());
+
+        using var demoteSelf = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{adminId}", UriKind.Relative), new { role = "reader" }, Token);
+        using var disableSelf = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{adminId}", UriKind.Relative), new { disabled = true }, Token);
+        using var deleteSelf = await admin.DeleteAsync(new Uri($"/api/admin/users/{adminId}", UriKind.Relative), Token);
+        using var badRole = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{readerId}", UriKind.Relative), new { role = "owner" }, Token);
+        using var missing = await admin.PutAsJsonAsync(new Uri("/api/admin/users/9999", UriKind.Relative), new { disabled = true }, Token);
+        using var weak = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{readerId}/password", UriKind.Relative), new { password = "weak" }, Token);
+        using var disable = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{readerId}", UriKind.Relative), new { disabled = true }, Token);
+        using var promote = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{readerId}", UriKind.Relative), new { role = "admin", disabled = false }, Token);
+        using var reset = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{readerId}/password", UriKind.Relative), new { password = "a new reader secret" }, Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, demoteSelf.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, disableSelf.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, deleteSelf.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badRole.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, disable.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, promote.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        Assert.True(await host.WithDbAsync(db => db.Users.Where(u => u.Id == readerId).Select(u => u.IsAdmin).SingleAsync()));
+
+        using var reader = host.CreateClient(AuthTestHost.ReaderName, "a new reader secret");
+        using var demoteOther = await reader.PutAsJsonAsync(new Uri($"/api/admin/users/{adminId}", UriKind.Relative), new { role = "reader" }, Token);
+        Assert.Equal(HttpStatusCode.OK, demoteOther.StatusCode);
+        using var demoteSelfLast = await reader.PutAsJsonAsync(new Uri($"/api/admin/users/{readerId}", UriKind.Relative), new { role = "reader" }, Token);
+        Assert.Equal(HttpStatusCode.BadRequest, demoteSelfLast.StatusCode);
+
+        using var deleted = await reader.DeleteAsync(new Uri($"/api/admin/users/{adminId}", UriKind.Relative), Token);
+        using var deletedAgain = await reader.DeleteAsync(new Uri($"/api/admin/users/{adminId}", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, deletedAgain.StatusCode);
+        Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.UserDeleted)));
+        Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.UserUpdated)));
+        Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.UserPasswordChanged)));
+    }
+}

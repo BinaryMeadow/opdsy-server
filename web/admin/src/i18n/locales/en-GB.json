@@ -1,0 +1,559 @@
+{
+  "app": {
+    "name": "OPDSy Server",
+    "documentTitle": "{{page}} | OPDSy Server"
+  },
+  "shell": {
+    "skipToContent": "Skip to main content",
+    "home": "OPDSy home",
+    "signOut": "Sign out",
+    "menu": "Menu",
+    "navigation": "Main"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "libraries": "Libraries",
+    "organisation": "Organisation",
+    "publications": "Publications",
+    "scans": "Scans",
+    "users": "Users",
+    "health": "Health",
+    "logs": "Logs",
+    "settings": "Settings",
+    "data": "Backups and data"
+  },
+  "common": {
+    "retry": "Try again",
+    "loading": "Loading",
+    "cancel": "Cancel",
+    "copy": "Copy",
+    "copied": "Copied to the clipboard",
+    "copyFailed": "Could not copy. Select the text and copy it yourself.",
+    "back": "Back",
+    "continue": "Continue",
+    "save": "Save changes",
+    "saved": "Changes saved",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFoundTitle": "Page not found",
+    "notFoundMessage": "The page you asked for does not exist or has moved.",
+    "backToDashboard": "Back to the dashboard",
+    "unexpectedTitle": "Something went wrong",
+    "unexpectedMessage": "The admin interface hit an unexpected problem. Reload the page to try again.",
+    "reload": "Reload the page"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "description": "Sign in with an administrator account to manage this server.",
+    "userName": "User name",
+    "password": "Password",
+    "submit": "Sign in",
+    "signingIn": "Signing in",
+    "refused": "The user name or password is incorrect, or the account is not an administrator.",
+    "throttled": "Too many attempts. Wait a minute and try again."
+  },
+  "setup": {
+    "title": "Set up OPDSy Server",
+    "description": "Four short steps and your books will be ready to read.",
+    "progress": "Setup progress",
+    "stepLabel": "Step {{number}}: {{name}}",
+    "account": {
+      "title": "Create the administrator",
+      "short": "Administrator",
+      "description": "This account manages the server. Choose a strong password you do not use anywhere else.",
+      "submit": "Create administrator"
+    },
+    "library": {
+      "title": "Add your first library",
+      "short": "Library",
+      "description": "A library is a folder of books. Paths are relative to the books folder.",
+      "defaultName": "Books"
+    },
+    "organisation": {
+      "title": "Choose how files are organised",
+      "short": "Organisation",
+      "description": "Leave your folders as they are, or let OPDSy Server arrange new books for you."
+    },
+    "scan": {
+      "title": "Scan your library",
+      "short": "Scan",
+      "description": "The first scan reads every book and builds the catalogue. You can keep working while it runs.",
+      "submit": "Start scanning"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Accounts that can sign in to the server and read from your libraries.",
+    "list": "All users",
+    "add": "Add a user",
+    "userName": "User name",
+    "userNameRequired": "Enter a user name.",
+    "role": "Role",
+    "roleHint": "Administrators can manage the server. Readers can only read.",
+    "roles": {
+      "admin": "Administrator",
+      "reader": "Reader"
+    },
+    "status": "Status",
+    "active": "Active",
+    "disabled": "Disabled",
+    "createdAt": "Created",
+    "create": "Create user",
+    "created": "User created",
+    "account": "Account",
+    "disable": "Disable this account",
+    "disableHint": "A disabled account cannot sign in or use its app passwords.",
+    "password": "Password",
+    "setPassword": "Set password",
+    "passwordChanged": "Password changed",
+    "delete": "Delete user",
+    "deleteDescription": "Deleting a user removes their app passwords and library access.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "This cannot be undone.",
+    "progress": "Reading progress",
+    "progressDescription": "Download this user's reading positions as JSON.",
+    "progressDownload": "Download reading progress"
+  },
+  "password": {
+    "new": "New password",
+    "confirm": "Confirm password",
+    "hint": "Use at least {{count}} characters.",
+    "tooShort": "The password must have at least {{count}} characters.",
+    "mismatch": "The passwords do not match."
+  },
+  "appPasswords": {
+    "title": "App passwords",
+    "description": "App passwords let reading apps sign in without the account password. Each one can be revoked on its own.",
+    "name": "Name",
+    "create": "Create app password",
+    "createdOnce": "App password for {{name}} created. Copy it now: it will not be shown again.",
+    "copy": "Copy app password",
+    "createdAt": "Created",
+    "lastUsed": "Last used",
+    "neverUsed": "Never",
+    "status": "Status",
+    "none": "No app passwords yet.",
+    "revoke": "Revoke",
+    "revokeNamed": "Revoke {{name}}",
+    "revoked": "Revoked",
+    "revokeTitle": "Revoke {{name}}?",
+    "revokeMessage": "Apps using this password will be signed out straight away."
+  },
+  "access": {
+    "title": "Who can read this library",
+    "allowAnonymous": "Allow anyone without signing in",
+    "allowAnonymousHint": "Only use this on a trusted home network.",
+    "restricted": "Only selected users",
+    "restrictedHint": "When off, every signed in user can read this library.",
+    "users": "Users with access",
+    "adminsAlways": "Administrators can always read every library.",
+    "save": "Save access"
+  },
+  "library": {
+    "name": "Name",
+    "path": "Folder",
+    "pathHint": "Relative to the books folder, for example fiction. Leave empty to use the books folder itself.",
+    "include": "Include patterns",
+    "exclude": "Exclude patterns",
+    "globHint": "One pattern per line, for example **/*.epub.",
+    "root": "Location",
+    "access": "Access",
+    "anonymousAllowed": "Anyone, without signing in",
+    "restrictedAccess": "Selected users",
+    "allUsers": "All signed in users",
+    "lastScan": "Last scan",
+    "neverScanned": "Not scanned yet",
+    "settings": "Library settings",
+    "configuredElsewhere": "This library is defined in the configuration file, so it can only be changed there.",
+    "organisationLink": "Change how files are organised",
+    "dangerZone": "Delete",
+    "delete": "Delete library",
+    "deleteDescription": "Deleting a library removes it from the catalogue. Your files stay where they are.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "Readers will lose access to these books until you add the library again.",
+    "pick": "Library",
+    "allLibraries": "All libraries",
+    "status": {
+      "offline": "Offline",
+      "scanning": "Scanning",
+      "queued": "Queued",
+      "ready": "Ready"
+    },
+    "counts": {
+      "publications": "Publications",
+      "missing": "Missing files",
+      "failed": "Failed files"
+    }
+  },
+  "libraries": {
+    "title": "Libraries",
+    "description": "Folders of books served by this server.",
+    "empty": "No libraries yet.",
+    "add": "Add library",
+    "addDescription": "Point OPDSy Server at a folder of books.",
+    "create": "Create library",
+    "manage": "Manage",
+    "manageNamed": "Manage {{name}}"
+  },
+  "opds": {
+    "title": "Connect a reading app",
+    "description": "Add one of these catalogue addresses to your reading app. The QR code holds the address only, never a password.",
+    "v2": "OPDS 2.0",
+    "v1": "OPDS 1.2",
+    "copy": "Copy the {{version}} address for {{name}}",
+    "qrVersion": "QR code format",
+    "qrLabel": "QR code for {{url}}",
+    "qrHint": "Scan with the OPDSy app to add this catalogue."
+  },
+  "organisation": {
+    "title": "Organisation",
+    "description": "Decide how book files are arranged on disk and import new books.",
+    "settings": "Organisation settings",
+    "mode": "Organisation mode",
+    "template": "Folder template",
+    "templateHint": "Use {author}, {series}, {title}, {year}, {language} and {format}. The last part must contain {title}.",
+    "incoming": "Incoming folder",
+    "incomingHint": "New books dropped here are moved into place when you confirm an import.",
+    "save": "Save organisation",
+    "saved": "Organisation saved and applied",
+    "preview": "Preview",
+    "previewDescription": "How the library would be arranged with these settings. Nothing moves until you confirm an import.",
+    "previewSummary": "{{changed}} of {{publications}} publications would be placed differently.",
+    "previewTruncated": "Only the first folders are shown.",
+    "foldersCaption": "Proposed folders",
+    "folder": "Folder",
+    "count": "Books",
+    "modes": {
+      "Filesystem": {
+        "title": "Leave files alone",
+        "description": "Your folders are the source of truth. Nothing is ever moved."
+      },
+      "Managed": {
+        "title": "Managed",
+        "description": "New books are filed using the folder template."
+      },
+      "Hybrid": {
+        "title": "Hybrid",
+        "description": "Rules decide where each book goes, with the template as a fallback."
+      }
+    },
+    "rule": {
+      "directory": "Folder",
+      "field": "Match field",
+      "value": "Match value",
+      "groupBy": "Group by",
+      "flatten": "Put books directly in the folder",
+      "title": "Rule {{number}}",
+      "remove": "Remove rule {{number}}",
+      "add": "Add rule"
+    }
+  },
+  "imports": {
+    "title": "Imports",
+    "description": "Plan an import to see where books in {{folder}} would go, then confirm it.",
+    "filesystemOnly": "Imports are available when the library is managed or hybrid.",
+    "plan": "Plan import",
+    "none": "No imports yet.",
+    "nothing": "Nothing to import.",
+    "itemsCaption": "Planned moves",
+    "source": "From",
+    "target": "To",
+    "state": "State",
+    "summary": "{{planned}} planned, {{moved}} moved, {{skipped}} skipped, {{failed}} failed.",
+    "confirm": "Confirm import",
+    "confirmTitle": "Move these books?",
+    "confirmMessage_one": "{{count}} book will be moved into the library.",
+    "confirmMessage_other": "{{count}} books will be moved into the library.",
+    "undo": "Undo import",
+    "undoTitle": "Undo this import?",
+    "undoMessage_one": "{{count}} book will be moved back to where it came from.",
+    "undoMessage_other": "{{count}} books will be moved back to where they came from.",
+    "states": {
+      "Previewed": "Planned",
+      "Running": "Running",
+      "Completed": "Completed",
+      "Interrupted": "Interrupted",
+      "Undoing": "Undoing",
+      "Undone": "Undone",
+      "UndoInterrupted": "Undo interrupted"
+    },
+    "itemStates": {
+      "Pending": "Waiting",
+      "Moved": "Moved",
+      "Skipped": "Skipped",
+      "Failed": "Failed",
+      "Restored": "Restored"
+    },
+    "showFiles": "Show the files"
+  },
+  "scans": {
+    "title": "Scans",
+    "description": "Scan libraries and review what the scanner found.",
+    "scanAll": "Scan all libraries",
+    "scanNow": "Scan now",
+    "scanNamed": "Scan {{name}} now",
+    "libraries": "Libraries",
+    "history": "Scan history",
+    "noHistory": "No scans yet.",
+    "library": "Library",
+    "started": "Started",
+    "completed": "Finished",
+    "inProgress": "In progress",
+    "processed": "Files read",
+    "failed": "Failed"
+  },
+  "files": {
+    "title": "Files needing attention",
+    "filter": "Show files",
+    "path": "File",
+    "library": "Library",
+    "size": "Size",
+    "detail": "Detail",
+    "missingSince": "Missing since {{date}}",
+    "states": {
+      "missing": "Missing",
+      "unindexed": "Not indexed",
+      "stale": "Out of date"
+    },
+    "descriptions": {
+      "missing": "Files the catalogue knows about that are no longer on disk.",
+      "unindexed": "Files that could not be read, or that have no publication yet.",
+      "stale": "Files read by an older version of the scanner. A rescan will refresh them."
+    },
+    "empty": {
+      "missing": "No missing files.",
+      "unindexed": "Every file is indexed.",
+      "stale": "Every file is up to date."
+    }
+  },
+  "publications": {
+    "title": "Publications",
+    "description": "Search the catalogue and correct metadata.",
+    "search": "Search by title or author",
+    "count_one": "{{formatted}} publication",
+    "count_other": "{{formatted}} publications",
+    "titleColumn": "Title",
+    "authors": "Authors",
+    "modified": "Updated",
+    "status": "Status",
+    "unavailable": "Unavailable",
+    "edited": "Edited"
+  },
+  "publication": {
+    "added": "Added {{date}}",
+    "unavailable": "All files for this publication have been missing since {{date}}.",
+    "files": "Files"
+  },
+  "metadata": {
+    "title": "Metadata",
+    "description": "Leave a field empty to use the value read from the file. Edits are kept when the library is rescanned.",
+    "extracted": "From the file: {{value}}",
+    "noExtracted": "Nothing in the file",
+    "save": "Save metadata",
+    "saved": "Metadata saved",
+    "clear": "Remove all edits",
+    "fields": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "sortTitle": "Sort title",
+      "authors": "Authors",
+      "series": "Series",
+      "seriesPosition": "Position in series",
+      "language": "Language",
+      "publisher": "Publisher",
+      "published": "Published",
+      "tags": "Tags",
+      "description": "Description"
+    },
+    "invalid": {
+      "seriesPosition": "Enter a number, for example 2 or 2.5.",
+      "published": "Use the format 2024-01-31."
+    }
+  },
+  "history": {
+    "title": "Edit history",
+    "none": "No edits yet.",
+    "by": "{{date}} by {{user}}",
+    "system": "the server",
+    "cleared": "All edits removed",
+    "rollback": "Restore this version",
+    "rollbackTitle": "Restore this version?",
+    "rollbackMessage": "The metadata will go back to how it was on {{date}}. This is recorded as a new edit.",
+    "kinds": {
+      "edit": "Edited",
+      "clear": "Edits removed",
+      "rollback": "Restored"
+    }
+  },
+  "cover": {
+    "title": "Cover",
+    "alt": "Cover of {{title}}",
+    "none": "No cover.",
+    "choose": "Choose an image",
+    "hint": "JPEG, PNG, WebP or GIF, up to 10 MB.",
+    "upload": "Upload cover",
+    "reset": "Use the cover from the file",
+    "saved": "Cover updated"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "An overview of your libraries and server.",
+    "libraries": "Libraries",
+    "healthDetails": "View health details"
+  },
+  "health": {
+    "title": "Health",
+    "description": "Whether the server and its libraries are working.",
+    "overview": "Overview",
+    "status": "Status",
+    "statuses": {
+      "healthy": "Healthy",
+      "degraded": "Needs attention"
+    },
+    "database": "Database",
+    "ok": "OK",
+    "unavailable": "Unavailable",
+    "version": "Version",
+    "started": "Started",
+    "uptime": "Running for",
+    "uptimeValue": "{{days}} d {{hours}} h {{minutes}} min",
+    "diskFree": "Free space",
+    "diskValue": "{{free}} free of {{total}}",
+    "unknown": "Unknown",
+    "libraries": "Library folders",
+    "mounted": "Folder",
+    "notMounted": "Not found",
+    "libraryCount_one": "{{formatted}} library",
+    "libraryCount_other": "{{formatted}} libraries"
+  },
+  "logs": {
+    "title": "Logs",
+    "description": "Recent server messages and security events.",
+    "server": "Server log",
+    "minimumLevel": "Show messages from",
+    "levels": {
+      "Debug": "Debug and above",
+      "Information": "Information and above",
+      "Warning": "Warnings and errors",
+      "Error": "Errors only"
+    },
+    "time": "Time",
+    "level": "Level",
+    "message": "Message",
+    "none": "No messages."
+  },
+  "audit": {
+    "title": "Security events",
+    "event": "Event",
+    "user": "User",
+    "address": "Address",
+    "detail": "Detail",
+    "none": "No security events."
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Personal preferences and server settings.",
+    "server": "Server",
+    "serverDescription": "These come from the configuration file and environment. Change them there and restart the server.",
+    "configDirectory": "Configuration folder",
+    "booksDirectory": "Books folder",
+    "watcher": "Watch folders for changes",
+    "reconciliation": "Full check interval",
+    "missingGrace": "Missing file grace period",
+    "insecureHttp": "Allow sign in over local HTTP"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "theme": "Theme",
+    "themes": {
+      "system": "Match the system",
+      "dark": "Dark",
+      "light": "Light"
+    },
+    "accent": "Accent colour",
+    "accentHint": "The light theme uses black and white for the strongest contrast.",
+    "accents": {
+      "violet": "Violet",
+      "sky": "Sky",
+      "mint": "Mint",
+      "sun": "Sun",
+      "tangerine": "Tangerine",
+      "rose": "Rose",
+      "orchid": "Orchid",
+      "seafoam": "Seafoam"
+    },
+    "language": "Language",
+    "languageHint": "Untranslated text is shown in English (UK)."
+  },
+  "updates": {
+    "title": "Updates",
+    "enable": "Check for new versions",
+    "hint": "When on, the server asks the release feed about new versions at most once a day. Nothing else is sent.",
+    "disabledByConfiguration": "Update checks are turned off in the configuration file.",
+    "checkNow": "Check now",
+    "failed": "The release feed could not be reached.",
+    "upToDate": "Up to date. Last checked {{date}}."
+  },
+  "update": {
+    "available": "Version {{version}} is available",
+    "instructions": "Pull the new image and restart the container to upgrade.",
+    "copyCommand": "Copy the upgrade command",
+    "releaseNotes": "Read the release notes"
+  },
+  "pager": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "Page {{page}} of {{pages}}"
+  },
+  "data": {
+    "title": "Backups and data",
+    "description": "Back up the database, move your configuration to another server and keep a copy of reading progress.",
+    "backups": {
+      "title": "Database backups",
+      "description": "Backups are consistent copies of the database taken while the server runs. Restore one with the restore command described in the operations guide.",
+      "create": "Back up now",
+      "createdNamed": "Backup {{name}} created",
+      "list": "Backups",
+      "empty": "There are no backups yet.",
+      "name": "File",
+      "created": "Created",
+      "size": "Size",
+      "actions": "Actions",
+      "download": "Download",
+      "downloadNamed": "Download {{name}}",
+      "schedule": "Schedule",
+      "every": "Every {{interval}}",
+      "disabled": "Scheduled backups are turned off.",
+      "retention": "Kept",
+      "retentionValue_one": "The newest {{count}} backup",
+      "retentionValue_other": "The newest {{count}} backups",
+      "next": "Next backup",
+      "notScheduled": "Not scheduled"
+    },
+    "export": {
+      "title": "Export",
+      "description": "Download a versioned archive of the configuration, users, metadata edits and reading progress. Passwords are stored only as hashes. Keep the archive private.",
+      "download": "Download export"
+    },
+    "import": {
+      "title": "Import",
+      "description": "Import an archive exported from OPDSy Server. Existing users, settings and edits are kept; only missing items are added.",
+      "choose": "Choose an export archive",
+      "hint": "A .zip file exported from OPDSy Server, up to 256 MB.",
+      "run": "Import archive",
+      "done": "Import finished",
+      "users": "Users added",
+      "usersSkipped": "Users already present",
+      "libraries": "Library access rules",
+      "settings": "Settings",
+      "metadata": "Metadata edits",
+      "progress": "Reading positions",
+      "pending": "Waiting for a scan",
+      "warnings": "Warnings"
+    }
+  }
+}

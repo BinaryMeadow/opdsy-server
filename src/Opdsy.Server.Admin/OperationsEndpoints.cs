@@ -1,0 +1,131 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Data.Sqlite;
+using Opdsy.Server.Admin.Backups;
+using Opdsy.Server.Admin.Transfer;
+using Opdsy.Server.Auth;
+using Opdsy.Server.Auth.Audit;
+using Opdsy.Server.Auth.Http;
+using Opdsy.Server.Auth.Users;
+
+namespace Opdsy.Server.Admin;
+
+public static class OperationsEndpoints
+{
+    public const string BackupMediaType = "application/vnd.sqlite3";
+
+    public static void MapOperations(RouteGroupBuilder admin)
+    {
+        ArgumentNullException.ThrowIfNull(admin);
+        admin.MapGet("/backups", (BackupService backups) => TypedResults.Ok(backups.Status()));
+        admin.MapPost("/backups", CreateBackupAsync);
+        admin.MapGet("/backups/{name}", (string name, BackupService backups) =>
+            backups.Find(name) is { } backup
+                ? Results.File(backup.FullPath, BackupMediaType, backup.Name)
+                : TypedResults.Problem("Backup not found.", statusCode: StatusCodes.Status404NotFound, title: "Not found"))
+            .WithMetadata(SecureTransportMetadata.Instance);
+        admin.MapGet("/export", ExportAsync).WithMetadata(SecureTransportMetadata.Instance);
+        admin.MapPost("/import", ImportAsync).WithMetadata(SecureTransportMetadata.Instance);
+        admin.MapGet("/users/{id:int}/progress", UserProgressAsync).WithMetadata(SecureTransportMetadata.Instance);
+    }
+
+    private static async Task<IResult> CreateBackupAsync(BackupService backups, CancellationToken ct)
+    {
+        try
+        {
+            var backup = await backups.CreateAsync(ct);
+            return Results.Json(new BackupSummary(backup.Name, backup.Length, backup.CreatedAt), statusCode: StatusCodes.Status201Created);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or SqliteException)
+        {
+            return TypedResults.Problem("The backup could not be created. Check the server log for details.", statusCode: StatusCodes.Status500InternalServerError, title: "Backup failed");
+        }
+    }
+
+    private static async Task<IResult> ExportAsync(HttpContext context, TransferExporter exporter, IAuditLog audit, TimeProvider time, CancellationToken ct)
+    {
+        var contents = await exporter.ExportAsync(ct);
+        var buffer = new MemoryStream();
+        TransferArchive.Write(buffer, contents);
+        buffer.Position = 0;
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.DataExported, AuditActor.From(context), $"Exported {contents.Users.Count} users, {contents.Metadata.Count} metadata edits and {contents.Progress.Count} reading positions."), ct);
+        var stamp = time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+        return Results.File(buffer, TransferArchive.MediaType, $"opdsy-export-{stamp}.zip");
+    }
+
+    private static async Task<IResult> ImportAsync(HttpContext context, TransferImporter importer, IAuditLog audit, CancellationToken ct)
+    {
+        if (context.Request.ContentLength is > TransferArchive.MaxArchiveBytes)
+        {
+            return TooLarge();
+        }
+
+        if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        {
+            limit.MaxRequestBodySize = TransferArchive.MaxArchiveBytes;
+        }
+
+        using var buffer = new MemoryStream();
+        if (!await CopyBoundedAsync(context.Request.Body, buffer, ct))
+        {
+            return TooLarge();
+        }
+
+        buffer.Position = 0;
+        try
+        {
+            var summary = await importer.ImportAsync(TransferArchive.Read(buffer), ct);
+            await audit.WriteAsync(new AuditEntry(AuditEventTypes.DataImported, AuditActor.From(context), $"Imported {summary.UsersImported} users, {summary.MetadataImported} metadata edits and {summary.ProgressImported} reading positions; {summary.Pending} pending."), ct);
+            return TypedResults.Ok(summary);
+        }
+        catch (TransferException ex)
+        {
+            return Invalid(ex.Message, []);
+        }
+        catch (TransferValidationException ex)
+        {
+            return Invalid(ex.Message, ex.Errors);
+        }
+    }
+
+    private static async Task<IResult> UserProgressAsync(int id, TransferExporter exporter, CancellationToken ct)
+    {
+        if (await exporter.UserProgressAsync(id, ct) is not { } export)
+        {
+            return TypedResults.Problem("User not found.", statusCode: StatusCodes.Status404NotFound, title: "Not found");
+        }
+
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(export, TransferJsonContext.Default.UserProgressExport);
+        return Results.File(bytes, "application/json", $"opdsy-progress-{SafeFileName(export.UserName)}.json");
+    }
+
+    private static async Task<bool> CopyBoundedAsync(Stream source, MemoryStream destination, CancellationToken ct)
+    {
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await source.ReadAsync(chunk, ct)) > 0)
+        {
+            if (destination.Length + read > TransferArchive.MaxArchiveBytes)
+            {
+                return false;
+            }
+
+            await destination.WriteAsync(chunk.AsMemory(0, read), ct);
+        }
+
+        return destination.Length > 0;
+    }
+
+    private static string SafeFileName(string value) =>
+        new([.. value.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_')]);
+
+    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult TooLarge() =>
+        TypedResults.Problem("The archive must be a non-empty file of up to 256 MB.", statusCode: StatusCodes.Status413PayloadTooLarge, title: "Payload too large");
+
+    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult Invalid(string detail, IReadOnlyList<string> errors) =>
+        TypedResults.Problem(detail, statusCode: StatusCodes.Status400BadRequest, title: "Bad request", extensions: new Dictionary<string, object?> { ["errors"] = errors });
+}

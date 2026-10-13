@@ -1,0 +1,86 @@
+{
+  "nav": {
+    "libraries": "Bibliotek",
+    "settings": "Inställningar"
+  },
+  "common": {
+    "cancel": "Avbryt",
+    "copy": "Kopiera",
+    "continue": "Fortsätt",
+    "save": "Spara ändringar"
+  },
+  "errors": {
+    "generic": "Något gick fel. Försök igen."
+  },
+  "setup": {
+    "library": {
+      "short": "Bibliotek",
+      "defaultName": "Böcker"
+    }
+  },
+  "users": {
+    "deleteMessage": "Detta går inte att ångra."
+  },
+  "appPasswords": {
+    "name": "Namn"
+  },
+  "library": {
+    "name": "Namn",
+    "path": "Mapp",
+    "dangerZone": "Radera",
+    "pick": "Bibliotek"
+  },
+  "libraries": {
+    "title": "Bibliotek",
+    "add": "Lägg till bibliotek"
+  },
+  "organisation": {
+    "preview": "Förhandsvisa",
+    "folder": "Mapp",
+    "count": "Böcker",
+    "rule": {
+      "directory": "Mapp"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Misslyckades"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliotek",
+    "library": "Bibliotek",
+    "completed": "Färdigläst",
+    "failed": "Misslyckades"
+  },
+  "files": {
+    "library": "Bibliotek"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Språk"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliotek"
+  },
+  "health": {
+    "unknown": "Okänt",
+    "mounted": "Mapp"
+  },
+  "settings": {
+    "title": "Inställningar"
+  },
+  "appearance": {
+    "title": "Utseende",
+    "themes": {
+      "dark": "Mörkt",
+      "light": "Ljust"
+    },
+    "accent": "Accentfärg",
+    "language": "Språk"
+  },
+  "pager": {
+    "label": "Sidor"
+  }
+}

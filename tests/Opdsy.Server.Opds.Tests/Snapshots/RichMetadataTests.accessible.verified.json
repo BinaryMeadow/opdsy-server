@@ -1,0 +1,72 @@
+{
+  "metadata": {
+    "@type": "http://schema.org/Book",
+    "identifier": "urn:uuid:00000000-0000-0000-0000-000000000003",
+    "title": "Accessible Book",
+    "modified": "2025-03-04T05:09:07+00:00",
+    "accessibility": {
+      "conformsTo": [
+        "https://www.w3.org/TR/epub-a11y-11#wcag-2.1-aa"
+      ],
+      "accessMode": [
+        "textual",
+        "visual"
+      ],
+      "accessModeSufficient": [
+        [
+          "textual"
+        ],
+        [
+          "textual",
+          "visual"
+        ]
+      ],
+      "feature": [
+        "structuralNavigation"
+      ],
+      "hazard": [
+        "none"
+      ],
+      "certification": {
+        "certifiedBy": "Certifier",
+        "credential": "Gold",
+        "report": "https://example.com/report"
+      },
+      "summary": "Fully accessible."
+    }
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/publications/3",
+      "type": "application/opds-publication+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2/publications/3/files/4",
+      "type": "application/epub+zip",
+      "rel": "http://opds-spec.org/acquisition/open-access",
+      "size": 1003,
+      "properties": {
+        "availability": {
+          "state": "available"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/publications/3/progression",
+      "type": "application/opds-progression+json",
+      "rel": "http://opds-spec.org/progression",
+      "properties": {
+        "authenticate": {
+          "href": "{origin}/opds/auth",
+          "type": "application/opds-authentication+json"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v1.2/publications/3",
+      "type": "application/atom+xml;type=entry;profile=opds-catalog",
+      "rel": "alternate"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<entry xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:thr="http://purl.org/syndication/thread/1.0" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns="http://www.w3.org/2005/Atom">
+  <title>The Lantern Keeper</title>
+  <id>urn:uuid:00000000-0000-0000-0000-000000000001</id>
+  <updated>2025-03-04T05:07:07Z</updated>
+  <author>
+    <name>Ada Quill</name>
+    <uri>{origin}/opds/v1.2/contributors/1</uri>
+  </author>
+  <contributor>
+    <name>Bram Fennick</name>
+    <uri>{origin}/opds/v1.2/contributors/2</uri>
+  </contributor>
+  <contributor>
+    <name>Cora Voice</name>
+    <uri>{origin}/opds/v1.2/contributors/3</uri>
+  </contributor>
+  <dc:identifier>urn:uuid:00000000-0000-0000-0000-000000000001</dc:identifier>
+  <dc:language>en-GB</dc:language>
+  <dc:publisher>Sample Press</dc:publisher>
+  <dc:issued>2001-02-03</dc:issued>
+  <category term="Adventure" label="Adventure" />
+  <category term="Fiction / General" label="Fiction / General" scheme="https://www.bisg.org/bisac" />
+  <content type="html">A keeper tends a lantern.</content>
+  <link rel="related" href="{origin}/opds/v1.2/series/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="The Lantern Cycle" />
+  <link rel="related" href="{origin}/opds/v1.2/contributors/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Ada Quill" />
+  <link rel="self" href="{origin}/opds/v1.2/publications/1" type="application/atom+xml;type=entry;profile=opds-catalog" />
+  <link rel="alternate" href="{origin}/opds/v2/publications/1" type="application/opds-publication+json" />
+  <link rel="http://opds-spec.org/acquisition/open-access" href="{origin}/opds/v2/publications/1/files/1" type="application/epub+zip" length="1001" />
+  <link rel="http://opds-spec.org/progression" href="{origin}/opds/v2/publications/1/progression" type="application/opds-progression+json" />
+  <link rel="http://opds-spec.org/image" href="{origin}/opds/v2/publications/1/images/cover" type="image/png" />
+  <link rel="http://opds-spec.org/image/thumbnail" href="{origin}/opds/v2/publications/1/images/thumbnail-512" type="image/png" />
+</entry>

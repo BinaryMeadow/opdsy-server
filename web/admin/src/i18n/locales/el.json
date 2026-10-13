@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Βιβλιοθήκες",
+    "settings": "Ρυθμίσεις"
+  },
+  "common": {
+    "cancel": "Ακύρωση",
+    "copy": "Αντιγραφή",
+    "continue": "Συνέχεια",
+    "save": "Αποθήκευση αλλαγών"
+  },
+  "errors": {
+    "generic": "Κάτι πήγε στραβά. Δοκιμάστε ξανά."
+  },
+  "setup": {
+    "library": {
+      "short": "Βιβλιοθήκη",
+      "defaultName": "Βιβλία"
+    }
+  },
+  "users": {
+    "deleteMessage": "Δεν αναιρείται."
+  },
+  "appPasswords": {
+    "name": "Όνομα"
+  },
+  "library": {
+    "name": "Όνομα",
+    "path": "Φάκελος",
+    "dangerZone": "Διαγραφή",
+    "pick": "Βιβλιοθήκη"
+  },
+  "libraries": {
+    "title": "Βιβλιοθήκες",
+    "add": "Προσθήκη βιβλιοθήκης"
+  },
+  "organisation": {
+    "preview": "Προεπισκόπηση",
+    "folder": "Φάκελος",
+    "count": "Βιβλία",
+    "rule": {
+      "directory": "Φάκελος"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Απέτυχε"
+    }
+  },
+  "scans": {
+    "libraries": "Βιβλιοθήκες",
+    "library": "Βιβλιοθήκη",
+    "completed": "Ολοκληρώθηκε",
+    "failed": "Απέτυχε"
+  },
+  "files": {
+    "library": "Βιβλιοθήκη"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Γλώσσα"
+    }
+  },
+  "dashboard": {
+    "libraries": "Βιβλιοθήκες"
+  },
+  "health": {
+    "ok": "Εντάξει",
+    "version": "Έκδοση",
+    "unknown": "Άγνωστη",
+    "mounted": "Φάκελος"
+  },
+  "settings": {
+    "title": "Ρυθμίσεις"
+  },
+  "appearance": {
+    "title": "Εμφάνιση",
+    "themes": {
+      "dark": "Σκούρο",
+      "light": "Φωτεινό"
+    },
+    "accent": "Χρώμα έμφασης",
+    "language": "Γλώσσα"
+  },
+  "pager": {
+    "label": "Σελίδες"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "nav": {
+    "libraries": "Pustaka",
+    "settings": "Setelan"
+  },
+  "common": {
+    "cancel": "Batal",
+    "copy": "Salin",
+    "continue": "Lanjutkan",
+    "save": "Simpan perubahan"
+  },
+  "errors": {
+    "generic": "Ada yang salah. Coba lagi."
+  },
+  "setup": {
+    "library": {
+      "short": "Pustaka",
+      "defaultName": "Buku"
+    }
+  },
+  "users": {
+    "deleteMessage": "Tindakan ini tak bisa dibatalkan."
+  },
+  "appPasswords": {
+    "name": "Nama"
+  },
+  "library": {
+    "name": "Nama",
+    "dangerZone": "Hapus",
+    "pick": "Pustaka"
+  },
+  "libraries": {
+    "title": "Pustaka",
+    "add": "Tambah pustaka"
+  },
+  "organisation": {
+    "preview": "Pratinjau",
+    "count": "Buku"
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Gagal"
+    }
+  },
+  "scans": {
+    "libraries": "Pustaka",
+    "library": "Pustaka",
+    "completed": "Selesai",
+    "failed": "Gagal"
+  },
+  "files": {
+    "library": "Pustaka"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Bahasa"
+    }
+  },
+  "dashboard": {
+    "libraries": "Pustaka"
+  },
+  "health": {
+    "ok": "Oke",
+    "version": "Versi",
+    "unknown": "Tak dikenal"
+  },
+  "settings": {
+    "title": "Setelan"
+  },
+  "appearance": {
+    "title": "Tampilan",
+    "themes": {
+      "dark": "Gelap",
+      "light": "Terang"
+    },
+    "accent": "Warna aksen",
+    "language": "Bahasa"
+  },
+  "pager": {
+    "label": "Halaman"
+  }
+}

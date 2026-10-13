@@ -1,0 +1,300 @@
+{
+  "metadata": {
+    "title": "The Lantern Cycle",
+    "modified": "2025-03-05T05:06:07+00:00",
+    "numberOfItems": 1,
+    "itemsPerPage": 50,
+    "currentPage": 1
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/series/1",
+      "type": "application/opds+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2",
+      "type": "application/opds+json",
+      "rel": "start"
+    },
+    {
+      "href": "{origin}/opds/v2/search{?query,title,author,language}",
+      "type": "application/opds+json",
+      "rel": "search",
+      "title": "Search",
+      "templated": true
+    },
+    {
+      "href": "{origin}/opds/v2/series/1",
+      "type": "application/opds+json",
+      "rel": "first"
+    },
+    {
+      "href": "{origin}/opds/v2/series/1",
+      "type": "application/opds+json",
+      "rel": "last"
+    },
+    {
+      "href": "{origin}/opds/v1.2/series/1",
+      "type": "application/atom+xml;profile=opds-catalog;kind=acquisition",
+      "rel": "alternate"
+    }
+  ],
+  "publications": [
+    {
+      "metadata": {
+        "@type": "http://schema.org/Book",
+        "identifier": "urn:uuid:00000000-0000-0000-0000-000000000001",
+        "title": "The Lantern Keeper",
+        "sortAs": "Lantern Keeper, The",
+        "subtitle": "A Tale of Light",
+        "author": [
+          {
+            "name": "Ada Quill",
+            "sortAs": "Quill, Ada",
+            "links": [
+              {
+                "href": "{origin}/opds/v2/contributors/1",
+                "type": "application/opds+json"
+              }
+            ]
+          }
+        ],
+        "translator": [
+          {
+            "name": "Bram Fennick",
+            "sortAs": "Fennick, Bram",
+            "links": [
+              {
+                "href": "{origin}/opds/v2/contributors/2",
+                "type": "application/opds+json"
+              }
+            ]
+          }
+        ],
+        "narrator": [
+          {
+            "name": "Cora Voice",
+            "links": [
+              {
+                "href": "{origin}/opds/v2/contributors/3",
+                "type": "application/opds+json"
+              }
+            ]
+          }
+        ],
+        "language": "en-GB",
+        "publisher": "Sample Press",
+        "published": "2001-02-03",
+        "modified": "2025-03-04T05:07:07+00:00",
+        "description": "A keeper tends a lantern.",
+        "subject": [
+          {
+            "name": "Adventure",
+            "links": [
+              {
+                "href": "{origin}/opds/v2/tags/1",
+                "type": "application/opds+json"
+              }
+            ]
+          },
+          {
+            "name": "Fiction / General",
+            "scheme": "https://www.bisg.org/bisac",
+            "links": [
+              {
+                "href": "{origin}/opds/v2/tags/2",
+                "type": "application/opds+json"
+              }
+            ]
+          }
+        ],
+        "belongsTo": {
+          "series": [
+            {
+              "name": "The Lantern Cycle",
+              "position": 2,
+              "links": [
+                {
+                  "href": "{origin}/opds/v2/series/1",
+                  "type": "application/opds+json"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "links": [
+        {
+          "href": "{origin}/opds/v2/publications/1",
+          "type": "application/opds-publication+json",
+          "rel": "self"
+        },
+        {
+          "href": "{origin}/opds/v2/publications/1/files/1",
+          "type": "application/epub+zip",
+          "rel": "http://opds-spec.org/acquisition/open-access",
+          "size": 1001,
+          "properties": {
+            "availability": {
+              "state": "available"
+            }
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/publications/1/progression",
+          "type": "application/opds-progression+json",
+          "rel": "http://opds-spec.org/progression",
+          "properties": {
+            "authenticate": {
+              "href": "{origin}/opds/auth",
+              "type": "application/opds-authentication+json"
+            }
+          }
+        }
+      ],
+      "images": [
+        {
+          "href": "{origin}/opds/v2/publications/1/images/cover",
+          "type": "image/png",
+          "width": 600,
+          "height": 900
+        },
+        {
+          "href": "{origin}/opds/v2/publications/1/images/thumbnail-512",
+          "type": "image/png",
+          "width": 512,
+          "height": 768
+        },
+        {
+          "href": "{origin}/opds/v2/publications/1/images/thumbnail-256",
+          "type": "image/png",
+          "width": 256,
+          "height": 384
+        }
+      ]
+    }
+  ],
+  "facets": [
+    {
+      "metadata": {
+        "title": "Format"
+      },
+      "links": [
+        {
+          "href": "{origin}/opds/v2/series/1",
+          "type": "application/opds+json",
+          "rel": "self",
+          "title": "All",
+          "properties": {
+            "numberOfItems": 1
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/series/1?format=application%2Fepub%2Bzip",
+          "type": "application/opds+json",
+          "title": "EPUB",
+          "properties": {
+            "numberOfItems": 1
+          }
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "Language"
+      },
+      "links": [
+        {
+          "href": "{origin}/opds/v2/series/1",
+          "type": "application/opds+json",
+          "rel": "self",
+          "title": "All",
+          "properties": {
+            "numberOfItems": 1
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/series/1?language=en_GB",
+          "type": "application/opds+json",
+          "title": "English (United Kingdom)",
+          "properties": {
+            "numberOfItems": 1
+          }
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "Read status"
+      },
+      "links": [
+        {
+          "href": "{origin}/opds/v2/series/1",
+          "type": "application/opds+json",
+          "rel": "self",
+          "title": "All",
+          "properties": {
+            "numberOfItems": 1
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/series/1?status=unread",
+          "type": "application/opds+json",
+          "title": "Unread",
+          "properties": {
+            "numberOfItems": 1
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/series/1?status=reading",
+          "type": "application/opds+json",
+          "title": "Reading",
+          "properties": {
+            "numberOfItems": 0
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/series/1?status=read",
+          "type": "application/opds+json",
+          "title": "Read",
+          "properties": {
+            "numberOfItems": 0
+          }
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "Sort by"
+      },
+      "links": [
+        {
+          "href": "{origin}/opds/v2/series/1",
+          "type": "application/opds+json",
+          "rel": "self",
+          "title": "Series order",
+          "properties": {
+            "numberOfItems": 1
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/series/1?sort=title",
+          "type": "application/opds+json",
+          "title": "Title",
+          "properties": {
+            "numberOfItems": 1
+          }
+        },
+        {
+          "href": "{origin}/opds/v2/series/1?sort=added",
+          "type": "application/opds+json",
+          "title": "Recently added",
+          "properties": {
+            "numberOfItems": 1
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Bibliotecas",
+    "settings": "Ajustes"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "copy": "Copiar",
+    "continue": "Continuar",
+    "save": "Guardar cambios"
+  },
+  "errors": {
+    "generic": "Algo ha salido mal. Inténtalo de nuevo."
+  },
+  "setup": {
+    "library": {
+      "short": "Biblioteca",
+      "defaultName": "Libros"
+    }
+  },
+  "users": {
+    "deleteMessage": "Esta acción no se puede deshacer."
+  },
+  "appPasswords": {
+    "name": "Nombre"
+  },
+  "library": {
+    "name": "Nombre",
+    "path": "Carpeta",
+    "dangerZone": "Eliminar",
+    "pick": "Biblioteca"
+  },
+  "libraries": {
+    "title": "Bibliotecas",
+    "add": "Añadir biblioteca"
+  },
+  "organisation": {
+    "preview": "Vista previa",
+    "folder": "Carpeta",
+    "count": "Libros",
+    "rule": {
+      "directory": "Carpeta"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Fallida"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliotecas",
+    "library": "Biblioteca",
+    "completed": "Terminado",
+    "failed": "Fallida"
+  },
+  "files": {
+    "library": "Biblioteca"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Idioma"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliotecas"
+  },
+  "health": {
+    "ok": "Aceptar",
+    "version": "Versión",
+    "unknown": "Desconocido",
+    "mounted": "Carpeta"
+  },
+  "settings": {
+    "title": "Ajustes"
+  },
+  "appearance": {
+    "title": "Apariencia",
+    "themes": {
+      "dark": "Oscuro",
+      "light": "Claro"
+    },
+    "accent": "Color de acento",
+    "language": "Idioma"
+  },
+  "pager": {
+    "label": "Páginas"
+  }
+}

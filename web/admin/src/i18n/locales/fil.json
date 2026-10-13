@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Mga Library",
+    "settings": "Mga Setting"
+  },
+  "common": {
+    "cancel": "Kanselahin",
+    "copy": "Kopyahin",
+    "continue": "Magpatuloy",
+    "save": "I-save ang mga pagbabago"
+  },
+  "errors": {
+    "generic": "May nangyaring mali. Subukan muli."
+  },
+  "setup": {
+    "library": {
+      "short": "Aklatan",
+      "defaultName": "Mga aklat"
+    }
+  },
+  "users": {
+    "deleteMessage": "Hindi na ito mababawi."
+  },
+  "appPasswords": {
+    "name": "Pangalan"
+  },
+  "library": {
+    "name": "Pangalan",
+    "path": "folder",
+    "dangerZone": "I-delete",
+    "pick": "Aklatan"
+  },
+  "libraries": {
+    "title": "Mga Library",
+    "add": "Magdagdag ng library"
+  },
+  "organisation": {
+    "preview": "I-preview",
+    "folder": "folder",
+    "count": "Mga aklat",
+    "rule": {
+      "directory": "folder"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Nabigo"
+    }
+  },
+  "scans": {
+    "libraries": "Mga Library",
+    "library": "Aklatan",
+    "completed": "Tapos",
+    "failed": "Nabigo"
+  },
+  "files": {
+    "library": "Aklatan"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Wika"
+    }
+  },
+  "dashboard": {
+    "libraries": "Mga Library"
+  },
+  "health": {
+    "version": "Bersiyon",
+    "unknown": "Hindi kilala",
+    "mounted": "folder"
+  },
+  "settings": {
+    "title": "Mga Setting"
+  },
+  "appearance": {
+    "title": "Hitsura",
+    "themes": {
+      "dark": "Madilim",
+      "light": "Maliwanag"
+    },
+    "accent": "Kulay ng accent",
+    "language": "Wika"
+  },
+  "pager": {
+    "label": "Mga pahina"
+  }
+}

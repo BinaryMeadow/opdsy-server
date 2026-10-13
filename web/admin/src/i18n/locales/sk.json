@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Knižnice",
+    "settings": "Nastavenia"
+  },
+  "common": {
+    "cancel": "Zrušiť",
+    "copy": "Kópia",
+    "continue": "Pokračovať",
+    "save": "Uložiť zmeny"
+  },
+  "errors": {
+    "generic": "Niečo sa pokazilo. Skúste to znova."
+  },
+  "setup": {
+    "library": {
+      "short": "Knižnica",
+      "defaultName": "Knihy"
+    }
+  },
+  "users": {
+    "deleteMessage": "Túto akciu nie je možné vrátiť späť."
+  },
+  "appPasswords": {
+    "name": "Meno"
+  },
+  "library": {
+    "name": "Meno",
+    "path": "Priečinok",
+    "dangerZone": "Odstrániť",
+    "pick": "Knižnica"
+  },
+  "libraries": {
+    "title": "Knižnice",
+    "add": "Pridať knižnicu"
+  },
+  "organisation": {
+    "preview": "Ukážka",
+    "folder": "Priečinok",
+    "count": "Knihy",
+    "rule": {
+      "directory": "Priečinok"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Nepodarilo sa"
+    }
+  },
+  "scans": {
+    "libraries": "Knižnice",
+    "library": "Knižnica",
+    "completed": "Dokončené",
+    "failed": "Nepodarilo sa"
+  },
+  "files": {
+    "library": "Knižnica"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Jazyk"
+    }
+  },
+  "dashboard": {
+    "libraries": "Knižnice"
+  },
+  "health": {
+    "version": "Verzia",
+    "unknown": "Neznáme",
+    "mounted": "Priečinok"
+  },
+  "settings": {
+    "title": "Nastavenia"
+  },
+  "appearance": {
+    "title": "Vzhľad",
+    "themes": {
+      "dark": "Tmavé",
+      "light": "Svetlo"
+    },
+    "accent": "Farba zvýraznenia",
+    "language": "Jazyk"
+  },
+  "pager": {
+    "label": "strán"
+  }
+}

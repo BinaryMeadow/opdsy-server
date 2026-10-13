@@ -1,0 +1,5 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Opdsy.Server.Data\Opdsy.Server.Data.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Söfn",
+    "settings": "Stillingar"
+  },
+  "common": {
+    "cancel": "Hætta við",
+    "copy": "Afrita",
+    "continue": "Halda áfram",
+    "save": "Vista breytingar"
+  },
+  "errors": {
+    "generic": "Eitthvað fór úrskeiðis. Reyndu aftur."
+  },
+  "setup": {
+    "library": {
+      "short": "Safn",
+      "defaultName": "Bækur"
+    }
+  },
+  "users": {
+    "deleteMessage": "Þetta er ekki hægt að afturkalla."
+  },
+  "appPasswords": {
+    "name": "Heiti"
+  },
+  "library": {
+    "name": "Heiti",
+    "path": "Mappa",
+    "dangerZone": "Eyða",
+    "pick": "Safn"
+  },
+  "libraries": {
+    "title": "Söfn",
+    "add": "Bæta við safni"
+  },
+  "organisation": {
+    "preview": "Prufa",
+    "folder": "Mappa",
+    "count": "Bækur",
+    "rule": {
+      "directory": "Mappa"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Mistókst"
+    }
+  },
+  "scans": {
+    "libraries": "Söfn",
+    "library": "Safn",
+    "completed": "Lokið",
+    "failed": "Mistókst"
+  },
+  "files": {
+    "library": "Safn"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Tungumál"
+    }
+  },
+  "dashboard": {
+    "libraries": "Söfn"
+  },
+  "health": {
+    "ok": "Í lagi",
+    "version": "Útgáfa",
+    "unknown": "Óþekkt",
+    "mounted": "Mappa"
+  },
+  "settings": {
+    "title": "Stillingar"
+  },
+  "appearance": {
+    "title": "Útlit",
+    "themes": {
+      "dark": "Dökkt",
+      "light": "Ljóst"
+    },
+    "accent": "Áherslulitur",
+    "language": "Tungumál"
+  },
+  "pager": {
+    "label": "Síður"
+  }
+}

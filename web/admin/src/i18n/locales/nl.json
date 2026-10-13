@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Bibliotheken",
+    "settings": "Instellingen"
+  },
+  "common": {
+    "cancel": "Annuleren",
+    "copy": "Kopiëren",
+    "continue": "Doorgaan",
+    "save": "Wijzigingen opslaan"
+  },
+  "errors": {
+    "generic": "Er is iets misgegaan. Probeer het opnieuw."
+  },
+  "setup": {
+    "library": {
+      "short": "Bibliotheek",
+      "defaultName": "Boeken"
+    }
+  },
+  "users": {
+    "deleteMessage": "Dit kan niet ongedaan worden gemaakt."
+  },
+  "appPasswords": {
+    "name": "Naam"
+  },
+  "library": {
+    "name": "Naam",
+    "path": "Map",
+    "dangerZone": "Verwijderen",
+    "pick": "Bibliotheek"
+  },
+  "libraries": {
+    "title": "Bibliotheken",
+    "add": "Bibliotheek toevoegen"
+  },
+  "organisation": {
+    "preview": "Voorbeeld",
+    "folder": "Map",
+    "count": "Boeken",
+    "rule": {
+      "directory": "Map"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Mislukt"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliotheken",
+    "library": "Bibliotheek",
+    "completed": "Uitgelezen",
+    "failed": "Mislukt"
+  },
+  "files": {
+    "library": "Bibliotheek"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Taal"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliotheken"
+  },
+  "health": {
+    "version": "Versie",
+    "unknown": "Onbekend",
+    "mounted": "Map"
+  },
+  "settings": {
+    "title": "Instellingen"
+  },
+  "appearance": {
+    "title": "Weergave",
+    "themes": {
+      "dark": "Donker",
+      "light": "Licht"
+    },
+    "accent": "Accentkleur",
+    "language": "Taal"
+  },
+  "pager": {
+    "label": "Pagina’s"
+  }
+}

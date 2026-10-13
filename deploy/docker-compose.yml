@@ -1,0 +1,26 @@
+services:
+  opdsy-server:
+    image: ghcr.io/binarymeadow/opdsy-server:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    user: "${OPDSY_UID:-1654}:${OPDSY_GID:-1654}"
+    ports:
+      - "${OPDSY_PORT:-8080}:8080"
+    volumes:
+      - opdsy-config:/config
+      - "${BOOKS_PATH:-./books}:/books:ro"
+    environment:
+      TZ: "${TZ:-Etc/UTC}"
+      Opdsy__Security__AllowInsecureLocalHttp: "${OPDSY_ALLOW_LOCAL_HTTP:-false}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  opdsy-config:

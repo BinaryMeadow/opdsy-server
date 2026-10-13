@@ -1,0 +1,82 @@
+{
+  "nav": {
+    "libraries": "Bibliotheken",
+    "settings": "Einstellungen"
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "copy": "Kopieren",
+    "continue": "Weiter",
+    "save": "Änderungen speichern"
+  },
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "setup": {
+    "library": {
+      "short": "Bibliothek",
+      "defaultName": "Bücher"
+    }
+  },
+  "users": {
+    "deleteMessage": "Das kann nicht rückgängig gemacht werden."
+  },
+  "library": {
+    "path": "Ordner",
+    "dangerZone": "Löschen",
+    "pick": "Bibliothek"
+  },
+  "libraries": {
+    "title": "Bibliotheken",
+    "add": "Bibliothek hinzufügen"
+  },
+  "organisation": {
+    "preview": "Anhören",
+    "folder": "Ordner",
+    "count": "Bücher",
+    "rule": {
+      "directory": "Ordner"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Fehlgeschlagen"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliotheken",
+    "library": "Bibliothek",
+    "completed": "Fertig",
+    "failed": "Fehlgeschlagen"
+  },
+  "files": {
+    "library": "Bibliothek"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Sprache"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliotheken"
+  },
+  "health": {
+    "unknown": "Unbekannt",
+    "mounted": "Ordner"
+  },
+  "settings": {
+    "title": "Einstellungen"
+  },
+  "appearance": {
+    "title": "Darstellung",
+    "themes": {
+      "dark": "Dunkel",
+      "light": "Hell"
+    },
+    "accent": "Akzentfarbe",
+    "language": "Sprache"
+  },
+  "pager": {
+    "label": "Seiten"
+  }
+}

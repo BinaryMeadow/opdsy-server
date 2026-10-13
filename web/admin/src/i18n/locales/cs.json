@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "Knihovny",
+    "settings": "Nastavení"
+  },
+  "common": {
+    "cancel": "Zrušit",
+    "copy": "Kopírovat",
+    "continue": "Pokračovat",
+    "save": "Uložte změny"
+  },
+  "errors": {
+    "generic": "Něco se pokazilo. Zkuste to prosím znovu."
+  },
+  "setup": {
+    "library": {
+      "short": "Knihovna",
+      "defaultName": "Knihy"
+    }
+  },
+  "users": {
+    "deleteMessage": "Tuto akci nelze vrátit zpět."
+  },
+  "appPasswords": {
+    "name": "Jméno"
+  },
+  "library": {
+    "name": "Jméno",
+    "path": "Složka",
+    "dangerZone": "Smazat",
+    "pick": "Knihovna"
+  },
+  "libraries": {
+    "title": "Knihovny",
+    "add": "Přidat knihovnu"
+  },
+  "organisation": {
+    "preview": "Náhled",
+    "folder": "Složka",
+    "count": "Knihy",
+    "rule": {
+      "directory": "Složka"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Nezdařilo se"
+    }
+  },
+  "scans": {
+    "libraries": "Knihovny",
+    "library": "Knihovna",
+    "completed": "Dokončeno",
+    "failed": "Nezdařilo se"
+  },
+  "files": {
+    "library": "Knihovna"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Jazyk"
+    }
+  },
+  "dashboard": {
+    "libraries": "Knihovny"
+  },
+  "health": {
+    "ok": "Dobře",
+    "version": "Verze",
+    "unknown": "Neznámý",
+    "mounted": "Složka"
+  },
+  "settings": {
+    "title": "Nastavení"
+  },
+  "appearance": {
+    "title": "Vzhled",
+    "themes": {
+      "dark": "Tmavý",
+      "light": "Světlo"
+    },
+    "accent": "Barva zvýraznění",
+    "language": "Jazyk"
+  },
+  "pager": {
+    "label": "Stránky"
+  }
+}

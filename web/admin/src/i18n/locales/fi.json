@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Kirjastot",
+    "settings": "Asetukset"
+  },
+  "common": {
+    "cancel": "Peruuta",
+    "copy": "Kopioi",
+    "continue": "Jatka",
+    "save": "Tallenna muutokset"
+  },
+  "errors": {
+    "generic": "Jokin meni pieleen. Yritä uudelleen."
+  },
+  "setup": {
+    "library": {
+      "short": "Kirjasto",
+      "defaultName": "Kirjat"
+    }
+  },
+  "users": {
+    "deleteMessage": "Tätä ei voi kumota."
+  },
+  "appPasswords": {
+    "name": "Nimi"
+  },
+  "library": {
+    "name": "Nimi",
+    "path": "Kansio",
+    "dangerZone": "Poista",
+    "pick": "Kirjasto"
+  },
+  "libraries": {
+    "title": "Kirjastot",
+    "add": "Lisää kirjasto"
+  },
+  "organisation": {
+    "preview": "Esikuuntele",
+    "folder": "Kansio",
+    "count": "Kirjat",
+    "rule": {
+      "directory": "Kansio"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Epäonnistui"
+    }
+  },
+  "scans": {
+    "libraries": "Kirjastot",
+    "library": "Kirjasto",
+    "completed": "Luettu loppuun",
+    "failed": "Epäonnistui"
+  },
+  "files": {
+    "library": "Kirjasto"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Kieli"
+    }
+  },
+  "dashboard": {
+    "libraries": "Kirjastot"
+  },
+  "health": {
+    "version": "Versio",
+    "unknown": "Tuntematon",
+    "mounted": "Kansio"
+  },
+  "settings": {
+    "title": "Asetukset"
+  },
+  "appearance": {
+    "title": "Ulkoasu",
+    "themes": {
+      "dark": "Tumma",
+      "light": "Vaalea"
+    },
+    "accent": "Korostusväri",
+    "language": "Kieli"
+  },
+  "pager": {
+    "label": "Sivut"
+  }
+}

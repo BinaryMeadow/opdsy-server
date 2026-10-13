@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "libraries": "Biblioteki",
+    "settings": "Ustawienia"
+  },
+  "common": {
+    "cancel": "Anuluj",
+    "copy": "Kopia",
+    "continue": "Kontynuuj",
+    "save": "Zapisz zmiany"
+  },
+  "errors": {
+    "generic": "Coś poszło nie tak. Spróbuj ponownie."
+  },
+  "setup": {
+    "library": {
+      "short": "Biblioteka",
+      "defaultName": "Książki"
+    }
+  },
+  "users": {
+    "deleteMessage": "Tej czynności nie można cofnąć."
+  },
+  "appPasswords": {
+    "name": "Imię"
+  },
+  "library": {
+    "name": "Imię",
+    "dangerZone": "Usuń",
+    "pick": "Biblioteka"
+  },
+  "libraries": {
+    "title": "Biblioteki",
+    "add": "Dodaj bibliotekę"
+  },
+  "organisation": {
+    "preview": "Podgląd",
+    "count": "Książki"
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Nie udało się"
+    }
+  },
+  "scans": {
+    "libraries": "Biblioteki",
+    "library": "Biblioteka",
+    "completed": "Zakończono",
+    "failed": "Nie udało się"
+  },
+  "files": {
+    "library": "Biblioteka"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Język"
+    }
+  },
+  "dashboard": {
+    "libraries": "Biblioteki"
+  },
+  "health": {
+    "version": "Wersja",
+    "unknown": "Nieznane"
+  },
+  "settings": {
+    "title": "Ustawienia"
+  },
+  "appearance": {
+    "title": "Wygląd",
+    "themes": {
+      "dark": "Ciemno",
+      "light": "Światło"
+    },
+    "accent": "Kolor akcentujący",
+    "language": "Język"
+  },
+  "pager": {
+    "label": "Strony"
+  }
+}

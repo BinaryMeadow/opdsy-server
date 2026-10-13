@@ -1,0 +1,88 @@
+{
+  "nav": {
+    "libraries": "ไลบรารี",
+    "settings": "การตั้งค่า"
+  },
+  "common": {
+    "cancel": "ยกเลิก",
+    "copy": "คัดลอก",
+    "continue": "ดำเนินการต่อ",
+    "save": "บันทึกการเปลี่ยนแปลง"
+  },
+  "errors": {
+    "generic": "มีบางอย่างผิดพลาด โปรดลองอีกครั้ง"
+  },
+  "setup": {
+    "library": {
+      "short": "ไลบรารี",
+      "defaultName": "หนังสือ"
+    }
+  },
+  "users": {
+    "deleteMessage": "ไม่สามารถเลิกทำได้"
+  },
+  "appPasswords": {
+    "name": "ชื่อ"
+  },
+  "library": {
+    "name": "ชื่อ",
+    "path": "โฟลเดอร์",
+    "dangerZone": "ลบ",
+    "pick": "ไลบรารี"
+  },
+  "libraries": {
+    "title": "ไลบรารี",
+    "add": "เพิ่มไลบรารี"
+  },
+  "organisation": {
+    "preview": "ฟังตัวอย่าง",
+    "folder": "โฟลเดอร์",
+    "count": "หนังสือ",
+    "rule": {
+      "directory": "โฟลเดอร์"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "ล้มเหลว"
+    }
+  },
+  "scans": {
+    "libraries": "ไลบรารี",
+    "library": "ไลบรารี",
+    "completed": "จบแล้ว",
+    "failed": "ล้มเหลว"
+  },
+  "files": {
+    "library": "ไลบรารี"
+  },
+  "metadata": {
+    "fields": {
+      "language": "ภาษา"
+    }
+  },
+  "dashboard": {
+    "libraries": "ไลบรารี"
+  },
+  "health": {
+    "ok": "ตกลง",
+    "version": "เวอร์ชัน",
+    "unknown": "ไม่ทราบ",
+    "mounted": "โฟลเดอร์"
+  },
+  "settings": {
+    "title": "การตั้งค่า"
+  },
+  "appearance": {
+    "title": "ลักษณะที่ปรากฏ",
+    "themes": {
+      "dark": "มืด",
+      "light": "สว่าง"
+    },
+    "accent": "สีเน้น",
+    "language": "ภาษา"
+  },
+  "pager": {
+    "label": "หน้า"
+  }
+}

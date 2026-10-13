@@ -1,0 +1,36 @@
+name: opdsy-multi
+
+x-opdsy: &opdsy
+  image: "${OPDSY_IMAGE:-ghcr.io/binarymeadow/opdsy-server:latest}"
+  user: "${OPDSY_UID:-1654}:${OPDSY_GID:-1654}"
+  environment:
+    TZ: "${TZ:-Etc/UTC}"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+services:
+  opdsy-family:
+    <<: *opdsy
+    ports:
+      - "${OPDSY_FAMILY_PORT:-8080}:8080"
+    volumes:
+      - opdsy-family-config:/config
+      - "${FAMILY_BOOKS_PATH:-./books/family}:/books:ro"
+
+  opdsy-comics:
+    <<: *opdsy
+    ports:
+      - "${OPDSY_COMICS_PORT:-8081}:8080"
+    volumes:
+      - opdsy-comics-config:/config
+      - "${COMICS_BOOKS_PATH:-./books/comics}:/books:ro"
+
+volumes:
+  opdsy-family-config:
+  opdsy-comics-config:

@@ -1,0 +1,3 @@
+{$OPDSY_DOMAIN:localhost} {
+	reverse_proxy opdsy-server:8080
+}

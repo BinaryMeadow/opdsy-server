@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Бібліотеки",
+    "settings": "Налаштування"
+  },
+  "common": {
+    "cancel": "Скасувати",
+    "copy": "Копіювати",
+    "continue": "Продовжити",
+    "save": "Зберегти зміни"
+  },
+  "errors": {
+    "generic": "Щось пішло не так. Спробуйте ще раз."
+  },
+  "setup": {
+    "library": {
+      "short": "Бібліотека",
+      "defaultName": "Книги"
+    }
+  },
+  "users": {
+    "deleteMessage": "Це неможливо скасувати."
+  },
+  "appPasswords": {
+    "name": "Ім'я"
+  },
+  "library": {
+    "name": "Ім'я",
+    "path": "Папка",
+    "dangerZone": "Видалити",
+    "pick": "Бібліотека"
+  },
+  "libraries": {
+    "title": "Бібліотеки",
+    "add": "Додати бібліотеку"
+  },
+  "organisation": {
+    "preview": "Попередній перегляд",
+    "folder": "Папка",
+    "count": "Книги",
+    "rule": {
+      "directory": "Папка"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Не вдалося"
+    }
+  },
+  "scans": {
+    "libraries": "Бібліотеки",
+    "library": "Бібліотека",
+    "completed": "Готово",
+    "failed": "Не вдалося"
+  },
+  "files": {
+    "library": "Бібліотека"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Мова"
+    }
+  },
+  "dashboard": {
+    "libraries": "Бібліотеки"
+  },
+  "health": {
+    "version": "Версія",
+    "unknown": "Невідомий",
+    "mounted": "Папка"
+  },
+  "settings": {
+    "title": "Налаштування"
+  },
+  "appearance": {
+    "title": "Зовнішній вигляд",
+    "themes": {
+      "dark": "Темний",
+      "light": "світло"
+    },
+    "accent": "Акцентний колір",
+    "language": "Мова"
+  },
+  "pager": {
+    "label": "сторінки"
+  }
+}

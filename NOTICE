@@ -1,0 +1,13 @@
+OPDSy Server
+Copyright BinaryMeadow and contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The contents of the branding/opdsy/ directory are NOT licensed under the
+Apache License. They are the OPDSy and BinaryMeadow brand assets, all rights
+reserved, and may only be used in official builds published from
+github.com/BinaryMeadow/opdsy-server. See TRADEMARKS.md and
+branding/opdsy/NOTICE.
+
+The placeholder assets in branding/placeholder/ are licensed under the Apache
+License, Version 2.0.

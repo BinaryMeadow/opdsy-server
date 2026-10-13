@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:thr="http://purl.org/syndication/thread/1.0" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns="http://www.w3.org/2005/Atom">
+  <id>{origin}/opds/v1.2/libraries</id>
+  <title>Libraries</title>
+  <updated>2025-03-05T05:06:07Z</updated>
+  <author>
+    <name>OPDSy Server</name>
+    <uri>{origin}/opds/v1.2</uri>
+  </author>
+  <opensearch:totalResults>2</opensearch:totalResults>
+  <link rel="self" href="{origin}/opds/v1.2/libraries" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  <link rel="start" href="{origin}/opds/v1.2" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  <link rel="search" href="{origin}/opds/v1.2/opensearch.xml" type="application/opensearchdescription+xml" title="Search" />
+  <link rel="search" href="{origin}/opds/v1.2/search?query={searchTerms}" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Search" />
+  <link rel="alternate" href="{origin}/opds/v2/libraries" type="application/opds+json" />
+  <entry>
+    <title>Archive</title>
+    <id>{origin}/opds/v1.2/libraries/2</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">1 item</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/libraries/2" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Archive" thr:count="1" />
+  </entry>
+  <entry>
+    <title>Fiction</title>
+    <id>{origin}/opds/v1.2/libraries/1</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">1 item</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/libraries/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Fiction" thr:count="1" />
+  </entry>
+</feed>

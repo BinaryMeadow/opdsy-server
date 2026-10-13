@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Opdsy.Server.Metadata\Opdsy.Server.Metadata.csproj" />
+    <ProjectReference Include="..\Opdsy.Server.Testing\Opdsy.Server.Testing.csproj" />
+  </ItemGroup>
+</Project>

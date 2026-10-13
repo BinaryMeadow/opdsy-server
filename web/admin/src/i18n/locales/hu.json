@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Könyvtárak",
+    "settings": "Beállítások elemre"
+  },
+  "common": {
+    "cancel": "Mégse",
+    "copy": "Másolás",
+    "continue": "Folytatás",
+    "save": "Módosítások mentése"
+  },
+  "errors": {
+    "generic": "Valami elromlott. Kérjük, próbálja újra."
+  },
+  "setup": {
+    "library": {
+      "short": "Könyvtár",
+      "defaultName": "Könyvek"
+    }
+  },
+  "users": {
+    "deleteMessage": "Ezt nem lehet visszavonni."
+  },
+  "appPasswords": {
+    "name": "Név"
+  },
+  "library": {
+    "name": "Név",
+    "path": "Mappa",
+    "dangerZone": "Törlés",
+    "pick": "Könyvtár"
+  },
+  "libraries": {
+    "title": "Könyvtárak",
+    "add": "Könyvtár hozzáadása"
+  },
+  "organisation": {
+    "preview": "Előnézet",
+    "folder": "Mappa",
+    "count": "Könyvek",
+    "rule": {
+      "directory": "Mappa"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Sikertelen"
+    }
+  },
+  "scans": {
+    "libraries": "Könyvtárak",
+    "library": "Könyvtár",
+    "completed": "Befejezett",
+    "failed": "Sikertelen"
+  },
+  "files": {
+    "library": "Könyvtár"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Nyelv"
+    }
+  },
+  "dashboard": {
+    "libraries": "Könyvtárak"
+  },
+  "health": {
+    "version": "Változat",
+    "unknown": "Ismeretlen",
+    "mounted": "Mappa"
+  },
+  "settings": {
+    "title": "Beállítások elemre"
+  },
+  "appearance": {
+    "title": "Megjelenés",
+    "themes": {
+      "dark": "Sötét",
+      "light": "Fény"
+    },
+    "accent": "Kiemelt szín",
+    "language": "Nyelv"
+  },
+  "pager": {
+    "label": "Oldalak"
+  }
+}

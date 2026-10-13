@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a new capability or a change to the specification.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: input
+    id: spec
+    attributes:
+      label: Related specification section or OPDS standard
+      placeholder: 7.1.5, OPDS 2.0 section 4

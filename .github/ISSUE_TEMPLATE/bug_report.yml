@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as the specification says it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the request you made and the response you got, if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or image tag
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Reading app and version
+      placeholder: OPDSy 2.24, KOReader 2025.04, Thorium 3.1
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove passwords, tokens and personal paths before pasting.
+      render: json

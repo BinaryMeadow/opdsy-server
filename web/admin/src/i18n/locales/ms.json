@@ -1,0 +1,87 @@
+{
+  "nav": {
+    "libraries": "Perpustakaan",
+    "settings": "Tetapan"
+  },
+  "common": {
+    "cancel": "Batal",
+    "copy": "Salin",
+    "continue": "Teruskan",
+    "save": "Simpan perubahan"
+  },
+  "errors": {
+    "generic": "Sesuatu tidak kena. Sila cuba lagi."
+  },
+  "setup": {
+    "library": {
+      "short": "Perpustakaan",
+      "defaultName": "Buku"
+    }
+  },
+  "users": {
+    "deleteMessage": "Ini tidak boleh dibuat asal."
+  },
+  "appPasswords": {
+    "name": "Nama"
+  },
+  "library": {
+    "name": "Nama",
+    "path": "Direktori",
+    "dangerZone": "Padam",
+    "pick": "Perpustakaan"
+  },
+  "libraries": {
+    "title": "Perpustakaan",
+    "add": "Tambah perpustakaan"
+  },
+  "organisation": {
+    "preview": "Pratonton",
+    "folder": "Direktori",
+    "count": "Buku",
+    "rule": {
+      "directory": "Direktori"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Gagal"
+    }
+  },
+  "scans": {
+    "libraries": "Perpustakaan",
+    "library": "Perpustakaan",
+    "completed": "Selesai",
+    "failed": "Gagal"
+  },
+  "files": {
+    "library": "Perpustakaan"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Bahasa"
+    }
+  },
+  "dashboard": {
+    "libraries": "Perpustakaan"
+  },
+  "health": {
+    "version": "Versi",
+    "unknown": "Tidak diketahui",
+    "mounted": "Direktori"
+  },
+  "settings": {
+    "title": "Tetapan"
+  },
+  "appearance": {
+    "title": "Penampilan",
+    "themes": {
+      "dark": "Gelap",
+      "light": "Terang"
+    },
+    "accent": "Warna aksen",
+    "language": "Bahasa"
+  },
+  "pager": {
+    "label": "Halaman"
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "metadata": {
+    "@type": "http://schema.org/Book",
+    "identifier": "urn:uuid:00000000-0000-0000-0000-000000000002",
+    "title": "Before the Lantern",
+    "author": [
+      {
+        "name": "Ada Quill",
+        "sortAs": "Quill, Ada",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/1",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "letterer": [
+      {
+        "name": "Cora Voice",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/3",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "colorist": [
+      {
+        "name": "Bram Fennick",
+        "sortAs": "Fennick, Bram",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/contributors/2",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "language": "fr",
+    "modified": "2025-03-04T05:08:07+00:00",
+    "subject": [
+      {
+        "name": "Loose",
+        "links": [
+          {
+            "href": "{origin}/opds/v2/tags/3",
+            "type": "application/opds+json"
+          }
+        ]
+      }
+    ],
+    "belongsTo": {
+      "series": [
+        {
+          "name": "The Lantern Cycle",
+          "position": 1.5,
+          "links": [
+            {
+              "href": "{origin}/opds/v2/series/1",
+              "type": "application/opds+json"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/publications/2",
+      "type": "application/opds-publication+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2/publications/2/files/2",
+      "type": "application/epub+zip",
+      "rel": "http://opds-spec.org/acquisition/open-access",
+      "size": 1002,
+      "properties": {
+        "availability": {
+          "state": "unavailable",
+          "since": "2025-03-05T05:06:07+00:00"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/publications/2/progression",
+      "type": "application/opds-progression+json",
+      "rel": "http://opds-spec.org/progression",
+      "properties": {
+        "authenticate": {
+          "href": "{origin}/opds/auth",
+          "type": "application/opds-authentication+json"
+        }
+      }
+    },
+    {
+      "href": "{origin}/opds/v1.2/publications/2",
+      "type": "application/atom+xml;type=entry;profile=opds-catalog",
+      "rel": "alternate"
+    }
+  ]
+}

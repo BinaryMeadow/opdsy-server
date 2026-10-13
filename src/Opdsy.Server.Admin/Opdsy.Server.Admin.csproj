@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Opdsy.Server.Data\Opdsy.Server.Data.csproj" />
+    <ProjectReference Include="..\Opdsy.Server.Metadata\Opdsy.Server.Metadata.csproj" />
+    <ProjectReference Include="..\Opdsy.Server.Library\Opdsy.Server.Library.csproj" />
+    <ProjectReference Include="..\Opdsy.Server.Auth\Opdsy.Server.Auth.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Opdsy.Server.Host.Tests" />
+  </ItemGroup>
+
+</Project>

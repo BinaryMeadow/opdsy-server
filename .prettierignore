@@ -1,0 +1,9 @@
+node_modules/
+**/bin/
+**/obj/
+specification.md
+package-lock.json
+artifacts/
+web/admin/dist/
+web/admin/test-results/
+web/admin/playwright-report/

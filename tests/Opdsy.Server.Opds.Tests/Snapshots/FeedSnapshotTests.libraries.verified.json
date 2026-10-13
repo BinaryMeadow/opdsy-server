@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "title": "Libraries",
+    "modified": "2025-03-05T05:06:07+00:00",
+    "numberOfItems": 2
+  },
+  "links": [
+    {
+      "href": "{origin}/opds/v2/libraries",
+      "type": "application/opds+json",
+      "rel": "self"
+    },
+    {
+      "href": "{origin}/opds/v2",
+      "type": "application/opds+json",
+      "rel": "start"
+    },
+    {
+      "href": "{origin}/opds/v2/search{?query,title,author,language}",
+      "type": "application/opds+json",
+      "rel": "search",
+      "title": "Search",
+      "templated": true
+    },
+    {
+      "href": "{origin}/opds/v1.2/libraries",
+      "type": "application/atom+xml;profile=opds-catalog;kind=navigation",
+      "rel": "alternate"
+    }
+  ],
+  "navigation": [
+    {
+      "href": "{origin}/opds/v2/libraries/2",
+      "type": "application/opds+json",
+      "title": "Archive",
+      "properties": {
+        "numberOfItems": 1
+      }
+    },
+    {
+      "href": "{origin}/opds/v2/libraries/1",
+      "type": "application/opds+json",
+      "title": "Fiction",
+      "properties": {
+        "numberOfItems": 1
+      }
+    }
+  ]
+}

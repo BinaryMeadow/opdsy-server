@@ -1,0 +1,83 @@
+{
+  "nav": {
+    "libraries": "Bibliothèques",
+    "settings": "Paramètres"
+  },
+  "common": {
+    "cancel": "Annuler",
+    "copy": "Copier",
+    "continue": "Continuer",
+    "save": "Enregistrer les modifications"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Veuillez réessayer."
+  },
+  "setup": {
+    "library": {
+      "short": "Bibliothèque",
+      "defaultName": "Livres"
+    }
+  },
+  "users": {
+    "deleteMessage": "Cette action est irréversible."
+  },
+  "appPasswords": {
+    "name": "Nom"
+  },
+  "library": {
+    "name": "Nom",
+    "path": "Dossier",
+    "dangerZone": "Supprimer",
+    "pick": "Bibliothèque"
+  },
+  "libraries": {
+    "title": "Bibliothèques",
+    "add": "Ajouter une bibliothèque"
+  },
+  "organisation": {
+    "preview": "Aperçu",
+    "folder": "Dossier",
+    "count": "Livres",
+    "rule": {
+      "directory": "Dossier"
+    }
+  },
+  "imports": {
+    "itemStates": {
+      "Failed": "Échec"
+    }
+  },
+  "scans": {
+    "libraries": "Bibliothèques",
+    "library": "Bibliothèque",
+    "completed": "Terminé",
+    "failed": "Échec"
+  },
+  "files": {
+    "library": "Bibliothèque"
+  },
+  "metadata": {
+    "fields": {
+      "language": "Langue"
+    }
+  },
+  "dashboard": {
+    "libraries": "Bibliothèques"
+  },
+  "health": {
+    "unknown": "Inconnue",
+    "mounted": "Dossier"
+  },
+  "settings": {
+    "title": "Paramètres"
+  },
+  "appearance": {
+    "title": "Apparence",
+    "themes": {
+      "dark": "Sombre",
+      "light": "Clair"
+    },
+    "accent": "Couleur d’accent",
+    "language": "Langue"
+  }
+}
