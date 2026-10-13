@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=$BUILDPLATFORM node:22.22.0-bookworm-slim AS admin-ui
+FROM --platform=$BUILDPLATFORM node:26.11.1-bookworm-slim AS admin-ui
 WORKDIR /web/admin
 COPY web/admin/package.json web/admin/package-lock.json web/admin/.npmrc ./
 RUN npm ci --ignore-scripts
