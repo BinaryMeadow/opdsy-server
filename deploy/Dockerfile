@@ -7,7 +7,7 @@ RUN npm ci --ignore-scripts
 COPY web/admin/ ./
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.101-noble AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.403-noble AS build
 ARG OPDSY_BRANDING=placeholder
 ARG OPDSY_VERSION=1.0.0
 ARG TARGETARCH
