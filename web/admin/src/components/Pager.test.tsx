@@ -27,7 +27,9 @@ function rows(): string | null | undefined {
 }
 
 function next(): void {
-  const button = host.querySelectorAll('button')[1];
+  const button = [...host.querySelectorAll('button')].find((item) =>
+    item.textContent.includes('pager.next'),
+  );
   void act(() => {
     button?.click();
   });

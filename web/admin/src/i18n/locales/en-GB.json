@@ -808,8 +808,10 @@
   },
   "pager": {
     "label": "Pages",
+    "first": "First",
     "previous": "Previous",
     "next": "Next",
+    "last": "Last",
     "position": "Page {{page}} of {{pages}}"
   },
   "data": {

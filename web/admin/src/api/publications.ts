@@ -12,7 +12,8 @@ import type {
   PublicationListItem,
 } from './types';
 
-const PAGE_SIZE = 25;
+export const PUBLICATIONS_PAGE_SIZE = 25;
+const PAGE_SIZE = PUBLICATIONS_PAGE_SIZE;
 
 function search(values: Record<string, string | number | null>): string {
   const params = new URLSearchParams();

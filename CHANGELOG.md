@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- The admin Publications list keeps its page, search and library filter in the address, so going back from a publication returns to the same page. Pagers on long lists gain First and Last buttons.
 - Each library type (books, comics, audiobooks, PDFs and mixed) has its own icon, shown in the web library navigation, on the admin Libraries screen and on cover placeholders.
 - Long lists in the admin console are now split into pages: scan history, metadata edit history, server logs, the audit log, import batches and their items, and users.
 - The web library's book page shows the cover as a soft backdrop behind the details, drifting slower than the page and fading out as you scroll.

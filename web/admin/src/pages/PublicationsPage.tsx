@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useLibraries } from '../api/libraries';
-import { usePublications } from '../api/publications';
+import { PUBLICATIONS_PAGE_SIZE as PAGE_SIZE, usePublications } from '../api/publications';
 import type { PublicationListItem } from '../api/types';
 import { Field } from '../components/Field';
 import { QueryState } from '../components/Feedback';
@@ -56,14 +56,55 @@ function Results({ items }: { items: readonly PublicationListItem[] }): ReactNod
   );
 }
 
+function positive(value: string | null): number | null {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 export function PublicationsPage(): ReactNode {
   const { t } = useTranslation();
   const libraries = useLibraries();
-  const [query, setQuery] = useState('');
-  const [libraryId, setLibraryId] = useState<number | null>(null);
-  const [skip, setSkip] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') ?? '';
+  const libraryId = positive(params.get('library'));
+  const skip = (positive(params.get('page')) ?? 1) * PAGE_SIZE - PAGE_SIZE;
+  const update = (change: Readonly<Record<string, string | null>>): void => {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        for (const [key, value] of Object.entries(change)) {
+          if (value === null || value === '') {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const setSkip = (value: number): void => {
+    const page = Math.floor(value / PAGE_SIZE) + 1;
+    update({ page: page <= 1 ? null : String(page) });
+  };
   const debounced = useDebounced(query.trim(), 300);
   const publications = usePublications(debounced, libraryId, skip);
+  const total = publications.data?.total;
+  const overshoot =
+    total !== undefined && total > 0 && skip >= total && !publications.isPlaceholderData;
+  useEffect(() => {
+    if (overshoot) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('page', String(Math.ceil(total / PAGE_SIZE)));
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [overshoot, total, setParams]);
   return (
     <Page
       icon="publications"
@@ -80,8 +121,7 @@ export function PublicationsPage(): ReactNode {
               aria-describedby={describedBy}
               value={query}
               onChange={(event) => {
-                setQuery(event.target.value);
-                setSkip(0);
+                update({ q: event.target.value, page: null });
               }}
             />
           )}
@@ -91,8 +131,7 @@ export function PublicationsPage(): ReactNode {
           libraries={libraries.data ?? []}
           value={libraryId}
           onChange={(id) => {
-            setLibraryId(id);
-            setSkip(0);
+            update({ library: id === null ? null : String(id), page: null });
           }}
         />
       </div>

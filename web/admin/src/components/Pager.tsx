@@ -18,8 +18,22 @@ export function Pager({ total, skip, take, onChange }: PagerProps): ReactNode {
   }
   const page = Math.floor(skip / take) + 1;
   const pages = Math.max(1, Math.ceil(total / take));
+  const jumps = pages > 2;
   return (
     <nav className={styles.row} aria-label={t('pager.label')}>
+      {jumps ? (
+        <button
+          type="button"
+          className={styles.button}
+          disabled={page <= 1}
+          onClick={() => {
+            onChange(0);
+          }}
+        >
+          <Icon name="skip-back" size={18} className={styles.flip} />
+          {t('pager.first')}
+        </button>
+      ) : null}
       <button
         type="button"
         className={styles.button}
@@ -43,6 +57,19 @@ export function Pager({ total, skip, take, onChange }: PagerProps): ReactNode {
         {t('pager.next')}
         <Icon name="arrow-right" size={18} className={styles.flip} />
       </button>
+      {jumps ? (
+        <button
+          type="button"
+          className={styles.button}
+          disabled={page >= pages}
+          onClick={() => {
+            onChange((pages - 1) * take);
+          }}
+        >
+          {t('pager.last')}
+          <Icon name="skip-forward" size={18} className={styles.flip} />
+        </button>
+      ) : null}
     </nav>
   );
 }
