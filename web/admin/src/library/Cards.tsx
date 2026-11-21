@@ -9,15 +9,15 @@ import styles from './library.module.css';
 import type { WebCard } from './types';
 
 const KIND_ICONS: Record<string, IconName> = {
-  audiobook: 'headphones',
-  comic: 'comic',
-  pdf: 'notes',
-  epub: 'book',
+  audiobook: 'kind-audiobooks',
+  comic: 'kind-comics',
+  pdf: 'kind-pdfs',
+  epub: 'kind-books',
   collection: 'collection',
 };
 
 function kindIcon(kind: string): IconName {
-  return KIND_ICONS[kind] ?? 'book';
+  return KIND_ICONS[kind] ?? 'kind-books';
 }
 
 export function authorNames(card: Pick<WebCard, 'authors'>): string {

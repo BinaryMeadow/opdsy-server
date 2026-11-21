@@ -10,6 +10,7 @@ import { LibraryStatus } from '../components/LibraryStatus';
 import { Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import { Icon } from '../components/Icon';
+import { libraryKindIcon } from '../components/navigation';
 
 export function LibrariesPage(): ReactNode {
   const { t } = useTranslation();
@@ -49,7 +50,12 @@ export function LibrariesPage(): ReactNode {
               {items.map((library) => (
                 <li key={library.id} className={styles.card} data-testid="library-card">
                   <div className={styles.cardHeader}>
-                    <h2>{library.name}</h2>
+                    <div className={styles.cardTitle}>
+                      <span className={styles.iconChip} data-testid="library-kind-icon">
+                        <Icon name={libraryKindIcon(library.kind)} size={20} />
+                      </span>
+                      <h2>{library.name}</h2>
+                    </div>
                     <LibraryStatus library={library} />
                   </div>
                   <dl className={styles.definitions}>

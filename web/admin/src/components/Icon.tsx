@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { ADMIN_ICONS } from './adminIcons';
 import { APP_ICONS } from './appIcons';
+import { LIBRARY_ICONS } from './libraryIcons';
 
-const ICONS = { ...APP_ICONS, ...ADMIN_ICONS };
+const ICONS = { ...APP_ICONS, ...ADMIN_ICONS, ...LIBRARY_ICONS };
 
 export type IconName = keyof typeof ICONS;
 

@@ -20,12 +20,16 @@ export interface NavLibrary {
 }
 
 const KIND_ICONS: Readonly<Record<LibraryKind, IconName>> = {
-  Mixed: 'library',
-  Books: 'book',
-  Comics: 'comic',
-  Audiobooks: 'headphones',
-  Pdfs: 'publications',
+  Mixed: 'kind-mixed',
+  Books: 'kind-books',
+  Comics: 'kind-comics',
+  Audiobooks: 'kind-audiobooks',
+  Pdfs: 'kind-pdfs',
 };
+
+export function libraryKindIcon(kind: LibraryKind | undefined): IconName {
+  return KIND_ICONS[kind ?? 'Mixed'];
+}
 
 export interface NavGroup {
   key: string;
@@ -84,7 +88,7 @@ function librariesGroup(libraries: readonly NavLibrary[]): NavGroup[] {
         key: `library-${String(library.id)}`,
         label: library.name,
         query: { library: String(library.id) },
-        icon: KIND_ICONS[library.kind ?? 'Mixed'],
+        icon: libraryKindIcon(library.kind),
       })),
     },
   ];
