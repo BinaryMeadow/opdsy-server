@@ -41,6 +41,23 @@ public sealed class MetadataProviderTests
     }
 
     [Fact]
+    public async Task Open_library_reads_the_series_linked_from_the_work()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler
+            .OnJson("/isbn/9780230704169.json", """{ "key": "/books/OL28240573M", "title": "Blood of the Mantis", "subtitle": "Shadows of the Apt - Book Three", "works": [{ "key": "/works/OL15026872W" }] }""")
+            .OnJson("/works/OL15026872W.json", """{ "key": "/works/OL15026872W", "series": [{ "series": { "key": "/series/OL337242L" } }] }""")
+            .OnJson("/series/OL337242L.json", """{ "name": "Shadows of the Apt" }""");
+        var provider = new OpenLibraryProvider();
+
+        var results = await provider.SearchAsync(new MetadataQuery { Isbn = "9780230704169" }, harness.Context(provider.Info.Id), Ct);
+
+        var mantis = Assert.Single(results);
+        Assert.Equal("Shadows of the Apt", mantis.Series);
+        Assert.Equal(3m, mantis.SeriesPosition);
+    }
+
+    [Fact]
     public async Task Open_library_falls_back_to_title_search()
     {
         using var harness = new MetadataHarness();

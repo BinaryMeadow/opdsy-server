@@ -63,7 +63,8 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             var work = await WorkAsync(results[i].CandidateId, context, cancellationToken);
             if (work is { } w)
             {
-                results[i] = results[i] with { Description = Description(w) };
+                var (series, position) = await WorkSeriesAsync(w, context, cancellationToken);
+                results[i] = results[i] with { Description = Description(w), Series = series, SeriesPosition = position };
             }
         }
 
@@ -136,7 +137,35 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
         var workKey = OlKey(edition.Arr("works").Select(w => w.Str("key")).FirstOrDefault());
         var work = workKey is null ? null : await WorkAsync(workKey, context, cancellationToken);
         var authors = await AuthorNamesAsync(edition, work, context, cancellationToken);
-        return FromEdition(edition, title, isbn, workKey, work) with { Authors = authors };
+        var candidate = FromEdition(edition, title, isbn, workKey, work) with { Authors = authors };
+        if (candidate.Series is null && work is { } w)
+        {
+            var (series, position) = await WorkSeriesAsync(w, context, cancellationToken);
+            candidate = candidate with { Series = series, SeriesPosition = position };
+        }
+
+        return candidate.SeriesPosition is null
+            ? candidate with { SeriesPosition = PositionFromSubtitle(candidate.Subtitle, candidate.Series) }
+            : candidate;
+    }
+
+    private async Task<(string? Name, decimal? Position)> WorkSeriesAsync(JsonElement work, ProviderContext context, CancellationToken cancellationToken)
+    {
+        var entry = work.Arr("series").FirstOrDefault();
+        if (entry.ValueKind == JsonValueKind.String)
+        {
+            return SplitSeries(entry.AsString());
+        }
+
+        if (OlKey(entry.Obj("series")?.Str("key")) is not { } key)
+        {
+            return (null, null);
+        }
+
+        var url = $"{Api}/series/{key}.json";
+        using var series = await context.Http.GetJsonAsync(Info, new MetadataRequest(new Uri(url), url), context.Policy, cancellationToken);
+        var name = series?.RootElement.Str("name");
+        return name is null ? (null, null) : (name, Json.Decimal(entry.Str("position")));
     }
 
     private async Task<IReadOnlyList<string>> AuthorNamesAsync(JsonElement edition, JsonElement? work, ProviderContext context, CancellationToken cancellationToken)
@@ -255,19 +284,38 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             return (null, null);
         }
 
-        foreach (var separator in (string[])[" ; ", ", no. ", " no. ", " #", ", ", " ("])
+        foreach (var separator in (string[])[" ; ", ", no. ", " no. ", " #", " - book ", ", book ", ": book ", " book ", ", ", " ("])
         {
             var index = text.LastIndexOf(separator, StringComparison.OrdinalIgnoreCase);
             if (index > 0)
             {
-                var number = Json.Decimal(text[(index + separator.Length)..].Trim(' ', ')', '.').Replace("no", "", StringComparison.OrdinalIgnoreCase).Trim());
+                var number = SeriesNumber(text[(index + separator.Length)..].Trim(' ', ')', '.').Replace("no", "", StringComparison.OrdinalIgnoreCase).Replace("book", "", StringComparison.OrdinalIgnoreCase).Trim());
                 if (number is not null)
                 {
-                    return (text[..index].Trim(), number);
+                    return (text[..index].Trim(' ', '-', ':', ','), number);
                 }
             }
         }
 
         return (text, null);
+    }
+
+    private static readonly string[] NumberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+    private static decimal? SeriesNumber(string value)
+    {
+        var index = Array.FindIndex(NumberWords, w => string.Equals(w, value, StringComparison.OrdinalIgnoreCase));
+        return index >= 0 ? index : Json.Decimal(value);
+    }
+
+    private static decimal? PositionFromSubtitle(string? subtitle, string? series)
+    {
+        if (subtitle is null || series is null || !subtitle.StartsWith(series, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var (name, position) = SplitSeries(subtitle);
+        return string.Equals(name, series, StringComparison.OrdinalIgnoreCase) ? position : null;
     }
 }

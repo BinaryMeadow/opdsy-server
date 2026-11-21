@@ -163,6 +163,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Metadata suggestions now find the series for Open Library books whose series is only linked from the work, such as Blood of the Mantis in Shadows of the Apt. Series written with words, like "book four" or "Book Two", are split into a name and position.
 - The bulk actions bar in the web library no longer floats over the results whilst scrolling. It only stays pinned while books are selected.
 - When a track of a multi-file audiobook goes missing, the audiobook's duration and track list are recomputed, and again when the track comes back.
 - The coverage gate no longer counts a file twice when test projects report it against different source roots.

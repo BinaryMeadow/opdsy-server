@@ -126,6 +126,9 @@ public sealed class OnlineMatchingTests
     [InlineData("Discworld #3", "Discworld", "3")]
     [InlineData("Discworld, no. 12", "Discworld", "12")]
     [InlineData("Middle-earth (1)", "Middle-earth", "1")]
+    [InlineData("Shadows of the Apt book four", "Shadows of the Apt", "4")]
+    [InlineData("Shadows of the Apt - Book Two", "Shadows of the Apt", "2")]
+    [InlineData("The Book Thief", "The Book Thief", null)]
     [InlineData("Standalone", "Standalone", null)]
     public void Series_text_is_split(string input, string name, string? position)
     {
