@@ -7,6 +7,7 @@ import { formatBytes, formatDate, formatDuration } from '../../components/format
 import { Icon } from '../../components/Icon';
 import ui from '../../styles/ui.module.css';
 import { AddToCollection } from '../AddToCollection';
+import { Backdrop } from '../Backdrop';
 import { publicationPath, usePublication } from '../api';
 import styles from '../book.module.css';
 import { Cover, Shelf } from '../Cards';
@@ -153,6 +154,7 @@ function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const series = detail.card.series;
   return (
     <>
+      <Backdrop src={detail.card.cover} />
       <Hero detail={detail} />
       <div className={styles.columns}>
         <section className={styles.panel} aria-labelledby="book-details">
