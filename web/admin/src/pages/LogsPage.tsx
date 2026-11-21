@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Paged } from '../components/Pager';
 import { useLogs } from '../api/system';
 import type { AuditItem, LogItem } from '../api/types';
 import { useAudit } from '../api/users';
@@ -27,23 +28,29 @@ function LogTable({ items }: { items: readonly LogItem[] }): ReactNode {
     return <p className={styles.muted}>{t('logs.none')}</p>;
   }
   return (
-    <ol className={logStyles.entries} aria-label={t('logs.server')} data-testid="log-table">
-      {items.map((item) => (
-        <li key={item.id} className={logStyles.entry}>
-          <div className={logStyles.entryHeader}>
-            <time dateTime={item.timestamp} className={styles.caption}>
-              {formatDateTime(item.timestamp)}
-            </time>
-            <span className={levelClass(item.level)}>{item.level}</span>
-          </div>
-          <p className={logStyles.message}>{item.message}</p>
-          {item.category === null ? null : <span className={styles.caption}>{item.category}</span>}
-          {item.exception === null ? null : (
-            <pre className={logStyles.exception}>{item.exception}</pre>
-          )}
-        </li>
-      ))}
-    </ol>
+    <Paged items={items} take={25}>
+      {(visible) => (
+        <ol className={logStyles.entries} aria-label={t('logs.server')} data-testid="log-table">
+          {visible.map((item) => (
+            <li key={item.id} className={logStyles.entry}>
+              <div className={logStyles.entryHeader}>
+                <time dateTime={item.timestamp} className={styles.caption}>
+                  {formatDateTime(item.timestamp)}
+                </time>
+                <span className={levelClass(item.level)}>{item.level}</span>
+              </div>
+              <p className={logStyles.message}>{item.message}</p>
+              {item.category === null ? null : (
+                <span className={styles.caption}>{item.category}</span>
+              )}
+              {item.exception === null ? null : (
+                <pre className={logStyles.exception}>{item.exception}</pre>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Paged>
   );
 }
 
@@ -53,25 +60,29 @@ function AuditTable({ items }: { items: readonly AuditItem[] }): ReactNode {
     return <p className={styles.muted}>{t('audit.none')}</p>;
   }
   return (
-    <ol className={logStyles.entries} aria-label={t('audit.title')} data-testid="audit-table">
-      {items.map((item) => (
-        <li key={item.id} className={logStyles.entry}>
-          <div className={logStyles.entryHeader}>
-            <time dateTime={item.occurredAt} className={styles.caption}>
-              {formatDateTime(item.occurredAt)}
-            </time>
-            <span className={styles.badge}>{item.type}</span>
-          </div>
-          <dl className={styles.definitions}>
-            <dt>{t('audit.user')}</dt>
-            <dd>{item.userName ?? ''}</dd>
-            <dt>{t('audit.address')}</dt>
-            <dd>{item.remoteAddress ?? ''}</dd>
-          </dl>
-          {item.detail === null ? null : <p className={logStyles.message}>{item.detail}</p>}
-        </li>
-      ))}
-    </ol>
+    <Paged items={items} take={25}>
+      {(visible) => (
+        <ol className={logStyles.entries} aria-label={t('audit.title')} data-testid="audit-table">
+          {visible.map((item) => (
+            <li key={item.id} className={logStyles.entry}>
+              <div className={logStyles.entryHeader}>
+                <time dateTime={item.occurredAt} className={styles.caption}>
+                  {formatDateTime(item.occurredAt)}
+                </time>
+                <span className={styles.badge}>{item.type}</span>
+              </div>
+              <dl className={styles.definitions}>
+                <dt>{t('audit.user')}</dt>
+                <dd>{item.userName ?? ''}</dd>
+                <dt>{t('audit.address')}</dt>
+                <dd>{item.remoteAddress ?? ''}</dd>
+              </dl>
+              {item.detail === null ? null : <p className={logStyles.message}>{item.detail}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Paged>
   );
 }
 

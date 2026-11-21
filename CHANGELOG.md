@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Long lists in the admin console are now split into pages: scan history, metadata edit history, server logs, the audit log, import batches and their items, and users.
 - The web library's book page shows the cover as a soft backdrop behind the details, drifting slower than the page and fading out as you scroll.
 - Progress sync accepts Readium locator documents from the OPDSy app, so pages read in the app resume in the web reader and in OPDS 1.2 page streaming.
 - The web audiobook player resumes a position saved by the OPDSy app, matching the track whether the app reached it through OPDS 1.2 or 2.0.

@@ -1,6 +1,7 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Paged } from '../components/Pager';
 import { Link } from 'react-router';
 import type { Role } from '../api/types';
 import { useCreateUser, useUsers } from '../api/users';
@@ -81,45 +82,51 @@ export function UsersPage(): ReactNode {
       <Card title={t('users.list')} icon="users">
         <QueryState query={users}>
           {(items) => (
-            <TableWrap label={t('users.list')}>
-              <table className={styles.table}>
-                <caption className={styles.visuallyHidden}>{t('users.list')}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('users.userName')}</th>
-                    <th scope="col">{t('users.role')}</th>
-                    <th scope="col">{t('users.status')}</th>
-                    <th scope="col">{t('users.createdAt')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((user) => (
-                    <tr key={user.id}>
-                      <td>
-                        <Link to={`/users/${String(user.id)}`}>{user.userName}</Link>
-                      </td>
-                      <td>
-                        {t(`users.roles.${user.role}`)}
-                        {user.limitedLibraryAccess ? (
-                          <>
-                            {' '}
-                            <span className={styles.badge}>{t('userAccess.limitedBadge')}</span>
-                          </>
-                        ) : null}
-                      </td>
-                      <td>
-                        <span
-                          className={user.isDisabled ? styles.badgeWarning : styles.badgeSuccess}
-                        >
-                          {user.isDisabled ? t('users.disabled') : t('users.active')}
-                        </span>
-                      </td>
-                      <td>{formatDateTime(user.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
+            <Paged items={items} take={20}>
+              {(visible) => (
+                <TableWrap label={t('users.list')}>
+                  <table className={styles.table}>
+                    <caption className={styles.visuallyHidden}>{t('users.list')}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t('users.userName')}</th>
+                        <th scope="col">{t('users.role')}</th>
+                        <th scope="col">{t('users.status')}</th>
+                        <th scope="col">{t('users.createdAt')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visible.map((user) => (
+                        <tr key={user.id}>
+                          <td>
+                            <Link to={`/users/${String(user.id)}`}>{user.userName}</Link>
+                          </td>
+                          <td>
+                            {t(`users.roles.${user.role}`)}
+                            {user.limitedLibraryAccess ? (
+                              <>
+                                {' '}
+                                <span className={styles.badge}>{t('userAccess.limitedBadge')}</span>
+                              </>
+                            ) : null}
+                          </td>
+                          <td>
+                            <span
+                              className={
+                                user.isDisabled ? styles.badgeWarning : styles.badgeSuccess
+                              }
+                            >
+                              {user.isDisabled ? t('users.disabled') : t('users.active')}
+                            </span>
+                          </td>
+                          <td>{formatDateTime(user.createdAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              )}
+            </Paged>
           )}
         </QueryState>
       </Card>

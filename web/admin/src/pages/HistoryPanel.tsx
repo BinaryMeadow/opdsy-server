@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Paged } from '../components/Pager';
 import { useHistory, useMetadataAction } from '../api/publications';
 import type { MetadataEdit, MetadataOverride } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -32,34 +33,40 @@ export function HistoryPanel({ publicationId }: { publicationId: number }): Reac
           items.length === 0 ? (
             <p className={styles.muted}>{t('history.none')}</p>
           ) : (
-            <ol className={styles.list} data-testid="metadata-history">
-              {items.map((item) => (
-                <li key={item.id} className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <h3>{t(`history.kinds.${item.kind}`, { defaultValue: item.kind })}</h3>
-                    <span className={styles.caption}>
-                      {t('history.by', {
-                        date: formatDateTime(item.editedAt),
-                        user: item.editedBy ?? t('history.system'),
-                      })}
-                    </span>
-                  </div>
-                  <p className={styles.muted}>{summarise(item.override) || t('history.cleared')}</p>
-                  <div>
-                    <button
-                      type="button"
-                      className={styles.button}
-                      onClick={() => {
-                        setTarget(item);
-                      }}
-                    >
-                      <Icon name="retry" size={18} />
-                      {t('history.rollback')}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <Paged items={items} take={10}>
+              {(visible) => (
+                <ol className={styles.list} data-testid="metadata-history">
+                  {visible.map((item) => (
+                    <li key={item.id} className={styles.card}>
+                      <div className={styles.cardHeader}>
+                        <h3>{t(`history.kinds.${item.kind}`, { defaultValue: item.kind })}</h3>
+                        <span className={styles.caption}>
+                          {t('history.by', {
+                            date: formatDateTime(item.editedAt),
+                            user: item.editedBy ?? t('history.system'),
+                          })}
+                        </span>
+                      </div>
+                      <p className={styles.muted}>
+                        {summarise(item.override) || t('history.cleared')}
+                      </p>
+                      <div>
+                        <button
+                          type="button"
+                          className={styles.button}
+                          onClick={() => {
+                            setTarget(item);
+                          }}
+                        >
+                          <Icon name="retry" size={18} />
+                          {t('history.rollback')}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Paged>
           )
         }
       </QueryState>

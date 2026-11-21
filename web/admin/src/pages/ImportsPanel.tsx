@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Paged } from '../components/Pager';
 import { useImportAction, useImportBatch, useImports } from '../api/organisation';
 import type { ImportBatch, LibrarySummary } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -19,31 +20,35 @@ function BatchTable({ batch }: { batch: ImportBatch }): ReactNode {
     return <p className={styles.muted}>{t('imports.nothing')}</p>;
   }
   return (
-    <TableWrap label={t('imports.itemsCaption')}>
-      <table className={styles.table}>
-        <caption className={styles.visuallyHidden}>{t('imports.itemsCaption')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('imports.source')}</th>
-            <th scope="col">{t('imports.target')}</th>
-            <th scope="col">{t('imports.state')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {batch.items.map((item) => (
-            <tr key={item.index}>
-              <td>
-                <code>{item.source}</code>
-              </td>
-              <td>
-                <code>{item.target ?? item.detail ?? ''}</code>
-              </td>
-              <td>{t(`imports.itemStates.${item.state}`, { defaultValue: item.state })}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableWrap>
+    <Paged items={batch.items} take={25}>
+      {(visible) => (
+        <TableWrap label={t('imports.itemsCaption')}>
+          <table className={styles.table}>
+            <caption className={styles.visuallyHidden}>{t('imports.itemsCaption')}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('imports.source')}</th>
+                <th scope="col">{t('imports.target')}</th>
+                <th scope="col">{t('imports.state')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((item) => (
+                <tr key={item.index}>
+                  <td>
+                    <code>{item.source}</code>
+                  </td>
+                  <td>
+                    <code>{item.target ?? item.detail ?? ''}</code>
+                  </td>
+                  <td>{t(`imports.itemStates.${item.state}`, { defaultValue: item.state })}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
+      )}
+    </Paged>
   );
 }
 
@@ -170,13 +175,18 @@ export function ImportsPanel({ library }: { library: LibrarySummary }): ReactNod
           batches.length === 0 ? (
             <p className={styles.muted}>{t('imports.none')}</p>
           ) : (
-            <ul className={styles.list}>
-              {[...batches]
-                .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                .map((batch) => (
-                  <Batch key={batch.batchId} batch={batch} onAction={setPending} />
-                ))}
-            </ul>
+            <Paged
+              items={[...batches].sort((a, b) => b.createdAt.localeCompare(a.createdAt))}
+              take={10}
+            >
+              {(visible) => (
+                <ul className={styles.list}>
+                  {visible.map((batch) => (
+                    <Batch key={batch.batchId} batch={batch} onAction={setPending} />
+                  ))}
+                </ul>
+              )}
+            </Paged>
           )
         }
       </QueryState>

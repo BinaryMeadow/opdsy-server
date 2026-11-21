@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from '../styles/ui.module.css';
 import { Icon } from './Icon';
@@ -43,5 +44,26 @@ export function Pager({ total, skip, take, onChange }: PagerProps): ReactNode {
         <Icon name="arrow-right" size={18} className={styles.flip} />
       </button>
     </nav>
+  );
+}
+
+interface PagedProps<T> {
+  items: readonly T[];
+  take: number;
+  children: (visible: readonly T[]) => ReactNode;
+}
+
+export function Paged<T>({ items, take, children }: PagedProps<T>): ReactNode {
+  const [requested, setRequested] = useState(0);
+  const last = items.length === 0 ? 0 : Math.floor((items.length - 1) / take) * take;
+  const skip = Math.min(requested, last);
+  if (items.length <= take) {
+    return children(items);
+  }
+  return (
+    <div className={styles.stack}>
+      {children(items.slice(skip, skip + take))}
+      <Pager total={items.length} skip={skip} take={take} onChange={setRequested} />
+    </div>
   );
 }
