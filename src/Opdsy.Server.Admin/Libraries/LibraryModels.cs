@@ -14,6 +14,8 @@ public sealed record LibraryRequest(
     IReadOnlyList<HybridRuleDefinition>? Rules,
     [property: JsonConverter(typeof(JsonStringEnumConverter<LibraryKind>))] LibraryKind? Kind = null);
 
+public sealed record LibraryOrderRequest(IReadOnlyList<int>? Ids);
+
 public sealed record LibraryScanSummary(int Id, DateTimeOffset StartedAt, DateTimeOffset? CompletedAt, int FilesProcessed, int FilesFailed);
 
 public sealed record LibraryCounts(int Publications, int Files, int Missing, int Failed);

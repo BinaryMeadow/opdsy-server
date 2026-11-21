@@ -55,7 +55,8 @@ public sealed partial class LibraryCatalogue(
             ?? existing.FirstOrDefault(l => l.RootPath == definition.RootPath);
         if (library is null)
         {
-            library = new Data.Entities.Library { Name = definition.Name, RootPath = definition.RootPath, CreatedAt = timeProvider.GetUtcNow() };
+            var position = existing.Count == 0 ? 0 : existing.Max(l => l.Position) + 1;
+            library = new Data.Entities.Library { Name = definition.Name, RootPath = definition.RootPath, CreatedAt = timeProvider.GetUtcNow(), Position = position };
             db.Libraries.Add(library);
             existing.Add(library);
             LogLibraryAdded(definition.Name, definition.RootPath);

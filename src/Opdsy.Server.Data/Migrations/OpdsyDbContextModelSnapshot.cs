@@ -250,6 +250,9 @@ namespace Opdsy.Server.Data.Migrations
                     b.Property<int>("OrganisationMode")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("RootPath")
                         .IsRequired()
                         .HasColumnType("TEXT");

@@ -184,6 +184,38 @@ public sealed class AdminApiTests
     }
 
     [Fact]
+    public async Task Administrators_can_reorder_libraries()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var configuredId = await WaitForLibraryAsync(admin);
+        Directory.CreateDirectory(books.Combine("comics"));
+        using var created = await admin.PostAsJsonAsync(new Uri("/api/admin/libraries", UriKind.Relative), new { name = "Comics", path = "comics", mode = "Filesystem" }, Token);
+        using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
+        var comicsId = createdBody.RootElement.GetProperty("id").GetInt32();
+        Assert.Equal([configuredId, comicsId], await LibraryIdsAsync(admin, "/api/admin/libraries"));
+
+        using var incomplete = await admin.PutAsJsonAsync(new Uri("/api/admin/libraries/order", UriKind.Relative), new { ids = new[] { comicsId } }, Token);
+        using var duplicated = await admin.PutAsJsonAsync(new Uri("/api/admin/libraries/order", UriKind.Relative), new { ids = new[] { comicsId, comicsId } }, Token);
+        using var reordered = await admin.PutAsJsonAsync(new Uri("/api/admin/libraries/order", UriKind.Relative), new { ids = new[] { comicsId, configuredId } }, Token);
+        Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicated.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, reordered.StatusCode);
+        Assert.Equal([comicsId, configuredId], await LibraryIdsAsync(admin, "/api/admin/libraries"));
+        using var feed = await admin.GetAsync(new Uri("/opds/v2/libraries", UriKind.Relative), Token);
+        using var feedBody = JsonDocument.Parse(await feed.Content.ReadAsStringAsync(Token));
+        Assert.Equal(["Comics", "Books"], feedBody.RootElement.GetProperty("navigation").EnumerateArray().Select(n => n.GetProperty("title").GetString()));
+    }
+
+    private static async Task<int[]> LibraryIdsAsync(HttpClient client, string path)
+    {
+        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), Token);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        return [.. body.RootElement.EnumerateArray().Select(l => l.GetProperty("id").GetInt32())];
+    }
+
+    [Fact]
     public async Task Administrators_can_edit_metadata_roll_back_and_replace_covers()
     {
         using var books = new TestDirectory("opdsy-admin-");

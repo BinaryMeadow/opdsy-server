@@ -43,6 +43,8 @@ public static class AdminEndpoints
             TypedResults.Ok(await service.ListAsync(context.Request, ct)));
         admin.MapPost("/libraries", async (LibraryRequest? request, LibraryAdminService service, CancellationToken ct) =>
             request is null ? BodyRequired() : ToResult(await service.CreateAsync(request, ct), StatusCodes.Status201Created));
+        admin.MapPut("/libraries/order", async (LibraryOrderRequest? request, LibraryAdminService service, CancellationToken ct) =>
+            request?.Ids is null ? BodyRequired() : ToResult(await service.ReorderAsync(request.Ids, ct), StatusCodes.Status204NoContent));
         admin.MapPut("/libraries/{id:int}", async (int id, LibraryRequest? request, LibraryAdminService service, CancellationToken ct) =>
             request is null ? BodyRequired() : ToResult(await service.UpdateAsync(id, request, ct), StatusCodes.Status200OK));
         admin.MapDelete("/libraries/{id:int}", async (int id, LibraryAdminService service, CancellationToken ct) =>

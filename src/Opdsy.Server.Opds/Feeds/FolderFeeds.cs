@@ -14,10 +14,10 @@ internal sealed class FolderFeeds(CatalogueQueries queries, PublicationFeeds pub
         var urls = new OpdsUrls(context.Request);
         var files = queries.VisibleFiles().Where(f => f.FolderPath != null);
         var rows = await queries.Libraries()
-            .Select(l => new { l.Id, l.Name, Count = files.Where(f => f.LibraryId == l.Id).Select(f => f.PublicationId).Distinct().Count() })
+            .Select(l => new { l.Id, l.Name, l.Position, Count = files.Where(f => f.LibraryId == l.Id).Select(f => f.PublicationId).Distinct().Count() })
             .ToListAsync(cancellationToken);
         var entries = rows
-            .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Id)
+            .OrderBy(r => r.Position).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Id)
             .Select(r => FeedComposer.Navigation(urls.LibraryFolder(r.Id, ""), r.Name, r.Count))
             .ToList();
         var modified = await queries.CatalogueModifiedAsync(cancellationToken);

@@ -137,6 +137,12 @@
   min-inline-size: 0;
 }
 
+.pushRight {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
 .button {
   display: inline-flex;
   flex: none;

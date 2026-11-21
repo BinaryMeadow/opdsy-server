@@ -119,6 +119,7 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `DELETE /api/admin/users/{id}/app-passwords/{passwordId}`  | Revoke an app password.                                                                                                     |
 | `GET /api/admin/libraries/{id}/access`                     | Show a library's access settings.                                                                                           |
 | `PUT /api/admin/libraries/{id}/access`                     | Set `{ "restricted", "allowAnonymous", "userIds" }`.                                                                        |
+| `PUT /api/admin/libraries/order`                           | Set the library order: `{ "ids" }`, listing every library once.                                                             |
 | `GET /api/admin/audit?limit=100`                           | Recent audit events, newest first, up to 500.                                                                               |
 | `POST /api/admin/libraries/{id}/organisation/preview`      | Preview a mode, template or rules: `{ "mode", "template", "rules" }`. Changes nothing.                                      |
 | `POST /api/admin/libraries/{id}/uploads`                   | Upload files as `multipart/form-data` into any library. Returns each file's result.                                         |

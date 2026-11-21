@@ -28,7 +28,7 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
     {
         ArgumentNullException.ThrowIfNull(request);
         var ids = catalogue.ConfiguredLibraryIds;
-        var libraries = await db.Libraries.AsNoTracking().Where(l => ids.Contains(l.Id)).OrderBy(l => l.Name).ToListAsync(cancellationToken);
+        var libraries = await db.Libraries.AsNoTracking().Where(l => ids.Contains(l.Id)).OrderBy(l => l.Position).ThenBy(l => l.Name).ToListAsync(cancellationToken);
         var counts = await CountsAsync(ids, cancellationToken);
         var scans = await db.LibraryScans.AsNoTracking().Where(s => ids.Contains(s.LibraryId))
             .GroupBy(s => s.LibraryId).Select(g => g.OrderByDescending(s => s.Id).First()).ToListAsync(cancellationToken);
@@ -97,6 +97,27 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
 
         await coordinator.ApplyLibraryChangesAsync(cancellationToken);
         return AdminResult.Ok(id);
+    }
+
+    public async Task<AdminResult<int>> ReorderAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var configured = catalogue.ConfiguredLibraryIds;
+        if (ids.Count != configured.Count || ids.Distinct().Count() != ids.Count || !ids.All(configured.Contains))
+        {
+            return AdminResult.Fail<int>(StatusCodes.Status400BadRequest, "List every library exactly once.");
+        }
+
+        var libraries = await db.Libraries.OrderBy(l => l.Position).ThenBy(l => l.Name).ToListAsync(cancellationToken);
+        var ordered = ids.Select(id => libraries.First(l => l.Id == id)).Concat(libraries.Where(l => !ids.Contains(l.Id)));
+        var position = 0;
+        foreach (var library in ordered)
+        {
+            library.Position = position++;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return AdminResult.Ok(ids.Count);
     }
 
     private async Task<Dictionary<int, LibraryCounts>> CountsAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)

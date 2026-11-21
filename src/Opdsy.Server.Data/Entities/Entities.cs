@@ -9,6 +9,7 @@ public sealed class Library
     public required string RootPath { get; set; }
     public OrganisationMode OrganisationMode { get; set; } = OrganisationMode.Filesystem;
     public LibraryKind Kind { get; set; } = LibraryKind.Mixed;
+    public int Position { get; set; }
     public List<string> IncludePatterns { get; set; } = [];
     public List<string> ExcludePatterns { get; set; } = [];
     public bool IsOffline { get; set; }

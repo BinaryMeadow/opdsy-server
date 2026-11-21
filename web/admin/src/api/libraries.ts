@@ -57,6 +57,24 @@ export function useSaveLibrary(): UseMutationResult<{ id: number }, Error, SaveL
   });
 }
 
+export function useReorderLibraries(): UseMutationResult<unknown, Error, LibrarySummary[]> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (ordered: LibrarySummary[]) =>
+      api.put('/api/admin/libraries/order', { ids: ordered.map((library) => library.id) }),
+    onMutate: async (ordered) => {
+      await client.cancelQueries({ queryKey: keys.libraries });
+      client.setQueryData(keys.libraries, ordered);
+    },
+    onSettled: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: keys.libraries }),
+        client.invalidateQueries({ queryKey: ['library'] }),
+      ]);
+    },
+  });
+}
+
 export function useDeleteLibrary(): UseMutationResult<unknown, Error, number> {
   return useDeleteById('/api/admin/libraries', keys.libraries);
 }

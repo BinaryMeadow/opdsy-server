@@ -31,7 +31,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             shelves.Add(new WebShelf("recent", "Recently added", null, await visible.CountAsync(cancellationToken), await cards.CardsAsync(recent, cancellationToken)));
         }
 
-        foreach (var library in await queries.Libraries().OrderBy(l => l.Name).Select(l => new { l.Id, l.Name }).ToListAsync(cancellationToken))
+        foreach (var library in await queries.Libraries().OrderBy(l => l.Position).ThenBy(l => l.Name).Select(l => new { l.Id, l.Name }).ToListAsync(cancellationToken))
         {
             var files = queries.VisibleFiles().Where(f => f.LibraryId == library.Id);
             var inLibrary = visible.Where(p => files.Any(f => f.PublicationId == p.Id));
@@ -49,7 +49,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
     {
         var files = queries.VisibleFiles();
         var rows = await queries.Libraries()
-            .OrderBy(l => l.Name)
+            .OrderBy(l => l.Position).ThenBy(l => l.Name)
             .Select(l => new { l.Id, l.Name, l.Kind, l.OrganisationMode, Count = files.Where(f => f.LibraryId == l.Id && f.PublicationId != null).Select(f => f.PublicationId).Distinct().Count() })
             .ToListAsync(cancellationToken);
         return [.. rows.Select(r => new WebLibrarySummary(r.Id, r.Name, r.Count, r.Kind, r.OrganisationMode))];
@@ -81,8 +81,8 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         var source = filters.Apply(filter);
         var files = queries.VisibleFiles().Where(f => source.Any(p => p.Id == f.PublicationId));
         var libraries = await queries.Libraries()
-            .Select(l => new { l.Id, l.Name, Count = files.Where(f => f.LibraryId == l.Id).Select(f => f.PublicationId).Distinct().Count() })
-            .Where(r => r.Count > 0).OrderBy(r => r.Name).ToListAsync(cancellationToken);
+            .Select(l => new { l.Id, l.Name, l.Position, Count = files.Where(f => f.LibraryId == l.Id).Select(f => f.PublicationId).Distinct().Count() })
+            .Where(r => r.Count > 0).OrderBy(r => r.Position).ThenBy(r => r.Name).ToListAsync(cancellationToken);
         var formats = await files.GroupBy(f => f.MediaType)
             .Select(g => new { g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count() })
             .OrderByDescending(r => r.Count).ToListAsync(cancellationToken);

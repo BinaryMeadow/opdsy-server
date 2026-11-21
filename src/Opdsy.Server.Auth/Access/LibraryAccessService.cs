@@ -181,7 +181,7 @@ internal sealed class LibraryAccessService(OpdsyDbContext db, IAuditLog audit) :
 
         var limited = !user.IsAdmin && user.LimitedLibraryAccess;
         var libraries = await db.Libraries.AsNoTracking()
-            .OrderBy(l => l.Name)
+            .OrderBy(l => l.Position).ThenBy(l => l.Name)
             .Select(l => new { l.Id, l.Name, l.IsRestricted, l.AllowAnonymous, Granted = l.UserAccess.Any(a => a.UserId == userId) })
             .ToListAsync(cancellationToken);
         return new UserLibraryAccessSummary(

@@ -47,7 +47,7 @@ public sealed class TransferExporter(OpdsyDbContext db, UserTransfer users, Meta
     private async Task<TransferConfiguration> ConfigurationAsync(CancellationToken cancellationToken)
     {
         var stored = definitions.List();
-        var libraries = await db.Libraries.AsNoTracking().OrderBy(l => l.Name).ToListAsync(cancellationToken);
+        var libraries = await db.Libraries.AsNoTracking().OrderBy(l => l.Position).ThenBy(l => l.Name).ToListAsync(cancellationToken);
         var settings = await db.Settings.AsNoTracking().Where(s => s.Key.StartsWith(TransferValidator.SettingPrefix))
             .OrderBy(s => s.Key).Select(s => new TransferSetting(s.Key, s.Value)).ToListAsync(cancellationToken);
         var exported = libraries

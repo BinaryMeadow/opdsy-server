@@ -58,11 +58,12 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
             {
                 l.Id,
                 l.Name,
+                l.Position,
                 Count = queries.Db.Publications.Count(p => p.Files.Any(f => f.LibraryId == l.Id && !f.IsMissing)),
             })
             .ToListAsync(cancellationToken);
         var entries = rows
-            .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Id)
+            .OrderBy(r => r.Position).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Id)
             .Select(r => FeedComposer.Navigation(urls.Library(r.Id), r.Name, r.Count))
             .ToList();
         return await ListAsync(urls, "Libraries", entries, cancellationToken);

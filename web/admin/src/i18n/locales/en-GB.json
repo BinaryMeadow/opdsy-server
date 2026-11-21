@@ -467,7 +467,10 @@
     "manage": "Manage",
     "manageNamed": "Manage {{name}}",
     "oneCatalogue": "Reading apps connect once and see every library they can access.",
-    "oneCatalogueLink": "Find the catalogue address in Settings."
+    "oneCatalogueLink": "Find the catalogue address in Settings.",
+    "orderHint": "Libraries appear in this order in the library, the navigation and reading apps.",
+    "moveEarlier": "Move {{name}} earlier",
+    "moveLater": "Move {{name}} later"
   },
   "opds": {
     "title": "Connect a reading app",
