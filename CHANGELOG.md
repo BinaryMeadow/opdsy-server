@@ -159,6 +159,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- The bulk actions bar in the web library no longer floats over the results whilst scrolling. It only stays pinned while books are selected.
 - When a track of a multi-file audiobook goes missing, the audiobook's duration and track list are recomputed, and again when the track comes back.
 - The coverage gate no longer counts a file twice when test projects report it against different source roots.
 - Scans no longer slow down as the library grows: each batch tracked every earlier scan entity through the scan's library, so 5,000 books took 554 s and now take 78 s.

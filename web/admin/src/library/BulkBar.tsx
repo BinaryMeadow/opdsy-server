@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAdminCollections, useBulkCollection } from '../api/collections';
 import { ErrorMessage, Status } from '../components/Feedback';
+import { cx } from '../components/format';
 import type { IconName } from '../components/Icon';
 import { Icon } from '../components/Icon';
 import ui from '../styles/ui.module.css';
@@ -42,6 +43,10 @@ function useHeadings(): Record<(typeof CSV_COLUMNS)[number], string> {
     added: t('library.table.added'),
     progress: t('library.csv.progress'),
   };
+}
+
+function barClass(count: number): string | undefined {
+  return count > 0 ? cx(styles.bulk, styles.bulkSticky) : styles.bulk;
 }
 
 export function BulkBar({ state, selected, cards, onClear }: BulkBarProps): ReactNode {
@@ -105,7 +110,7 @@ export function BulkBar({ state, selected, cards, onClear }: BulkBarProps): Reac
     });
   }
   return (
-    <section className={styles.bulk} aria-label={t('library.bulk.label')}>
+    <section className={barClass(selected.size)} aria-label={t('library.bulk.label')}>
       <span className={styles.bulkCount}>
         {t('library.bulk.selected', { count: selected.size })}
       </span>

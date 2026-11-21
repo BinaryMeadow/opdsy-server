@@ -305,9 +305,6 @@
 }
 
 .bulk {
-  position: sticky;
-  z-index: 2;
-  inset-block-start: calc(var(--topbar-height) + var(--space-2));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -317,6 +314,13 @@
   border-radius: var(--radius-lg);
   background: var(--color-topbar);
   backdrop-filter: blur(14px);
+}
+
+.bulkSticky {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: calc(var(--topbar-height) + var(--space-2));
+  box-shadow: var(--shadow-raised);
 }
 
 .bulkCount {
