@@ -41,17 +41,19 @@ internal static partial class ProgressionValidator
 
             var progression = 0d;
             IReadOnlyList<string> references = [];
+            var locator = ReadiumLocator.Applies(root);
             var error = ReadModified(root, out var modified)
-                ?? ValidateDevice(root)
-                ?? ReadProgression(root, out progression)
+                ?? ValidateDevice(root, requireUri: !locator)
+                ?? (locator ? ReadiumLocator.Read(root, out progression, out references) : ReadProgression(root, out progression))
                 ?? ValidateTitle(root)
-                ?? ReadReferences(root, out references);
+                ?? (locator ? null : ReadReferences(root, out references));
             if (error is not null)
             {
                 return error;
             }
 
-            document = new ProgressionDocument(modified, progression, references, Compact(root));
+            var json = locator ? ReadiumLocator.Normalise(root, progression, references, WriteOptions) : Compact(root);
+            document = new ProgressionDocument(modified, progression, references, json);
             return null;
         }
     }
@@ -88,7 +90,7 @@ internal static partial class ProgressionValidator
         return TryParseDate(value.GetString()!, out modified) ? null : "modified must be an RFC 3339 date-time with a time zone.";
     }
 
-    private static string? ValidateDevice(JsonElement root)
+    private static string? ValidateDevice(JsonElement root, bool requireUri)
     {
         if (!root.TryGetProperty("device", out var device) || device.ValueKind != JsonValueKind.Object)
         {
@@ -97,9 +99,9 @@ internal static partial class ProgressionValidator
 
         if (!device.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String
             || id.GetString() is not { Length: > 0 and <= MaximumReferenceLength } identifier
-            || !Uri.TryCreate(identifier, UriKind.Absolute, out _))
+            || (requireUri && !Uri.TryCreate(identifier, UriKind.Absolute, out _)))
         {
-            return "device.id is required and must be an absolute URI.";
+            return requireUri ? "device.id is required and must be an absolute URI." : "device.id is required.";
         }
 
         if (!device.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String

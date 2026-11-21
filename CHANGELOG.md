@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Progress sync accepts Readium locator documents from the OPDSy app, so pages read in the app resume in the web reader and in OPDS 1.2 page streaming.
 - Solution structure, analyser configuration and central package management.
 - Host with `/health/live`, structured JSON logging and Problem Details errors.
 - Configuration from `appsettings.json`, environment variables and `/run/secrets`, validated at start-up.

@@ -117,6 +117,53 @@ public sealed class ProgressionTests
         Assert.Contains("\"kept\":true", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Readium_comic_locators_are_normalised_to_a_page_reference()
+    {
+        var json = """
+            {"modified":"2025-01-02T03:04:05.000Z","device":{"id":"5f0c7a1e-1111-4222-8333-944455556666","name":"Opdsy"},
+             "locator":{"href":"/opds/v1.2/publications/4/pse/6?maxWidth=1080","type":"image/jpeg","locations":{"position":7,"totalProgression":0.5}}}
+            """;
+
+        var error = ProgressionValidator.TryParse(Encoding.UTF8.GetBytes(json), out var document);
+
+        Assert.Null(error);
+        Assert.Equal(0.5, document!.Progression);
+        Assert.Equal(["#page=7"], document.References);
+        Assert.Equal(7, ProgressPosition.Page(4, document.Progression, 12, document.References));
+        using var stored = JsonDocument.Parse(document.Json);
+        Assert.Equal(0.5, stored.RootElement.GetProperty("progression").GetDouble());
+        Assert.Equal("#page=7", stored.RootElement.GetProperty("references")[0].GetString());
+        Assert.Equal("image/jpeg", stored.RootElement.GetProperty("locator").GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public void Readium_epub_locators_keep_the_chapter_reference()
+    {
+        var json = """
+            {"modified":"2025-01-02T03:04:05Z","device":{"id":"phone","name":"Opdsy"},
+             "locator":{"href":"OEBPS/ch2.xhtml","type":"application/xhtml+xml","locations":{"progression":0,"totalProgression":0.25}}}
+            """;
+
+        var error = ProgressionValidator.TryParse(Encoding.UTF8.GetBytes(json), out var document);
+
+        Assert.Null(error);
+        Assert.Equal(0.25, document!.Progression);
+        Assert.Equal(["OEBPS/ch2.xhtml"], document.References);
+    }
+
+    [Theory]
+    [InlineData("""{"modified":"2025-01-02T03:04:05Z","device":{"id":"phone","name":"Opdsy"},"locator":{"href":"a","locations":{}}}""", "totalProgression")]
+    [InlineData("""{"modified":"2025-01-02T03:04:05Z","device":{"id":"phone","name":"Opdsy"},"locator":{"href":"a","locations":{"totalProgression":2}}}""", "totalProgression")]
+    [InlineData("""{"modified":"2025-01-02T03:04:05Z","device":{"id":"","name":"Opdsy"},"locator":{"href":"a","locations":{"totalProgression":0.1}}}""", "device")]
+    public void Invalid_readium_locators_are_rejected(string json, string mentions)
+    {
+        var error = ProgressionValidator.TryParse(Encoding.UTF8.GetBytes(json), out var document);
+
+        Assert.Null(document);
+        Assert.Contains(mentions, error, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData(MediaType, true)]
     [InlineData("application/json; charset=utf-8", true)]
