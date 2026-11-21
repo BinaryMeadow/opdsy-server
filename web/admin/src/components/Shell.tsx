@@ -198,6 +198,11 @@ interface ShellProps {
 }
 
 const NO_LIBRARIES: readonly NavLibrary[] = [];
+const AUTH_PATHS: ReadonlySet<string> = new Set(['/sign-in', '/setup']);
+
+function isBare(navigable: boolean, path: string): boolean {
+  return !navigable && AUTH_PATHS.has(path);
+}
 
 export function Shell({
   area = 'admin',
@@ -212,23 +217,26 @@ export function Shell({
   const admin = isAdmin(session.data);
   const library = area === 'library';
   const navigable = library ? session.data?.authenticated === true : admin;
+  const bare = isBare(navigable, location.pathname);
   return (
     <div className={cx(styles.shell, library && navigable && styles.split)}>
       <a className={styles.skipLink} href="#main">
         {t('shell.skipToContent')}
       </a>
-      <ShellHeader
-        navigable={navigable}
-        library={library}
-        admin={admin}
-        userName={session.data?.userName}
-        displayName={session.data?.displayName}
-        menuOpen={menuOpen}
-        navId={navId}
-        onMenu={() => {
-          setMenuOpen(!menuOpen);
-        }}
-      />
+      {bare ? null : (
+        <ShellHeader
+          navigable={navigable}
+          library={library}
+          admin={admin}
+          userName={session.data?.userName}
+          displayName={session.data?.displayName}
+          menuOpen={menuOpen}
+          navId={navId}
+          onMenu={() => {
+            setMenuOpen(!menuOpen);
+          }}
+        />
+      )}
       <div className={styles.body}>
         {navigable ? (
           <Sidebar

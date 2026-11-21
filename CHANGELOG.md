@@ -119,6 +119,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The sign-in and set-up screens show only the central panel, without the header bar across the top of the page.
 - The web PDF reader shows server-rendered pages in the paged reader, with page turning, single or double pages and fit to width or height, instead of the browser's own viewer, which stays available through the open button and as a fallback.
 - The web paged reader, for comics and PDFs, shows a strip of page previews under the page, as in the OPDSy app. Select a preview to jump to that page; the strip follows the current page, pairs pages in double page mode and can be hidden.
 - The admin interface and web library use the dark theme only; the theme choice is no longer shown in Settings.
