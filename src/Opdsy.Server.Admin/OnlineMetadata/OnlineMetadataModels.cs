@@ -122,4 +122,5 @@ public sealed class MetadataCandidateCache(TimeProvider time)
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Dictionary<string, List<string>>))]
+[JsonSerializable(typeof(MetadataCandidate))]
 internal sealed partial class OnlineMetadataJsonContext : JsonSerializerContext;

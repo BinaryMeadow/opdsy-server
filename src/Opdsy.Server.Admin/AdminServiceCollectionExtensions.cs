@@ -64,6 +64,9 @@ public static class AdminServiceCollectionExtensions
         services.TryAddScoped<ContributorMetadataService>();
         services.TryAddSingleton<MetadataJobRunner>();
         services.AddHostedService(sp => sp.GetRequiredService<MetadataJobRunner>());
+        services.TryAddScoped<MetadataSuggestionService>();
+        services.TryAddSingleton<MetadataSuggestionScanner>();
+        services.AddHostedService(sp => sp.GetRequiredService<MetadataSuggestionScanner>());
     }
 
     private static void AddOperations(IServiceCollection services)

@@ -258,6 +258,22 @@ public sealed class MetadataFieldLock
     public DateTimeOffset LockedAt { get; set; }
 }
 
+public sealed class MetadataSuggestion
+{
+    public int Id { get; set; }
+    public int PublicationId { get; set; }
+    public Publication? Publication { get; set; }
+    public required string Provider { get; set; }
+    public required string CandidateId { get; set; }
+    public double Score { get; set; }
+    public required string Fields { get; set; }
+    public required string Candidate { get; set; }
+    public required string Status { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ResolvedAt { get; set; }
+    public string? ResolvedBy { get; set; }
+}
+
 public sealed class MetadataCacheEntry
 {
     public required string Key { get; set; }

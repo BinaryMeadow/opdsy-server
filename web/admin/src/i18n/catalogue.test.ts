@@ -79,6 +79,14 @@ const dynamicKeys = [
     `setup.${step}.short`,
     `setup.${step}.description`,
   ]),
+  ...['running', 'completed', 'cancelled'].map((state) => `suggestions.scan.states.${state}`),
+  ...['high', 'medium', 'low'].map((level) => `suggestions.confidence.${level}`),
+  ...['server', 'file'].flatMap((target) => [
+    `suggestions.targets.${target}`,
+    `suggestions.targetHelp.${target}`,
+    `suggestions.apply.${target}`,
+    `suggestions.bulkMessage.${target}`,
+  ]),
   'users.roles.admin',
   'users.roles.reader',
 ];

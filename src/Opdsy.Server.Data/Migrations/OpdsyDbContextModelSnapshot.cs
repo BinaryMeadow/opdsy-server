@@ -439,6 +439,62 @@ namespace Opdsy.Server.Data.Migrations
                     b.ToTable("MetadataFieldLocks");
                 });
 
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.MetadataSuggestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Candidate")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CandidateId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Fields")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PublicationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ResolvedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicationId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "Score");
+
+                    b.ToTable("MetadataSuggestions");
+                });
+
             modelBuilder.Entity("Opdsy.Server.Data.Entities.PageEntry", b =>
                 {
                     b.Property<int>("LibraryFileId")
@@ -887,6 +943,17 @@ namespace Opdsy.Server.Data.Migrations
                 });
 
             modelBuilder.Entity("Opdsy.Server.Data.Entities.MetadataFieldLock", b =>
+                {
+                    b.HasOne("Opdsy.Server.Data.Entities.Publication", "Publication")
+                        .WithMany()
+                        .HasForeignKey("PublicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Publication");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.MetadataSuggestion", b =>
                 {
                     b.HasOne("Opdsy.Server.Data.Entities.Publication", "Publication")
                         .WithMany()

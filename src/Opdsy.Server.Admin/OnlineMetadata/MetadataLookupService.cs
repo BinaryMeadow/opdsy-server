@@ -20,6 +20,8 @@ public enum AutoFillMode
 
 public sealed record AutoFillOutcome(string Status, double? Score, string? Provider, IReadOnlyList<string> Fields, bool CoverUpdated, string? Message);
 
+public sealed record SuggestionDraft(MetadataCandidate Candidate, double Score, IReadOnlyList<string> Fields);
+
 public static class AutoFillStatus
 {
     public const string Applied = "applied";
@@ -43,7 +45,10 @@ public sealed class MetadataLookupService(
     public const int MaxLimit = 50;
     public const int MaxQueryLength = 300;
 
+    public const double MinimumSuggestionScore = 0.5;
+
     private static readonly string[] TextFields = [.. MetadataFields.All.Where(f => f != MetadataFields.Cover)];
+    private static readonly string[] CorrectableFields = [MetadataFields.Title, MetadataFields.Authors, MetadataFields.Series];
 
     public async Task<AdminResult<MetadataSearchView>> SearchAsync(int publicationId, MetadataSearchRequest? request, CancellationToken cancellationToken)
     {
@@ -102,20 +107,84 @@ public sealed class MetadataLookupService(
             return AdminResult.Fail<MetadataApplyView>(StatusCodes.Status409Conflict, "The candidate is no longer available. Search again and choose a current result.");
         }
 
-        var fields = (request.Fields ?? []).Distinct(StringComparer.Ordinal).ToList();
-        var wantsCover = fields.Remove(MetadataFields.Cover) || request.IncludeCover == true;
+        var fields = (request.Fields ?? []).ToList();
+        if (request.IncludeCover == true)
+        {
+            fields.Add(MetadataFields.Cover);
+        }
+
+        return AdminResult.Ok(await ApplyAsync(context, candidate, fields, actor, cancellationToken));
+    }
+
+    public async Task<AdminResult<MetadataApplyView>> ApplyCandidateAsync(int publicationId, MetadataCandidate candidate, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(actor);
+        var context = await LoadAsync(publicationId, cancellationToken);
+        return context is null ? NotFound<MetadataApplyView>() : AdminResult.Ok(await ApplyAsync(context, candidate, fields, actor, cancellationToken));
+    }
+
+    public async Task<SuggestionDraft?> SuggestAsync(int publicationId, CancellationToken cancellationToken)
+    {
+        var context = await LoadAsync(publicationId, cancellationToken);
+        if (context is null)
+        {
+            return null;
+        }
+
+        var result = await client.SearchAsync(context.Query, null, cancellationToken);
+        var best = result.Candidates.Count > 0 ? result.Candidates[0] : null;
+        if (best is null || best.Score < MinimumSuggestionScore)
+        {
+            return null;
+        }
+
+        candidates.Remember(publicationId, [best.Candidate]);
+        var fields = SuggestedFields(best.Candidate, context);
+        return fields.Count == 0 ? null : new SuggestionDraft(best.Candidate, best.Score, fields);
+    }
+
+    internal static List<string> SuggestedFields(MetadataCandidate candidate, PublicationContext context)
+    {
+        var fields = TextFields
+            .Where(f => !context.Locks.Contains(f) && !IsEmpty(f, candidate))
+            .Where(f => IsEmpty(f, context.Current) || (CorrectableFields.Contains(f) && !Similar(f, candidate, context.Current)))
+            .ToList();
+        if (!context.HasCover && !context.Locks.Contains(MetadataFields.Cover) && candidate.CoverUrl is not null)
+        {
+            fields.Add(MetadataFields.Cover);
+        }
+
+        return fields;
+    }
+
+    private static bool Similar(string field, MetadataCandidate candidate, MetadataValues current) => field switch
+    {
+        MetadataFields.Title => string.Equals(candidate.Title.Trim(), current.Title?.Trim(), StringComparison.OrdinalIgnoreCase),
+        MetadataFields.Authors => candidate.Authors.Select(a => a.Trim()).SequenceEqual(current.Authors.Select(a => a.Trim()), StringComparer.OrdinalIgnoreCase),
+        MetadataFields.Series => string.Equals(candidate.Series?.Trim(), current.Series?.Trim(), StringComparison.OrdinalIgnoreCase)
+            && (candidate.SeriesPosition is null || candidate.SeriesPosition == current.SeriesPosition),
+        _ => Same(field, candidate, current),
+    };
+
+    private async Task<MetadataApplyView> ApplyAsync(PublicationContext context, MetadataCandidate candidate, IEnumerable<string> requested, AuditActor actor, CancellationToken cancellationToken)
+    {
+        var providerName = client.Registry.Find(candidate.Provider)?.Info.Name ?? candidate.Provider;
+        var fields = requested.Distinct(StringComparer.Ordinal).ToList();
+        var wantsCover = fields.Remove(MetadataFields.Cover);
         var (picks, skipped) = Choose(fields, candidate, context);
         var view = picks.Count > 0
-            ? await overrides.SetAsync(publicationId, Merge(context.View.Override, picks), EditedBy(actor.UserName ?? "admin", [provider.Name]), cancellationToken)
+            ? await overrides.SetAsync(context.Id, Merge(context.View.Override, picks), EditedBy(actor.UserName ?? "admin", [providerName]), cancellationToken)
             : context.View;
         var coverUpdated = wantsCover && await ApplyCoverAsync(context, candidate, skipped, cancellationToken);
         var applied = picks.Keys.Concat(coverUpdated ? [MetadataFields.Cover] : []).ToList();
         if (applied.Count > 0)
         {
-            await audit.WriteAsync(new AuditEntry(AuditEventTypes.MetadataApplied, actor, $"Applied {string.Join(", ", applied)} from {provider.Name} candidate {candidate.CandidateId} to publication {publicationId}."), cancellationToken);
+            await audit.WriteAsync(new AuditEntry(AuditEventTypes.MetadataApplied, actor, $"Applied {string.Join(", ", applied)} from {providerName} candidate {candidate.CandidateId} to publication {context.Id}."), cancellationToken);
         }
 
-        return AdminResult.Ok(new MetadataApplyView(publicationId, provider.Id, candidate.CandidateId, applied, skipped, coverUpdated, view!));
+        return new MetadataApplyView(context.Id, candidate.Provider, candidate.CandidateId, applied, skipped, coverUpdated, view!);
     }
 
     public async Task<AutoFillOutcome> AutoFillAsync(int publicationId, AutoFillMode mode, string requestedBy, CancellationToken cancellationToken)

@@ -24,6 +24,7 @@ import { UsersPage } from './pages/UsersPage';
 import { CollectionAdminPage } from './pages/CollectionAdminPage';
 import { CollectionsAdminPage } from './pages/CollectionsAdminPage';
 import { DuplicatesPage } from './pages/DuplicatesPage';
+import { MetadataSuggestionsPage } from './pages/MetadataSuggestionsPage';
 import { UploadsPage } from './pages/UploadsPage';
 import { libraryRouter } from './library/routes';
 import { useAppearance } from './store/appearance';
@@ -97,6 +98,7 @@ function adminRoutes(): ReturnType<typeof createBrowserRouter> {
               { path: 'collections/:id', element: <CollectionAdminPage /> },
               { path: 'uploads', element: <UploadsPage /> },
               { path: 'duplicates', element: <DuplicatesPage /> },
+              { path: 'metadata', element: <MetadataSuggestionsPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

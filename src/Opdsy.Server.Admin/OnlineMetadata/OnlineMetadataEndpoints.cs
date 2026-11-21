@@ -13,7 +13,31 @@ internal static class OnlineMetadataEndpoints
         MapSettings(admin);
         MapPublications(admin);
         MapJobs(admin);
+        MapSuggestions(admin);
         MapContributors(admin);
+    }
+
+    private static void MapSuggestions(RouteGroupBuilder admin)
+    {
+        admin.MapGet("/metadata/suggestions/scan", (MetadataSuggestionScanner scanner) => TypedResults.Ok(scanner.Status()));
+        admin.MapPost("/metadata/suggestions/scan", async (SuggestionScanRequest? request, HttpContext context, MetadataSuggestionScanner scanner, CancellationToken ct) =>
+        {
+            var result = await scanner.QueueAsync(request ?? new SuggestionScanRequest(null), AuditActor.From(context), ct);
+            return result.Succeeded ? Results.Accepted("/api/admin/metadata/suggestions/scan", result.Value) : Problem(result);
+        });
+        admin.MapPost("/metadata/suggestions/scan/cancel", (MetadataSuggestionScanner scanner) =>
+            scanner.Cancel() ? Results.Accepted() : NotFound("No suggestion scan is running."));
+        admin.MapGet("/metadata/suggestions", async (int? libraryId, double? minScore, string? status, int? skip, int? take, MetadataSuggestionService service, CancellationToken ct) =>
+            TypedResults.Ok(await service.ListAsync(libraryId, minScore, status, skip, take, ct)));
+        admin.MapPost("/metadata/suggestions/{id:int}/apply", async (int id, MetadataSuggestionApplyRequest? request, HttpContext context, MetadataSuggestionService service, CancellationToken ct) =>
+            ToResult(await service.ApplyAsync(id, request ?? new MetadataSuggestionApplyRequest(null, null), AuditActor.From(context), ct)));
+        admin.MapPost("/metadata/suggestions/{id:int}/dismiss", async (int id, HttpContext context, MetadataSuggestionService service, CancellationToken ct) =>
+        {
+            var result = await service.DismissAsync(id, AuditActor.From(context), ct);
+            return result.Succeeded ? Results.NoContent() : Problem(result);
+        });
+        admin.MapPost("/metadata/suggestions/apply", async (MetadataSuggestionBulkRequest? request, HttpContext context, MetadataSuggestionService service, CancellationToken ct) =>
+            ToResult(await service.ApplyAllAsync(request ?? new MetadataSuggestionBulkRequest(null, null, null), AuditActor.From(context), ct)));
     }
 
     private static void MapSettings(RouteGroupBuilder admin)

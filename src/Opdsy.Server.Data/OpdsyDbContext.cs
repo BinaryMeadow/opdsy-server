@@ -29,6 +29,7 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
     public DbSet<CollectionItem> CollectionItems => Set<CollectionItem>();
     public DbSet<MetadataFieldLock> MetadataFieldLocks => Set<MetadataFieldLock>();
     public DbSet<MetadataCacheEntry> MetadataCache => Set<MetadataCacheEntry>();
+    public DbSet<MetadataSuggestion> MetadataSuggestions => Set<MetadataSuggestion>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -218,6 +219,19 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
             e.Property(x => x.CreatedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
             e.Property(x => x.ExpiresAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
             e.HasIndex(x => x.ExpiresAt);
+        });
+
+        modelBuilder.Entity<MetadataSuggestion>(e =>
+        {
+            e.Property(x => x.Provider).HasMaxLength(32);
+            e.Property(x => x.CandidateId).HasMaxLength(256);
+            e.Property(x => x.Fields).HasMaxLength(256);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.Property(x => x.ResolvedBy).HasMaxLength(64);
+            e.Property(x => x.CreatedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.HasIndex(x => x.PublicationId).IsUnique();
+            e.HasIndex(x => new { x.Status, x.Score });
+            e.HasOne(x => x.Publication).WithMany().HasForeignKey(x => x.PublicationId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

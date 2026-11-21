@@ -1,0 +1,349 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Opdsy.Server.Admin.Libraries;
+using Opdsy.Server.Admin.Publications;
+using Opdsy.Server.Auth;
+using Opdsy.Server.Auth.Audit;
+using Opdsy.Server.Auth.Users;
+using Opdsy.Server.Data;
+using Opdsy.Server.Data.Entities;
+using Opdsy.Server.Library.Paths;
+using Opdsy.Server.Library.Publications;
+using Opdsy.Server.Library.Scanning;
+using Opdsy.Server.Metadata;
+using Opdsy.Server.Metadata.Epub;
+using Opdsy.Server.Metadata.Online;
+using static Opdsy.Server.Admin.OnlineMetadata.MetadataFieldValues;
+
+namespace Opdsy.Server.Admin.OnlineMetadata;
+
+public static class SuggestionStatus
+{
+    public const string Pending = "pending";
+    public const string Applied = "applied";
+    public const string Dismissed = "dismissed";
+
+    public static bool IsKnown(string? value) => value is Pending or Applied or Dismissed;
+}
+
+public static class SuggestionTargets
+{
+    public const string Server = "server";
+    public const string File = "file";
+}
+
+public sealed record MetadataSuggestionView(
+    int Id,
+    int PublicationId,
+    string Title,
+    IReadOnlyList<string> Authors,
+    bool HasCover,
+    string Provider,
+    string ProviderName,
+    string CandidateId,
+    double Score,
+    IReadOnlyList<string> Fields,
+    MetadataValues Current,
+    MetadataValues Proposed,
+    bool CanWriteFile,
+    string Status,
+    DateTimeOffset CreatedAt);
+
+public sealed record MetadataSuggestionApplyRequest(string? Target, IReadOnlyList<string>? Fields);
+
+public sealed record MetadataSuggestionApplyView(int Id, string Target, IReadOnlyList<string> Applied, IReadOnlyList<string> Written, MetadataApplyView Result);
+
+public sealed record MetadataSuggestionBulkRequest(double? MinScore, int? LibraryId, string? Target);
+
+public sealed record MetadataSuggestionBulkView(int Applied, int Skipped, int Failed, int Remaining);
+
+public sealed class MetadataSuggestionService(
+    OpdsyDbContext db,
+    MetadataLookupService lookup,
+    MetadataOverrideService overrides,
+    OnlineMetadataClient client,
+    ILibraryScanScheduler scans,
+    IAuditLog audit,
+    TimeProvider time)
+{
+    public const int DefaultTake = 25;
+    public const int MaxTake = 100;
+    public const int MaxBulk = 500;
+    public const double DefaultBulkScore = 0.85;
+
+    private static readonly string[] FileFields =
+    [
+        MetadataFields.Title, MetadataFields.Subtitle, MetadataFields.Authors, MetadataFields.Description, MetadataFields.Publisher,
+        MetadataFields.Published, MetadataFields.Language, MetadataFields.Series, MetadataFields.Tags,
+    ];
+
+    public async Task<PagedResult<MetadataSuggestionView>> ListAsync(int? libraryId, double? minScore, string? status, int? skip, int? take, CancellationToken cancellationToken)
+    {
+        var query = Filter(libraryId, minScore, SuggestionStatus.IsKnown(status) ? status! : SuggestionStatus.Pending);
+        var total = await query.CountAsync(cancellationToken);
+        var offset = Math.Max(skip ?? 0, 0);
+        var limit = Math.Clamp(take ?? DefaultTake, 1, MaxTake);
+        var rows = await query.OrderByDescending(s => s.Score).ThenBy(s => s.Id).Skip(offset).Take(limit).ToListAsync(cancellationToken);
+        var writable = await WritableAsync([.. rows.Select(r => r.PublicationId)], cancellationToken);
+        var covers = await db.Images.AsNoTracking().Where(i => rows.Select(r => r.PublicationId).Contains(i.PublicationId) && i.Rel == Library.Covers.CoverStore.FullRel)
+            .Select(i => i.PublicationId).ToListAsync(cancellationToken);
+        var views = new List<MetadataSuggestionView>(rows.Count);
+        foreach (var row in rows)
+        {
+            var current = await overrides.GetAsync(row.PublicationId, cancellationToken);
+            var candidate = Read(row);
+            if (current is null || candidate is null)
+            {
+                continue;
+            }
+
+            var values = Values(current.Effective);
+            views.Add(new MetadataSuggestionView(
+                row.Id, row.PublicationId, values.Title ?? "", values.Authors, covers.Contains(row.PublicationId),
+                row.Provider, client.Registry.Find(row.Provider)?.Info.Name ?? row.Provider, row.CandidateId, row.Score,
+                Split(row.Fields), values, Values(candidate), writable.Contains(row.PublicationId), row.Status, row.CreatedAt));
+        }
+
+        return new PagedResult<MetadataSuggestionView>(total, offset, limit, views);
+    }
+
+    public async Task RecordAsync(int publicationId, SuggestionDraft? draft, CancellationToken cancellationToken)
+    {
+        var existing = await db.MetadataSuggestions.FirstOrDefaultAsync(s => s.PublicationId == publicationId, cancellationToken);
+        if (draft is null)
+        {
+            if (existing is { Status: SuggestionStatus.Pending })
+            {
+                db.MetadataSuggestions.Remove(existing);
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
+            return;
+        }
+
+        var candidate = draft.Candidate;
+        if (existing is { Status: SuggestionStatus.Dismissed } && existing.Provider == candidate.Provider && existing.CandidateId == candidate.CandidateId)
+        {
+            return;
+        }
+
+        if (existing is null)
+        {
+            existing = new MetadataSuggestion { PublicationId = publicationId, Provider = "", CandidateId = "", Fields = "", Candidate = "", Status = SuggestionStatus.Pending };
+            db.MetadataSuggestions.Add(existing);
+        }
+
+        existing.Provider = candidate.Provider;
+        existing.CandidateId = candidate.CandidateId;
+        existing.Score = Math.Round(draft.Score, 4);
+        existing.Fields = string.Join(',', draft.Fields);
+        existing.Candidate = JsonSerializer.Serialize(candidate, OnlineMetadataJsonContext.Default.MetadataCandidate);
+        existing.Status = SuggestionStatus.Pending;
+        existing.CreatedAt = time.GetUtcNow();
+        existing.ResolvedAt = null;
+        existing.ResolvedBy = null;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<AdminResult<MetadataSuggestionApplyView>> ApplyAsync(int id, MetadataSuggestionApplyRequest request, AuditActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(actor);
+        var target = request.Target ?? SuggestionTargets.Server;
+        if (target is not (SuggestionTargets.Server or SuggestionTargets.File))
+        {
+            return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status400BadRequest, "The target must be 'server' or 'file'.");
+        }
+
+        var unknown = (request.Fields ?? []).Where(f => !MetadataFields.IsKnown(f)).ToList();
+        if (unknown.Count > 0)
+        {
+            return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status400BadRequest, "The fields are not valid.", [.. unknown.Select(f => $"Unknown field '{f}'.")]);
+        }
+
+        var suggestion = await db.MetadataSuggestions.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        if (suggestion is null)
+        {
+            return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status404NotFound, "The suggestion does not exist.");
+        }
+
+        if (suggestion.Status != SuggestionStatus.Pending)
+        {
+            return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status409Conflict, "The suggestion has already been handled.");
+        }
+
+        return await ApplyAsync(suggestion, target, request.Fields is { Count: > 0 } chosen ? chosen : Split(suggestion.Fields), actor, cancellationToken);
+    }
+
+    public async Task<AdminResult<MetadataSuggestionBulkView>> ApplyAllAsync(MetadataSuggestionBulkRequest request, AuditActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var target = request.Target ?? SuggestionTargets.Server;
+        if (target is not (SuggestionTargets.Server or SuggestionTargets.File))
+        {
+            return AdminResult.Fail<MetadataSuggestionBulkView>(StatusCodes.Status400BadRequest, "The target must be 'server' or 'file'.");
+        }
+
+        var minimum = Math.Clamp(request.MinScore ?? DefaultBulkScore, MetadataLookupService.MinimumSuggestionScore, 1);
+        var batch = await Filter(request.LibraryId, minimum, SuggestionStatus.Pending).OrderByDescending(s => s.Score).ThenBy(s => s.Id).Take(MaxBulk).ToListAsync(cancellationToken);
+        var writable = target == SuggestionTargets.File ? await WritableAsync([.. batch.Select(s => s.PublicationId)], cancellationToken) : [];
+        int applied = 0, skipped = 0, failed = 0;
+        foreach (var suggestion in batch)
+        {
+            if (target == SuggestionTargets.File && !writable.Contains(suggestion.PublicationId))
+            {
+                skipped++;
+                continue;
+            }
+
+            var result = await ApplyAsync(suggestion, target, Split(suggestion.Fields), actor, cancellationToken);
+            if (result.Succeeded)
+            {
+                applied++;
+            }
+            else
+            {
+                failed++;
+            }
+        }
+
+        var remaining = await Filter(request.LibraryId, minimum, SuggestionStatus.Pending).CountAsync(cancellationToken);
+        return AdminResult.Ok(new MetadataSuggestionBulkView(applied, skipped, failed, Math.Max(remaining - skipped - failed, 0)));
+    }
+
+    public async Task<AdminResult<MetadataSuggestionView?>> DismissAsync(int id, AuditActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        var suggestion = await db.MetadataSuggestions.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        if (suggestion is null)
+        {
+            return AdminResult.Fail<MetadataSuggestionView?>(StatusCodes.Status404NotFound, "The suggestion does not exist.");
+        }
+
+        Resolve(suggestion, SuggestionStatus.Dismissed, actor);
+        await db.SaveChangesAsync(cancellationToken);
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.MetadataSuggestionDismissed, actor, $"Dismissed the metadata suggestion for publication {suggestion.PublicationId}."), cancellationToken);
+        return AdminResult.Ok<MetadataSuggestionView?>(null);
+    }
+
+    private async Task<AdminResult<MetadataSuggestionApplyView>> ApplyAsync(MetadataSuggestion suggestion, string target, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken)
+    {
+        var candidate = Read(suggestion);
+        if (candidate is null)
+        {
+            return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status409Conflict, "The suggestion can no longer be read. Run the suggestion scan again.");
+        }
+
+        IReadOnlyList<string> written = [];
+        if (target == SuggestionTargets.File)
+        {
+            var file = await WriteFileAsync(suggestion.PublicationId, candidate, fields, actor, cancellationToken);
+            if (!file.Succeeded)
+            {
+                return AdminResult.Fail<MetadataSuggestionApplyView>(file.StatusCode, file.Error!, file.Errors);
+            }
+
+            written = file.Value!;
+        }
+
+        var result = await lookup.ApplyCandidateAsync(suggestion.PublicationId, candidate, fields, actor, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return AdminResult.Fail<MetadataSuggestionApplyView>(result.StatusCode, result.Error!, result.Errors);
+        }
+
+        Resolve(suggestion, SuggestionStatus.Applied, actor);
+        await db.SaveChangesAsync(cancellationToken);
+        return AdminResult.Ok(new MetadataSuggestionApplyView(suggestion.Id, target, result.Value!.Applied, written, result.Value));
+    }
+
+    private async Task<AdminResult<IReadOnlyList<string>>> WriteFileAsync(int publicationId, MetadataCandidate candidate, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken)
+    {
+        var files = await db.LibraryFiles.AsNoTracking().Include(f => f.Library)
+            .Where(f => f.PublicationId == publicationId && !f.IsMissing).ToListAsync(cancellationToken);
+        var file = files.FirstOrDefault(f => EpubMetadataWriter.Supports(f.RelativePath));
+        if (file?.Library is null)
+        {
+            return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, "Only EPUB files can be updated. Apply the suggestion to OPDSy only instead.");
+        }
+
+        if (file.Library.IsOffline || !new PathGuard(file.Library.RootPath).TryResolve(file.RelativePath, out var path) || !File.Exists(path))
+        {
+            return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, "The file is not available. Check that the library is online.");
+        }
+
+        var locks = await db.MetadataFieldLocks.AsNoTracking().Where(l => l.PublicationId == publicationId).Select(l => l.Field).ToListAsync(cancellationToken);
+        var update = Update(candidate, [.. fields.Where(f => FileFields.Contains(f) && !locks.Contains(f) && !IsEmpty(f, candidate))]);
+        try
+        {
+            var written = await EpubMetadataWriter.WriteAsync(path, update, cancellationToken);
+            scans.RequestScan(file.LibraryId);
+            if (written.Count > 0)
+            {
+                await audit.WriteAsync(new AuditEntry(AuditEventTypes.MetadataFileWritten, actor, $"Wrote {string.Join(", ", written)} into {file.RelativePath} in library {file.LibraryId}."), cancellationToken);
+            }
+
+            return AdminResult.Ok(written);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidBookException)
+        {
+            return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, "The file could not be updated. Check that OPDSy can write to the library directory.");
+        }
+    }
+
+    private static EpubMetadataUpdate Update(MetadataCandidate c, IReadOnlyCollection<string> fields) => new()
+    {
+        Title = fields.Contains(MetadataFields.Title) ? c.Title : null,
+        Subtitle = fields.Contains(MetadataFields.Subtitle) ? c.Subtitle : null,
+        Authors = fields.Contains(MetadataFields.Authors) ? c.Authors : null,
+        Description = fields.Contains(MetadataFields.Description) ? DescriptionSanitiser.Sanitise(c.Description) : null,
+        Publisher = fields.Contains(MetadataFields.Publisher) ? c.Publisher : null,
+        Published = fields.Contains(MetadataFields.Published) ? c.Published : null,
+        Language = fields.Contains(MetadataFields.Language) ? c.Language : null,
+        Series = fields.Contains(MetadataFields.Series) ? c.Series : null,
+        SeriesPosition = fields.Contains(MetadataFields.Series) ? c.SeriesPosition : null,
+        Tags = fields.Contains(MetadataFields.Tags) ? c.Tags : null,
+    };
+
+    private async Task<HashSet<int>> WritableAsync(IReadOnlyCollection<int> publicationIds, CancellationToken cancellationToken)
+    {
+        var files = await db.LibraryFiles.AsNoTracking()
+            .Where(f => f.PublicationId != null && publicationIds.Contains(f.PublicationId.Value) && !f.IsMissing && !f.Library!.IsOffline)
+            .Select(f => new { f.PublicationId, f.RelativePath }).ToListAsync(cancellationToken);
+        return [.. files.Where(f => EpubMetadataWriter.Supports(f.RelativePath)).Select(f => f.PublicationId!.Value)];
+    }
+
+    private IQueryable<MetadataSuggestion> Filter(int? libraryId, double? minScore, string status)
+    {
+        var query = db.MetadataSuggestions.AsNoTracking().Where(s => s.Status == status);
+        if (minScore is { } min)
+        {
+            query = query.Where(s => s.Score >= min);
+        }
+
+        return libraryId is { } id ? query.Where(s => s.Publication!.Files.Any(f => f.LibraryId == id && !f.IsMissing)) : query;
+    }
+
+    private void Resolve(MetadataSuggestion suggestion, string status, AuditActor actor)
+    {
+        db.MetadataSuggestions.Attach(suggestion);
+        suggestion.Status = status;
+        suggestion.ResolvedAt = time.GetUtcNow();
+        suggestion.ResolvedBy = actor.UserName is { Length: > 64 } name ? name[..64] : actor.UserName;
+    }
+
+    private static MetadataCandidate? Read(MetadataSuggestion suggestion)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(suggestion.Candidate, OnlineMetadataJsonContext.Default.MetadataCandidate);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static List<string> Split(string fields) => [.. fields.Split(',', StringSplitOptions.RemoveEmptyEntries)];
+}

@@ -63,6 +63,9 @@ public static class AuditEventTypes
     public const string MetadataApplied = "metadata.applied";
     public const string MetadataLocksChanged = "metadata.locks-changed";
     public const string MetadataJobQueued = "metadata.job-queued";
+    public const string MetadataSuggestionScanStarted = "metadata.suggestion-scan-started";
+    public const string MetadataSuggestionDismissed = "metadata.suggestion-dismissed";
+    public const string MetadataFileWritten = "metadata.file-written";
     public const string ContributorMetadataRefreshed = "contributor.metadata-refreshed";
     public const string SettingsChanged = "settings.changed";
 }

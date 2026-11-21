@@ -38,7 +38,8 @@
     "duplicates": "Duplicates",
     "home": "Home",
     "webLibrary": "Web library",
-    "admin": "Administration"
+    "admin": "Administration",
+    "metadata": "Metadata"
   },
   "common": {
     "retry": "Try again",
@@ -928,5 +929,74 @@
     "deleted": "File deleted.",
     "emptyTitle": "No duplicates found",
     "emptyMessage": "Nothing to tidy up. Duplicates appear here after a scan finds them."
+  },
+  "suggestions": {
+    "title": "Metadata suggestions",
+    "description": "Scan your libraries against online catalogues and review suggested fixes, each with a confidence level.",
+    "settings": {
+      "title": "Online metadata",
+      "description": "OPDSy only contacts the providers you turn on here. Book titles and authors are sent to them when looking up matches.",
+      "blocked": "Online metadata is turned off in the server configuration.",
+      "enabled": "Look up metadata online",
+      "providers": "Providers",
+      "needsKey": "Needs an API key in the server configuration"
+    },
+    "scan": {
+      "title": "Find suggestions",
+      "description": "Checks every publication in the chosen library and records a suggestion when a confident match improves its metadata. Files are not changed by a scan.",
+      "start": "Scan for suggestions",
+      "cancel": "Stop scan",
+      "disabled": "Turn on online metadata and at least one provider to find suggestions.",
+      "progressLabel": "Scan progress",
+      "states": {
+        "running": "Checked {{processed}} of {{total}}, {{found}} suggestions so far",
+        "completed": "Finished: checked {{processed}} of {{total}}, found {{found}} suggestions",
+        "cancelled": "Stopped after {{processed}} of {{total}}, found {{found}} suggestions"
+      }
+    },
+    "listTitle": "Suggestions to review",
+    "minScore": "Minimum confidence",
+    "atLeast": "{{value}} or higher",
+    "target": "Where to apply changes",
+    "targets": {
+      "server": "Update OPDSy only",
+      "file": "Also write to the file"
+    },
+    "targetHelp": {
+      "server": "Changes are stored by OPDSy and shown in every app. Your book files are left untouched.",
+      "file": "Changes are written into the EPUB file as well as OPDSy. Covers and other formats are stored by OPDSy only."
+    },
+    "applyAll": "Apply all {{count}} at {{value}} or higher",
+    "bulkTitle": "Apply all suggestions?",
+    "bulkMessage": {
+      "server": "This applies {{count}} suggestions with {{value}} confidence or higher to OPDSy. Book files are not changed.",
+      "file": "This writes {{count}} suggestions with {{value}} confidence or higher into the EPUB files. Other formats are skipped. Back up your library first if you are unsure."
+    },
+    "bulkConfirm": "Apply suggestions",
+    "bulkDone": "Applied {{applied}}, skipped {{skipped}}, failed {{failed}}.",
+    "applied": "Suggestion applied.",
+    "confidence": {
+      "high": "High confidence {{value}}",
+      "medium": "Medium confidence {{value}}",
+      "low": "Low confidence {{value}}"
+    },
+    "from": "Match from {{provider}}",
+    "open": "Open publication",
+    "changes": "Suggested changes for {{title}}",
+    "field": "Field",
+    "current": "Current",
+    "proposed": "Suggested",
+    "empty": "Empty",
+    "cover": "Cover",
+    "noCover": "No cover",
+    "newCover": "New cover",
+    "apply": {
+      "server": "Apply to OPDSy",
+      "file": "Write to file"
+    },
+    "dismiss": "Dismiss",
+    "fileUnsupported": "Only EPUB files can be written to. Apply to OPDSy only instead.",
+    "emptyTitle": "No suggestions",
+    "emptyMessage": "Run a scan to look for better metadata, or lower the minimum confidence."
   }
 }

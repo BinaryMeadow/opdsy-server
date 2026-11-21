@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Opdsy.Server.Admin.OnlineMetadata;
 using Opdsy.Server.Metadata.Online;
@@ -354,6 +355,120 @@ public sealed class OnlineMetadataEndpointTests
             Assert.Equal(HttpStatusCode.Forbidden, readerResponse.StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task Suggestion_scans_find_matches_and_apply_to_opdsy_without_touching_files()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin);
+
+        using var disabled = await admin.PostAsJsonAsync(Path("/api/admin/metadata/suggestions/scan"), new { }, Token);
+        Assert.Equal(HttpStatusCode.Conflict, disabled.StatusCode);
+
+        await EnableAsync(admin, "openlibrary");
+        await RunSuggestionScanAsync(admin);
+        var file = books.Combine("library", "hobbit.epub");
+        var before = await File.ReadAllBytesAsync(file, Token);
+
+        using var list = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0.5"), Token));
+        var item = Assert.Single(list.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(1, list.RootElement.GetProperty("total").GetInt32());
+        Assert.Equal(hobbit, item.GetProperty("publicationId").GetInt32());
+        Assert.True(item.GetProperty("score").GetDouble() >= 0.5);
+        Assert.True(item.GetProperty("canWriteFile").GetBoolean());
+        var fields = item.GetProperty("fields").EnumerateArray().Select(f => f.GetString()).ToList();
+        Assert.Contains("publisher", fields);
+        Assert.DoesNotContain("title", fields);
+        Assert.Equal("HarperCollins", item.GetProperty("proposed").GetProperty("publisher").GetString());
+        var id = item.GetProperty("id").GetInt32();
+
+        using var badTarget = await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "elsewhere" }, Token);
+        Assert.Equal(HttpStatusCode.BadRequest, badTarget.StatusCode);
+        using var applied = await JsonAsync(await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "server", fields = PublisherField }, Token));
+        Assert.Equal(PublisherField, applied.RootElement.GetProperty("applied").EnumerateArray().Select(f => f.GetString()));
+        Assert.Empty(applied.RootElement.GetProperty("written").EnumerateArray());
+
+        using var detail = await JsonAsync(await admin.GetAsync(Path($"/api/admin/publications/{Id(hobbit)}"), Token));
+        Assert.Equal("HarperCollins", detail.RootElement.GetProperty("metadata").GetProperty("effective").GetProperty("publisher").GetString());
+        Assert.Equal(before, await File.ReadAllBytesAsync(file, Token));
+
+        using var again = await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { }, Token);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        using var pending = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions"), Token));
+        Assert.Equal(0, pending.RootElement.GetProperty("total").GetInt32());
+        using var done = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?status=applied"), Token));
+        Assert.Equal(1, done.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task Suggestions_can_be_written_into_the_epub_or_dismissed()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, "openlibrary");
+        await RunSuggestionScanAsync(admin);
+
+        var id = await FirstSuggestionAsync(admin);
+        using (var dismissed = await admin.PostAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/dismiss"), null, Token))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, dismissed.StatusCode);
+        }
+
+        await RunSuggestionScanAsync(admin);
+        using (var none = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions"), Token)))
+        {
+            Assert.Equal(0, none.RootElement.GetProperty("total").GetInt32());
+        }
+
+        using (var reopen = factory.Services.CreateScope())
+        {
+            var db = reopen.ServiceProvider.GetRequiredService<Opdsy.Server.Data.OpdsyDbContext>();
+            await db.MetadataSuggestions.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, SuggestionStatus.Pending), Token);
+        }
+
+        using var applied = await JsonAsync(await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "file", fields = PublisherField }, Token));
+        Assert.Equal(PublisherField, applied.RootElement.GetProperty("written").EnumerateArray().Select(f => f.GetString()));
+        var metadata = (await new Opdsy.Server.Metadata.Epub.EpubBookReader().ReadAsync(books.Combine("library", "hobbit.epub"), Token)).Metadata;
+        Assert.Equal("HarperCollins", metadata.Publisher);
+        Assert.Equal("The Hobbit", metadata.Title);
+
+        using var detail = await JsonAsync(await admin.GetAsync(Path($"/api/admin/publications/{Id(hobbit)}"), Token));
+        Assert.Equal("HarperCollins", detail.RootElement.GetProperty("metadata").GetProperty("effective").GetProperty("publisher").GetString());
+    }
+
+    private static async Task RunSuggestionScanAsync(HttpClient admin)
+    {
+        using (var started = await admin.PostAsJsonAsync(Path("/api/admin/metadata/suggestions/scan"), new { }, Token))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
+        }
+
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            using var body = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions/scan"), Token));
+            if (body.RootElement.GetProperty("status").GetString() == "completed")
+            {
+                Assert.Equal(2, body.RootElement.GetProperty("processed").GetInt32());
+                return;
+            }
+
+            await Task.Delay(100, Token);
+        }
+
+        throw new TimeoutException("The suggestion scan did not complete in time.");
+    }
+
+    private static async Task<int> FirstSuggestionAsync(HttpClient admin)
+    {
+        using var list = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions"), Token));
+        return list.RootElement.GetProperty("items")[0].GetProperty("id").GetInt32();
     }
 
     private static FakeHttpHandler Fake()

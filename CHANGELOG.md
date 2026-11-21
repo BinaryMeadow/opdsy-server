@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- A new Metadata screen scans your libraries against online catalogues and suggests better metadata with a confidence level. Apply a suggestion in one click, or all of them above a chosen confidence, either to OPDSy only (files untouched) or written into the EPUB file as well. Online metadata and its providers are also turned on and off here.
 - Collections can be filled from their admin page with a new Add books search, and an empty collection now opens in the web library and OPDS feeds instead of reporting that it does not exist.
 - The admin Publications list keeps its page, search and library filter in the address, so going back from a publication returns to the same page. Pagers on long lists gain First and Last buttons.
 - Each library type (books, comics, audiobooks, PDFs and mixed) has its own icon, shown in the web library navigation, on the admin Libraries screen and on cover placeholders.
