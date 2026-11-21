@@ -8,7 +8,7 @@ export interface NavItem {
   key: string;
   icon: IconName;
   label?: string;
-  query?: Readonly<Record<string, string>>;
+  query?: Readonly<Record<string, string | null>>;
   end?: boolean;
   external?: boolean;
 }
@@ -84,13 +84,16 @@ function librariesGroup(libraries: readonly NavLibrary[]): NavGroup[] {
   return [
     {
       key: 'nav.groups.libraries',
-      items: libraries.map((library) => ({
-        to: `/browse?library=${String(library.id)}`,
-        key: `library-${String(library.id)}`,
-        label: library.name,
-        query: { library: String(library.id) },
-        icon: libraryKindIcon(library.kind),
-      })),
+      items: [
+        { to: '/browse', key: 'nav.allContent', query: { library: null }, icon: 'library' },
+        ...libraries.map((library) => ({
+          to: `/browse?library=${String(library.id)}`,
+          key: `library-${String(library.id)}`,
+          label: library.name,
+          query: { library: String(library.id) },
+          icon: libraryKindIcon(library.kind),
+        })),
+      ],
     },
   ];
 }

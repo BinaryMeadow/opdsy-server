@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- The web library sidebar has an **All content** entry above your libraries that opens every book you can read.
 - Libraries can be put in order from the admin Libraries screen. The order is used in the web library, its navigation and home shelves, and the OPDS catalogue. The API gains `PUT /api/admin/libraries/order`.
 - The web library shows the folders of libraries that leave files alone (and hybrid libraries), with breadcrumbs and book counts, and can filter a library to a folder. The API gains `GET /api/library/libraries/{id}/folders` and a `folder` filter.
 - A new Metadata screen scans your libraries against online catalogues and suggests better metadata with a confidence level. Apply a suggestion in one click, or all of them above a chosen confidence, either to OPDSy only (files untouched) or written into the EPUB file as well. Online metadata and its providers are also turned on and off here.
