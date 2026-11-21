@@ -29,7 +29,6 @@ export function emptyLibrary(): LibraryRequest {
     kind: 'Mixed',
     mode: 'Filesystem',
     template: null,
-    incoming: null,
     rules: [],
   };
 }
@@ -230,24 +229,6 @@ export function OrganisationFields({ draft, onChange, disabled = false }: DraftP
                   onChange({
                     ...draft,
                     template: event.target.value === '' ? null : event.target.value,
-                  });
-                }}
-              />
-            )}
-          </Field>
-          <Field label={t('organisation.incoming')} hint={t('organisation.incomingHint')}>
-            {({ id, describedBy }) => (
-              <input
-                id={id}
-                className={styles.input}
-                aria-describedby={describedBy}
-                disabled={disabled}
-                spellCheck={false}
-                value={draft.incoming ?? ''}
-                onChange={(event) => {
-                  onChange({
-                    ...draft,
-                    incoming: event.target.value === '' ? null : event.target.value,
                   });
                 }}
               />

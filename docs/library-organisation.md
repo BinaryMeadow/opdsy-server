@@ -5,7 +5,7 @@ Every library has one organisation mode. The mode decides how the catalogue's **
 | Mode         | Folders shown to readers                                                 | Files moved by the server                                         |
 | ------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | `Filesystem` | The directory tree under the library folder, as it is on disk.           | Never. The library can be mounted read-only.                      |
-| `Managed`    | A hierarchy built from each book's metadata with a path template.        | Only books imported from the incoming directory, on confirmation. |
+| `Managed`    | A hierarchy built from each book's metadata with a path template.        | Only books uploaded in the admin interface.                       |
 | `Hybrid`     | The directory tree, with rules that regroup chosen directories or books. | Never. The library can be mounted read-only.                      |
 
 Whatever the mode, books are found, read and identified the same way: scanning, metadata extraction, search, facets, the author, series, tag and language feeds, reading progress and downloads all behave identically. Only the folder feeds change. A book belongs to exactly one folder, and every file of a book, such as the tracks of an audiobook, shares it.
@@ -59,7 +59,6 @@ environment:
   Opdsy__Libraries__0__Path: library
   Opdsy__Libraries__0__Mode: Managed
   Opdsy__Libraries__0__Template: "{author}/{series}/{title}"
-  Opdsy__Libraries__0__Incoming: incoming
 ```
 
 | Placeholder  | Value                                                         |
@@ -89,25 +88,17 @@ Metadata comes from untrusted files, so every value is made safe before it becom
 
 Books already in a managed library are never moved or renamed. They appear under their template folders as soon as they are scanned, wherever they are on disk.
 
-### Importing from the incoming directory
+### Uploads
 
-`Opdsy:Libraries:<n>:Incoming` names a directory, relative to the books directory or absolute, where new books are dropped. It must be outside every library folder and must not overlap another library's incoming directory. Imports move books from there into the library folder, following the template, in three steps:
+Books uploaded in the admin interface, or with `POST /api/admin/libraries/{id}/uploads`, can go to any library, whatever its mode. Each file is checked first: it must be a supported format that the library holds, given its type or include patterns, and its contents must match its extension. The accepted files are placed in a hidden `.opdsy-uploads` folder inside the library folder, which the scanner ignores, and then moved into the library in one step. A managed library files them with its template. Any other library files them as `{author}/{title}`, so the tracks of an audiobook stay together in one folder. Hidden files, symbolic links and unsupported formats are skipped.
 
-1. **Preview.** `POST /api/admin/libraries/{id}/imports` plans the import without touching any file. The response lists every file with its target path, or the reason it will be skipped, and a `fingerprint` of the plan. Hidden files and folders, symbolic links and unsupported formats are skipped. A folder of audio tracks moves as one audiobook folder. At most 10,000 files are planned at once.
-2. **Confirm.** `POST /api/admin/libraries/{id}/imports/{batchId}/confirm` with `{ "fingerprint": "..." }` from the preview moves the files. A wrong or missing fingerprint gets `409` and nothing moves. A file that has changed or gone since the preview, or whose target has appeared, is skipped and stays where it is.
-3. **Undo.** `POST /api/admin/libraries/{id}/imports/{batchId}/undo` moves every imported file back to where it was in the incoming directory and removes the folders the import left empty. A file that was edited after the import, or whose original path is now taken, is left in the library and reported.
+For example, with the template above, an uploaded `dune.epub` by Frank Herbert in the series Dune Chronicles is filed as `Frank Herbert/Dune Chronicles/Dune.epub`.
 
-`GET /api/admin/libraries/{id}/imports` lists batches, newest first, and `GET /api/admin/libraries/{id}/imports/{batchId}` shows one with the state of every file.
+**Collisions.** An existing file is never overwritten. If the target name is taken, on disk or by another book in the same upload, the next free name is used: `Dune (2).epub`, `Dune (3).epub` and so on, in the order of the source paths, ignoring case.
 
-For example, with the template above, `incoming/dune.epub` by Frank Herbert in the series Dune Chronicles is planned as `Frank Herbert/Dune Chronicles/Dune.epub`.
+**The journal.** Each upload is stored in the config directory under `organisation/batches/{batchId}` while it runs: the plan, and a journal that records each move before it starts and again when it has finished. Each record is flushed to disk before the file is moved. When the upload finishes, the batch and the staging folder are removed. If the server stops part way through, it reads the journal at the next start-up, works out where every unfinished file is, and marks the batch interrupted. When a move between disks was cut short and the file exists in both places, the copy that is not complete is removed. Files that were not moved stay in the `.opdsy-uploads` folder and can be uploaded again.
 
-**Collisions.** An existing file is never overwritten. If the target name is taken, on disk or by another book in the same import, the next free name is used: `Dune (2).epub`, `Dune (3).epub` and so on, in the order of the source paths, ignoring case. The same incoming files therefore always get the same names.
-
-**The journal.** Each batch is stored in the config directory under `organisation/batches/{batchId}`: the plan, and a journal that records each move before it starts and again when it has finished. Each record is flushed to disk before the file is moved. If the server stops during an import or an undo, it reads the journal at the next start-up, works out where every unfinished file is, and marks the batch interrupted. Confirming an interrupted batch carries on with the files not yet moved; undoing it moves back the files that were. When a move between disks was cut short and the file exists in both places, the copy that is not complete is removed.
-
-Imports are rescanned straight away, so the books appear in the catalogue within seconds.
-
-**Uploads.** Books uploaded in the admin interface, or with `POST /api/admin/libraries/{id}/uploads`, are checked and placed in a new `upload-...` folder in the incoming directory, then imported straight away as one batch that holds only those files. Other books waiting in the incoming directory are not touched. A file the import skips stays in the upload folder and can be imported later with a normal import. Only managed libraries take uploads. See [the admin guide](admin.md#uploads).
+Uploaded books are rescanned straight away, so they appear in the catalogue within seconds. See [the admin guide](admin.md#uploads).
 
 ## Hybrid mode
 

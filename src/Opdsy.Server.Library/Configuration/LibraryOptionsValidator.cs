@@ -110,8 +110,6 @@ public sealed class LibraryOptionsValidator : IValidateOptions<LibraryOptions>
         {
             failures.Add("Opdsy:Libraries paths must not be the same as, or inside, another library's path.");
         }
-
-        LibraryOrganisationValidator.ValidateIncoming(resolved, failures);
     }
 
     private static bool IsValidPattern(string pattern) =>

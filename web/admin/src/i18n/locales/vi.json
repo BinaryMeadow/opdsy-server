@@ -42,11 +42,6 @@
       "directory": "Thư mục"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Thất bại"
-    }
-  },
   "scans": {
     "libraries": "Thư viện",
     "library": "Thư viện",

@@ -42,11 +42,6 @@
       "directory": "Priečinok"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Nepodarilo sa"
-    }
-  },
   "scans": {
     "libraries": "Knižnice",
     "library": "Knižnica",

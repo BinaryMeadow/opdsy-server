@@ -42,11 +42,6 @@
       "directory": "Mapa"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Ni uspelo"
-    }
-  },
   "scans": {
     "libraries": "Knjižnice",
     "library": "Knjižnica",

@@ -42,11 +42,6 @@
       "directory": "مجلد"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "فشل"
-    }
-  },
   "scans": {
     "libraries": "المكتبات",
     "library": "المكتبة",

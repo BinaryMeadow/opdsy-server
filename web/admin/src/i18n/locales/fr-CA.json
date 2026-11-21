@@ -42,11 +42,6 @@
       "directory": "Dossier"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Échec"
-    }
-  },
   "scans": {
     "libraries": "Bibliothèques",
     "library": "Bibliothèque",

@@ -37,11 +37,6 @@
     "preview": "Previzualizare",
     "count": "Cărți"
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Eșuat"
-    }
-  },
   "scans": {
     "libraries": "Biblioteci",
     "library": "Bibliotecă",

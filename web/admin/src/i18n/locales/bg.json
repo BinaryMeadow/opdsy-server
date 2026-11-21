@@ -42,11 +42,6 @@
       "directory": "Папка"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Неуспешно"
-    }
-  },
   "scans": {
     "libraries": "библиотеки",
     "library": "Библиотека",

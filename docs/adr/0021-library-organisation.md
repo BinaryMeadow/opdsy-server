@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Plan tasks: 10.1 to 10.5
+- Amended: the incoming directory and its import endpoints were removed; books are added to managed libraries by upload (ADR 0026).
 
 ## Context
 

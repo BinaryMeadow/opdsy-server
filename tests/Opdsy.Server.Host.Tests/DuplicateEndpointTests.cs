@@ -93,7 +93,6 @@ public sealed class DuplicateEndpointTests
     private static OpdsyServerFactory CreateServer(TestDirectory books, bool withShelf = true)
     {
         Directory.CreateDirectory(books.Combine("managed"));
-        Directory.CreateDirectory(books.Combine("incoming"));
         new EpubBuilder { Title = "Dune" }.WriteTo(books.Combine("managed", "dune.epub"));
         File.Copy(books.Combine("managed", "dune.epub"), books.Combine("managed", "Dune copy.epub"));
         Book("Emma", "Jane Austen").WriteTo(books.Combine("managed", "emma.epub"));
@@ -109,7 +108,6 @@ public sealed class DuplicateEndpointTests
             ["Opdsy:Libraries:0:Path"] = "managed",
             ["Opdsy:Libraries:0:Mode"] = "Managed",
             ["Opdsy:Libraries:0:Template"] = "{author}/{title}",
-            ["Opdsy:Libraries:0:Incoming"] = "incoming",
         };
         if (withShelf)
         {

@@ -24,23 +24,6 @@ public sealed partial class ImportExecutor(ImportStore store, IFileMover mover, 
         return Replay(plan);
     }
 
-    public ImportReplay Undo(ImportPlan plan, ImportReplay replay, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(plan);
-        ArgumentNullException.ThrowIfNull(replay);
-        var incoming = new PathGuard(plan.IncomingPath);
-        var root = new PathGuard(plan.LibraryRoot);
-        Write(plan, JournalOps.UndoBegin);
-        foreach (var item in plan.Items.Reverse().Where(i => replay.States[i.Index] is ImportItemState.Moved or ImportItemState.RestoreFailed))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            RestoreOne(plan, item, incoming, root);
-        }
-
-        Write(plan, JournalOps.UndoCommit);
-        return Replay(plan);
-    }
-
     public bool Recover(ImportPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -113,57 +96,6 @@ public sealed partial class ImportExecutor(ImportStore store, IFileMover mover, 
         }
 
         return File.Exists(target) || Directory.Exists(target) ? "A file already exists at the target path, so nothing was overwritten." : null;
-    }
-
-    private void RestoreOne(ImportPlan plan, ImportPlanItem item, PathGuard incoming, PathGuard root)
-    {
-        var source = ImportPaths.Resolve(incoming, item.Source);
-        var target = item.Target is null ? null : ImportPaths.Resolve(root, item.Target);
-        if (CheckRestore(item, source, target) is { } reason)
-        {
-            Write(plan, JournalOps.RestoreFailed, item.Index, reason);
-            return;
-        }
-
-        if (!TryCreateDirectory(Path.GetDirectoryName(source!)!, incoming, out var error))
-        {
-            Write(plan, JournalOps.RestoreFailed, item.Index, error);
-            return;
-        }
-
-        Write(plan, JournalOps.Restore, item.Index);
-        try
-        {
-            mover.Move(target!, source!);
-            Write(plan, JournalOps.Restored, item.Index);
-            PruneEmptyDirectories(Path.GetDirectoryName(target!)!, root);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            LogMoveFailed(plan.BatchId, item.Source, ex.Message);
-            Write(plan, JournalOps.RestoreFailed, item.Index, ex.Message);
-        }
-    }
-
-    private static string? CheckRestore(ImportPlanItem item, string? source, string? target)
-    {
-        if (source is null || target is null)
-        {
-            return OutsideRoots;
-        }
-
-        var info = new FileInfo(target);
-        if (!info.Exists)
-        {
-            return "The file is no longer where it was imported to.";
-        }
-
-        if (info.Length != item.Length)
-        {
-            return "The file has changed since it was imported.";
-        }
-
-        return File.Exists(source) || Directory.Exists(source) ? "Another file now exists at the original path, so nothing was overwritten." : null;
     }
 
     private void ResolveIntent(ImportPlan plan, ImportPlanItem item, bool restoring, string? source, string? target)
@@ -249,29 +181,6 @@ public sealed partial class ImportExecutor(ImportStore store, IFileMover mover, 
         }
 
         return false;
-    }
-
-    private static void PruneEmptyDirectories(string directory, PathGuard root)
-    {
-        var current = directory;
-        while (!string.Equals(Path.TrimEndingDirectorySeparator(current), root.Root, StringComparison.Ordinal) && root.Contains(current))
-        {
-            try
-            {
-                if (Directory.EnumerateFileSystemEntries(current).Any())
-                {
-                    return;
-                }
-
-                Directory.Delete(current);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                return;
-            }
-
-            current = Path.GetDirectoryName(current)!;
-        }
     }
 
     private void Write(ImportPlan plan, string op, int? item = null, string? detail = null) =>

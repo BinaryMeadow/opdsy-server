@@ -42,11 +42,6 @@
       "directory": "Mape"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Neizdevās"
-    }
-  },
   "scans": {
     "libraries": "Bibliotēkas",
     "library": "Bibliotēka",

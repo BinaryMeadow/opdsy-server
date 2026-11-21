@@ -42,11 +42,6 @@
       "directory": "Folda"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Imeshindwa"
-    }
-  },
   "scans": {
     "libraries": "Maktaba",
     "library": "Maktaba",

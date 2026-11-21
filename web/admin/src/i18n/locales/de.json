@@ -38,11 +38,6 @@
       "directory": "Ordner"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Fehlgeschlagen"
-    }
-  },
   "scans": {
     "libraries": "Bibliotheken",
     "library": "Bibliothek",

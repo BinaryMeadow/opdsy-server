@@ -320,53 +320,6 @@ public sealed class OnlineMetadataEndpointTests
     }
 
     [Fact]
-    public async Task Import_review_reports_the_best_match_when_enabled()
-    {
-        using var books = new TestDirectory("opdsy-online-");
-        Directory.CreateDirectory(books.Combine("library"));
-        Directory.CreateDirectory(books.Combine("incoming"));
-        new EpubBuilder { Title = "Existing" }.WriteTo(books.Combine("library", "existing.epub"));
-        Hobbit().WriteTo(books.Combine("incoming", "hobbit.epub"));
-        using var fake = Fake();
-        await using var factory = new OpdsyServerFactory(
-            new Dictionary<string, string?>
-            {
-                ["Opdsy:Setup:AdminUser"] = Admin,
-                ["Opdsy:Setup:AdminPassword"] = AdminPassword,
-                ["Opdsy:BooksDirectory"] = books.Path,
-                ["Opdsy:Scanning:WatcherEnabled"] = "false",
-                ["Opdsy:Libraries:0:Name"] = "Managed",
-                ["Opdsy:Libraries:0:Path"] = "library",
-                ["Opdsy:Libraries:0:Mode"] = "Managed",
-                ["Opdsy:Libraries:0:Template"] = "{author}/{title}",
-                ["Opdsy:Libraries:0:Incoming"] = "incoming",
-            },
-            configureServices: s => Configure(s, fake));
-        using var admin = factory.CreateClient(Admin, AdminPassword);
-        var library = await WaitForLibraryIdAsync(admin);
-        var imports = $"/api/admin/libraries/{Id(library)}/imports";
-        using var preview = await JsonAsync(await admin.PostAsync(Path(imports), null, Token));
-        var batchId = preview.RootElement.GetProperty("batchId").GetString()!;
-        var item = preview.RootElement.GetProperty("items")[0];
-        Assert.Equal(MetadataFixtures.HobbitIsbn13, item.GetProperty("isbn").GetString());
-        Assert.Equal("J.R.R. Tolkien", item.GetProperty("authors")[0].GetString());
-
-        using var disabled = await JsonAsync(await admin.PostAsync(Path($"{imports}/{batchId}/matches"), null, Token));
-        await EnableAsync(admin, "openlibrary");
-        using var enabled = await JsonAsync(await admin.PostAsync(Path($"{imports}/{batchId}/matches"), null, Token));
-        using var missing = await admin.PostAsync(Path($"{imports}/{new string('a', 32)}/matches"), null, Token);
-
-        Assert.False(disabled.RootElement.GetProperty("enabled").GetBoolean());
-        Assert.Empty(disabled.RootElement.GetProperty("items").EnumerateArray());
-        Assert.True(enabled.RootElement.GetProperty("enabled").GetBoolean());
-        var match = Assert.Single(enabled.RootElement.GetProperty("items").EnumerateArray());
-        Assert.True(match.GetProperty("score").GetDouble() >= 0.9);
-        Assert.Equal("openlibrary", match.GetProperty("provider").GetString());
-        Assert.True(match.GetProperty("matchedByIdentifier").GetBoolean());
-        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-    }
-
-    [Fact]
     public async Task Online_metadata_endpoints_require_an_administrator()
     {
         using var books = new TestDirectory("opdsy-online-");
@@ -502,28 +455,6 @@ public sealed class OnlineMetadataEndpointTests
                 if (items.TryGetValue("The Hobbit", out var hobbit) && items.TryGetValue("Emma", out var emma))
                 {
                     return (hobbit, emma);
-                }
-            }
-
-            await Task.Delay(100, Token);
-        }
-
-        throw new TimeoutException("The library was not scanned in time.");
-    }
-
-    private static async Task<int> WaitForLibraryIdAsync(HttpClient client)
-    {
-        for (var attempt = 0; attempt < 150; attempt++)
-        {
-            using var response = await client.GetAsync(Path("/opds/v2/folders"), Token);
-            if (response.StatusCode == HttpStatusCode.OK)
-            {
-                using var feed = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
-                var navigation = feed.RootElement.GetProperty("navigation");
-                if (navigation.GetArrayLength() == 1 && navigation[0].GetProperty("properties").GetProperty("numberOfItems").GetInt32() == 1)
-                {
-                    var segments = navigation[0].GetProperty("href").GetString()!.Split('/');
-                    return int.Parse(segments[Array.IndexOf(segments, "libraries") + 1], CultureInfo.InvariantCulture);
                 }
             }
 

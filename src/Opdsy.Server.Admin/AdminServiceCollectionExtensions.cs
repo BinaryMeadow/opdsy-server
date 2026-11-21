@@ -62,7 +62,6 @@ public static class AdminServiceCollectionExtensions
         services.TryAddScoped<MetadataLookupService>();
         services.TryAddScoped<MetadataLockService>();
         services.TryAddScoped<ContributorMetadataService>();
-        services.TryAddScoped<ImportMatchService>();
         services.TryAddSingleton<MetadataJobRunner>();
         services.AddHostedService(sp => sp.GetRequiredService<MetadataJobRunner>());
     }

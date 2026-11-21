@@ -37,54 +37,6 @@ public sealed class OrganisationEndpointTests
             Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, readerResponse.StatusCode);
         }
-
-        Assert.True(File.Exists(Path.Combine(books.Path, "incoming", "dune.epub")));
-    }
-
-    [Fact]
-    public async Task Administrators_can_preview_confirm_and_undo_an_import()
-    {
-        using var books = new TestDirectory("opdsy-organisation-");
-        await using var factory = CreateServer(books);
-        using var admin = factory.CreateClient(Admin, AdminPassword);
-        var id = await WaitForLibraryAsync(admin);
-        var imports = $"/api/admin/libraries/{id.ToString(CultureInfo.InvariantCulture)}/imports";
-
-        using var preview = await admin.PostAsync(new Uri(imports, UriKind.Relative), null, Token);
-        Assert.Equal(HttpStatusCode.Created, preview.StatusCode);
-        using var previewBody = JsonDocument.Parse(await preview.Content.ReadAsStringAsync(Token));
-        var batchId = previewBody.RootElement.GetProperty("batchId").GetString()!;
-        var fingerprint = previewBody.RootElement.GetProperty("fingerprint").GetString()!;
-        Assert.Equal(imports + "/" + batchId, preview.Headers.Location!.OriginalString);
-        Assert.Equal("Previewed", previewBody.RootElement.GetProperty("state").GetString());
-        Assert.Equal("Frank Herbert/Dune.epub", previewBody.RootElement.GetProperty("items")[0].GetProperty("target").GetString());
-
-        using var list = await admin.GetAsync(new Uri(imports, UriKind.Relative), Token);
-        using var listBody = JsonDocument.Parse(await list.Content.ReadAsStringAsync(Token));
-        Assert.Equal(batchId, listBody.RootElement[0].GetProperty("batchId").GetString());
-
-        using var wrong = await admin.PostAsJsonAsync(new Uri(imports + "/" + batchId + "/confirm", UriKind.Relative), new { fingerprint = "nope" }, Token);
-        Assert.Equal(HttpStatusCode.Conflict, wrong.StatusCode);
-        Assert.Equal("application/problem+json", wrong.Content.Headers.ContentType?.MediaType);
-
-        using var confirm = await admin.PostAsJsonAsync(new Uri(imports + "/" + batchId + "/confirm", UriKind.Relative), new { fingerprint }, Token);
-        Assert.Equal(HttpStatusCode.OK, confirm.StatusCode);
-        Assert.True(File.Exists(Path.Combine(books.Path, "library", "Frank Herbert", "Dune.epub")));
-
-        using var get = await admin.GetAsync(new Uri(imports + "/" + batchId, UriKind.Relative), Token);
-        using var getBody = JsonDocument.Parse(await get.Content.ReadAsStringAsync(Token));
-        Assert.Equal("Completed", getBody.RootElement.GetProperty("state").GetString());
-        Assert.Equal("Moved", getBody.RootElement.GetProperty("items")[0].GetProperty("state").GetString());
-
-        using var undo = await admin.PostAsync(new Uri(imports + "/" + batchId + "/undo", UriKind.Relative), null, Token);
-        Assert.Equal(HttpStatusCode.OK, undo.StatusCode);
-        Assert.True(File.Exists(Path.Combine(books.Path, "incoming", "dune.epub")));
-        Assert.False(Directory.Exists(Path.Combine(books.Path, "library", "Frank Herbert")));
-
-        using var missing = await admin.GetAsync(new Uri(imports + "/" + new string('a', 32), UriKind.Relative), Token);
-        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        using var unknown = await admin.PostAsync(new Uri("/api/admin/libraries/999/imports", UriKind.Relative), null, Token);
-        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
     [Fact]
@@ -110,24 +62,13 @@ public sealed class OrganisationEndpointTests
     private static IEnumerable<(HttpMethod Method, string Path)> Routes(int id)
     {
         var root = "/api/admin/libraries/" + id.ToString(CultureInfo.InvariantCulture);
-        var batch = new string('a', 32);
         yield return (HttpMethod.Post, root + "/organisation/preview");
-        yield return (HttpMethod.Post, root + "/imports");
-        yield return (HttpMethod.Get, root + "/imports");
-        yield return (HttpMethod.Get, root + "/imports/" + batch);
-        yield return (HttpMethod.Post, root + "/imports/" + batch + "/confirm");
-        yield return (HttpMethod.Post, root + "/imports/" + batch + "/undo");
     }
 
     private static OpdsyServerFactory CreateServer(TestDirectory books)
     {
         Directory.CreateDirectory(books.Combine("library"));
-        Directory.CreateDirectory(books.Combine("incoming"));
         new EpubBuilder { Title = "Existing" }.WriteTo(books.Combine("library", "existing.epub"));
-        var dune = new EpubBuilder { Title = "Dune" };
-        dune.Authors.Clear();
-        dune.Authors.Add(new EpubAuthor("Frank Herbert"));
-        dune.WriteTo(books.Combine("incoming", "dune.epub"));
         return new OpdsyServerFactory(new Dictionary<string, string?>
         {
             ["Opdsy:Setup:AdminUser"] = Admin,
@@ -138,7 +79,6 @@ public sealed class OrganisationEndpointTests
             ["Opdsy:Libraries:0:Path"] = "library",
             ["Opdsy:Libraries:0:Mode"] = "Managed",
             ["Opdsy:Libraries:0:Template"] = "{author}/{title}",
-            ["Opdsy:Libraries:0:Incoming"] = "incoming",
         });
     }
 

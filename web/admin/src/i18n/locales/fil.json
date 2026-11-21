@@ -42,11 +42,6 @@
       "directory": "folder"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Nabigo"
-    }
-  },
   "scans": {
     "libraries": "Mga Library",
     "library": "Aklatan",

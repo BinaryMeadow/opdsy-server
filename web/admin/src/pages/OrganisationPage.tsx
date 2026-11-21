@@ -12,7 +12,6 @@ import { LibraryPicker } from '../components/LibraryPicker';
 import { Card, Page } from '../components/Page';
 import { useDebounced } from '../hooks/useDebounced';
 import styles from '../styles/ui.module.css';
-import { ImportsPanel } from './ImportsPanel';
 import { TableWrap } from '../components/TableWrap';
 import { Icon } from '../components/Icon';
 
@@ -104,9 +103,6 @@ function Editor({ library }: { library: LibrarySummary }): ReactNode {
       <Card title={t('organisation.preview')} icon="eye">
         <p className={styles.muted}>{t('organisation.previewDescription')}</p>
         <Preview libraryId={library.id} draft={draft} />
-      </Card>
-      <Card title={t('imports.title')} icon="inbox">
-        <ImportsPanel key={`${String(library.id)}-${library.mode}`} library={library} />
       </Card>
     </>
   );

@@ -8,7 +8,6 @@ import { summarise } from './uploadQueue';
 
 const BADGES: Record<string, string | undefined> = {
   Imported: styles.badgeSuccess,
-  Pending: styles.badgeAccent,
   Rejected: styles.badgeDanger,
   failed: styles.badgeDanger,
 };
@@ -51,7 +50,6 @@ export function UploadList({ items }: { items: readonly QueueItem[] }): ReactNod
       <p className={styles.muted} aria-live="polite">
         {t('uploads.summary', {
           imported: counts.Imported ?? 0,
-          pending: counts.Pending ?? 0,
           rejected: (counts.Rejected ?? 0) + (counts.failed ?? 0),
         })}
       </p>

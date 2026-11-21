@@ -121,12 +121,7 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `PUT /api/admin/libraries/{id}/access`                     | Set `{ "restricted", "allowAnonymous", "userIds" }`.                                                                          |
 | `GET /api/admin/audit?limit=100`                           | Recent audit events, newest first, up to 500.                                                                                 |
 | `POST /api/admin/libraries/{id}/organisation/preview`      | Preview a mode, template or rules: `{ "mode", "template", "rules" }`. Changes nothing.                                        |
-| `POST /api/admin/libraries/{id}/imports`                   | Plan an import from a managed library's incoming directory. Moves nothing; returns `201` with the plan and its `fingerprint`. |
-| `GET /api/admin/libraries/{id}/imports`                    | List import batches, newest first.                                                                                            |
-| `GET /api/admin/libraries/{id}/imports/{batchId}`          | Show a batch and the state of every file.                                                                                     |
-| `POST /api/admin/libraries/{id}/imports/{batchId}/confirm` | Move the planned files: `{ "fingerprint" }` from the preview.                                                                 |
-| `POST /api/admin/libraries/{id}/imports/{batchId}/undo`    | Move imported files back to the incoming directory.                                                                           |
-| `POST /api/admin/libraries/{id}/uploads`                   | Upload books as `multipart/form-data` into a managed library. Returns each file's result.                                     |
+| `POST /api/admin/libraries/{id}/uploads`                   | Upload files as `multipart/form-data` into any library. Returns each file's result.                                             |
 | `GET /api/admin/collections`                               | List collections; `POST` creates one: `{ "name", "description" }`.                                                            |
 | `GET /api/admin/collections/{id}`                          | Show a collection and its items; `PUT` renames it and `DELETE` removes it.                                                    |
 | `POST /api/admin/collections/{id}/items`                   | Add publications: `{ "publicationIds" }`. `PUT` with every member reorders them.                                              |
@@ -144,7 +139,6 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `POST /api/admin/metadata/jobs`                            | Queue up to 500 publications: `{ "publicationIds", "mode" }`. Returns `202`. `GET /api/admin/metadata/jobs` lists jobs.       |
 | `GET /api/admin/metadata/jobs/{jobId}`                     | Show a job and each publication's result; `POST .../cancel` stops it.                                                         |
 | `GET /api/admin/contributors/{id}`                         | Show a contributor's biography and photo; `POST .../metadata/refresh` fetches them again.                                     |
-| `POST /api/admin/libraries/{id}/imports/{batchId}/matches` | Best online match and score for each file in a pending import.                                                                |
 | `GET /api/admin/backups`                                   | Backup schedule and the list of backups.                                                                                      |
 | `POST /api/admin/backups`                                  | Take a backup now. Returns `201` with its name and size.                                                                      |
 | `GET /api/admin/backups/{name}`                            | Download a backup. Only names of existing backups are accepted; anything else is `404`.                                       |
@@ -163,19 +157,19 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 
 ## Moving files
 
-OPDSy Server writes inside a library folder only when an administrator confirms an import or uploads books into a managed library, or deletes a duplicate copy from one. Filesystem and hybrid libraries are never moved, renamed or written to, so those libraries can be mounted read-only. Books already in a managed library are never moved or renamed.
+OPDSy Server writes inside a library folder only when an administrator uploads files into it or deletes a duplicate copy from it. Books already in a library are never moved or renamed, so a library that never takes uploads can be mounted read-only.
 
-Imports are guarded as follows:
+Uploads are moved into a library as follows:
 
-- Only administrators can preview, confirm or undo an import, and nothing moves without a confirmation that quotes the preview's fingerprint.
-- Folder and file names built from book metadata are sanitised (see [library organisation](library-organisation.md#safe-folder-and-file-names)), and every final path is resolved, including symbolic links, and checked to be inside the library folder before anything is created or moved. Hidden files and symbolic links in the incoming directory are skipped.
+- Folder and file names built from book metadata are sanitised (see [library organisation](library-organisation.md#safe-folder-and-file-names)), and every final path is resolved, including symbolic links, and checked to be inside the library folder before anything is created or moved. Hidden files and symbolic links are skipped.
 - An existing file is never overwritten: the plan picks a free name and the move itself refuses to replace a file.
-- Each move is written to a journal in the config directory, and flushed to disk, before it starts. An interrupted batch is recovered from the journal at start-up and can be resumed or undone.
+- Each move is written to a journal in the config directory, and flushed to disk, before it starts. An interrupted batch is recovered from the journal at start-up, so every file ends up either in the library or still in the staging folder.
 - Batch ids are 32 hexadecimal characters; anything else is answered with `404` and never used as a path.
 
 ## Uploads
 
-- Only administrators can upload, with the usual antiforgery token, and only into a managed library. Each upload goes to its own folder in the incoming directory and is imported with the guards above, so it never overwrites a file and can be undone.
+- Only administrators can upload, with the usual antiforgery token. Each upload goes to its own folder inside the hidden `.opdsy-uploads` folder of the library, which the scanner ignores, and is moved into place with the guards above, so it never overwrites a file. The staging folder is removed afterwards.
+- A file is accepted only if the library holds that format, by its type or include patterns.
 - A file name is reduced to its last segment, so `../` and absolute paths cannot place a file anywhere else. The name is sanitised like template names and the extension is lower-cased.
 - The body is streamed to disk, never held in memory, and counted while it arrives; a file over `Opdsy:Uploads:MaxFileMegabytes` is discarded. At most `Opdsy:Uploads:MaxFiles` files are taken from one request.
 - The extension must be a scanned format and the first bytes must match it, so a renamed executable or script is rejected. The book is then read once with the scanner's limits (entry count, entry size, compression ratio and time), so an archive bomb is rejected before it reaches the catalogue.

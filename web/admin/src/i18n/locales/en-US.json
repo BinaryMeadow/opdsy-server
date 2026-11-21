@@ -44,11 +44,6 @@
       "directory": "Folder"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Failed"
-    }
-  },
   "scans": {
     "libraries": "Libraries",
     "library": "Library",

@@ -1,6 +1,6 @@
 import { antiforgeryHeader, ApiError } from './client';
 
-export type UploadState = 'Imported' | 'Pending' | 'Rejected';
+export type UploadState = 'Accepted' | 'Imported' | 'Rejected';
 
 export interface UploadFileResult {
   fileName: string;
@@ -12,9 +12,7 @@ export interface UploadFileResult {
 
 export interface UploadResult {
   libraryId: number;
-  batchId: number | null;
   imported: number;
-  pending: number;
   rejected: number;
   files: UploadFileResult[];
 }

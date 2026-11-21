@@ -6,7 +6,7 @@ using Opdsy.Server.Metadata.Online;
 
 namespace Opdsy.Server.Library.Organisation.Import;
 
-public sealed record ImportPlanRequest(int LibraryId, string IncomingPath, LibraryRoot Root, PathTemplate Template, DateTimeOffset CreatedAt)
+public sealed record ImportPlanRequest(int LibraryId, string SourceDirectory, LibraryRoot Root, PathTemplate Template, DateTimeOffset CreatedAt)
 {
     public IReadOnlySet<string>? Only { get; init; }
 }
@@ -27,7 +27,7 @@ public sealed class ImportPlanner(BookExtractor extractor)
     public async Task<ImportPlan> PlanAsync(ImportPlanRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var incoming = new PathGuard(request.IncomingPath);
+        var incoming = new PathGuard(request.SourceDirectory);
         var sources = Enumerate(incoming);
         if (request.Only is { } only)
         {

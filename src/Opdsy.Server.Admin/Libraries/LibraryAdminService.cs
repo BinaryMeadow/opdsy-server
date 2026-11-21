@@ -135,7 +135,6 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
             library.OrganisationMode,
             definition.Kind,
             definition.Template,
-            definition.Incoming,
             definition.Rules,
             entry?.Source == LibrarySource.Managed,
             library.IsOffline,
@@ -157,7 +156,6 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
         Mode = request.Mode ?? OrganisationMode.Filesystem,
         Kind = request.Kind ?? LibraryKind.Mixed,
         Template = string.IsNullOrWhiteSpace(request.Template) ? null : request.Template.Trim(),
-        Incoming = string.IsNullOrWhiteSpace(request.Incoming) ? null : request.Incoming.Trim(),
         Rules = [.. request.Rules ?? []],
     };
 }

@@ -42,11 +42,6 @@
       "directory": "資料夾"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "失敗"
-    }
-  },
   "scans": {
     "libraries": "書庫",
     "library": "書庫",

@@ -14,8 +14,6 @@ internal static class OnlineMetadataEndpoints
         MapPublications(admin);
         MapJobs(admin);
         MapContributors(admin);
-        admin.MapPost("/libraries/{id:int}/imports/{batchId}/matches", async (int id, string batchId, int? limit, ImportMatchService service, CancellationToken ct) =>
-            ToResult(await service.MatchAsync(id, batchId, limit, ct)));
     }
 
     private static void MapSettings(RouteGroupBuilder admin)

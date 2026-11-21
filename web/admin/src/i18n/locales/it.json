@@ -42,11 +42,6 @@
       "directory": "Cartella"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Non riuscito"
-    }
-  },
   "scans": {
     "libraries": "Librerie",
     "library": "Libreria",

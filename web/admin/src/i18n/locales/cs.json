@@ -42,11 +42,6 @@
       "directory": "Složka"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Nezdařilo se"
-    }
-  },
   "scans": {
     "libraries": "Knihovny",
     "library": "Knihovna",

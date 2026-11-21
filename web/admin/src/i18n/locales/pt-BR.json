@@ -42,11 +42,6 @@
       "directory": "Pasta"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Falhou"
-    }
-  },
   "scans": {
     "libraries": "Bibliotecas",
     "library": "Biblioteca",

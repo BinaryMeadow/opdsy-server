@@ -11,8 +11,9 @@ import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import { DropZone } from './DropZone';
 import { UploadList } from './UploadList';
+import type { LibrarySummary } from '../api/types';
 import type { QueueItem } from './uploadQueue';
-import { isManaged } from './uploadQueue';
+import { acceptedExtensions } from './uploadQueue';
 
 function useUploadQueue(libraryId: number | null) {
   const [items, setItems] = useState<QueueItem[]>([]);
@@ -56,14 +57,16 @@ function useUploadQueue(libraryId: number | null) {
   };
 }
 
-function Uploader({ libraryId }: { libraryId: number }): ReactNode {
+function Uploader({ library }: { library: LibrarySummary }): ReactNode {
   const { t } = useTranslation();
+  const libraryId = library.id;
   const queue = useUploadQueue(libraryId);
   const busy = queue.items.some((item) => item.state === 'uploading' || item.state === 'waiting');
   return (
     <>
       <DropZone
         busy={busy}
+        accept={acceptedExtensions(library)}
         onFiles={(files) => {
           void queue.add(files);
         }}
@@ -74,7 +77,7 @@ function Uploader({ libraryId }: { libraryId: number }): ReactNode {
           icon="list"
           actions={
             <>
-              <Link className={styles.button} to={`/organisation?library=${String(libraryId)}`}>
+              <Link className={styles.button} to={`/publications?library=${String(libraryId)}`}>
                 {t('uploads.review')}
               </Link>
               <button type="button" className={styles.ghost} disabled={busy} onClick={queue.clear}>
@@ -98,29 +101,28 @@ export function UploadsPage(): ReactNode {
     <Page icon="upload" title={t('uploads.title')} description={t('uploads.description')}>
       <QueryState query={libraries}>
         {(all) => {
-          const managed = all.filter(isManaged);
-          if (managed.length === 0) {
+          if (all.length === 0) {
             return (
               <EmptyState
                 icon="upload"
-                title={t('uploads.noManagedTitle')}
-                message={t('uploads.noManagedMessage')}
+                title={t('uploads.noLibrariesTitle')}
+                message={t('uploads.noLibrariesMessage')}
                 action={
-                  <Link className={styles.primary} to="/organisation">
-                    {t('uploads.setUpOrganisation')}
+                  <Link className={styles.primary} to="/libraries/new">
+                    {t('uploads.addLibrary')}
                   </Link>
                 }
               />
             );
           }
-          const libraryId = selected ?? managed[0]?.id ?? null;
+          const library = all.find((item) => item.id === selected) ?? all[0];
           return (
             <>
               <Card title={t('uploads.target')} icon="library">
                 <p className={styles.muted}>{t('uploads.targetHint')}</p>
-                <LibraryPicker libraries={managed} value={libraryId} onChange={setSelected} />
+                <LibraryPicker libraries={all} value={library?.id ?? null} onChange={setSelected} />
               </Card>
-              {libraryId === null ? null : <Uploader key={libraryId} libraryId={libraryId} />}
+              {library === undefined ? null : <Uploader key={library.id} library={library} />}
             </>
           );
         }}

@@ -42,11 +42,6 @@
       "directory": "文件夹"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "失败"
-    }
-  },
   "scans": {
     "libraries": "书库",
     "library": "书库",

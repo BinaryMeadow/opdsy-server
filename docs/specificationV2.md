@@ -260,7 +260,7 @@ Existing workarounds for third-party servers stay in the app for those servers o
 Each library has one organisation mode.
 
 1. **Must** support **filesystem mode**: the directory tree under the library root is published as-is for navigation, as Ubooquity does. Files are never moved or renamed. The library may be mounted read-only.
-2. **Must** support **managed mode**: the administrator defines a path template (for example `{author}/{series}/{title}`), and the server presents the catalogue by that hierarchy using extracted metadata. Imported files placed in an "incoming" directory are moved into the template structure.
+2. **Must** support **managed mode**: the administrator defines a path template (for example `{author}/{series}/{title}`), and the server presents the catalogue by that hierarchy using extracted metadata. Uploaded files are moved into the template structure.
 3. **Must** support **hybrid mode**: the directory tree is used as the base, with administrator rules that override grouping for selected directories or metadata fields (for example "group everything under `/Comics` by series", "ignore directory names under `/Imports`").
 4. **Must** allow per-library configuration of roots, include and exclude glob patterns, path templates and override rules in the admin UI, without code changes.
 5. **Must** preview the effect of a template or rule change before it is applied, and must never move files without an explicit confirmation.

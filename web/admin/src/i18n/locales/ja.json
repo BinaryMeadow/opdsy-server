@@ -42,11 +42,6 @@
       "directory": "フォルダ"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "失敗"
-    }
-  },
   "scans": {
     "libraries": "ライブラリ",
     "library": "ライブラリ",

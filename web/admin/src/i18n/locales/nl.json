@@ -42,11 +42,6 @@
       "directory": "Map"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Mislukt"
-    }
-  },
   "scans": {
     "libraries": "Bibliotheken",
     "library": "Bibliotheek",

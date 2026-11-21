@@ -37,11 +37,6 @@
     "preview": "Pratinjau",
     "count": "Buku"
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Gagal"
-    }
-  },
   "scans": {
     "libraries": "Pustaka",
     "library": "Pustaka",

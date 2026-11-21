@@ -42,11 +42,6 @@
       "directory": "Carpeta"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Fallida"
-    }
-  },
   "scans": {
     "libraries": "Bibliotecas",
     "library": "Biblioteca",

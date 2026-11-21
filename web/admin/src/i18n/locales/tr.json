@@ -42,11 +42,6 @@
       "directory": "Klasör"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Başarısız"
-    }
-  },
   "scans": {
     "libraries": "Kitaplıklar",
     "library": "Kitaplık",

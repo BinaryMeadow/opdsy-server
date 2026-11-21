@@ -51,18 +51,6 @@ const dynamicKeys = [
   'health.statuses.healthy',
   'health.statuses.degraded',
   ...['edit', 'clear', 'rollback'].map((kind) => `history.kinds.${kind}`),
-  ...['Pending', 'Moved', 'Skipped', 'Failed', 'Restored'].map(
-    (state) => `imports.itemStates.${state}`,
-  ),
-  ...[
-    'Previewed',
-    'Running',
-    'Completed',
-    'Interrupted',
-    'Undoing',
-    'Undone',
-    'UndoInterrupted',
-  ].map((state) => `imports.states.${state}`),
   ...['Information', 'Warning', 'Error', 'Debug'].map((level) => `logs.levels.${level}`),
   ...[
     'title',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { moveItem } from './collectionOrder';
 import { intervalLabelKey, intervalOptions } from './scanIntervals';
 import type { QueueItem } from './uploadQueue';
-import { isManaged, summarise } from './uploadQueue';
+import { acceptedExtensions, summarise } from './uploadQueue';
 
 function queued(state: QueueItem['state'], result: QueueItem['result'] = null): QueueItem {
   return { id: 1, file: new File([], 'a.epub'), progress: 1, state, result, error: null };
@@ -27,14 +27,18 @@ describe('scan intervals', () => {
 });
 
 describe('upload queue', () => {
-  it('only treats libraries with a template and incoming directory as managed', () => {
-    expect(isManaged({ mode: 'Managed', template: '{Author}', incoming: 'in' })).toBe(true);
-    expect(isManaged({ mode: 'Filesystem', template: '{Author}', incoming: 'in' })).toBe(false);
-    expect(isManaged({ mode: 'Managed', template: null, incoming: 'in' })).toBe(false);
+  it('accepts the formats of the library type or its own include patterns', () => {
+    expect(acceptedExtensions({ kind: 'Pdfs', include: [] })).toEqual(['pdf']);
+    expect(acceptedExtensions({ kind: 'Mixed', include: [] })).toContain('m4b');
+    expect(acceptedExtensions({ kind: 'Books', include: ['**/*.EPUB', '*.pdf'] })).toEqual([
+      'epub',
+      'pdf',
+    ]);
+    expect(acceptedExtensions({ kind: 'Books', include: ['novels/**'] })).toEqual([]);
   });
 
   it('counts server outcomes and transport failures', () => {
-    const result = (state: 'Imported' | 'Pending' | 'Rejected') => ({
+    const result = (state: 'Imported' | 'Rejected') => ({
       fileName: 'a.epub',
       state,
       storedAs: null,
@@ -47,6 +51,6 @@ describe('upload queue', () => {
       queued('failed'),
       queued('uploading'),
     ]);
-    expect(counts).toEqual({ Imported: 1, Pending: 0, Rejected: 1, failed: 1 });
+    expect(counts).toEqual({ Imported: 1, Rejected: 1, failed: 1 });
   });
 });

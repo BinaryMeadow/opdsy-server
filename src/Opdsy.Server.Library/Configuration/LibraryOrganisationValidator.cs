@@ -21,9 +21,9 @@ internal static class LibraryOrganisationValidator
                 failures.Add($"Opdsy:Libraries '{name}' needs a valid Template in Managed mode: {error}");
             }
         }
-        else if (!string.IsNullOrWhiteSpace(library.Template) || !string.IsNullOrWhiteSpace(library.Incoming))
+        else if (!string.IsNullOrWhiteSpace(library.Template))
         {
-            failures.Add($"Opdsy:Libraries '{name}' sets Template or Incoming, which apply only in Managed mode.");
+            failures.Add($"Opdsy:Libraries '{name}' sets Template, which applies only in Managed mode.");
         }
 
         if (library.Mode != OrganisationMode.Hybrid && library.Rules.Count > 0)
@@ -36,23 +36,6 @@ internal static class LibraryOrganisationValidator
             if (library.Rules[i].Validate() is { } error)
             {
                 failures.Add($"Opdsy:Libraries '{name}' rule {i} {error}.");
-            }
-        }
-    }
-
-    public static void ValidateIncoming(IReadOnlyList<ResolvedLibrary> libraries, List<string> failures)
-    {
-        foreach (var library in libraries.Where(l => l.Organisation.IncomingPath is not null))
-        {
-            var incoming = library.Organisation.IncomingPath!;
-            if (libraries.Any(other => LibraryOptionsValidator.Overlaps(incoming, other.RootPath)))
-            {
-                failures.Add($"Opdsy:Libraries '{library.Name}' Incoming must not be the same as, inside, or around a library path.");
-            }
-
-            if (libraries.Any(other => other != library && other.Organisation.IncomingPath is { } second && LibraryOptionsValidator.Overlaps(incoming, second)))
-            {
-                failures.Add($"Opdsy:Libraries '{library.Name}' Incoming must not overlap another library's Incoming directory.");
             }
         }
     }

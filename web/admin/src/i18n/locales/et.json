@@ -42,11 +42,6 @@
       "directory": "Kaust"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Ebaõnnestus"
-    }
-  },
   "scans": {
     "libraries": "Teegid",
     "library": "Teek",

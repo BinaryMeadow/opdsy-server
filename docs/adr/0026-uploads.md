@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Plan tasks: 14.2
+- Amended: uploads now go to any library and are staged in a hidden `.opdsy-uploads` folder inside it; the incoming directory, import review and undo were removed. See [library organisation](../library-organisation.md#uploads).
 
 ## Context
 

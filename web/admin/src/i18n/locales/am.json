@@ -42,11 +42,6 @@
       "directory": "አቃፊ"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "አልተሳካም"
-    }
-  },
   "scans": {
     "libraries": "ላይብረሪዎች",
     "library": "ላይብረሪ",

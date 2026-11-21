@@ -85,7 +85,6 @@ public sealed record ImportBatchView(
     int Restored,
     IReadOnlyList<ImportItemView> Items);
 
-public sealed record ConfirmImportRequest(string? Fingerprint);
 
 [JsonSourceGenerationOptions(WriteIndented = false, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(ImportPlan))]

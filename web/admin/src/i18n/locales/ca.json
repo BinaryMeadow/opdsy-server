@@ -42,11 +42,6 @@
       "directory": "Càtedra de llibre"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Eslòganat"
-    }
-  },
   "scans": {
     "libraries": "Llibres",
     "library": "Biblioteca",

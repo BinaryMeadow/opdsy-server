@@ -42,11 +42,6 @@
       "directory": "فولڈر"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "ناکام"
-    }
-  },
   "scans": {
     "libraries": "لائبریریاں",
     "library": "لائبریری",

@@ -42,11 +42,6 @@
       "directory": "Mappa"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Sikertelen"
-    }
-  },
   "scans": {
     "libraries": "Könyvtárak",
     "library": "Könyvtár",

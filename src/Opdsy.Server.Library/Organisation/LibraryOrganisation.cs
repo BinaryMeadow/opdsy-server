@@ -33,9 +33,9 @@ public sealed record HybridRule(string? Directory, string? Field, string? Value,
     }
 }
 
-public sealed record LibraryOrganisation(OrganisationMode Mode, PathTemplate? Template, string? IncomingPath, IReadOnlyList<HybridRule> Rules)
+public sealed record LibraryOrganisation(OrganisationMode Mode, PathTemplate? Template, IReadOnlyList<HybridRule> Rules)
 {
-    public static LibraryOrganisation Filesystem { get; } = new(OrganisationMode.Filesystem, null, null, []);
+    public static LibraryOrganisation Filesystem { get; } = new(OrganisationMode.Filesystem, null, []);
 }
 
 public sealed class HybridRuleDefinition

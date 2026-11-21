@@ -11,7 +11,6 @@ public sealed record LibraryRequest(
     IReadOnlyList<string>? Exclude,
     [property: JsonConverter(typeof(JsonStringEnumConverter<OrganisationMode>))] OrganisationMode? Mode,
     string? Template,
-    string? Incoming,
     IReadOnlyList<HybridRuleDefinition>? Rules,
     [property: JsonConverter(typeof(JsonStringEnumConverter<LibraryKind>))] LibraryKind? Kind = null);
 
@@ -31,7 +30,6 @@ public sealed record LibrarySummary(
     [property: JsonConverter(typeof(JsonStringEnumConverter<OrganisationMode>))] OrganisationMode Mode,
     [property: JsonConverter(typeof(JsonStringEnumConverter<LibraryKind>))] LibraryKind Kind,
     string? Template,
-    string? Incoming,
     IReadOnlyList<HybridRuleDefinition> Rules,
     bool Editable,
     bool IsOffline,

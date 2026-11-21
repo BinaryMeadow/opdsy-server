@@ -100,7 +100,6 @@ With no libraries configured, the whole books directory is one library called `B
 | `Opdsy:Libraries:0:Kind`              | `Opdsy__Libraries__0__Kind`                | `Mixed` (default), `Books`, `Comics`, `Audiobooks` or `Pdfs`. A typed library imports only matching formats unless `Include` is set.            |
 | `Opdsy:Libraries:0:Mode`              | `Opdsy__Libraries__0__Mode`                | `Filesystem` (default), `Managed` or `Hybrid`. See [library organisation](library-organisation.md).                                             |
 | `Opdsy:Libraries:0:Template`          | `Opdsy__Libraries__0__Template`            | Managed mode only, and required there: the path template, for example `{author}/{series}/{title}`.                                              |
-| `Opdsy:Libraries:0:Incoming`          | `Opdsy__Libraries__0__Incoming`            | Managed mode only: the directory books are imported from, relative to the books directory or absolute. It must be outside every library folder. |
 | `Opdsy:Libraries:0:Rules:0:Directory` | `Opdsy__Libraries__0__Rules__0__Directory` | Hybrid mode only: a rule's directory, relative to the library folder. Each rule also takes `Field`, `Value`, `GroupBy` and `Flatten`.           |
 
 Library folders must not overlap, and globs must be relative without `..`. Templates and rules are checked at start-up, and the server does not start if one is invalid. Libraries are matched to existing records by name, then by folder, so renaming one keeps its books. A library removed from the settings is marked offline and its books are kept.
@@ -203,7 +202,7 @@ The container image runs the .NET runtime with workstation garbage collection (`
 | `opdsy.db.before-restore-<timestamp>`      | The database as it was before the last `restore`. Safe to delete once the restored server works.                                                                |
 | `transfer/pending.json`                    | Imported edits and reading positions waiting for a scan to find their books.                                                                                    |
 | `authors/`                                 | Author photos fetched from online metadata providers. Deleting them removes the photos until the authors are refreshed again.                                   |
-| `organisation/batches/`                    | Import plans and their journals, one folder per batch. Keep them while you may want to undo an import; a batch whose folder is deleted can no longer be undone. |
+| `organisation/batches/`                    | Plans and journals of uploads that are running or were interrupted, one folder per batch. Finished uploads are removed.                                         |
 
 ## Health checks
 

@@ -27,7 +27,7 @@ public sealed partial class UploadService(
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(actor);
-        var target = imports.UploadDirectory(libraryId);
+        var target = imports.StagingDirectory(libraryId);
         if (target.Error is { } error)
         {
             return new OrganisationResult<UploadResult>(null, error);
@@ -43,21 +43,22 @@ public sealed partial class UploadService(
         Directory.CreateDirectory(directory);
         try
         {
-            var files = await ReceiveAsync(new MultipartReader(boundary, request.Body), directory, actor, cancellationToken);
+            var files = await ReceiveAsync(libraryId, new MultipartReader(boundary, request.Body), directory, actor, cancellationToken);
             if (files.Count == 0)
             {
                 return new OrganisationResult<UploadResult>(null, OrganisationError.Invalid("The request contains no files."));
             }
 
-            return new OrganisationResult<UploadResult>(await ImportAsync(libraryId, files, actor, cancellationToken), null);
+            return new OrganisationResult<UploadResult>(await ImportAsync(libraryId, directory, files, actor, cancellationToken), null);
         }
         finally
         {
-            RemoveIfEmpty(directory);
+            Remove(directory);
+            RemoveIfEmpty(target.Value!);
         }
     }
 
-    private async Task<List<UploadFileResult>> ReceiveAsync(MultipartReader reader, string directory, AuditActor actor, CancellationToken cancellationToken)
+    private async Task<List<UploadFileResult>> ReceiveAsync(int libraryId, MultipartReader reader, string directory, AuditActor actor, CancellationToken cancellationToken)
     {
         var results = new List<UploadFileResult>();
         var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -71,7 +72,7 @@ public sealed partial class UploadService(
             var original = HeaderUtilities.RemoveQuotes(disposition.FileNameStar.HasValue ? disposition.FileNameStar : disposition.FileName).Value ?? "";
             var result = results.Count >= options.Value.MaxFiles
                 ? new UploadFileResult(original, UploadFileState.Rejected, null, null, $"At most {options.Value.MaxFiles} files can be uploaded at once.")
-                : await StoreAsync(section.Body, original, directory, claimed, cancellationToken);
+                : await StoreAsync(libraryId, section.Body, original, directory, claimed, cancellationToken);
             results.Add(result);
             await AuditAsync(result, actor, cancellationToken);
         }
@@ -79,12 +80,19 @@ public sealed partial class UploadService(
         return results;
     }
 
-    private async Task<UploadFileResult> StoreAsync(Stream body, string original, string directory, HashSet<string> claimed, CancellationToken cancellationToken)
+    private async Task<UploadFileResult> StoreAsync(int libraryId, Stream body, string original, string directory, HashSet<string> claimed, CancellationToken cancellationToken)
     {
         var name = SafeName(original);
         if (name is null || !extractor.IsSupported(name))
         {
+            await body.CopyToAsync(Stream.Null, cancellationToken);
             return Rejected(original, "The file type is not supported.");
+        }
+
+        if (!imports.Accepts(libraryId, name))
+        {
+            await body.CopyToAsync(Stream.Null, cancellationToken);
+            return Rejected(original, $"This library does not hold {Path.GetExtension(name).TrimStart('.').ToUpperInvariant()} files.");
         }
 
         var staging = Path.Combine(directory, StagingPrefix + Guid.NewGuid().ToString("N") + Path.GetExtension(name));
@@ -107,7 +115,7 @@ public sealed partial class UploadService(
             }
 
             File.Move(staging, Path.Combine(directory, stored), overwrite: false);
-            return new UploadFileResult(original, UploadFileState.Pending, Path.GetFileName(directory) + "/" + stored, null, null);
+            return new UploadFileResult(original, UploadFileState.Accepted, stored, null, null);
         }
         finally
         {
@@ -155,36 +163,32 @@ public sealed partial class UploadService(
         return extracted is { Failed: true } ? extracted.Error : null;
     }
 
-    private async Task<UploadResult> ImportAsync(int libraryId, List<UploadFileResult> files, AuditActor actor, CancellationToken cancellationToken)
+    private async Task<UploadResult> ImportAsync(int libraryId, string directory, List<UploadFileResult> files, AuditActor actor, CancellationToken cancellationToken)
     {
         var sources = files.Where(f => f.StoredAs is not null).ToDictionary(f => f.StoredAs!, StringComparer.Ordinal);
-        string? batchId = null;
         if (sources.Count > 0)
         {
-            var imported = await imports.ImportAsync(libraryId, sources.Keys.ToHashSet(StringComparer.Ordinal), new OrganisationActor(actor.UserName, actor.RemoteAddress), cancellationToken);
-            batchId = imported.Value?.BatchId;
-            foreach (var item in imported.Value?.Items ?? [])
+            var imported = await imports.ImportAsync(libraryId, directory, sources.Keys.ToHashSet(StringComparer.Ordinal), new OrganisationActor(actor.UserName, actor.RemoteAddress), cancellationToken);
+            var items = (imported.Value?.Items ?? []).ToDictionary(i => i.Source, StringComparer.Ordinal);
+            foreach (var (source, file) in sources)
             {
-                if (sources.TryGetValue(item.Source, out var file))
-                {
-                    files[files.IndexOf(file)] = item.State == ImportItemState.Moved
-                        ? file with { State = UploadFileState.Imported, StoredAs = null, Target = item.Target }
-                        : file with { Error = item.Detail };
-                }
+                var index = files.IndexOf(file);
+                files[index] = items.TryGetValue(source, out var item) && item.State == ImportItemState.Moved
+                    ? file with { State = UploadFileState.Imported, StoredAs = null, Target = item.Target }
+                    : file with { State = UploadFileState.Rejected, StoredAs = null, Error = (items.TryGetValue(source, out var skipped) ? skipped.Detail : null) ?? imported.Error?.Message ?? "The file could not be added to the library." };
             }
         }
 
         var importedCount = files.Count(f => f.State == UploadFileState.Imported);
-        var rejectedCount = files.Count(f => f.State == UploadFileState.Rejected);
-        LogUploaded(libraryId, importedCount, rejectedCount);
-        return new UploadResult(libraryId, batchId, importedCount, files.Count - importedCount - rejectedCount, rejectedCount, files);
+        LogUploaded(libraryId, importedCount, files.Count - importedCount);
+        return new UploadResult(libraryId, importedCount, files.Count - importedCount, files);
     }
 
     private Task AuditAsync(UploadFileResult result, AuditActor actor, CancellationToken cancellationToken) =>
         audit.WriteAsync(
             result.State == UploadFileState.Rejected
                 ? new AuditEntry(AuditEventTypes.UploadRejected, actor, $"Rejected upload '{result.FileName}': {result.Error}")
-                : new AuditEntry(AuditEventTypes.UploadAccepted, actor, $"Accepted upload '{result.FileName}' as '{result.StoredAs}'."),
+                : new AuditEntry(AuditEventTypes.UploadAccepted, actor, $"Accepted upload '{result.FileName}'."),
             cancellationToken);
 
     internal static string? SafeName(string original)
@@ -230,6 +234,14 @@ public sealed partial class UploadService(
 
         var boundary = HeaderUtilities.RemoveQuotes(type.Boundary).Value;
         return string.IsNullOrWhiteSpace(boundary) || boundary.Length > 70 ? null : boundary;
+    }
+
+    private static void Remove(string directory)
+    {
+        if (Directory.Exists(directory))
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     private static void RemoveIfEmpty(string directory)

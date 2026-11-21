@@ -9,10 +9,11 @@ import local from './UploadsPage.module.css';
 
 interface DropZoneProps {
   busy: boolean;
+  accept: readonly string[];
   onFiles: (files: File[]) => void;
 }
 
-export function DropZone({ busy, onFiles }: DropZoneProps): ReactNode {
+export function DropZone({ busy, accept, onFiles }: DropZoneProps): ReactNode {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const hintId = useId();
@@ -43,7 +44,9 @@ export function DropZone({ busy, onFiles }: DropZoneProps): ReactNode {
       </span>
       <p className={local.zoneTitle}>{t('uploads.dropTitle')}</p>
       <p id={hintId} className={styles.muted}>
-        {t('uploads.dropHint')}
+        {accept.length === 0
+          ? t('uploads.dropHintAny')
+          : t('uploads.dropHint', { formats: accept.map((e) => e.toUpperCase()).join(', ') })}
       </p>
       <input
         ref={input}
@@ -52,7 +55,7 @@ export function DropZone({ busy, onFiles }: DropZoneProps): ReactNode {
         multiple
         tabIndex={-1}
         aria-hidden="true"
-        accept=".epub,.kepub,.pdf,.cbz,.cbr,.cb7,.mobi,.azw3,.fb2,.m4b,.mp3,.m4a,.zip"
+        accept={accept.length === 0 ? undefined : accept.map((e) => `.${e}`).join(',')}
         onChange={(event) => {
           onFiles([...(event.target.files ?? [])]);
           event.target.value = '';

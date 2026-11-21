@@ -29,7 +29,6 @@ export interface LibrarySummary {
   kind: LibraryKind;
   mode: OrganisationMode;
   template: string | null;
-  incoming: string | null;
   rules: HybridRule[];
   editable: boolean;
   isOffline: boolean;
@@ -50,7 +49,6 @@ export interface LibraryRequest {
   kind: LibraryKind;
   mode: OrganisationMode;
   template: string | null;
-  incoming: string | null;
   rules: HybridRule[];
 }
 
@@ -183,31 +181,6 @@ export interface OrganisationPreview {
     path: string;
     currentFolder: string | null;
     proposedFolder: string;
-  }[];
-}
-
-export type ImportBatchState =
-  'Previewed' | 'Running' | 'Completed' | 'Interrupted' | 'Undoing' | 'Undone' | 'UndoInterrupted';
-
-export interface ImportBatch {
-  batchId: string;
-  libraryId: number;
-  createdAt: string;
-  state: ImportBatchState;
-  fingerprint: string;
-  truncated: boolean;
-  planned: number;
-  moved: number;
-  skipped: number;
-  failed: number;
-  restored: number;
-  items: {
-    index: number;
-    source: string;
-    target: string | null;
-    title: string | null;
-    state: string;
-    detail: string | null;
   }[];
 }
 

@@ -42,11 +42,6 @@
       "directory": "Mapp"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Misslyckades"
-    }
-  },
   "scans": {
     "libraries": "Bibliotek",
     "library": "Bibliotek",

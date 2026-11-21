@@ -42,11 +42,6 @@
       "directory": "Vouer"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Het misluk"
-    }
-  },
   "scans": {
     "libraries": "Biblioteke",
     "library": "Biblioteek",

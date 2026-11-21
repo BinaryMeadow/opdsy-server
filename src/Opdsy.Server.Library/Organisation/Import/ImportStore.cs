@@ -26,6 +26,15 @@ public sealed class ImportStore(string directory)
         return [.. System.IO.Directory.EnumerateDirectories(Directory).Select(Path.GetFileName).Where(IsValidBatchId).Order(StringComparer.Ordinal)!];
     }
 
+    public void Delete(string batchId)
+    {
+        var path = BatchDirectory(batchId);
+        if (System.IO.Directory.Exists(path))
+        {
+            System.IO.Directory.Delete(path, recursive: true);
+        }
+    }
+
     public void SavePlan(ImportPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);

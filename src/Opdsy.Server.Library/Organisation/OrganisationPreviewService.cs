@@ -48,7 +48,7 @@ public sealed class OrganisationPreviewService(LibraryCatalogue catalogue, IServ
 
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
-        var assignments = await FolderIndexer.ComputeAsync(db, libraryId, candidate.ResolveOrganisation(definition.RootPath), false, null, cancellationToken);
+        var assignments = await FolderIndexer.ComputeAsync(db, libraryId, candidate.ResolveOrganisation(), false, null, cancellationToken);
         var allFolders = assignments
             .GroupBy(a => a.Proposed, StringComparer.Ordinal)
             .Select(g => new OrganisationPreviewFolder(g.Key, g.Count()))

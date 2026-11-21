@@ -42,11 +42,6 @@
       "directory": "Aplankas"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Nepavyko"
-    }
-  },
   "scans": {
     "libraries": "bibliotekos",
     "library": "biblioteka",

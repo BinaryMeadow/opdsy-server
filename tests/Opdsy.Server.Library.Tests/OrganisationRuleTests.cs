@@ -172,30 +172,25 @@ public sealed class OrganisationRuleTests
     {
         var options = new LibraryOptions { BooksDirectory = "/srv/books" };
         options.Libraries.Add(new LibraryDefinition { Name = "Managed", Path = "managed", Mode = OrganisationMode.Managed, Template = "{author}" });
-        options.Libraries.Add(new LibraryDefinition { Name = "Plain", Path = "plain", Template = "{title}", Incoming = "in" });
+        options.Libraries.Add(new LibraryDefinition { Name = "Plain", Path = "plain", Template = "{title}" });
         options.Libraries.Add(new LibraryDefinition { Name = "RuleSet", Path = "ruleset", Rules = [new HybridRuleDefinition { Directory = "x", Flatten = true }] });
         options.Libraries.Add(new LibraryDefinition { Name = "Hybrid", Path = "hybrid", Mode = OrganisationMode.Hybrid, Rules = [new HybridRuleDefinition()] });
         options.Libraries.Add(new LibraryDefinition { Name = "Odd", Path = "odd", Mode = (OrganisationMode)42 });
-        options.Libraries.Add(new LibraryDefinition { Name = "Inside", Path = "inside", Mode = OrganisationMode.Managed, Template = "{title}", Incoming = "inside/incoming" });
-        options.Libraries.Add(new LibraryDefinition { Name = "Twin", Path = "twin", Mode = OrganisationMode.Managed, Template = "{title}", Incoming = "/srv/drop" });
-        options.Libraries.Add(new LibraryDefinition { Name = "Twin2", Path = "twin2", Mode = OrganisationMode.Managed, Template = "{title}", Incoming = "/srv/drop/sub" });
 
         var failures = new LibraryOptionsValidator().Validate(null, options).Failures!.ToList();
 
         Assert.Contains(failures, f => f.Contains("'Managed' needs a valid Template", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("'Plain' sets Template or Incoming", StringComparison.Ordinal));
+        Assert.Contains(failures, f => f.Contains("'Plain' sets Template, which", StringComparison.Ordinal));
         Assert.Contains(failures, f => f.Contains("'RuleSet' sets Rules", StringComparison.Ordinal));
         Assert.Contains(failures, f => f.Contains("'Hybrid' rule 0 needs a Directory", StringComparison.Ordinal));
         Assert.Contains(failures, f => f.Contains("'Odd' has an unknown Mode", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("'Inside' Incoming must not be the same as, inside, or around", StringComparison.Ordinal));
-        Assert.Contains(failures, f => f.Contains("'Twin' Incoming must not overlap another", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Valid_organisation_settings_resolve()
     {
         var options = new LibraryOptions { BooksDirectory = "/srv/books" };
-        options.Libraries.Add(new LibraryDefinition { Name = "Managed", Path = "managed", Mode = OrganisationMode.Managed, Template = "{author}/{title}", Incoming = "/srv/incoming" });
+        options.Libraries.Add(new LibraryDefinition { Name = "Managed", Path = "managed", Mode = OrganisationMode.Managed, Template = "{author}/{title}" });
         options.Libraries.Add(new LibraryDefinition
         {
             Name = "Hybrid",
@@ -206,7 +201,6 @@ public sealed class OrganisationRuleTests
 
         Assert.True(new LibraryOptionsValidator().Validate(null, options).Succeeded);
         var resolved = options.ResolveLibraries();
-        Assert.Equal(Path.GetFullPath("/srv/incoming"), resolved[0].Organisation.IncomingPath);
         Assert.Equal("{author}/{title}", resolved[0].Organisation.Template!.Text);
         Assert.Equal(new HybridRule("Comics", null, null, resolved[1].Organisation.Rules[0].GroupBy, false), resolved[1].Organisation.Rules[0]);
         Assert.Equal(("tag", "Fantasy", true), (resolved[1].Organisation.Rules[1].Field, resolved[1].Organisation.Rules[1].Value, resolved[1].Organisation.Rules[1].Flatten));

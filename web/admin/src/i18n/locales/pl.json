@@ -37,11 +37,6 @@
     "preview": "Podgląd",
     "count": "Książki"
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Nie udało się"
-    }
-  },
   "scans": {
     "libraries": "Biblioteki",
     "library": "Biblioteka",

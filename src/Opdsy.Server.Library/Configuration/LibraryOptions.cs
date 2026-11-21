@@ -36,7 +36,7 @@ public sealed class LibraryOptions
             string.IsNullOrWhiteSpace(l.Path) ? books : Path.GetFullPath(l.Path, books),
             LibraryKinds.Include(l.Kind, [.. l.Include.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim())]),
             [.. l.Exclude.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim())],
-            l.ResolveOrganisation(books),
+            l.ResolveOrganisation(),
             l.Kind))];
     }
 }
@@ -57,18 +57,15 @@ public sealed class LibraryDefinition
 
     public string? Template { get; set; }
 
-    public string? Incoming { get; set; }
-
     public List<HybridRuleDefinition> Rules { get; set; } = [];
 
-    public LibraryOrganisation ResolveOrganisation(string booksDirectory) => Mode switch
+    public LibraryOrganisation ResolveOrganisation() => Mode switch
     {
         OrganisationMode.Managed => new LibraryOrganisation(
             Mode,
             PathTemplate.TryParse(Template, isFileTemplate: true, out var template, out _) ? template : null,
-            string.IsNullOrWhiteSpace(Incoming) ? null : System.IO.Path.GetFullPath(Incoming, booksDirectory),
             []),
-        OrganisationMode.Hybrid => new LibraryOrganisation(Mode, null, null, [.. Rules.Where(r => r.Validate() is null).Select(r => r.ToRule())]),
+        OrganisationMode.Hybrid => new LibraryOrganisation(Mode, null, [.. Rules.Where(r => r.Validate() is null).Select(r => r.ToRule())]),
         _ => LibraryOrganisation.Filesystem,
     };
 }

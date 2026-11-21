@@ -86,7 +86,6 @@ export function toRequest(library: LibrarySummary): LibraryRequest {
     kind: library.kind,
     mode: library.mode,
     template: library.template,
-    incoming: library.incoming,
     rules: library.rules,
   };
 }

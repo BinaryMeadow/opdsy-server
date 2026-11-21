@@ -42,11 +42,6 @@
       "directory": "Direktori"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Gagal"
-    }
-  },
   "scans": {
     "libraries": "Perpustakaan",
     "library": "Perpustakaan",

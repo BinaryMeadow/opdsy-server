@@ -42,11 +42,6 @@
       "directory": "Mappa"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Mistókst"
-    }
-  },
   "scans": {
     "libraries": "Söfn",
     "library": "Safn",

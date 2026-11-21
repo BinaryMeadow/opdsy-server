@@ -20,7 +20,6 @@ public sealed class UploadEndpointTests
         await using var factory = CreateServer(books, managed: true);
         using var admin = factory.CreateClient(Admin, AdminPassword);
         var library = await LibraryIdAsync(admin);
-        await System.IO.File.WriteAllBytesAsync(books.Combine("incoming", "waiting.epub"), Epub(books, "Waiting", "Someone"), Token);
 
         using var content = Upload(
             (Epub(books, "Dune", "Frank Herbert"), "../../evil/Dune.EPUB"),
@@ -34,7 +33,6 @@ public sealed class UploadEndpointTests
 
         Assert.Equal(2, body.RootElement.GetProperty("imported").GetInt32());
         Assert.Equal(2, body.RootElement.GetProperty("rejected").GetInt32());
-        Assert.False(string.IsNullOrEmpty(body.RootElement.GetProperty("batchId").GetString()));
         Assert.Equal("Imported", files[0].GetProperty("state").GetString());
         Assert.Equal("Frank Herbert/Dune.epub", files[0].GetProperty("target").GetString());
         Assert.Equal("Rejected", files[2].GetProperty("state").GetString());
@@ -42,7 +40,7 @@ public sealed class UploadEndpointTests
         Assert.Equal("The file type is not supported.", files[3].GetProperty("error").GetString());
         Assert.True(System.IO.File.Exists(books.Combine("library", "Frank Herbert", "Dune.epub")));
         Assert.False(Directory.Exists(books.Combine("evil")));
-        Assert.Equal([books.Combine("incoming", "waiting.epub")], Directory.EnumerateFileSystemEntries(books.Combine("incoming")));
+        Assert.False(Directory.Exists(books.Combine("library", ".opdsy-uploads")));
 
         await WaitForTitleAsync(admin, "Emma");
         var audit = await admin.GetStringAsync(Path("/api/admin/audit"), Token);
@@ -51,21 +49,42 @@ public sealed class UploadEndpointTests
     }
 
     [Fact]
-    public async Task Uploads_are_refused_for_filesystem_libraries_and_oversized_files()
+    public async Task Uploads_to_a_filesystem_library_are_filed_by_author_and_title()
     {
         using var books = new TestDirectory("opdsy-uploads-");
-        await using (var factory = CreateServer(books, managed: false))
+        await using var factory = CreateServer(books, managed: false);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var library = await LibraryIdAsync(admin);
+
+        using var content = Upload((Epub(books, "Dune", "Frank Herbert"), "dune.epub"));
+        using var response = await admin.PostAsync(Path($"/api/admin/libraries/{library}/uploads"), content, Token);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        using var nothing = Upload();
+        using var missing = await admin.PostAsync(Path("/api/admin/libraries/9999/uploads"), nothing, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Frank Herbert/Dune.epub", body.RootElement.GetProperty("files")[0].GetProperty("target").GetString());
+        Assert.True(System.IO.File.Exists(books.Combine("library", "Frank Herbert", "Dune.epub")));
+        Assert.False(Directory.Exists(books.Combine("library", ".opdsy-uploads")));
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        await WaitForTitleAsync(admin, "Dune");
+    }
+
+    [Fact]
+    public async Task Uploads_are_refused_when_the_library_type_or_size_does_not_fit()
+    {
+        using (var audio = new TestDirectory("opdsy-uploads-"))
+        await using (var factory = CreateServer(audio, managed: false, ("Opdsy:Libraries:0:Kind", "Audiobooks")))
         {
             using var admin = factory.CreateClient(Admin, AdminPassword);
             var library = await LibraryIdAsync(admin);
-            using var content = Upload((Epub(books, "Dune", "Frank Herbert"), "dune.epub"));
-            using var refused = await admin.PostAsync(Path($"/api/admin/libraries/{library}/uploads"), content, Token);
-            using var nothing = Upload();
-            using var missing = await admin.PostAsync(Path("/api/admin/libraries/9999/uploads"), nothing, Token);
+            using var content = Upload((Epub(audio, "Dune", "Frank Herbert"), "dune.epub"));
+            using var response = await admin.PostAsync(Path($"/api/admin/libraries/{library}/uploads"), content, Token);
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
 
-            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-            Assert.Equal("application/problem+json", refused.Content.Headers.ContentType?.MediaType);
-            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+            Assert.Equal("Rejected", body.RootElement.GetProperty("files")[0].GetProperty("state").GetString());
+            Assert.Equal("This library does not hold EPUB files.", body.RootElement.GetProperty("files")[0].GetProperty("error").GetString());
+            Assert.Empty(Directory.EnumerateFileSystemEntries(audio.Combine("library")));
         }
 
         using var small = new TestDirectory("opdsy-uploads-");
@@ -83,7 +102,7 @@ public sealed class UploadEndpointTests
 
             Assert.Equal("The file is larger than 1 MB.", body.RootElement.GetProperty("files")[0].GetProperty("error").GetString());
             Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
-            Assert.Empty(Directory.EnumerateFileSystemEntries(small.Combine("incoming")));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(small.Combine("library")));
         }
     }
 
@@ -121,7 +140,7 @@ public sealed class UploadEndpointTests
         using var response = await reader.PostAsync(Path($"/api/admin/libraries/{library}/uploads"), content, Token);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Empty(Directory.EnumerateFileSystemEntries(books.Combine("incoming")));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(books.Combine("library")));
     }
 
     private static Uri Path(string path) => new(path, UriKind.Relative);
@@ -156,7 +175,6 @@ public sealed class UploadEndpointTests
     private static OpdsyServerFactory CreateServer(TestDirectory books, bool managed, params (string Key, string Value)[] extra)
     {
         Directory.CreateDirectory(books.Combine("library"));
-        Directory.CreateDirectory(books.Combine("incoming"));
         var settings = new Dictionary<string, string?>
         {
             ["Opdsy:Setup:AdminUser"] = Admin,
@@ -170,7 +188,6 @@ public sealed class UploadEndpointTests
         {
             settings["Opdsy:Libraries:0:Mode"] = "Managed";
             settings["Opdsy:Libraries:0:Template"] = "{author}/{title}";
-            settings["Opdsy:Libraries:0:Incoming"] = "incoming";
         }
 
         foreach (var (key, value) in extra)

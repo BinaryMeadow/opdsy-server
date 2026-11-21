@@ -42,11 +42,6 @@
       "directory": "Фасцикла"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Није успело"
-    }
-  },
   "scans": {
     "libraries": "Библиотеке",
     "library": "Библиотека",

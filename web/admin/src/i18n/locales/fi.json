@@ -42,11 +42,6 @@
       "directory": "Kansio"
     }
   },
-  "imports": {
-    "itemStates": {
-      "Failed": "Epäonnistui"
-    }
-  },
   "scans": {
     "libraries": "Kirjastot",
     "library": "Kirjasto",
