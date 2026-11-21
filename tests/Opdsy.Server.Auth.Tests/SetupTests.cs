@@ -23,13 +23,14 @@ public sealed class SetupTests
         using var status = await client.GetAsync(new Uri("/api/setup", UriKind.Relative), Token);
         Assert.Equal("{\"setupRequired\":true}", await status.Content.ReadAsStringAsync(Token));
 
-        using var created = await client.PostAsJsonAsync(new Uri("/api/setup", UriKind.Relative), new { userName = " owner ", password = "first owner secret" }, Token);
+        using var created = await client.PostAsJsonAsync(new Uri("/api/setup", UriKind.Relative), new { userName = " owner ", password = "first owner secret", displayName = " Faesel " }, Token);
         var body = await created.Content.ReadAsStringAsync(Token);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         using (var json = JsonDocument.Parse(body))
         {
             Assert.Equal("owner", json.RootElement.GetProperty("userName").GetString());
             Assert.Equal("admin", json.RootElement.GetProperty("role").GetString());
+            Assert.Equal("Faesel", json.RootElement.GetProperty("displayName").GetString());
         }
 
         Assert.DoesNotContain("first owner secret", body, StringComparison.Ordinal);
@@ -57,6 +58,7 @@ public sealed class SetupTests
     [InlineData("{}")]
     [InlineData("{\"userName\":\"owner\",\"password\":\"short\"}")]
     [InlineData("{\"userName\":\"own:er\",\"password\":\"long enough secret\"}")]
+    [InlineData("{\"userName\":\"owner\",\"password\":\"long enough secret\",\"displayName\":\"0123456789012345678901234567890123456789012345678901234567890123456789\"}")]
     public async Task Setup_rejects_invalid_requests(string json)
     {
         await using var host = await AuthTestHost.StartAsync(seedUsers: false);
@@ -113,7 +115,7 @@ public sealed class SetupTests
         var setup = host.Services.GetRequiredService<ISetupService>();
 
         var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => setup.CreateFirstAdministratorAsync(
-            "admin" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), "concurrent secret", AuditActor.System, AuditEventTypes.SetupCompleted, Token))));
+            "admin" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), "concurrent secret", null, AuditActor.System, AuditEventTypes.SetupCompleted, Token))));
 
         Assert.Single(results, r => r.Succeeded);
         Assert.All(results.Where(r => !r.Succeeded), r => Assert.Equal(ServiceErrorKind.Conflict, r.Error!.Kind));

@@ -3,9 +3,9 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserLibraryAccess, UserLibraryAccessItem } from '../api/types';
 import { useSaveUserLibraryAccess, useUserLibraryAccess } from '../api/users';
+import { SaveRow } from '../components/ActionButtons';
 import { Checkbox } from '../components/Field';
-import { ErrorMessage, QueryState, Status } from '../components/Feedback';
-import { Icon } from '../components/Icon';
+import { ErrorMessage, QueryState } from '../components/Feedback';
 import styles from '../styles/ui.module.css';
 import local from './UserLibraryAccessPanel.module.css';
 
@@ -79,13 +79,7 @@ function AccessForm({ initial }: { initial: UserLibraryAccess }): ReactNode {
           })
         )}
       </fieldset>
-      <div className={styles.row}>
-        <button type="submit" className={styles.primary} disabled={save.isPending}>
-          <Icon name="check" size={18} />
-          {t('access.save')}
-        </button>
-        <Status message={save.isSuccess ? t('common.saved') : null} />
-      </div>
+      <SaveRow pending={save.isPending} saved={save.isSuccess} />
     </form>
   );
 }

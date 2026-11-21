@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { splitList } from '../api/libraries';
-import type { HybridRule, LibraryRequest, OrganisationMode } from '../api/types';
+import type { HybridRule, LibraryKind, LibraryRequest, OrganisationMode } from '../api/types';
 import styles from '../styles/ui.module.css';
 import { Checkbox, Field } from './Field';
 import fieldStyles from './LibraryFields.module.css';
@@ -16,6 +16,8 @@ interface DraftProps {
 
 const MODES: readonly OrganisationMode[] = ['Filesystem', 'Managed', 'Hybrid'];
 
+const KINDS: readonly LibraryKind[] = ['Mixed', 'Books', 'Comics', 'Audiobooks', 'Pdfs'];
+
 const DEFAULT_TEMPLATE = '{author}/{title}';
 
 export function emptyLibrary(): LibraryRequest {
@@ -24,6 +26,7 @@ export function emptyLibrary(): LibraryRequest {
     path: null,
     include: [],
     exclude: [],
+    kind: 'Mixed',
     mode: 'Filesystem',
     template: null,
     incoming: null,
@@ -63,6 +66,26 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
               onChange({ ...draft, path: event.target.value === '' ? null : event.target.value });
             }}
           />
+        )}
+      </Field>
+      <Field label={t('library.kind')} hint={t('library.kindHint')}>
+        {({ id, describedBy }) => (
+          <select
+            id={id}
+            className={styles.input}
+            aria-describedby={describedBy}
+            disabled={disabled}
+            value={draft.kind}
+            onChange={(event) => {
+              onChange({ ...draft, kind: event.target.value as LibraryKind });
+            }}
+          >
+            {KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`library.kinds.${kind}`)}
+              </option>
+            ))}
+          </select>
         )}
       </Field>
       <Field label={t('library.include')} hint={t('library.globHint')}>

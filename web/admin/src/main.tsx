@@ -9,7 +9,7 @@ import './styles/global.css';
 
 async function start(): Promise<void> {
   const preferences = usePreferences.getState();
-  applyAppearance(preferences.theme, preferences.accent);
+  applyAppearance(preferences.accent);
   await initialiseI18n(preferences.locale);
   const container = document.getElementById('root');
   if (container === null) {

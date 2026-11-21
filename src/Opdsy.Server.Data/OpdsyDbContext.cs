@@ -242,6 +242,7 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
         {
             e.HasIndex(x => x.UserName).IsUnique();
             e.Property(x => x.UserName).HasMaxLength(64).UseCollation("NOCASE");
+            e.Property(x => x.DisplayName).HasMaxLength(64);
         });
 
         modelBuilder.Entity<AppPassword>(e =>

@@ -11,13 +11,13 @@ using Opdsy.Server.Data;
 
 namespace Opdsy.Server.Auth.Endpoints;
 
-public sealed record SetupRequest(string? UserName, string? Password);
+public sealed record SetupRequest(string? UserName, string? Password, string? DisplayName = null);
 
 public sealed record SetupStatus(bool SetupRequired);
 
 public sealed record CreateUserRequest(string? UserName, string? Password, string? Role);
 
-public sealed record UpdateUserRequest(string? Role, bool? Disabled);
+public sealed record UpdateUserRequest(string? Role, bool? Disabled, string? DisplayName = null);
 
 public sealed record SetPasswordRequest(string? Password);
 
@@ -56,7 +56,7 @@ internal static class AuthEndpoints
         admin.MapGet("/users", async (IUserService users, CancellationToken ct) => TypedResults.Ok(await users.ListAsync(ct)));
         admin.MapPost("/users", CreateUserAsync);
         admin.MapPut("/users/{id:int}", async (int id, UpdateUserRequest? request, HttpContext context, IUserService users, CancellationToken ct) =>
-            ToResult(await users.UpdateAsync(id, request?.Role, request?.Disabled, AuditActor.From(context), ct)));
+            ToResult(await users.UpdateAsync(id, request?.Role, request?.Disabled, request?.DisplayName, AuditActor.From(context), ct)));
         admin.MapPut("/users/{id:int}/password", async (int id, SetPasswordRequest? request, HttpContext context, IUserService users, CancellationToken ct) =>
             ToResult(await users.SetPasswordAsync(id, request?.Password, AuditActor.From(context), ct)));
         admin.MapDelete("/users/{id:int}", async (int id, HttpContext context, IUserService users, CancellationToken ct) =>
@@ -82,7 +82,7 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> CompleteSetupAsync(SetupRequest? request, HttpContext context, ISetupService service, CancellationToken ct)
     {
-        var result = await service.CreateFirstAdministratorAsync(request?.UserName, request?.Password, AuditActor.From(context), AuditEventTypes.SetupCompleted, ct);
+        var result = await service.CreateFirstAdministratorAsync(request?.UserName, request?.Password, request?.DisplayName, AuditActor.From(context), AuditEventTypes.SetupCompleted, ct);
         return result.Succeeded ? TypedResults.Created("/api/admin/users", result.Value) : ToProblem(result.Error!);
     }
 

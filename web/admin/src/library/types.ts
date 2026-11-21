@@ -1,3 +1,5 @@
+import type { LibraryKind } from '../api/types';
+
 export interface WebNamed {
   id: number;
   name: string;
@@ -43,6 +45,7 @@ export interface WebShelf {
 export interface WebLibrarySummary {
   id: number;
   name: string;
+  kind?: LibraryKind;
   count: number;
 }
 

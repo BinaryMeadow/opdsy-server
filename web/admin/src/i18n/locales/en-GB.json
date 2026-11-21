@@ -7,6 +7,8 @@
     "skipToContent": "Skip to main content",
     "home": "OPDSy home",
     "signOut": "Sign out",
+    "switchUser": "Switch user",
+    "account": "Account menu for {{name}}",
     "menu": "Menu",
     "navigation": "Main",
     "badge": "Admin"
@@ -111,6 +113,8 @@
     "list": "All users",
     "add": "Add a user",
     "userName": "User name",
+    "displayName": "Display name",
+    "displayNameHint": "Optional. Shown in the header instead of the user name.",
     "userNameRequired": "Enter a user name.",
     "role": "Role",
     "roleHint": "Administrators can manage the server. Readers can only read.",
@@ -198,6 +202,15 @@
     "pathHint": "Relative to the books folder, for example fiction. Leave empty to use the books folder itself.",
     "include": "Include patterns",
     "exclude": "Exclude patterns",
+    "kind": "Library type",
+    "kindHint": "Typed libraries only import matching formats, unless you add include patterns.",
+    "kinds": {
+      "Mixed": "Mixed",
+      "Books": "Books",
+      "Comics": "Comics",
+      "Audiobooks": "Audiobooks",
+      "Pdfs": "PDFs"
+    },
     "globHint": "One pattern per line, for example **/*.epub.",
     "root": "Location",
     "access": "Access",
@@ -237,8 +250,6 @@
       "placeholder": "Search titles, authors, series"
     },
     "home": {
-      "eyebrow": "Your library",
-      "title": "Welcome back, {{name}}",
       "continue": "Continue reading",
       "recent": "Recently added",
       "seeAll": "See all {{count}}",
@@ -358,7 +369,9 @@
       "colourist": "Colourist",
       "letterer": "Letterer",
       "penciller": "Penciller",
-      "inker": "Inker"
+      "inker": "Inker",
+      "contributor": "Contributor",
+      "contributors": "Contributors"
     },
     "listing": {
       "emptyTitle": "Nothing here yet",
@@ -426,7 +439,13 @@
       "previousChapter": "Previous chapter",
       "nextChapter": "Next chapter",
       "unsupportedTitle": "This book cannot be read in the browser",
-      "unsupportedMessage": "Download it and open it in a reading app instead."
+      "unsupportedMessage": "Download it and open it in a reading app instead.",
+      "openOriginal": "Open the original PDF",
+      "seeker": "Page previews",
+      "showSeeker": "Show page previews",
+      "hideSeeker": "Hide page previews",
+      "seekerPage": "Page {{page}}",
+      "seekerPages": "Pages {{pages}}"
     }
   },
   "libraries": {
@@ -759,7 +778,6 @@
       "light": "Light"
     },
     "accent": "Accent colour",
-    "accentHint": "The light theme uses black and white for the strongest contrast.",
     "accents": {
       "violet": "Violet",
       "sky": "Sky",

@@ -18,7 +18,7 @@ const DIRECTIONS = [
   ['rtl', 'ar'],
 ] as const;
 
-async function tabTo(page: Page, name: string, limit = 20): Promise<void> {
+async function tabTo(page: Page, name: string, limit = 40): Promise<void> {
   for (let index = 0; index < limit; index += 1) {
     await page.keyboard.press('Tab');
     const focused = await page.evaluate(() => {
@@ -99,7 +99,7 @@ test('the menu opens and closes with the keyboard on a small screen', async ({ p
   await page.setViewportSize({ width: 320, height: 640 });
   await signIn(page);
   await page.goto('/admin/');
-  const menu = page.getByRole('button', { name: 'Menu' });
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await menu.focus();
   await page.keyboard.press('Enter');

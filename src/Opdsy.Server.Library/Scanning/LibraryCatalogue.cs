@@ -64,6 +64,7 @@ public sealed partial class LibraryCatalogue(
         library.Name = definition.Name;
         library.RootPath = definition.RootPath;
         library.OrganisationMode = definition.Organisation.Mode;
+        library.Kind = definition.Kind;
         library.IncludePatterns = [.. definition.Include];
         library.ExcludePatterns = [.. definition.Exclude];
         return library;

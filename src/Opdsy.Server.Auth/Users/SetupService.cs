@@ -11,7 +11,7 @@ public interface ISetupService
 {
     Task<bool> IsSetupRequiredAsync(CancellationToken cancellationToken);
 
-    Task<ServiceResult<UserSummary>> CreateFirstAdministratorAsync(string? userName, string? password, AuditActor actor, string auditType, CancellationToken cancellationToken);
+    Task<ServiceResult<UserSummary>> CreateFirstAdministratorAsync(string? userName, string? password, string? displayName, AuditActor actor, string auditType, CancellationToken cancellationToken);
 }
 
 internal sealed class SetupService(
@@ -34,18 +34,19 @@ internal sealed class SetupService(
     public async Task<ServiceResult<UserSummary>> CreateFirstAdministratorAsync(
         string? userName,
         string? password,
+        string? displayName,
         AuditActor actor,
         string auditType,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        var invalid = CredentialRules.ValidateUserName(userName) ?? CredentialRules.ValidatePassword(password);
+        var invalid = CredentialRules.ValidateUserName(userName) ?? CredentialRules.ValidatePassword(password) ?? CredentialRules.ValidateDisplayName(displayName);
         if (invalid is not null)
         {
             return ServiceResult.Invalid<UserSummary>(invalid);
         }
 
-        var result = await CreateAsync(userName!.Trim(), password!, cancellationToken);
+        var result = await CreateAsync(userName!.Trim(), password!, CredentialRules.NormaliseDisplayName(displayName), cancellationToken);
         if (result.Succeeded)
         {
             var created = result.Value!;
@@ -59,7 +60,7 @@ internal sealed class SetupService(
         return result;
     }
 
-    private async Task<ServiceResult<UserSummary>> CreateAsync(string userName, string password, CancellationToken cancellationToken)
+    private async Task<ServiceResult<UserSummary>> CreateAsync(string userName, string password, string? displayName, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
@@ -77,7 +78,7 @@ internal sealed class SetupService(
                 return ServiceResult.Conflict<UserSummary>("A user with that name already exists.");
             }
 
-            var user = new User { UserName = userName, PasswordHash = string.Empty, IsAdmin = true, CreatedAt = time.GetUtcNow() };
+            var user = new User { UserName = userName, DisplayName = displayName, PasswordHash = string.Empty, IsAdmin = true, CreatedAt = time.GetUtcNow() };
             user.PasswordHash = hasher.HashPassword(user, password);
             db.Users.Add(user);
             await db.SaveChangesAsync(cancellationToken);

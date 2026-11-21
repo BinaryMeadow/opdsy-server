@@ -6,6 +6,7 @@ import { progressPath } from '../api/operations';
 import type { Role, UserSummary } from '../api/types';
 import { useDeleteUser, useSetPassword, useUpdateUser, useUsers } from '../api/users';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DisplayNameField } from '../components/DisplayNameField';
 import { Checkbox } from '../components/Field';
 import { ErrorMessage, Loading, Status } from '../components/Feedback';
 import type { PasswordDraft } from '../components/NewPassword';
@@ -24,15 +25,17 @@ function AccountForm({ user }: { user: UserSummary }): ReactNode {
   const update = useUpdateUser();
   const [role, setRole] = useState<Role>(user.role);
   const [disabled, setDisabled] = useState(user.isDisabled);
+  const [displayName, setDisplayName] = useState(user.displayName ?? '');
   return (
     <form
       className={formStyles.narrowForm}
       onSubmit={(event) => {
         event.preventDefault();
-        update.mutate({ id: user.id, role, disabled });
+        update.mutate({ id: user.id, role, disabled, displayName });
       }}
     >
       {update.isError ? <ErrorMessage error={update.error} /> : null}
+      <DisplayNameField value={displayName} onChange={setDisplayName} />
       <RoleSelect value={role} onChange={setRole} />
       <Checkbox
         label={t('users.disable')}

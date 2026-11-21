@@ -1,5 +1,6 @@
 export type Role = 'admin' | 'reader';
 export type OrganisationMode = 'Filesystem' | 'Managed' | 'Hybrid';
+export type LibraryKind = 'Mixed' | 'Books' | 'Comics' | 'Audiobooks' | 'Pdfs';
 
 export interface Session {
   authenticated: boolean;
@@ -7,6 +8,7 @@ export interface Session {
   role: string | null;
   setupRequired: boolean;
   webLibrary: boolean;
+  displayName?: string | null;
 }
 
 export interface HybridRule {
@@ -24,6 +26,7 @@ export interface LibrarySummary {
   path: string | null;
   include: string[];
   exclude: string[];
+  kind: LibraryKind;
   mode: OrganisationMode;
   template: string | null;
   incoming: string | null;
@@ -44,6 +47,7 @@ export interface LibraryRequest {
   path: string | null;
   include: string[];
   exclude: string[];
+  kind: LibraryKind;
   mode: OrganisationMode;
   template: string | null;
   incoming: string | null;
@@ -214,6 +218,7 @@ export interface UserSummary {
   isDisabled: boolean;
   createdAt: string;
   limitedLibraryAccess: boolean;
+  displayName?: string | null;
 }
 
 export interface AppPasswordSummary {

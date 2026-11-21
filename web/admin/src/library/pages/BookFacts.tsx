@@ -49,35 +49,55 @@ export function BookFacts({ detail }: { detail: WebPublicationDetail }): ReactNo
     letterer: t('library.roles.letterer'),
     penciler: t('library.roles.penciller'),
     inker: t('library.roles.inker'),
+    contributor: t('library.roles.contributor'),
   };
-  const others = detail.contributors.filter((person) => person.role !== 'author');
+  const byRole = new Map<string, WebPublicationDetail['contributors']>();
+  for (const person of detail.contributors) {
+    if (person.role !== 'author') {
+      byRole.set(person.role, [...(byRole.get(person.role) ?? []), person]);
+    }
+  }
   return (
-    <>
-      <dl className={styles.facts}>
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-        {others.map((person) => (
-          <div key={`${person.role}-${String(person.id)}`}>
-            <dt className={styles.role}>{roles[person.role] ?? person.role}</dt>
-            <dd>
-              <Link to={`/authors/${String(person.id)}`}>{person.name}</Link>
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {detail.tags.length > 0 ? (
-        <ul className={styles.tags} aria-label={t('library.book.tags')}>
-          {detail.tags.map((tag) => (
-            <li key={tag.id}>
-              <Link to={`/browse?tag=${String(tag.id)}`}>{tag.name}</Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
+    <dl className={styles.facts}>
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+      {[...byRole].map(([role, people]) => (
+        <div key={role}>
+          <dt className={styles.role}>
+            {role === 'contributor' && people.length > 1
+              ? t('library.roles.contributors')
+              : (roles[role] ?? role)}
+          </dt>
+          <dd>
+            {people.map((person, index) => (
+              <span key={person.id}>
+                {index > 0 ? ', ' : null}
+                <Link to={`/authors/${String(person.id)}`}>{person.name}</Link>
+              </span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function BookTags({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  if (detail.tags.length === 0) {
+    return null;
+  }
+  return (
+    <ul className={styles.tags} aria-label={t('library.book.tags')}>
+      {detail.tags.map((tag) => (
+        <li key={tag.id}>
+          <Link to={`/browse?tag=${String(tag.id)}`}>{tag.name}</Link>
+        </li>
+      ))}
+    </ul>
   );
 }

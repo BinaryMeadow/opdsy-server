@@ -27,7 +27,7 @@ public sealed record WebShelf(string Key, string Title, int? LibraryId, int Tota
 
 public sealed record WebHome(IReadOnlyList<WebShelf> Shelves);
 
-public sealed record WebLibrarySummary(int Id, string Name, int Count);
+public sealed record WebLibrarySummary(int Id, string Name, int Count, [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.LibraryKind>))] Opdsy.Server.Data.Entities.LibraryKind Kind);
 
 public sealed record WebFacetValue(string Value, string Label, int Count);
 

@@ -1,3 +1,4 @@
+import type { LibraryKind } from '../api/types';
 import type { IconName } from './Icon';
 
 export type Area = 'admin' | 'library';
@@ -15,7 +16,16 @@ export interface NavItem {
 export interface NavLibrary {
   id: number;
   name: string;
+  kind?: LibraryKind;
 }
+
+const KIND_ICONS: Readonly<Record<LibraryKind, IconName>> = {
+  Mixed: 'library',
+  Books: 'book',
+  Comics: 'comic',
+  Audiobooks: 'headphones',
+  Pdfs: 'publications',
+};
 
 export interface NavGroup {
   key: string;
@@ -74,7 +84,7 @@ function librariesGroup(libraries: readonly NavLibrary[]): NavGroup[] {
         key: `library-${String(library.id)}`,
         label: library.name,
         query: { library: String(library.id) },
-        icon: 'library',
+        icon: KIND_ICONS[library.kind ?? 'Mixed'],
       })),
     },
   ];

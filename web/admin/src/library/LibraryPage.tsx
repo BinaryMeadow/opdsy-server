@@ -9,6 +9,7 @@ interface LibraryPageProps {
   eyebrow?: string;
   description?: string | undefined;
   actions?: ReactNode;
+  hideHeading?: boolean;
   children: ReactNode;
 }
 
@@ -17,6 +18,7 @@ export function LibraryPage({
   eyebrow,
   description,
   actions,
+  hideHeading = false,
   children,
 }: LibraryPageProps): ReactNode {
   const { t } = useTranslation();
@@ -25,7 +27,7 @@ export function LibraryPage({
   }, [t, title]);
   return (
     <div className={styles.page}>
-      <div className={styles.heading}>
+      <div className={hideHeading ? ui.visuallyHidden : styles.heading}>
         <div>
           {eyebrow === undefined ? null : <span className={styles.eyebrow}>{eyebrow}</span>}
           <h1>{title}</h1>

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { isAdmin, useSession, useSignOut } from '../api/session';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { isAdmin, useSession } from '../api/session';
 import { useHealth } from '../api/system';
 import { cx } from './format';
 import { Icon } from './Icon';
@@ -10,6 +10,7 @@ import type { Area, NavItem, NavLibrary } from './navigation';
 import { navGroups } from './navigation';
 import styles from './Shell.module.css';
 import { UpdateNotice } from './UpdateNotice';
+import { UserMenu } from './UserMenu';
 
 function navClass({ isActive }: { isActive: boolean }): string {
   return cx(styles.navLink, isActive && styles.navLinkActive);
@@ -57,36 +58,8 @@ function HealthChip(): ReactNode {
 
 interface AccountProps {
   userName: string | null | undefined;
+  displayName: string | null | undefined;
   admin: boolean;
-}
-
-function Account({ userName, admin }: AccountProps): ReactNode {
-  const { t } = useTranslation();
-  const signOut = useSignOut();
-  const name = userName ?? '';
-  return (
-    <div className={styles.account}>
-      <span className={styles.avatar} aria-hidden="true">
-        {name.slice(0, 1).toUpperCase()}
-      </span>
-      <span className={styles.accountText}>
-        <span className={styles.userName}>{name}</span>
-        <span className={styles.userRole}>
-          {admin ? t('users.roles.admin') : t('users.roles.reader')}
-        </span>
-      </span>
-      <button
-        type="button"
-        className={styles.signOut}
-        onClick={() => {
-          signOut.mutate();
-        }}
-      >
-        <Icon name="sign-out" size={18} />
-        <span>{t('shell.signOut')}</span>
-      </button>
-    </div>
-  );
 }
 
 function matchesQuery(search: string, query: NavItem['query']): boolean {
@@ -128,7 +101,8 @@ function NavEntry({ item }: { item: NavItem }): ReactNode {
   );
 }
 
-interface SidebarProps extends AccountProps {
+interface SidebarProps {
+  admin: boolean;
   id: string;
   open: boolean;
   area: Area;
@@ -136,15 +110,7 @@ interface SidebarProps extends AccountProps {
   libraries: readonly NavLibrary[];
 }
 
-function Sidebar({
-  id,
-  open,
-  userName,
-  admin,
-  area,
-  webLibrary,
-  libraries,
-}: SidebarProps): ReactNode {
+function Sidebar({ id, open, admin, area, webLibrary, libraries }: SidebarProps): ReactNode {
   const { t } = useTranslation();
   const groupId = useId();
   return (
@@ -165,41 +131,11 @@ function Sidebar({
           </div>
         ))}
       </nav>
-      <Account userName={userName} admin={admin} />
     </div>
   );
 }
 
-function HeaderSearch(): ReactNode {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  return (
-    <form
-      role="search"
-      className={styles.search}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const value = query.trim();
-        void navigate(value === '' ? '/browse' : `/browse?q=${encodeURIComponent(value)}`);
-      }}
-    >
-      <Icon name="search" size={18} className={styles.searchIcon} />
-      <input
-        type="search"
-        className={styles.searchInput}
-        aria-label={t('library.search.label')}
-        placeholder={t('library.search.placeholder')}
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-        }}
-      />
-    </form>
-  );
-}
-
-interface ShellHeaderProps {
+interface ShellHeaderProps extends AccountProps {
   navigable: boolean;
   library: boolean;
   admin: boolean;
@@ -212,6 +148,8 @@ function ShellHeader({
   navigable,
   library,
   admin,
+  userName,
+  displayName,
   menuOpen,
   navId,
   onMenu,
@@ -234,7 +172,8 @@ function ShellHeader({
         </span>
         {navigable ? (
           <div className={styles.headerActions}>
-            {library ? <HeaderSearch /> : <HealthChip />}
+            {library ? null : <HealthChip />}
+            <UserMenu userName={userName} displayName={displayName} admin={admin} />
             <button
               type="button"
               className={styles.menuButton}
@@ -274,7 +213,7 @@ export function Shell({
   const library = area === 'library';
   const navigable = library ? session.data?.authenticated === true : admin;
   return (
-    <div className={styles.shell}>
+    <div className={cx(styles.shell, library && navigable && styles.split)}>
       <a className={styles.skipLink} href="#main">
         {t('shell.skipToContent')}
       </a>
@@ -282,6 +221,8 @@ export function Shell({
         navigable={navigable}
         library={library}
         admin={admin}
+        userName={session.data?.userName}
+        displayName={session.data?.displayName}
         menuOpen={menuOpen}
         navId={navId}
         onMenu={() => {
@@ -293,7 +234,6 @@ export function Shell({
           <Sidebar
             id={navId}
             open={menuOpen}
-            userName={session.data?.userName}
             admin={admin}
             area={area}
             webLibrary={session.data?.webLibrary === true}

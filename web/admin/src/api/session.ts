@@ -20,6 +20,7 @@ export function isAdmin(session: Session | undefined): boolean {
 interface Credentials {
   userName: string;
   password: string;
+  displayName?: string;
 }
 
 export function useSignIn(): UseMutationResult<Session, Error, Credentials> {

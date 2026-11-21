@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { api } from './client';
 import { keys } from './keys';
+import { sessionKey } from './session';
 import { useDeleteById } from './mutations';
 import type {
   AppPasswordSummary,
@@ -38,14 +39,18 @@ interface UpdateUser {
   id: number;
   role: Role;
   disabled: boolean;
+  displayName: string;
 }
 
 export function useUpdateUser(): UseMutationResult<UserSummary, Error, UpdateUser> {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, role, disabled }: UpdateUser) =>
-      api.put<UserSummary>(`/api/admin/users/${String(id)}`, { role, disabled }),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.users }),
+    mutationFn: ({ id, role, disabled, displayName }: UpdateUser) =>
+      api.put<UserSummary>(`/api/admin/users/${String(id)}`, { role, disabled, displayName }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: keys.users });
+      await client.invalidateQueries({ queryKey: sessionKey });
+    },
   });
 }
 

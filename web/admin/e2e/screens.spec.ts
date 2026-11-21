@@ -30,7 +30,7 @@ function screens(ids: Ids): [string, string][] {
   ];
 }
 
-const THEMES = ['dark', 'light'] as const;
+const THEMES = ['dark'] as const;
 const DIRECTIONS = [
   ['ltr', 'en-GB'],
   ['rtl', 'ar'],

@@ -6,6 +6,21 @@ internal static class CredentialRules
     public const int MaximumPasswordLength = 256;
     public const int MaximumUserNameLength = 64;
     public const int MaximumAppPasswordNameLength = 100;
+    public const int MaximumDisplayNameLength = 64;
+
+    public static string? ValidateDisplayName(string? displayName)
+    {
+        var trimmed = displayName?.Trim() ?? string.Empty;
+        if (trimmed.Length > MaximumDisplayNameLength)
+        {
+            return $"Display names must be at most {MaximumDisplayNameLength} characters.";
+        }
+
+        return trimmed.Any(char.IsControl) ? "Display names must not contain control characters." : null;
+    }
+
+    public static string? NormaliseDisplayName(string? displayName) =>
+        string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
 
     public static string? ValidateUserName(string? userName)
     {

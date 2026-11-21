@@ -6,19 +6,21 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Opdsy.Server.Auth.Audit;
 using Opdsy.Server.Auth.Credentials;
 using Opdsy.Server.Auth.Http;
 using Opdsy.Server.Auth.Sessions;
 using Opdsy.Server.Auth.Users;
 using Opdsy.Server.Auth.WebLibrary;
+using Opdsy.Server.Data;
 using Opdsy.Server.Data.Entities;
 
 namespace Opdsy.Server.Auth.Endpoints;
 
 public sealed record SessionRequest(string? UserName, string? Password);
 
-public sealed record SessionStatus(bool Authenticated, string? UserName, string? Role, bool SetupRequired, bool WebLibrary);
+public sealed record SessionStatus(bool Authenticated, string? UserName, string? Role, bool SetupRequired, bool WebLibrary, string? DisplayName = null);
 
 public sealed record AntiforgeryTokenResponse(string Token, string HeaderName);
 
@@ -43,7 +45,7 @@ internal static class SessionEndpoints
         return TypedResults.Ok(new AntiforgeryTokenResponse(tokens.RequestToken ?? string.Empty, AuthConstants.AntiforgeryHeaderName));
     }
 
-    private static async Task<IResult> StatusAsync(HttpContext context, ISetupService setup, WebLibraryState webLibrary, CancellationToken ct)
+    private static async Task<IResult> StatusAsync(HttpContext context, ISetupService setup, WebLibraryState webLibrary, OpdsyDbContext db, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var user = context.User;
@@ -55,7 +57,8 @@ internal static class SessionEndpoints
             role is null ? null : user.Identity!.Name,
             role,
             await setup.IsSetupRequiredAsync(ct),
-            await webLibrary.IsEnabledAsync(ct)));
+            await webLibrary.IsEnabledAsync(ct),
+            role is null ? null : await DisplayNameAsync(user, db, ct)));
     }
 
     private static async Task<IResult> SignInAsync(SessionRequest? request, HttpContext context, CredentialVerifier verifier, LoginThrottle throttle, IAuditLog audit, WebLibraryState webLibrary, CancellationToken ct)
@@ -99,8 +102,13 @@ internal static class SessionEndpoints
         await context.SignInAsync(AuthConstants.CookieScheme, Principal(user, role), new AuthenticationProperties { IsPersistent = false });
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.SessionStarted, actor), ct);
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new SessionStatus(true, user.UserName, role, false, enabled));
+        return TypedResults.Ok(new SessionStatus(true, user.UserName, role, false, enabled, user.DisplayName));
     }
+
+    private static async Task<string?> DisplayNameAsync(ClaimsPrincipal user, OpdsyDbContext db, CancellationToken ct) =>
+        int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
+            ? await db.Users.Where(u => u.Id == id).Select(u => u.DisplayName).FirstOrDefaultAsync(ct)
+            : null;
 
     private static async Task RefuseAsync(CredentialResult result, string userName, string? address, LoginThrottle throttle, IAuditLog audit, CancellationToken ct)
     {

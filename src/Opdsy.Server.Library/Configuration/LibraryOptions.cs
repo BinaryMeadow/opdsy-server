@@ -28,15 +28,16 @@ public sealed class LibraryOptions
         var books = Path.GetFullPath(BooksDirectory);
         if (Libraries.Count == 0)
         {
-            return [new ResolvedLibrary(DefaultLibraryName, books, [], [], LibraryOrganisation.Filesystem)];
+            return [new ResolvedLibrary(DefaultLibraryName, books, [], [], LibraryOrganisation.Filesystem, LibraryKind.Mixed)];
         }
 
         return [.. Libraries.Select(l => new ResolvedLibrary(
             l.Name.Trim(),
             string.IsNullOrWhiteSpace(l.Path) ? books : Path.GetFullPath(l.Path, books),
-            [.. l.Include.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim())],
+            LibraryKinds.Include(l.Kind, [.. l.Include.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim())]),
             [.. l.Exclude.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim())],
-            l.ResolveOrganisation(books)))];
+            l.ResolveOrganisation(books),
+            l.Kind))];
     }
 }
 
@@ -51,6 +52,8 @@ public sealed class LibraryDefinition
     public List<string> Exclude { get; set; } = [];
 
     public OrganisationMode Mode { get; set; } = OrganisationMode.Filesystem;
+
+    public LibraryKind Kind { get; set; } = LibraryKind.Mixed;
 
     public string? Template { get; set; }
 
@@ -132,4 +135,4 @@ public sealed class PageOptions
     public int PdfMaxWidth { get; set; } = 2048;
 }
 
-public sealed record ResolvedLibrary(string Name, string RootPath, IReadOnlyList<string> Include, IReadOnlyList<string> Exclude, LibraryOrganisation Organisation);
+public sealed record ResolvedLibrary(string Name, string RootPath, IReadOnlyList<string> Include, IReadOnlyList<string> Exclude, LibraryOrganisation Organisation, LibraryKind Kind);

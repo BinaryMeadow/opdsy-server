@@ -181,6 +181,14 @@
   padding: var(--space-4);
 }
 
+.stageFrame {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
 .stage {
   position: relative;
   flex: 1 1 auto;
@@ -232,8 +240,8 @@
 }
 
 .zone {
-  position: fixed;
-  inset-block: 56px 64px;
+  position: absolute;
+  inset-block: 0;
   inline-size: 30%;
   border: 0;
   background: transparent;
@@ -257,6 +265,75 @@
   padding: var(--space-1) var(--space-3);
   border-block-start: 1px solid var(--color-hairline);
   direction: ltr;
+}
+
+.seeker {
+  flex: none;
+  border-block-start: 1px solid var(--color-hairline);
+}
+
+.seekerList {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.seekerCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seekerSheet {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  direction: inherit;
+}
+
+.seekerActive {
+  color: var(--color-accent);
+  font-weight: 800;
+}
+
+.seekerActive .seekerSheet {
+  border-color: var(--color-accent);
+}
+
+.seekerCell:focus-visible {
+  outline: none;
+}
+
+.seekerCell:focus-visible .seekerSheet {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.seekerCell:hover:not(.seekerActive) .seekerSheet {
+  border-color: var(--color-hairline);
+}
+
+.seekerThumb {
+  inline-size: 52px;
+  block-size: 78px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  object-fit: cover;
 }
 
 .pageLabel {

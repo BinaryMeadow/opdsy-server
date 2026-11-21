@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Library.Configuration;
 using Opdsy.Server.Library.Scanning;
 
@@ -34,6 +35,23 @@ public sealed class LibraryOptionsTests
 
         Assert.Equal(Path.GetFullPath("/srv/books/fiction"), resolved[0].RootPath);
         Assert.Equal(Path.GetFullPath("/mnt/extra"), resolved[1].RootPath);
+    }
+
+    [Fact]
+    public void Library_kind_limits_imports_unless_include_patterns_are_set()
+    {
+        var options = new LibraryOptions { BooksDirectory = "/srv/books" };
+        options.Libraries.Add(new LibraryDefinition { Name = "Audio", Path = "audio", Kind = LibraryKind.Audiobooks });
+        options.Libraries.Add(new LibraryDefinition { Name = "Comics", Path = "comics", Kind = LibraryKind.Comics, Include = ["**/*.cbz"] });
+        options.Libraries.Add(new LibraryDefinition { Name = "Mixed", Path = "mixed" });
+
+        var resolved = options.ResolveLibraries();
+
+        Assert.Equal(LibraryKind.Audiobooks, resolved[0].Kind);
+        Assert.Contains("**/*.m4b", resolved[0].Include);
+        Assert.DoesNotContain("**/*.epub", resolved[0].Include);
+        Assert.Equal(["**/*.cbz"], resolved[1].Include);
+        Assert.Empty(resolved[2].Include);
     }
 
     [Fact]

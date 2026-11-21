@@ -136,50 +136,7 @@
   font-weight: var(--font-body-weight);
 }
 
-.search {
-  position: relative;
-  display: none;
-  align-items: center;
-}
-
-.searchIcon {
-  position: absolute;
-  inset-inline-start: 14px;
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-
-.searchInput {
-  inline-size: clamp(220px, 30vw, 380px);
-  min-block-size: var(--target-size);
-  padding-inline: 42px var(--space-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 14px;
-  transition:
-    border-color var(--duration-fast) ease,
-    background-color var(--duration-fast) ease;
-}
-
-.searchInput::placeholder {
-  color: var(--color-text-muted);
-}
-
-.searchInput:hover {
-  border-color: var(--color-text-faint);
-}
-
-.searchInput:focus {
-  border-color: var(--color-accent);
-  outline: none;
-  background: var(--color-hover);
-}
-
-.menuButton,
-.signOut {
+.menuButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,12 +148,9 @@
   color: var(--color-text);
   font-size: 14px;
   font-weight: var(--font-heading-weight);
-  cursor: pointer;
-}
-
-.menuButton {
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
+  cursor: pointer;
 }
 
 .menuButton[aria-expanded='true'] {
@@ -320,60 +274,6 @@
   color: var(--color-on-accent);
 }
 
-.account {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 var(--space-3) var(--space-3);
-  padding: var(--space-3);
-}
-
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 16px;
-  font-weight: var(--font-title-weight);
-}
-
-.accountText {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-
-.userName {
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: var(--font-heading-weight);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.userRole {
-  color: var(--color-text-muted);
-  font-size: var(--font-caption-size);
-  font-weight: var(--font-caption-weight);
-}
-
-.signOut {
-  grid-column: 1 / -1;
-  min-block-size: 40px;
-  transition:
-    border-color var(--duration-fast) ease,
-    color var(--duration-fast) ease;
-}
-
-.signOut:hover {
-  border-color: var(--color-danger);
-}
-
 .main {
   display: flex;
   flex: 1;
@@ -420,8 +320,7 @@
 }
 
 @media (width >= 768px) {
-  .healthChip,
-  .search {
+  .healthChip {
     display: inline-flex;
   }
 
@@ -454,5 +353,42 @@
     background: transparent;
     box-shadow: none;
     animation: none;
+  }
+}
+
+@media (width >= 1024px) {
+  .split {
+    display: grid;
+    grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+
+  .split .body {
+    display: contents;
+  }
+
+  .split .header {
+    grid-row: 1;
+    grid-column: 1;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .split .headerActions {
+    position: fixed;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-5);
+  }
+
+  .split .sidebar {
+    grid-row: 2;
+    grid-column: 1;
+    block-size: calc(100dvh - var(--topbar-height));
+  }
+
+  .split .main {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    min-block-size: 100dvh;
   }
 }

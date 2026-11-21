@@ -312,7 +312,7 @@ Each library has one organisation mode.
 
 1. **Should** let every signed-in user, administrator or reader, browse the libraries they can access in the browser: home shelves (continue reading, recently added, per library), a searchable list with filters, sorting and paging, and pages for a publication, a series, an author and a collection. Access **must** follow 7.7 item 3 exactly as the OPDS catalogue does.
 2. **Must** keep the admin interface and admin API for administrators only, and reuse its session cookie, antiforgery, HTTPS rules, lockout and rate limits. App passwords **must not** start a web session.
-3. **Should** provide in-browser readers without new dependencies: EPUB chapter by chapter, comics and other paged books from the page streaming endpoints, PDF in the browser's own viewer and audiobooks with HTML5 audio.
+3. **Should** provide in-browser readers without new dependencies: EPUB chapter by chapter, comics and other paged books from the page streaming endpoints, PDF from the same page endpoints with the browser's own viewer as a fallback and audiobooks with HTML5 audio.
 4. **Must** store reading positions from the web readers as OPDS Progression documents in the same store as 7.4, so the web and OPDS clients resume from the same place.
 5. **Must** serve EPUB content only from inside the book's archive, safe against path traversal and archive bombs, with a content security policy and a sandboxed frame that stop the book's scripts and any request to another origin.
 6. **Must** let an administrator turn the web library off, in configuration (`Opdsy:WebLibrary:Enabled`) or in the admin interface. When off, its pages and API answer 404 and readers cannot sign in to the web; the admin interface and OPDS are unaffected.

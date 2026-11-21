@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage, Loading } from '../../components/Feedback';
-import { useAudiobook, useEpub, usePages, useProgression, usePublication } from '../api';
+import {
+  publicationPath,
+  useAudiobook,
+  useEpub,
+  usePages,
+  useProgression,
+  usePublication,
+} from '../api';
 import { authorNames } from '../Cards';
 import type { ProgressionDocument } from '../progression';
 import type { WebPublicationDetail, WebReaders } from '../types';
@@ -31,21 +38,68 @@ interface ReaderProps {
   initial: ProgressionDocument | null;
 }
 
+function ReaderLoading({
+  id,
+  title,
+  query,
+}: {
+  id: number;
+  title: string;
+  query: { isError: boolean; error: unknown };
+}): ReactNode {
+  return (
+    <ReaderShell publicationId={id} title={title} progress={null}>
+      <div className={styles.loading}>
+        {query.isError ? <ErrorMessage error={query.error} /> : <Loading lines={4} />}
+      </div>
+    </ReaderShell>
+  );
+}
+
+function PdfPages({ detail, initial }: Omit<ReaderProps, 'kind'>): ReactNode {
+  const id = detail.card.id;
+  const title = detail.card.title;
+  const pages = usePages(id, true);
+  const pdf = detail.files.find((file) => file.mediaType === 'application/pdf');
+  if (pages.data !== undefined) {
+    return (
+      <ComicReader
+        publicationId={id}
+        title={title}
+        manifest={pages.data}
+        initial={initial}
+        {...(pdf === undefined
+          ? {}
+          : { original: publicationPath(id, `/files/${String(pdf.id)}/inline`) })}
+      />
+    );
+  }
+  if (!pages.isError) {
+    return <ReaderLoading id={id} title={title} query={pages} />;
+  }
+  return (
+    <PdfReader
+      publicationId={id}
+      fileId={pdf?.id ?? 0}
+      title={title}
+      pageCount={detail.numberOfPages}
+      initial={initial}
+    />
+  );
+}
+
 function Reader({ detail, kind, initial }: ReaderProps): ReactNode {
   const id = detail.card.id;
   const title = detail.card.title;
   const pages = usePages(id, kind === 'pages');
   const audio = useAudiobook(id, kind === 'audio');
   const epub = useEpub(id, kind === 'epub');
-  const query = { pages, audio, epub, pdf: null }[kind];
-  if (query !== null && query.data === undefined) {
-    return (
-      <ReaderShell publicationId={id} title={title} progress={null}>
-        <div className={styles.loading}>
-          {query.isError ? <ErrorMessage error={query.error} /> : <Loading lines={4} />}
-        </div>
-      </ReaderShell>
-    );
+  if (kind === 'pdf') {
+    return <PdfPages detail={detail} initial={initial} />;
+  }
+  const query = { pages, audio, epub }[kind];
+  if (query.data === undefined) {
+    return <ReaderLoading id={id} title={title} query={query} />;
   }
   if (kind === 'pages' && pages.data !== undefined) {
     return <ComicReader publicationId={id} title={title} manifest={pages.data} initial={initial} />;
@@ -62,19 +116,10 @@ function Reader({ detail, kind, initial }: ReaderProps): ReactNode {
       />
     );
   }
-  if (kind === 'epub' && epub.data !== undefined) {
+  if (epub.data !== undefined) {
     return <EpubReader publicationId={id} title={title} book={epub.data} initial={initial} />;
   }
-  const pdf = detail.files.find((file) => file.mediaType === 'application/pdf');
-  return (
-    <PdfReader
-      publicationId={id}
-      fileId={pdf?.id ?? 0}
-      title={title}
-      pageCount={detail.numberOfPages}
-      initial={initial}
-    />
-  );
+  return null;
 }
 
 export function ReaderPage(): ReactNode {

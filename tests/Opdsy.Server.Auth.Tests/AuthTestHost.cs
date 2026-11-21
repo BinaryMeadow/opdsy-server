@@ -108,7 +108,7 @@ internal sealed class AuthTestHost : IAsyncDisposable
     private async Task SeedUsersAsync()
     {
         var setup = app.Services.GetRequiredService<ISetupService>();
-        var admin = await setup.CreateFirstAdministratorAsync(AdminName, AdminPassword, AuditActor.System, AuditEventTypes.SetupCompleted, CancellationToken.None);
+        var admin = await setup.CreateFirstAdministratorAsync(AdminName, AdminPassword, null, AuditActor.System, AuditEventTypes.SetupCompleted, CancellationToken.None);
         if (!admin.Succeeded)
         {
             throw new InvalidOperationException(admin.Error!.Message);

@@ -12,7 +12,8 @@ public sealed record LibraryRequest(
     [property: JsonConverter(typeof(JsonStringEnumConverter<OrganisationMode>))] OrganisationMode? Mode,
     string? Template,
     string? Incoming,
-    IReadOnlyList<HybridRuleDefinition>? Rules);
+    IReadOnlyList<HybridRuleDefinition>? Rules,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<LibraryKind>))] LibraryKind? Kind = null);
 
 public sealed record LibraryScanSummary(int Id, DateTimeOffset StartedAt, DateTimeOffset? CompletedAt, int FilesProcessed, int FilesFailed);
 
@@ -28,6 +29,7 @@ public sealed record LibrarySummary(
     IReadOnlyList<string> Include,
     IReadOnlyList<string> Exclude,
     [property: JsonConverter(typeof(JsonStringEnumConverter<OrganisationMode>))] OrganisationMode Mode,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<LibraryKind>))] LibraryKind Kind,
     string? Template,
     string? Incoming,
     IReadOnlyList<HybridRuleDefinition> Rules,

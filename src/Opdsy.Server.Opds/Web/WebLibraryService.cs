@@ -49,9 +49,9 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         var files = queries.VisibleFiles();
         var rows = await queries.Libraries()
             .OrderBy(l => l.Name)
-            .Select(l => new { l.Id, l.Name, Count = files.Where(f => f.LibraryId == l.Id && f.PublicationId != null).Select(f => f.PublicationId).Distinct().Count() })
+            .Select(l => new { l.Id, l.Name, l.Kind, Count = files.Where(f => f.LibraryId == l.Id && f.PublicationId != null).Select(f => f.PublicationId).Distinct().Count() })
             .ToListAsync(cancellationToken);
-        return [.. rows.Select(r => new WebLibrarySummary(r.Id, r.Name, r.Count))];
+        return [.. rows.Select(r => new WebLibrarySummary(r.Id, r.Name, r.Count, r.Kind))];
     }
 
     public async Task<WebPage<WebCard>> PublicationsAsync(WebFilter filter, CancellationToken cancellationToken)

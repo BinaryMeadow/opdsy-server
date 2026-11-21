@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import type { LibraryAccess } from '../api/types';
 import { useLibraryAccess, useSaveLibraryAccess, useUsers } from '../api/users';
 import styles from '../styles/ui.module.css';
+import { SaveRow } from './ActionButtons';
 import { Checkbox } from './Field';
-import { ErrorMessage, QueryState, Status } from './Feedback';
-import { Icon } from './Icon';
+import { ErrorMessage, QueryState } from './Feedback';
 
 function AccessForm({
   initial,
@@ -73,13 +73,7 @@ function AccessForm({
           </QueryState>
         </fieldset>
       ) : null}
-      <div className={styles.row}>
-        <button type="submit" className={styles.primary} disabled={save.isPending}>
-          <Icon name="check" size={18} />
-          {t('access.save')}
-        </button>
-        <Status message={save.isSuccess ? t('common.saved') : null} />
-      </div>
+      <SaveRow pending={save.isPending} saved={save.isSuccess} />
     </form>
   );
 }

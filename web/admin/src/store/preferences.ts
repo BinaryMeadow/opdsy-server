@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_ACCENT, isAccentId } from '../theme/accents';
 
-export type ThemePreference = 'system' | 'dark' | 'light';
+type ThemePreference = 'system' | 'dark' | 'light';
 
 interface PreferencesState {
   theme: ThemePreference;
@@ -38,10 +38,3 @@ export const usePreferences = create<PreferencesState>()(
     },
   ),
 );
-
-export function resolveTheme(theme: ThemePreference, prefersLight: boolean): 'dark' | 'light' {
-  if (theme === 'system') {
-    return prefersLight ? 'light' : 'dark';
-  }
-  return theme;
-}

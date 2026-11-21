@@ -13,7 +13,7 @@ import { Cover, Shelf } from '../Cards';
 import { formatLabel, plainText } from '../formats';
 import { LibraryPage } from '../LibraryPage';
 import type { WebPublicationDetail, WebReaders } from '../types';
-import { BookFacts } from './BookFacts';
+import { BookFacts, BookTags } from './BookFacts';
 
 type ReaderKind = keyof WebReaders;
 
@@ -107,6 +107,7 @@ function Hero({ detail }: { detail: WebPublicationDetail }): ReactNode {
         <Cover card={card} eager />
       </div>
       <div className={styles.heroBody}>
+        <h1 className={styles.title}>{card.title}</h1>
         {detail.subtitle === null ? null : <p className={styles.subtitle}>{detail.subtitle}</p>}
         {card.authors.length > 0 ? (
           <p className={styles.byline}>
@@ -140,6 +141,7 @@ function Hero({ detail }: { detail: WebPublicationDetail }): ReactNode {
             {paragraph}
           </p>
         ))}
+        <BookTags detail={detail} />
       </div>
     </section>
   );
@@ -147,41 +149,41 @@ function Hero({ detail }: { detail: WebPublicationDetail }): ReactNode {
 
 function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const { t } = useTranslation();
-  const session = useSession();
+  const admin = isAdmin(useSession().data);
   const series = detail.card.series;
   return (
     <>
       <Hero detail={detail} />
       <div className={styles.columns}>
-        <section className={styles.section} aria-labelledby="book-details">
+        <section className={styles.panel} aria-labelledby="book-details">
           <h2 id="book-details">{t('library.book.details')}</h2>
           <BookFacts detail={detail} />
         </section>
-        <section className={styles.section} aria-labelledby="book-files">
-          <h2 id="book-files">{t('library.book.files')}</h2>
-          <Files detail={detail} />
-          {detail.collections.length > 0 ? (
-            <>
-              <h2>{t('library.book.collections')}</h2>
-              <ul className={styles.links}>
-                {detail.collections.map((collection) => (
-                  <li key={collection.id}>
-                    <Link to={`/collections/${String(collection.id)}`}>{collection.name}</Link>
-                  </li>
-                ))}
-              </ul>
-            </>
+        <div className={styles.stack}>
+          <section className={styles.panel} aria-labelledby="book-files">
+            <h2 id="book-files">{t('library.book.files')}</h2>
+            <Files detail={detail} />
+          </section>
+          {admin || detail.collections.length > 0 ? (
+            <section className={styles.panel} aria-labelledby="book-collections">
+              <h2 id="book-collections">{t('library.book.collections')}</h2>
+              {admin ? (
+                <AddToCollection
+                  publicationId={detail.card.id}
+                  collectionHref={(id) => `/library/collections/${String(id)}`}
+                />
+              ) : (
+                <ul className={styles.links}>
+                  {detail.collections.map((collection) => (
+                    <li key={collection.id}>
+                      <Link to={`/collections/${String(collection.id)}`}>{collection.name}</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           ) : null}
-          {isAdmin(session.data) ? (
-            <>
-              <h2>{t('library.book.manageCollections')}</h2>
-              <AddToCollection
-                publicationId={detail.card.id}
-                collectionHref={(id) => `/library/collections/${String(id)}`}
-              />
-            </>
-          ) : null}
-        </section>
+        </div>
       </div>
       {series !== null && detail.seriesItems.length > 1 ? (
         <Shelf
@@ -200,7 +202,7 @@ export function BookPage(): ReactNode {
   const id = Number(useParams().id);
   const query = usePublication(id);
   return (
-    <LibraryPage title={query.data?.card.title ?? t('library.book.loading')}>
+    <LibraryPage title={query.data?.card.title ?? t('library.book.loading')} hideHeading>
       <QueryState query={query} lines={8}>
         {(detail) => <BookBody detail={detail} />}
       </QueryState>

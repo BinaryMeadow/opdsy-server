@@ -2,15 +2,17 @@ import type { ReactNode, RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../components/format';
+import { Icon } from '../../components/Icon';
 import { publicationPath } from '../api';
 import type { ProgressionDocument } from '../progression';
-import { comicIndex, comicPosition } from '../progression';
+import { comicIndex, comicPosition, pdfPosition } from '../progression';
 import type { WebPages } from '../types';
 import type { Move } from './comicNav';
 import { keyMove, move, preloadIndices, spreadIndex, spreads, swipeMove } from './comicNav';
 import styles from './reader.module.css';
 import { ComicControls, ComicFooter } from './ComicControls';
-import { ReaderShell } from './ReaderShell';
+import { PageSeeker } from './PageSeeker';
+import { ReaderButton, ReaderShell } from './ReaderShell';
 import { useProgressionSaver } from './useProgressionSaver';
 import { usePreference } from './usePreference';
 
@@ -19,7 +21,10 @@ interface ComicReaderProps {
   title: string;
   manifest: WebPages;
   initial: ProgressionDocument | null;
+  original?: string;
 }
+
+const PDF = 'application/pdf';
 
 function pageUrl(publicationId: number, index: number): string {
   return publicationPath(publicationId, `/pages/${String(index)}`);
@@ -99,20 +104,38 @@ function useComicState(
   initial: ProgressionDocument | null,
 ) {
   const count = manifest.pages.length;
+  const prefix = manifest.mediaType === PDF ? 'pdf' : 'comic';
   const [page, setPage] = useState(() => comicIndex(initial, publicationId, count));
-  const [double, setDouble] = usePreference<boolean>('comic.double', false);
-  const [fit, setFit] = usePreference<'width' | 'height'>('comic.fit', 'height');
+  const [double, setDouble] = usePreference<boolean>(`${prefix}.double`, false);
+  const [fit, setFit] = usePreference<'width' | 'height'>(`${prefix}.fit`, 'height');
+  const [seeker, setSeeker] = usePreference<boolean>(`${prefix}.seeker`, true);
   const [rtl, setRtl] = useState(manifest.readingProgression === 'rtl');
   const stage = useRef<HTMLDivElement>(null);
-  return { count, page, setPage, double, setDouble, fit, setFit, rtl, setRtl, stage };
+  const frame = useRef<HTMLDivElement>(null);
+  return {
+    count,
+    page,
+    setPage,
+    double,
+    setDouble,
+    fit,
+    setFit,
+    seeker,
+    setSeeker,
+    rtl,
+    setRtl,
+    stage,
+    frame,
+  };
 }
 
 function useComicReader({ publicationId, manifest, initial }: ComicReaderProps) {
   const state = useComicState(publicationId, manifest, initial);
-  const { count, page, setPage, double, rtl, stage } = state;
+  const { count, page, setPage, double, rtl, stage, frame } = state;
   const save = useProgressionSaver(publicationId);
   const groups = spreads(count, double);
-  const group = groups[spreadIndex(groups, page)] ?? [];
+  const current = spreadIndex(groups, page);
+  const group = groups[current] ?? [];
   const shown = group[group.length - 1] ?? 0;
   const go = useCallback(
     (direction: Move | null) => {
@@ -123,9 +146,13 @@ function useComicReader({ publicationId, manifest, initial }: ComicReaderProps) 
     [count, double, setPage],
   );
   useEffect(() => {
-    save(comicPosition(publicationId, shown, count));
+    save(
+      manifest.mediaType === PDF
+        ? pdfPosition(shown + 1, count)
+        : comicPosition(publicationId, shown, count),
+    );
     stage.current?.scrollTo({ top: 0 });
-  }, [save, publicationId, shown, count, stage]);
+  }, [save, manifest.mediaType, publicationId, shown, count, stage]);
   usePreload(publicationId, groups, page);
   useArrowKeys(go, rtl);
   const onSwipe = useCallback(
@@ -134,15 +161,15 @@ function useComicReader({ publicationId, manifest, initial }: ComicReaderProps) 
     },
     [go, rtl],
   );
-  useSwipe(stage, onSwipe);
-  return { ...state, group, shown, go };
+  useSwipe(frame, onSwipe);
+  return { ...state, groups, current, group, shown, go };
 }
 
 export function ComicReader(props: ComicReaderProps): ReactNode {
-  const { publicationId, title } = props;
+  const { publicationId, title, original } = props;
   const { t } = useTranslation();
   const reader = useComicReader(props);
-  const { count, fit, rtl, stage, group, shown, go } = reader;
+  const { count, fit, rtl, stage, frame, group, shown, go } = reader;
   const back = rtl ? 'next' : 'previous';
   const forward = rtl ? 'previous' : 'next';
   return (
@@ -151,34 +178,56 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
       title={title}
       progress={count === 0 ? 0 : (shown + 1) / count}
       controls={
-        <ComicControls
-          double={reader.double}
-          fit={fit}
-          rtl={rtl}
-          onDouble={reader.setDouble}
-          onFit={reader.setFit}
-          onRtl={reader.setRtl}
-        />
+        <>
+          <ComicControls
+            double={reader.double}
+            fit={fit}
+            rtl={rtl}
+            onDouble={reader.setDouble}
+            onFit={reader.setFit}
+            onRtl={reader.setRtl}
+          />
+          <ReaderButton
+            icon="grid"
+            label={reader.seeker ? t('library.reader.hideSeeker') : t('library.reader.showSeeker')}
+            pressed={reader.seeker}
+            onClick={() => {
+              reader.setSeeker(!reader.seeker);
+            }}
+          />
+          {original === undefined ? null : (
+            <a
+              className={styles.tool}
+              href={original}
+              aria-label={t('library.reader.openOriginal')}
+              title={t('library.reader.openOriginal')}
+            >
+              <Icon name="open" size={20} />
+            </a>
+          )}
+        </>
       }
     >
-      <div
-        ref={stage}
-        className={cx(
-          styles.stage,
-          fit === 'width' ? styles.fitWidth : styles.fitHeight,
-          rtl && styles.rtl,
-        )}
-      >
-        <div className={styles.spread}>
-          {group.map((index) => (
-            <img
-              key={index}
-              src={pageUrl(publicationId, index)}
-              alt={t('library.reader.pageAlt', { page: index + 1, count })}
-              className={cx(styles.page, group.length > 1 && styles.half)}
-              decoding="async"
-            />
-          ))}
+      <div ref={frame} className={styles.stageFrame}>
+        <div
+          ref={stage}
+          className={cx(
+            styles.stage,
+            fit === 'width' ? styles.fitWidth : styles.fitHeight,
+            rtl && styles.rtl,
+          )}
+        >
+          <div className={styles.spread}>
+            {group.map((index) => (
+              <img
+                key={index}
+                src={pageUrl(publicationId, index)}
+                alt={t('library.reader.pageAlt', { page: index + 1, count })}
+                className={cx(styles.page, group.length > 1 && styles.half)}
+                decoding="async"
+              />
+            ))}
+          </div>
         </div>
         <button
           type="button"
@@ -199,6 +248,15 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
           }}
         />
       </div>
+      {reader.seeker ? (
+        <PageSeeker
+          publicationId={publicationId}
+          groups={reader.groups}
+          current={reader.current}
+          rtl={rtl}
+          onSelect={reader.setPage}
+        />
+      ) : null}
       <ComicFooter
         count={count}
         shown={shown}

@@ -83,6 +83,7 @@ export function toRequest(library: LibrarySummary): LibraryRequest {
     path: library.path,
     include: library.include,
     exclude: library.exclude,
+    kind: library.kind,
     mode: library.mode,
     template: library.template,
     incoming: library.incoming,

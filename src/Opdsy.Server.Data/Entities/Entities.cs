@@ -8,6 +8,7 @@ public sealed class Library
     public required string Name { get; set; }
     public required string RootPath { get; set; }
     public OrganisationMode OrganisationMode { get; set; } = OrganisationMode.Filesystem;
+    public LibraryKind Kind { get; set; } = LibraryKind.Mixed;
     public List<string> IncludePatterns { get; set; } = [];
     public List<string> ExcludePatterns { get; set; } = [];
     public bool IsOffline { get; set; }
@@ -36,6 +37,15 @@ public sealed class LibraryScan
     public DateTimeOffset? CompletedAt { get; set; }
     public int FilesProcessed { get; set; }
     public int FilesFailed { get; set; }
+}
+
+public enum LibraryKind
+{
+    Mixed = 0,
+    Books = 1,
+    Comics = 2,
+    Audiobooks = 3,
+    Pdfs = 4,
 }
 
 public enum OrganisationMode
@@ -205,6 +215,7 @@ public sealed class User
 {
     public int Id { get; set; }
     public required string UserName { get; set; }
+    public string? DisplayName { get; set; }
     public required string PasswordHash { get; set; }
     public bool IsAdmin { get; set; }
     public bool IsDisabled { get; set; }

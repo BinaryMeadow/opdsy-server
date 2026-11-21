@@ -105,10 +105,20 @@ All notable changes to this project are documented in this file. The format foll
 - Bulk actions in the web library table for administrators: add to or remove from a collection, and export the selection or every filtered book as CSV.
 - Headless mode: turn the web library off with `Opdsy:WebLibrary:Enabled` or on the Settings screen. When off, `/library` and `/api/library` answer `404` and readers cannot sign in to the web.
 - Scanning settings on the Settings screen: turn the folder watcher on or off and choose how often to rescan in full (every hour to weekly, or never). Changes apply at once without a restart and are audited.
+- Library type: each library can be mixed, books, comics, audiobooks or PDFs. A typed library imports only matching formats unless include patterns are set, and the web library shows an icon for each type. Adds `kind` to the library API and configuration, and a `LibraryKind` migration.
+- Optional display names for users, set in the set-up wizard or on the user screen and returned by `/api/session`. Adds a `UserDisplayName` migration.
+- An account menu in the top right of the admin interface and web library, with the signed-in user, switch user and sign out.
 - Admin screens for collections (create, edit, delete, reorder by dragging or with buttons), uploads (drag and drop with progress per file and links to the import review) and duplicates (exact and likely tabs, delete with confirmation), and "Add to collection" on the publication screen.
 
 ### Changed
 
+- The web PDF reader shows server-rendered pages in the paged reader, with page turning, single or double pages and fit to width or height, instead of the browser's own viewer, which stays available through the open button and as a fallback.
+- The web paged reader, for comics and PDFs, shows a strip of page previews under the page, as in the OPDSy app. Select a preview to jump to that page; the strip follows the current page, pairs pages in double page mode and can be hidden.
+- The admin interface and web library use the dark theme only; the theme choice is no longer shown in Settings.
+- On wide screens the web library content runs the full height of the window beside the navigation.
+- The web library header no longer has its own search box; each library's page has one.
+- The web book page shows the title beside the cover, the tags under the description and the details, files and collections in cards, with contributors of the same role on one row.
+- The web library home page no longer shows a welcome heading.
 - The web library sidebar lists each library you can open instead of a single Browse entry.
 - The dashboard's libraries card shows libraries as plain rows instead of nested boxes.
 - The web EPUB reader offers a Black background, matching the OPDSy app.

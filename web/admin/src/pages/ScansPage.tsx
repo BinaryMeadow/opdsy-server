@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLibraries, useScans, useStartScan } from '../api/libraries';
 import type { LibrarySummary, ScanHistoryItem } from '../api/types';
+import { ScanNowButton } from '../components/ActionButtons';
 import { ErrorMessage, QueryState } from '../components/Feedback';
 import { formatDateTime, formatNumber } from '../components/format';
 import { LibraryStatus } from '../components/LibraryStatus';
@@ -40,18 +41,13 @@ function LibraryScans({ libraries }: { libraries: readonly LibrarySummary[] }): 
             </div>
             <div className={local.actions}>
               <LibraryStatus library={library} />
-              <button
-                type="button"
-                className={styles.button}
+              <ScanNowButton
+                name={library.name}
                 disabled={library.scanning || library.queued || library.isOffline || scan.isPending}
-                aria-label={t('scans.scanNamed', { name: library.name })}
-                onClick={() => {
+                onScan={() => {
                   scan.mutate(library.id);
                 }}
-              >
-                <Icon name="sync" size={18} />
-                {t('scans.scanNow')}
-              </button>
+              />
             </div>
           </li>
         ))}

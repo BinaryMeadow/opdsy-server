@@ -6,6 +6,7 @@ import { toRequest, useLibraries, useSaveLibrary, useStartScan } from '../api/li
 import { isAdmin, useCompleteSetup, useSession } from '../api/session';
 import type { LibraryRequest } from '../api/types';
 import { ErrorMessage, Loading } from '../components/Feedback';
+import { DisplayNameField } from '../components/DisplayNameField';
 import { Field } from '../components/Field';
 import { emptyLibrary, LibraryBasics, OrganisationFields } from '../components/LibraryFields';
 import { NewPassword, passwordProblem } from '../components/NewPassword';
@@ -23,6 +24,7 @@ function AccountStep(): ReactNode {
   const { t } = useTranslation();
   const setup = useCompleteSetup();
   const [userName, setUserName] = useState('admin');
+  const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState<PasswordDraft>({ password: '', confirm: '' });
   const [submitted, setSubmitted] = useState(false);
   const submit = (event: FormEvent): void => {
@@ -31,13 +33,14 @@ function AccountStep(): ReactNode {
     if (userName.trim() === '' || passwordProblem(password) !== null) {
       return;
     }
-    setup.mutate({ userName: userName.trim(), password: password.password });
+    setup.mutate({ userName: userName.trim(), password: password.password, displayName });
   };
   return (
     <Card title={t('setup.account.title')} icon="user">
       <form className={formStyles.narrowForm} onSubmit={submit} noValidate>
         <p className={styles.muted}>{t('setup.account.description')}</p>
         {setup.isError ? <ErrorMessage error={setup.error} /> : null}
+        <DisplayNameField value={displayName} onChange={setDisplayName} />
         <Field
           label={t('users.userName')}
           error={submitted && userName.trim() === '' ? t('users.userNameRequired') : undefined}

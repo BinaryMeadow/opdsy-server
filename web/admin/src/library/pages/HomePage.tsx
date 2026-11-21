@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../components/EmptyState';
 import { QueryState } from '../../components/Feedback';
-import { useSession } from '../../api/session';
 import { useHome } from '../api';
 import { Shelf } from '../Cards';
 import { LibraryPage } from '../LibraryPage';
@@ -34,13 +33,9 @@ function useShelfTitle(): (shelf: WebShelf) => string {
 export function HomePage(): ReactNode {
   const { t } = useTranslation();
   const home = useHome();
-  const session = useSession();
   const title = useShelfTitle();
   return (
-    <LibraryPage
-      eyebrow={t('library.home.eyebrow')}
-      title={t('library.home.title', { name: session.data?.userName ?? '' })}
-    >
+    <LibraryPage title={t('nav.home')} hideHeading>
       <QueryState query={home} lines={6}>
         {(data) =>
           data.shelves.length === 0 ? (

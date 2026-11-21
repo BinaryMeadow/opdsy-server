@@ -12,7 +12,7 @@ public interface IUserService
 
     Task<ServiceResult<UserSummary>> CreateAsync(string? userName, string? password, string? role, AuditActor actor, CancellationToken cancellationToken);
 
-    Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, AuditActor actor, CancellationToken cancellationToken);
+    Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, string? displayName, AuditActor actor, CancellationToken cancellationToken);
 
     Task<ServiceResult<UserSummary>> SetPasswordAsync(int id, string? password, AuditActor actor, CancellationToken cancellationToken);
 
@@ -25,7 +25,7 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
     public const string LastAdministrator = "At least one enabled administrator must remain.";
 
     public static UserSummary Summarise(User user) =>
-        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt, !user.IsAdmin && user.LimitedLibraryAccess);
+        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt, !user.IsAdmin && user.LimitedLibraryAccess, user.DisplayName);
 
     public async Task<IReadOnlyList<UserSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -73,12 +73,12 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
         return ServiceResult.Ok(Summarise(user));
     }
 
-    public async Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, AuditActor actor, CancellationToken cancellationToken)
+    public async Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, string? displayName, AuditActor actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        if (role is not (null or AuthConstants.AdminRole or AuthConstants.ReaderRole))
+        if (ValidateUpdate(role, displayName) is { } invalid)
         {
-            return ServiceResult.Invalid<UserSummary>($"Role must be '{AuthConstants.AdminRole}' or '{AuthConstants.ReaderRole}'.");
+            return ServiceResult.Invalid<UserSummary>(invalid);
         }
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
@@ -102,6 +102,11 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
 
         user.IsAdmin = makeAdmin;
         user.IsDisabled = makeDisabled;
+        if (displayName is not null)
+        {
+            user.DisplayName = CredentialRules.NormaliseDisplayName(displayName);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.UserUpdated, actor, $"User {user.Id} '{user.UserName}' is now {(makeAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole)}{(makeDisabled ? ", disabled" : "")}."), cancellationToken);
         return ServiceResult.Ok(Summarise(user));
@@ -151,6 +156,11 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.UserDeleted, actor, $"Deleted user {user.Id} '{user.UserName}'."), cancellationToken);
         return ServiceResult.Ok(Summarise(user));
     }
+
+    private static string? ValidateUpdate(string? role, string? displayName) =>
+        role is not (null or AuthConstants.AdminRole or AuthConstants.ReaderRole)
+            ? $"Role must be '{AuthConstants.AdminRole}' or '{AuthConstants.ReaderRole}'."
+            : CredentialRules.ValidateDisplayName(displayName);
 
     private Task<bool> HasOtherActiveAdminAsync(int id, CancellationToken cancellationToken) =>
         db.Users.AnyAsync(u => u.Id != id && u.IsAdmin && !u.IsDisabled, cancellationToken);

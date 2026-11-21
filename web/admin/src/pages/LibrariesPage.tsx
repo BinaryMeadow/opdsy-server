@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useLibraries, useStartScan } from '../api/libraries';
+import { ScanNowButton } from '../components/ActionButtons';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorMessage, QueryState } from '../components/Feedback';
 import { formatNumber } from '../components/format';
@@ -56,6 +57,8 @@ export function LibrariesPage(): ReactNode {
                     <dd>
                       <code>{library.rootPath}</code>
                     </dd>
+                    <dt>{t('library.kind')}</dt>
+                    <dd>{t(`library.kinds.${library.kind}`)}</dd>
                     <dt>{t('organisation.mode')}</dt>
                     <dd>{t(`organisation.modes.${library.mode}.title`)}</dd>
                     <dt>{t('library.access')}</dt>
@@ -80,18 +83,13 @@ export function LibrariesPage(): ReactNode {
                       <Icon name="edit" size={18} />
                       {t('libraries.manage')}
                     </Link>
-                    <button
-                      type="button"
-                      className={styles.button}
+                    <ScanNowButton
+                      name={library.name}
                       disabled={library.scanning || library.queued || scan.isPending}
-                      aria-label={t('scans.scanNamed', { name: library.name })}
-                      onClick={() => {
+                      onScan={() => {
                         scan.mutate(library.id);
                       }}
-                    >
-                      <Icon name="sync" size={18} />
-                      {t('scans.scanNow')}
-                    </button>
+                    />
                   </div>
                 </li>
               ))}

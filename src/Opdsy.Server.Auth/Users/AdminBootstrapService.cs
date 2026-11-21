@@ -31,6 +31,7 @@ internal sealed partial class AdminBootstrapService(
         var result = await setup.CreateFirstAdministratorAsync(
             configured.AdminUser,
             configured.AdminPassword,
+            null,
             AuditActor.System,
             AuditEventTypes.BootstrapAdminCreated,
             cancellationToken);
