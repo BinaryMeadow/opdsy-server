@@ -205,7 +205,10 @@ export function audioPosition(point: AudioPoint, tracks: readonly Track[]): Posi
 }
 
 function hrefPath(href: string): string {
-  return href.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]+/i, '').replace(/[?#].*$/, '');
+  return href
+    .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]+/i, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\/opds\/v1\.2\//, '/opds/v2/');
 }
 
 export function audioPoint(

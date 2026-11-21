@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - The web library's book page shows the cover as a soft backdrop behind the details, drifting slower than the page and fading out as you scroll.
 - Progress sync accepts Readium locator documents from the OPDSy app, so pages read in the app resume in the web reader and in OPDS 1.2 page streaming.
+- The web audiobook player resumes a position saved by the OPDSy app, matching the track whether the app reached it through OPDS 1.2 or 2.0.
 - Solution structure, analyser configuration and central package management.
 - Host with `/health/live`, structured JSON logging and Problem Details errors.
 - Configuration from `appsettings.json`, environment variables and `/run/secrets`, validated at start-up.

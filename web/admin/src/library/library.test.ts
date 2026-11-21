@@ -110,6 +110,12 @@ describe('progression mapping', () => {
       locations: { fragments: ['t=42'] },
     };
     expect(audioPoint(fromOtherHost, remote)).toEqual({ track: 1, time: 42 });
+    const fromOpds12 = stored(audioPosition({ track: 1, time: 42 }, remote));
+    fromOpds12.locator = {
+      href: 'http://10.0.2.2:8080/opds/v1.2/publications/7/files/4',
+      locations: { position: 2, totalProgression: 0.1, fragments: ['t=42'] },
+    };
+    expect(audioPoint(fromOpds12, remote)).toEqual({ track: 1, time: 42 });
   });
 
   it('treats an empty body as no progression', () => {
