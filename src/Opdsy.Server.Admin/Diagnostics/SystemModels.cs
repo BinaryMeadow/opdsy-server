@@ -14,6 +14,10 @@ public sealed record SettingsView(
     string ReconciliationInterval,
     string MissingGracePeriod,
     string ConfigDirectory,
-    string BooksDirectory);
+    string BooksDirectory,
+    bool WebLibrary,
+    bool WebLibraryConfigured,
+    bool WatcherDefault,
+    string ReconciliationDefault);
 
-public sealed record SettingsRequest(bool? UpdateChecks);
+public sealed record SettingsRequest(bool? UpdateChecks, bool? WebLibrary = null, bool? WatcherEnabled = null, string? ReconciliationInterval = null);

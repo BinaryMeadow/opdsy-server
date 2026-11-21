@@ -47,12 +47,12 @@ The OPDSy app currently carries workarounds for servers that deviate from the st
 - Multi-user accounts with per-library access control.
 - A responsive web admin interface for setup, configuration and monitoring.
 - Docker packaging, documentation, backup, restore and update guidance.
+- Online metadata lookups from Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover (2.0), off by default (7.6.9).
+- A web library for every signed-in user, with browsing and in-browser readers for EPUB, comics, PDF and audiobooks that share reading progress with OPDS clients (2.0), which an administrator can turn off (7.10).
 
 ### 3.2 Out of scope (first release)
 
-- A browser-based reader for end users. The OPDSy app and other OPDS clients are the reading surfaces.
 - Aggregating or proxying remote OPDS catalogues.
-- Online metadata enrichment (for example Open Library or Google Books lookups).
 - DRM, Readium LCP and paid content distribution.
 - Horizontal scaling of one library across multiple replicas sharing a database.
 - Native mobile development (lives in the OPDSy app repository).
@@ -266,16 +266,19 @@ Each library has one organisation mode.
 5. **Must** preview the effect of a template or rule change before it is applied, and must never move files without an explicit confirmation.
 6. **Must** write a journal of every file move in managed mode so it can be undone.
 7. **Must** document how each mode affects navigation, search, metadata extraction and updates.
+8. **Should** let administrators upload book files into a managed library from the admin interface. Uploads are checked like scanned files and placed with the managed import, and are refused for filesystem and hybrid libraries.
 
 ### 7.6 Scanning and change detection
 
-1. **Must** detect added, changed, moved and deleted files using filesystem events plus a scheduled reconciliation scan (default every 6 hours, configurable).
+1. **Must** detect added, changed, moved and deleted files using filesystem events plus a scheduled reconciliation scan (default every 6 hours, configurable). In 2.0 an administrator **should** be able to turn the watcher off and change the reconciliation interval (15 minutes to 30 days, or never) in the admin interface, taking effect without a restart.
 2. **Must** identify files by content hash and size so a moved or renamed file keeps its metadata, progress and identifiers.
 3. **Must** hide publications whose files have disappeared from navigation and acquisition feeds (their publication documents stay reachable, marked `unavailable` per 7.1.11), and purge them after a configurable grace period (default 7 days), so a temporarily unmounted drive does not wipe reading progress.
 4. **Must** run scans in the background without blocking feed requests, and must publish catalogue changes atomically per batch.
 5. **Must** allow an administrator to trigger a full rescan or a rescan of one library.
 6. **Must** keep metadata edits made in the admin UI separate from extracted metadata, so a rescan never overwrites manual edits.
 7. **Should** keep a history of metadata edits per publication with the ability to roll back to an earlier version. File contents are not versioned.
+8. **Should** report exact duplicates (same content hash) and likely duplicates (same normalised title and first author, in any format), and let an administrator delete a chosen copy from a managed library.
+9. **Should** let an administrator look publications up with the documented APIs of known metadata providers (no scraping), compare scored candidates field by field and apply chosen fields as a reversible metadata edit that never changes a locked field. Lookups **must** be off until an administrator enables them and a provider, **must** reach only that provider's HTTPS hosts, and **must** never return or log API keys. Optional automatic filling, also off by default, fills only empty fields.
 
 ### 7.7 Users and access control
 
@@ -297,12 +300,23 @@ Each library has one organisation mode.
 4. **Must** allow editing publication metadata and covers.
 5. **Must** check GitHub Releases for a newer version and show an "update available" notice with the exact upgrade command. The server must not attempt to replace its own container.
 6. **Must** be fully responsive from 320 px wide upwards.
+7. **Should** let administrators curate collections of publications across libraries, exposed in OPDS through a navigation feed, a feed per collection and `belongsTo.collection` (7.1 item 7), filtered by library access.
 
 ### 7.9 Data export and import
 
 1. **Must** export configuration, users (with hashed passwords only), metadata edits and reading progress to a single versioned archive.
 2. **Must** import that archive into a fresh installation.
 3. **Should** export reading progress per user as JSON.
+
+### 7.10 Web library (2.0)
+
+1. **Should** let every signed-in user, administrator or reader, browse the libraries they can access in the browser: home shelves (continue reading, recently added, per library), a searchable list with filters, sorting and paging, and pages for a publication, a series, an author and a collection. Access **must** follow 7.7 item 3 exactly as the OPDS catalogue does.
+2. **Must** keep the admin interface and admin API for administrators only, and reuse its session cookie, antiforgery, HTTPS rules, lockout and rate limits. App passwords **must not** start a web session.
+3. **Should** provide in-browser readers without new dependencies: EPUB chapter by chapter, comics and other paged books from the page streaming endpoints, PDF in the browser's own viewer and audiobooks with HTML5 audio.
+4. **Must** store reading positions from the web readers as OPDS Progression documents in the same store as 7.4, so the web and OPDS clients resume from the same place.
+5. **Must** serve EPUB content only from inside the book's archive, safe against path traversal and archive bombs, with a content security policy and a sandboxed frame that stop the book's scripts and any request to another origin.
+6. **Must** let an administrator turn the web library off, in configuration (`Opdsy:WebLibrary:Enabled`) or in the admin interface. When off, its pages and API answer 404 and readers cannot sign in to the web; the admin interface and OPDS are unaffected.
+7. **Should** let administrators select publications in the web library, add or remove them from a collection, and export them, or every publication matching the filters, as CSV.
 
 ## 8. Design requirements
 
@@ -548,7 +562,7 @@ The repository is public and the server is intended for anyone to self-host, wit
 5. **Must** never commit secrets, private paths or personal libraries; CI must run secret scanning and push protection.
 6. **Must** protect the default branch: pull requests only, required status checks (build, tests, conformance, CodeQL) and signed release tags.
 7. **Must** publish container images with an SBOM and build provenance attestation.
-8. **Must not** send telemetry. The only outbound call is the optional GitHub Releases update check (7.8.5), which administrators can disable.
+8. **Must not** send telemetry. The only outbound calls are the optional GitHub Releases update check (7.8.5), which administrators can disable, and online metadata lookups (7.6.9), which are off until an administrator enables them.
 9. **Must** describe the server in neutral terms in user documentation: OPDSy is the reference client, but setup guides cover other readers equally (see 11.5).
 10. **Must** reserve the OPDSy and BinaryMeadow names, logos and icons for official builds:
     - Brand assets live only in `branding/`, are excluded from the Apache 2.0 licence, and carry an all rights reserved notice.
@@ -569,8 +583,8 @@ The repository starts private and becomes public later. GitHub Actions minutes a
 ## 14. Open questions
 
 1. Resolved: Apache 2.0 (13.1.1), with branding reserved (13.1.10).
-2. Whether a lightweight in-browser reader should be added in a later release.
-3. Whether online metadata enrichment should be added in a later release.
+2. Resolved: a web library with lightweight in-browser readers is part of 2.0 (7.10, ADRs 0029 and 0030).
+3. Resolved: online metadata lookups are part of 2.0 (7.6.9, ADR 0028).
 4. Whether MOBI/AZW3 files should be converted to EPUB on the fly for clients that cannot open them.
 5. How to handle changes to the Authentication for OPDS and OPDS Progression drafts after release (proposed: support the pinned version plus the latest for one release cycle).
 6. Whether to contribute the conformance suite to the OPDS community as a shared server test kit.
@@ -601,3 +615,6 @@ The repository starts private and becomes public later. GitHub Actions minutes a
 - Added section 13.2, private phase: no GitHub Actions while the repository is private; a local `verify.sh` script is the quality gate and release images are built locally.
 - Replaced JsonSchema.Net with NJsonSchema for schema validation, because JsonSchema.Net binaries now carry a maintenance fee EULA (5.1).
 - The OPDS JSON Schemas are fetched by pinned commit with hash verification, not committed, because their repositories carry no licence (4.1, 13.1).
+- Added 2.0 requirements for curated collections (7.8 item 7), uploads into managed libraries (7.5 item 8) and duplicate detection (7.6 item 8).
+- Moved online metadata enrichment into scope for 2.0 as opt-in lookups from six provider APIs, with field locks, reversible applies and no outbound request by default (7.6.9, 13.1.8).
+- Moved a browser reader into scope for 2.0 as the web library (7.10): browsing and readers for every signed-in user, progress shared through OPDS Progression, a sandboxed EPUB reader and a switch to turn it off; added admin control of the scan watcher and reconciliation interval (7.6 item 1).

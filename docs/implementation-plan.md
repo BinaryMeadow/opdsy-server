@@ -73,6 +73,7 @@ The conformance suite is a standalone .NET tool, also published as a container i
 | M3 Compatibility     | 9           | OPDS 1.2 and PSE 1.2; KOReader and Thorium smoke tests pass.                                                                            |
 | M4 Manageable        | 11          | Organisation modes and the admin UI; no configuration file editing needed.                                                              |
 | M5 Release 1.0       | 13          | Operations, performance, interoperability, security review, docs; spec section 12 acceptance criteria met.                              |
+| M6 Release 2.0       | 14          | Collections, uploads, duplicate detection and online metadata, with admin screens.                                                      |
 
 ## Phase 0: Foundations
 
@@ -247,6 +248,24 @@ Progress (phase 12): 12.1 to 12.7 are built, see [ADR 0023](adr/0023-backup-expo
 | 13.5   | Acceptance run against spec section 12, evidence attached to the release issue.                                                                                     | 12             | Every criterion ticked with evidence.                         |
 | 13.6   | Tag and publish 1.0.0.                                                                                                                                              | 10.1           | Images pull and run on amd64 and arm64.                       |
 
+## Phase 14: Version 2.0
+
+| #     | Task                                                                                                                                                                                                                                                                                        | Spec          | Verify                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14.1  | Collections: tables and migration, admin API, OPDS 2.0 and 1.2 navigation and collection feeds, `belongsTo.collection`, access filtering (ADR 0025).                                                                                                                                        | 7.1.7, 7.8.7  | Feed snapshots, access tests, admin API tests and the `collections.feeds` conformance check.                                                             |
+| 14.2  | Uploads into managed libraries through the import pipeline, with name, format, signature, size and extraction checks and per-file audit events (ADR 0026).                                                                                                                                  | 7.5.8, 9.2    | Host tests: import, refusal for filesystem libraries, oversized and disguised files, unsafe names, name clashes, reader 403.                             |
+| 14.3  | Duplicate detection: exact by the scan's content hash, likely by normalised title and first author; delete a copy from a managed library while another remains (ADR 0027).                                                                                                                  | 7.6.8         | Host tests: both group kinds, read-only libraries, last copy kept, audit, reader 403.                                                                    |
+| 14.4  | Admin screens for collections, uploads and duplicates.                                                                                                                                                                                                                                      | 7.8           | Admin UI tests and manual check.                                                                                                                         |
+| 14.5  | Online metadata core: provider registry with capabilities, six API providers, ISBN and ASIN matching, candidate scoring with agreement, egress guard, throttling, retries, size limits and a persisted cache (ADR 0028).                                                                    | 7.6.9, 13.1.8 | Metadata tests with recorded responses: parsing per provider, ISBN checksums, scoring, host allowlist, redirects, retries, cache.                        |
+| 14.6  | Online metadata admin API: settings with write-only keys, provider test, search with field diff, apply as a metadata edit with optional cover, field locks, bulk and automatic fill jobs, author biographies and photos, import match scores, audit events. New `OnlineMetadata` migration. | 7.6.9, 9.2    | Host tests: off by default, key masking, apply and rollback, locks, fill empty only, cache, contributors, import matches, reader 403.                    |
+| 14.7  | Admin screens for online metadata: settings, search and apply, locks, jobs, authors and import match scores.                                                                                                                                                                                | 7.8           | Admin UI tests and manual check.                                                                                                                         |
+| 14.8  | Web library API under `/api/library`: reader web sign-in, home shelves, filtered and sorted listings with facets, publication, series, author and collection pages, covers, downloads and progression shared with OPDS, all filtered by library access (ADR 0029).                          | 7.10, 7.4     | Host tests: access filtering, reader sign-in, disabled users, admin API 403 for readers, progression round trip with OPDS.                               |
+| 14.9  | Web library UI and readers: home, browse (grid and table), book, series, author and collection pages, EPUB, comic, PDF and audiobook readers, admin bulk actions and CSV export; EPUB resources from inside the archive with a sandbox policy (ADR 0030).                                   | 7.10          | Vitest for progression mapping, CSV, URL state and reader navigation; host tests for EPUB path traversal and CSP; screenshots and manual reading checks. |
+| 14.10 | Headless mode: `Opdsy:WebLibrary:Enabled` and a Settings switch; when off, `/library` and `/api/library` answer 404 and readers cannot sign in to the web.                                                                                                                                  | 7.10.6        | Host tests: 404s, refused reader sign-in, ended reader sessions, admin and OPDS unaffected.                                                              |
+| 14.11 | Scan cadence in Settings: watcher on or off and the full rescan interval, applied without a restart and audited.                                                                                                                                                                            | 7.6.1         | Coordinator tests for rescheduling and watcher changes; settings endpoint validation tests.                                                              |
+
+Progress (phase 14): 14.1 to 14.6 and 14.8 to 14.11 are built (backend, interface, tests and docs). 14.7 is pending. The data transfer archive (12.2) does not yet carry collections; backups do.
+
 ## OPDSy app track (parallel)
 
 App work happens in the OPDSy repository. Each item can start once its server phase is merged and published as a preview image. Every item is verified on the Android emulator against the server, plus a regression check against at least one existing third-party server.
@@ -265,33 +284,34 @@ App work happens in the OPDSy repository. Each item can start once its server ph
 
 ## Requirement traceability
 
-| Spec section                     | Tasks                                                            |
-| -------------------------------- | ---------------------------------------------------------------- |
-| 4, 4.1, 4.2                      | 0.8, 8.6, conformance checks in every OPDS task                  |
-| 7.1 Catalogues                   | 2.1 to 2.7, 3.2, 4.5, 4.6, 5.2 to 5.4, 6.5, 7.3, 7.4, 9.1 to 9.3 |
-| 7.2 Page streaming               | 3.2, 6.1 to 6.4, 9.4                                             |
-| 7.3 Formats                      | 1.3, 2.5, 4.1 to 4.4, 7.1 to 7.3                                 |
-| 7.4 Progress                     | 8.1 to 8.5, 9.5                                                  |
-| 7.5 Organisation                 | 1.1, 10.1 to 10.5, 11.6, 11.7                                    |
-| 7.6 Scanning                     | 1.2, 1.4 to 1.6, 1.8, 11.9, 11.10                                |
-| 7.7 Users                        | 3.1 to 3.8, 11.8                                                 |
-| 7.8 Admin                        | 11.1 to 11.12                                                    |
-| 7.9 Export and import            | 12.2                                                             |
-| 8 Design                         | 11.3, 11.4                                                       |
-| 9.1 Performance                  | 1.4, 1.7, 2.5, 13.1                                              |
-| 9.2 Security                     | 0.3, 0.4, 1.1, 1.3, 3.5 to 3.7, 4.3, 4.7, 11.1, 13.3             |
-| 9.3 Reliability                  | 1.4, 1.6, 12.1                                                   |
-| 9.4 Accessibility                | 11.4, 11.12                                                      |
-| 9.5 Internationalisation         | 2.7, 5.1, 5.3, 11.4                                              |
-| 9.6 Compatibility                | 9.6, 13.2                                                        |
-| 9.7 Maintainability              | 0.2, working agreement                                           |
-| 9.8 Observability                | 0.3, 11.9, 12.3, 12.4                                            |
-| 9.9 Code hygiene                 | 0.1, 0.7, 0.11, 11.2, working agreement                          |
-| 9.10 Linting and static analysis | 0.11, 0.12, 11.2                                                 |
-| 10 Deployment                    | 0.3, 0.6, 12.5 to 12.7                                           |
-| 11 Documentation                 | 0.4, 10.5, 13.4                                                  |
-| 12 Acceptance                    | 3.9, 13.5                                                        |
-| 13, 13.1 Public project          | 0.1, 0.10, 0.7, 0.9, 11.11, 12.6, 13.4                           |
+| Spec section                     | Tasks                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| 4, 4.1, 4.2                      | 0.8, 8.6, conformance checks in every OPDS task                        |
+| 7.1 Catalogues                   | 2.1 to 2.7, 3.2, 4.5, 4.6, 5.2 to 5.4, 6.5, 7.3, 7.4, 9.1 to 9.3, 14.1 |
+| 7.2 Page streaming               | 3.2, 6.1 to 6.4, 9.4                                                   |
+| 7.3 Formats                      | 1.3, 2.5, 4.1 to 4.4, 7.1 to 7.3                                       |
+| 7.4 Progress                     | 8.1 to 8.5, 9.5, 14.8                                                  |
+| 7.5 Organisation                 | 1.1, 10.1 to 10.5, 11.6, 11.7, 14.2                                    |
+| 7.6 Scanning                     | 1.2, 1.4 to 1.6, 1.8, 11.9, 11.10, 14.3, 14.5, 14.6, 14.11             |
+| 7.7 Users                        | 3.1 to 3.8, 11.8                                                       |
+| 7.8 Admin                        | 11.1 to 11.12, 14.1, 14.4, 14.7                                        |
+| 7.9 Export and import            | 12.2                                                                   |
+| 7.10 Web library                 | 14.8 to 14.10                                                          |
+| 8 Design                         | 11.3, 11.4                                                             |
+| 9.1 Performance                  | 1.4, 1.7, 2.5, 13.1                                                    |
+| 9.2 Security                     | 0.3, 0.4, 1.1, 1.3, 3.5 to 3.7, 4.3, 4.7, 11.1, 13.3, 14.6             |
+| 9.3 Reliability                  | 1.4, 1.6, 12.1                                                         |
+| 9.4 Accessibility                | 11.4, 11.12                                                            |
+| 9.5 Internationalisation         | 2.7, 5.1, 5.3, 11.4                                                    |
+| 9.6 Compatibility                | 9.6, 13.2                                                              |
+| 9.7 Maintainability              | 0.2, working agreement                                                 |
+| 9.8 Observability                | 0.3, 11.9, 12.3, 12.4                                                  |
+| 9.9 Code hygiene                 | 0.1, 0.7, 0.11, 11.2, working agreement                                |
+| 9.10 Linting and static analysis | 0.11, 0.12, 11.2                                                       |
+| 10 Deployment                    | 0.3, 0.6, 12.5 to 12.7                                                 |
+| 11 Documentation                 | 0.4, 10.5, 13.4                                                        |
+| 12 Acceptance                    | 3.9, 13.5                                                              |
+| 13, 13.1 Public project          | 0.1, 0.10, 0.7, 0.9, 11.11, 12.6, 13.4                                 |
 
 ## Risks
 

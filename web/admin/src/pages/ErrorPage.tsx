@@ -4,13 +4,19 @@ import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 import { Page } from '../components/Page';
 import { Shell } from '../components/Shell';
 import styles from '../styles/ui.module.css';
+import { Icon } from '../components/Icon';
 
 export function NotFoundPage(): ReactNode {
   const { t } = useTranslation();
   return (
-    <Page title={t('errors.notFoundTitle')} description={t('errors.notFoundMessage')}>
+    <Page
+      icon="warning"
+      title={t('errors.notFoundTitle')}
+      description={t('errors.notFoundMessage')}
+    >
       <div>
         <Link className={styles.primary} to="/">
+          <Icon name="home" size={18} />
           {t('errors.backToDashboard')}
         </Link>
       </div>
@@ -36,9 +42,11 @@ export function ErrorPage(): ReactNode {
                 window.location.reload();
               }}
             >
+              <Icon name="retry" size={18} />
               {t('errors.reload')}
             </button>
             <Link className={styles.button} to="/">
+              <Icon name="home" size={18} />
               {t('errors.backToDashboard')}
             </Link>
           </div>

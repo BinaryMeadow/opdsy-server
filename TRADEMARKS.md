@@ -14,7 +14,7 @@
 
 ## Rebranding a fork
 
-Builds use the neutral placeholder set in [`branding/placeholder/`](branding/placeholder/) unless told otherwise, so a fork needs no code changes. To use your own assets, provide a folder with the same file names (`icon.png`, `favicon.png`, `splash-icon.png`) and build with:
+Builds use the neutral placeholder set in [`branding/placeholder/`](branding/placeholder/) unless told otherwise, so a fork needs no code changes. To use your own assets, provide a folder with the same file names (`icon.png`, `favicon.png`, `splash-icon.png`) and build with the command below. The admin interface header shows `icon.svg` if the folder has one, otherwise a tightly cropped `logo.png`, otherwise `icon.png`.
 
 ```sh
 dotnet publish src/Opdsy.Server.Host -p:OpdsyBrandingPath=/path/to/your/branding/

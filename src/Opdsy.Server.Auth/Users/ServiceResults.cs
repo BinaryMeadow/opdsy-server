@@ -41,10 +41,14 @@ public sealed record AuditActor(int? UserId, string? UserName, string? RemoteAdd
     }
 }
 
-public sealed record UserSummary(int Id, string UserName, string Role, bool IsDisabled, DateTimeOffset CreatedAt);
+public sealed record UserSummary(int Id, string UserName, string Role, bool IsDisabled, DateTimeOffset CreatedAt, bool LimitedLibraryAccess);
 
 public sealed record AppPasswordSummary(int Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt, DateTimeOffset? RevokedAt);
 
 public sealed record CreatedAppPassword(AppPasswordSummary AppPassword, string Password);
 
 public sealed record LibraryAccessSummary(int LibraryId, string Name, bool Restricted, bool AllowAnonymous, IReadOnlyList<int> UserIds);
+
+public sealed record UserLibraryAccessItem(int LibraryId, string Name, bool Restricted, bool AllowAnonymous, bool Granted, bool HasAccess);
+
+public sealed record UserLibraryAccessSummary(int UserId, string UserName, bool IsAdmin, bool Limited, IReadOnlyList<UserLibraryAccessItem> Libraries);

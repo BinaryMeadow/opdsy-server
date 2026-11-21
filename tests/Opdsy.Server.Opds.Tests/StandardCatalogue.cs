@@ -73,5 +73,13 @@ internal static class StandardCatalogue
         var orphan = new Publication { Identifier = "urn:uuid:orphan", Title = "Orphan", SortTitle = "Orphan", Modified = Seed.Time, Added = Seed.Time };
         orphan.Tags.Add(new Tag { Name = "Hidden" });
         db.Publications.Add(orphan);
+
+        var picks = new Collection { Name = "Staff picks", Description = "Chosen by the staff.", CreatedAt = Seed.Time, UpdatedAt = Seed.Time };
+        picks.Items.Add(new CollectionItem { Publication = third, Position = 0 });
+        picks.Items.Add(new CollectionItem { Publication = first, Position = 1 });
+        db.Collections.Add(picks);
+        var hidden = new Collection { Name = "Hidden picks", CreatedAt = Seed.Time, UpdatedAt = Seed.Time };
+        hidden.Items.Add(new CollectionItem { Publication = orphan, Position = 0 });
+        db.Collections.Add(hidden);
     }
 }

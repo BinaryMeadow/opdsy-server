@@ -1,0 +1,83 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { formatDate, formatDuration, formatNumber } from '../../components/format';
+import styles from '../book.module.css';
+import { formatLabels } from '../formats';
+import type { WebPublicationDetail } from '../types';
+
+function languageName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+export function BookFacts({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t, i18n } = useTranslation();
+  const card = detail.card;
+  const rows: [string, ReactNode][] = [];
+  const push = (label: string, value: ReactNode): void => {
+    if (value !== null && value !== '') {
+      rows.push([label, value]);
+    }
+  };
+  push(t('library.book.format'), formatLabels(card.formats));
+  push(t('library.book.publisher'), detail.publisher);
+  push(t('library.book.published'), card.published === null ? null : formatDate(card.published));
+  push(
+    t('library.book.language'),
+    card.language === null ? null : languageName(card.language, i18n.language),
+  );
+  push(
+    t('library.book.pages'),
+    detail.numberOfPages === null ? null : formatNumber(detail.numberOfPages),
+  );
+  push(
+    t('library.book.duration'),
+    detail.duration === null ? null : formatDuration(detail.duration),
+  );
+  push(t('library.book.added'), formatDate(card.added));
+  const roles: Record<string, string> = {
+    translator: t('library.roles.translator'),
+    illustrator: t('library.roles.illustrator'),
+    narrator: t('library.roles.narrator'),
+    editor: t('library.roles.editor'),
+    artist: t('library.roles.artist'),
+    colorist: t('library.roles.colourist'),
+    letterer: t('library.roles.letterer'),
+    penciler: t('library.roles.penciller'),
+    inker: t('library.roles.inker'),
+  };
+  const others = detail.contributors.filter((person) => person.role !== 'author');
+  return (
+    <>
+      <dl className={styles.facts}>
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+        {others.map((person) => (
+          <div key={`${person.role}-${String(person.id)}`}>
+            <dt className={styles.role}>{roles[person.role] ?? person.role}</dt>
+            <dd>
+              <Link to={`/authors/${String(person.id)}`}>{person.name}</Link>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {detail.tags.length > 0 ? (
+        <ul className={styles.tags} aria-label={t('library.book.tags')}>
+          {detail.tags.map((tag) => (
+            <li key={tag.id}>
+              <Link to={`/browse?tag=${String(tag.id)}`}>{tag.name}</Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}

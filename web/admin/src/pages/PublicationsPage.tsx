@@ -65,7 +65,11 @@ export function PublicationsPage(): ReactNode {
   const debounced = useDebounced(query.trim(), 300);
   const publications = usePublications(debounced, libraryId, skip);
   return (
-    <Page title={t('publications.title')} description={t('publications.description')}>
+    <Page
+      icon="publications"
+      title={t('publications.title')}
+      description={t('publications.description')}
+    >
       <div role="search" className={formStyles.formGrid}>
         <Field label={t('publications.search')}>
           {({ id, describedBy }) => (

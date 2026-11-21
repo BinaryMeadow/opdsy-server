@@ -74,6 +74,14 @@
       }
     },
     {
+      "href": "{origin}/opds/v2/collections",
+      "type": "application/opds+json",
+      "title": "Collections",
+      "properties": {
+        "numberOfItems": 1
+      }
+    },
+    {
       "href": "{origin}/opds/v2/languages",
       "type": "application/opds+json",
       "title": "Languages",
@@ -124,7 +132,21 @@
                   }
                 ]
               }
-            ]
+            ],
+            "belongsTo": {
+              "collection": [
+                {
+                  "name": "Staff picks",
+                  "position": 1,
+                  "links": [
+                    {
+                      "href": "{origin}/opds/v2/collections/1",
+                      "type": "application/opds+json"
+                    }
+                  ]
+                }
+              ]
+            }
           },
           "links": [
             {
@@ -232,6 +254,18 @@
                   "links": [
                     {
                       "href": "{origin}/opds/v2/series/1",
+                      "type": "application/opds+json"
+                    }
+                  ]
+                }
+              ],
+              "collection": [
+                {
+                  "name": "Staff picks",
+                  "position": 2,
+                  "links": [
+                    {
+                      "href": "{origin}/opds/v2/collections/1",
                       "type": "application/opds+json"
                     }
                   ]

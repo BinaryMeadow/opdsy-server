@@ -38,6 +38,7 @@ public sealed class AtomFeedTests : IAsyncLifetime
     [InlineData("publication", "/opds/v1.2/publications/1")]
     [InlineData("authors", "/opds/v1.2/authors")]
     [InlineData("series", "/opds/v1.2/series/1")]
+    [InlineData("collection", "/opds/v1.2/collections/1")]
     public async Task Atom_documents_match_snapshot(string name, string path)
     {
         using var response = await host.Client.GetAsync(new Uri(path, UriKind.Relative), Token);
@@ -52,6 +53,8 @@ public sealed class AtomFeedTests : IAsyncLifetime
     [InlineData("/opds/v1.2/tags", Navigation)]
     [InlineData("/opds/v1.2/languages", Navigation)]
     [InlineData("/opds/v1.2/series", Navigation)]
+    [InlineData("/opds/v1.2/collections", Navigation)]
+    [InlineData("/opds/v1.2/collections/1", Acquisition)]
     [InlineData("/opds/v1.2/libraries/1", Acquisition)]
     [InlineData("/opds/v1.2/tags/1", Acquisition)]
     [InlineData("/opds/v1.2/series/1", Acquisition)]

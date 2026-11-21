@@ -17,7 +17,7 @@ Invalid settings stop the server at start-up with exit code `1` and a log entry 
 | `Opdsy:BooksDirectory`                          | `Opdsy__BooksDirectory`                           | `/books`                                | Library root. Mount it read-only. Library paths are relative to it.                                                                                                                                                                    |
 | `Opdsy:Scanning:WatcherEnabled`                 | `Opdsy__Scanning__WatcherEnabled`                 | `true`                                  | Watch library folders and rescan shortly after a change. Turn off for network shares that do not report changes.                                                                                                                       |
 | `Opdsy:Scanning:WatcherDebounce`                | `Opdsy__Scanning__WatcherDebounce`                | `00:00:02`                              | Quiet time after the last change before a rescan starts.                                                                                                                                                                               |
-| `Opdsy:Scanning:ReconciliationInterval`         | `Opdsy__Scanning__ReconciliationInterval`         | `06:00:00`                              | How often every library is rescanned in full, to catch changes the watcher missed. At least one second.                                                                                                                                |
+| `Opdsy:Scanning:ReconciliationInterval`         | `Opdsy__Scanning__ReconciliationInterval`         | `06:00:00`                              | How often every library is rescanned in full, to catch changes the watcher missed. At least one second. Administrators can override it in the interface.                                                                               |
 | `Opdsy:Scanning:MissingGracePeriod`             | `Opdsy__Scanning__MissingGracePeriod`             | `7.00:00:00`                            | How long a missing file stays reachable, marked unavailable and hidden from feeds, before its record is removed.                                                                                                                       |
 | `Opdsy:Scanning:BatchSize`                      | `Opdsy__Scanning__BatchSize`                      | `100`                                   | Files committed to the database per batch, from 1 to 1000.                                                                                                                                                                             |
 | `Opdsy:Scanning:ThrottleDelay`                  | `Opdsy__Scanning__ThrottleDelay`                  | `00:00:00.010`                          | Pause between batches, to keep scans gentle on slow disks.                                                                                                                                                                             |
@@ -68,6 +68,25 @@ The [admin interface](admin.md) is served at `/admin`. These settings control it
 
 Administrators can also turn update checks off on the Settings screen; that choice is stored in the database.
 
+## Web library
+
+The [web library](web-library.md) at `/library` lets every signed-in user browse and read the books they have access to.
+
+| Key                        | Environment variable         | Default | Notes                                                                                                                                                                    |
+| -------------------------- | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Opdsy:WebLibrary:Enabled` | `Opdsy__WebLibrary__Enabled` | `true`  | Serve the web library and its `/api/library` endpoints, and let readers sign in to the web. When `false`, they answer `404` and the Settings screen cannot turn them on. |
+
+Administrators can also turn the web library off on the Settings screen; that choice is stored in the database and applies within a minute. The admin interface and OPDS work either way, and turning it off saves very little memory.
+
+## Scanning from the admin interface
+
+The Settings screen has a Scanning card that overrides two of the scanning settings above without a restart:
+
+- **Watch folders for changes** overrides `Opdsy:Scanning:WatcherEnabled`. Watchers are started or stopped straight away.
+- **Full rescan** overrides `Opdsy:Scanning:ReconciliationInterval` with every hour, 3, 6, 12 or 24 hours, every week or never. The timer restarts with the new interval at once. Never leaves the watcher and manual scans only.
+
+The choices are stored in the `Settings` table (`scanning.watcher-enabled` and `scanning.reconciliation-interval`) and win over the configuration, which stays the default; the screen shows the configured value for reference. The interface and `PUT /api/admin/settings` accept an interval from 15 minutes to 30 days, or `never`. Each change is written to the audit log.
+
 ## Libraries
 
 With no libraries configured, the whole books directory is one library called `Books`. To split it, list the libraries under `Opdsy:Libraries`, numbered from 0:
@@ -113,6 +132,17 @@ Descriptions are cleaned before they are stored: only a small set of formatting 
 
 When a new version of OPDSy Server reads more from a format, every existing book is read again once, during the next scan. Files that an older version ignored are picked up by that scan as new books.
 
+## Uploads
+
+Administrators can upload books into a managed library (see [the admin guide](admin.md#uploads)). Each file is also bound by the `Opdsy:Formats` limits above.
+
+| Key                              | Environment variable               | Default | Notes                                                                  |
+| -------------------------------- | ---------------------------------- | ------- | ---------------------------------------------------------------------- |
+| `Opdsy:Uploads:MaxFileMegabytes` | `Opdsy__Uploads__MaxFileMegabytes` | `1024`  | Largest file that is accepted, in whole megabytes from 1 to 1,048,576. |
+| `Opdsy:Uploads:MaxFiles`         | `Opdsy__Uploads__MaxFiles`         | `50`    | Most files taken from one upload request, from 1 to 500.               |
+
+The request body limit for the upload endpoint is the file limit times the file count. A reverse proxy in front of the server may need a larger body limit of its own.
+
 ## Backups and metrics
 
 The [operations guide](operations.md) explains backups, restore, export and import, health checks and metrics.
@@ -126,6 +156,21 @@ The [operations guide](operations.md) explains backups, restore, export and impo
 | `Opdsy:Metrics:Enabled`  | `Opdsy__Metrics__Enabled`  | `false`                           | Serve Prometheus metrics.                                                                                                       |
 | `Opdsy:Metrics:Path`     | `Opdsy__Metrics__Path`     | `/metrics`                        | Path of the metrics endpoint; not under `/api`, `/opds`, `/admin`, `/health` or `/branding`.                                    |
 | `Opdsy:Metrics:Token`    | `Opdsy__Metrics__Token`    | none                              | Bearer token scrapers must send, at least 16 characters without spaces. Required when metrics are enabled; keep it in a secret. |
+
+## Online metadata
+
+Administrators can look books up online and fill in missing details (see [the admin guide](admin.md#online-metadata)). Nothing is sent until an administrator turns online metadata on and enables a provider on the Metadata screen; those choices, the field preferences and the automatic fill settings are stored in the database. The settings below are the server-wide limits and the provider keys.
+
+| Key                                           | Environment variable                              | Default      | Notes                                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Opdsy:Metadata:AllowOnline`                  | `Opdsy__Metadata__AllowOnline`                    | `true`       | When `false`, no lookup is ever sent, whatever is chosen in the interface.                                                                    |
+| `Opdsy:Metadata:RequestTimeout`               | `Opdsy__Metadata__RequestTimeout`                 | `00:00:15`   | Time allowed for one request to a provider, from one second to two minutes.                                                                   |
+| `Opdsy:Metadata:CacheDuration`                | `Opdsy__Metadata__CacheDuration`                  | `7.00:00:00` | How long provider answers are reused before the provider is asked again, from zero to 90 days. Answers saying "not found" last a day at most. |
+| `Opdsy:Metadata:Providers:GoogleBooks:ApiKey` | `Opdsy__Metadata__Providers__GoogleBooks__ApiKey` | none         | Optional Google Books API key, for a higher daily quota.                                                                                      |
+| `Opdsy:Metadata:Providers:ComicVine:ApiKey`   | `Opdsy__Metadata__Providers__ComicVine__ApiKey`   | none         | ComicVine API key. ComicVine cannot be used without one.                                                                                      |
+| `Opdsy:Metadata:Providers:Hardcover:ApiKey`   | `Opdsy__Metadata__Providers__Hardcover__ApiKey`   | none         | Hardcover API token, with or without the `Bearer` prefix. Hardcover cannot be used without one.                                               |
+
+A key set here takes precedence over one entered in the interface, and the interface shows that it comes from configuration. Keep keys in secret files rather than in `appsettings.json`. Open Library, Apple Books and Audnexus need no key.
 
 ## Docker Compose variables
 
@@ -156,6 +201,7 @@ The container image runs the .NET runtime with workstation garbage collection (`
 | `backups/`                                 | Database backups, the newest `Opdsy:Backup:Retention` kept. Copy them off the host as well.                                                                     |
 | `opdsy.db.before-restore-<timestamp>`      | The database as it was before the last `restore`. Safe to delete once the restored server works.                                                                |
 | `transfer/pending.json`                    | Imported edits and reading positions waiting for a scan to find their books.                                                                                    |
+| `authors/`                                 | Author photos fetched from online metadata providers. Deleting them removes the photos until the authors are refreshed again.                                   |
 | `organisation/batches/`                    | Import plans and their journals, one folder per batch. Keep them while you may want to undo an import; a batch whose folder is deleted can no longer be undone. |
 
 ## Health checks

@@ -15,11 +15,11 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, Loading, Status } from '../components/Feedback';
 import { emptyLibrary, LibraryBasics } from '../components/LibraryFields';
 import { LibraryStatus } from '../components/LibraryStatus';
-import { OpdsQr, OpdsUrls } from '../components/OpdsLinks';
 import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import { NotFoundPage } from './ErrorPage';
+import { Icon } from '../components/Icon';
 
 function SettingsForm({ library }: { library: LibrarySummary | null }): ReactNode {
   const { t } = useTranslation();
@@ -80,6 +80,7 @@ function DeleteLibrary({ library }: { library: LibrarySummary }): ReactNode {
             setOpen(true);
           }}
         >
+          <Icon name="trash" size={18} />
           {t('library.delete')}
         </button>
       </div>
@@ -115,6 +116,7 @@ function ExistingLibrary({ library }: { library: LibrarySummary }): ReactNode {
   return (
     <Page
       title={library.name}
+      icon="library"
       description={library.rootPath}
       actions={
         <>
@@ -127,20 +129,14 @@ function ExistingLibrary({ library }: { library: LibrarySummary }): ReactNode {
               scan.mutate(library.id);
             }}
           >
+            <Icon name="sync" size={18} />
             {t('scans.scanNow')}
           </button>
         </>
       }
     >
       {scan.isError ? <ErrorMessage error={scan.error} /> : null}
-      <Card title={t('opds.title')}>
-        <p className={styles.muted}>{t('opds.description')}</p>
-        <div className={formStyles.split}>
-          <OpdsUrls library={library} />
-          <OpdsQr library={library} />
-        </div>
-      </Card>
-      <Card title={t('library.settings')}>
+      <Card title={t('library.settings')} icon="settings">
         <SettingsForm key={library.id} library={library} />
         <p>
           <Link to={`/organisation?library=${String(library.id)}`}>
@@ -148,11 +144,11 @@ function ExistingLibrary({ library }: { library: LibrarySummary }): ReactNode {
           </Link>
         </p>
       </Card>
-      <Card title={t('access.title')}>
+      <Card title={t('access.title')} icon="shield">
         <AccessEditor libraryId={library.id} />
       </Card>
       {library.editable ? (
-        <Card title={t('library.dangerZone')}>
+        <Card title={t('library.dangerZone')} icon="warning">
           <DeleteLibrary library={library} />
         </Card>
       ) : null}
@@ -166,8 +162,8 @@ export function LibraryPage(): ReactNode {
   const libraries = useLibraries();
   if (params.id === undefined) {
     return (
-      <Page title={t('libraries.add')} description={t('libraries.addDescription')}>
-        <Card title={t('library.settings')}>
+      <Page icon="plus" title={t('libraries.add')} description={t('libraries.addDescription')}>
+        <Card title={t('library.settings')} icon="settings">
           <SettingsForm library={null} />
         </Card>
       </Page>

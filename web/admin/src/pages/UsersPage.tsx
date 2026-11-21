@@ -14,6 +14,7 @@ import { RoleSelect } from '../components/RoleSelect';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import { TableWrap } from '../components/TableWrap';
+import { Icon } from '../components/Icon';
 
 function CreateUser(): ReactNode {
   const { t } = useTranslation();
@@ -63,6 +64,7 @@ function CreateUser(): ReactNode {
       <NewPassword value={password} onChange={setPassword} showErrors={submitted} />
       <div className={styles.row}>
         <button type="submit" className={styles.primary} disabled={create.isPending}>
+          <Icon name="user-plus" size={18} />
           {t('users.create')}
         </button>
         <Status message={create.isSuccess ? t('users.created') : null} />
@@ -75,8 +77,8 @@ export function UsersPage(): ReactNode {
   const { t } = useTranslation();
   const users = useUsers();
   return (
-    <Page title={t('users.title')} description={t('users.description')}>
-      <Card title={t('users.list')}>
+    <Page icon="users" title={t('users.title')} description={t('users.description')}>
+      <Card title={t('users.list')} icon="users">
         <QueryState query={users}>
           {(items) => (
             <TableWrap label={t('users.list')}>
@@ -96,7 +98,15 @@ export function UsersPage(): ReactNode {
                       <td>
                         <Link to={`/users/${String(user.id)}`}>{user.userName}</Link>
                       </td>
-                      <td>{t(`users.roles.${user.role}`)}</td>
+                      <td>
+                        {t(`users.roles.${user.role}`)}
+                        {user.limitedLibraryAccess ? (
+                          <>
+                            {' '}
+                            <span className={styles.badge}>{t('userAccess.limitedBadge')}</span>
+                          </>
+                        ) : null}
+                      </td>
                       <td>
                         <span
                           className={user.isDisabled ? styles.badgeWarning : styles.badgeSuccess}
@@ -113,7 +123,7 @@ export function UsersPage(): ReactNode {
           )}
         </QueryState>
       </Card>
-      <Card title={t('users.add')}>
+      <Card title={t('users.add')} icon="user-plus">
         <CreateUser />
       </Card>
     </Page>

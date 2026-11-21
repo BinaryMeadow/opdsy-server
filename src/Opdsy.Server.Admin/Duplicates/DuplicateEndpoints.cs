@@ -1,0 +1,30 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Opdsy.Server.Admin.Collections;
+using Opdsy.Server.Auth.Users;
+
+namespace Opdsy.Server.Admin.Duplicates;
+
+internal static class DuplicateEndpoints
+{
+    public static void Map(RouteGroupBuilder admin)
+    {
+        admin.MapGet("/duplicates", ListAsync);
+        admin.MapDelete("/duplicates/files/{fileId:int}", async (int fileId, HttpContext context, DuplicateService service, CancellationToken ct) =>
+        {
+            var result = await service.DeleteAsync(fileId, AuditActor.From(context), ct);
+            return result.Succeeded ? Results.NoContent() : CollectionEndpoints.Problem(result);
+        });
+    }
+
+    private static async Task<IResult> ListAsync(string? kind, int? skip, int? take, DuplicateService service, CancellationToken ct)
+    {
+        if (!Enum.TryParse<DuplicateKind>(kind ?? nameof(DuplicateKind.Exact), ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed))
+        {
+            return TypedResults.Problem("The kind must be exact or likely.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request");
+        }
+
+        return TypedResults.Ok(await service.ListAsync(parsed, skip ?? 0, take ?? 50, ct));
+    }
+}

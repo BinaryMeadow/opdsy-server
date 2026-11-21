@@ -25,6 +25,8 @@ public sealed record CreateAppPasswordRequest(string? Name);
 
 public sealed record LibraryAccessRequest(bool Restricted, bool AllowAnonymous, IReadOnlyList<int>? UserIds);
 
+public sealed record UserLibraryAccessRequest(bool Limited, IReadOnlyList<int>? LibraryIds);
+
 public sealed record AuditEventSummary(long Id, DateTimeOffset OccurredAt, string Type, int? UserId, string? UserName, string? RemoteAddress, string? Detail);
 
 internal static class AuthEndpoints
@@ -63,6 +65,9 @@ internal static class AuthEndpoints
             ToResult(await service.ListAsync(id, ct)));
         admin.MapPost("/users/{id:int}/app-passwords", CreateAppPasswordAsync);
         admin.MapDelete("/users/{id:int}/app-passwords/{appPasswordId:int}", RevokeAppPasswordAsync);
+        admin.MapGet("/users/{id:int}/library-access", async (int id, ILibraryAccessService service, CancellationToken ct) =>
+            ToResult(await service.GetUserAsync(id, ct)));
+        admin.MapPut("/users/{id:int}/library-access", UpdateUserLibraryAccessAsync);
         admin.MapGet("/libraries/{id:int}/access", async (int id, ILibraryAccessService service, CancellationToken ct) =>
             ToResult(await service.GetAsync(id, ct)));
         admin.MapPut("/libraries/{id:int}/access", UpdateLibraryAccessAsync);
@@ -115,6 +120,16 @@ internal static class AuthEndpoints
         }
 
         return ToResult(await service.UpdateAsync(id, request.Restricted, request.AllowAnonymous, request.UserIds ?? [], AuditActor.From(context), ct));
+    }
+
+    private static async Task<IResult> UpdateUserLibraryAccessAsync(int id, UserLibraryAccessRequest? request, HttpContext context, ILibraryAccessService service, CancellationToken ct)
+    {
+        if (request is null)
+        {
+            return TypedResults.Problem("A request body is required.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request");
+        }
+
+        return ToResult(await service.UpdateUserAsync(id, request.Limited, request.LibraryIds ?? [], AuditActor.From(context), ct));
     }
 
     private static async Task<IResult> AuditAsync(int? limit, OpdsyDbContext db, CancellationToken ct)

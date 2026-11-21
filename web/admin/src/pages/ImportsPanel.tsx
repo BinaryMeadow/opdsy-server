@@ -8,6 +8,7 @@ import { ErrorMessage, QueryState } from '../components/Feedback';
 import { formatDateTime } from '../components/format';
 import styles from '../styles/ui.module.css';
 import { TableWrap } from '../components/TableWrap';
+import { Icon } from '../components/Icon';
 
 type Pending =
   { kind: 'confirm'; batch: ImportBatch } | { kind: 'undo'; batch: ImportBatch } | null;
@@ -99,6 +100,7 @@ function Batch({
               onAction({ kind: 'confirm', batch });
             }}
           >
+            <Icon name="check" size={18} />
             {t('imports.confirm')}
           </button>
         ) : null}
@@ -112,6 +114,7 @@ function Batch({
               onAction({ kind: 'undo', batch });
             }}
           >
+            <Icon name="retry" size={18} />
             {t('imports.undo')}
           </button>
         ) : null}

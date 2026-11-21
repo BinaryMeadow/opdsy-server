@@ -4,7 +4,12 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Opdsy.Server.Auth;
+using Opdsy.Server.Data;
+using Opdsy.Server.Host.Web;
+using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Testing;
 
 namespace Opdsy.Server.Host.Tests;
@@ -60,7 +65,7 @@ public sealed class AdminApiTests
     }
 
     [Fact]
-    public async Task The_root_redirects_to_the_admin_interface_and_branding_is_served()
+    public async Task The_root_redirects_to_the_web_library_and_branding_is_served()
     {
         using var books = new TestDirectory("opdsy-admin-");
         await using var factory = CreateServer(books);
@@ -70,8 +75,24 @@ public sealed class AdminApiTests
         using var icon = await client.GetAsync(new Uri("/branding/icon", UriKind.Relative), Token);
 
         Assert.Equal(HttpStatusCode.Redirect, root.StatusCode);
-        Assert.Equal("/admin/", root.Headers.Location!.OriginalString);
+        Assert.Equal("/library/", root.Headers.Location!.OriginalString);
         Assert.True(icon.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public void The_header_icon_prefers_svg_then_the_cropped_logo_then_the_launcher_icon()
+    {
+        using var branding = new TestDirectory("opdsy-branding-");
+        Assert.Null(AdminUi.ResolveIcon(branding.Path));
+
+        File.WriteAllBytes(branding.Combine("icon.png"), [1]);
+        Assert.Equal((branding.Combine("icon.png"), "image/png"), AdminUi.ResolveIcon(branding.Path));
+
+        File.WriteAllBytes(branding.Combine("logo.png"), [1]);
+        Assert.Equal((branding.Combine("logo.png"), "image/png"), AdminUi.ResolveIcon(branding.Path));
+
+        File.WriteAllBytes(branding.Combine("icon.svg"), [1]);
+        Assert.Equal((branding.Combine("icon.svg"), "image/svg+xml"), AdminUi.ResolveIcon(branding.Path));
     }
 
     [Fact]
@@ -268,6 +289,42 @@ public sealed class AdminApiTests
         using var nothing = JsonContent.Create<object?>(null);
         using var empty = await admin.PutAsync(new Uri("/api/admin/settings", UriKind.Relative), nothing, Token);
         Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+    }
+
+    [Fact]
+    public async Task Scan_schedule_settings_are_validated_saved_and_audited()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+
+        using (var initial = JsonDocument.Parse(await admin.GetStringAsync(new Uri("/api/admin/settings", UriKind.Relative), Token)))
+        {
+            Assert.Equal("06:00:00", initial.RootElement.GetProperty("reconciliationDefault").GetString());
+            Assert.Equal("06:00:00", initial.RootElement.GetProperty("reconciliationInterval").GetString());
+        }
+
+        foreach (var invalid in new[] { "00:05:00", "31.00:00:00", "soon" })
+        {
+            using var rejected = await admin.PutAsJsonAsync(new Uri("/api/admin/settings", UriKind.Relative), new { reconciliationInterval = invalid }, Token);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        }
+
+        using var saved = await admin.PutAsJsonAsync(new Uri("/api/admin/settings", UriKind.Relative), new { watcherEnabled = true, reconciliationInterval = "never" }, Token);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        using var body = JsonDocument.Parse(await saved.Content.ReadAsStringAsync(Token));
+        Assert.True(body.RootElement.GetProperty("watcherEnabled").GetBoolean());
+        Assert.Equal("never", body.RootElement.GetProperty("reconciliationInterval").GetString());
+
+        using var daily = await admin.PutAsJsonAsync(new Uri("/api/admin/settings", UriKind.Relative), new { reconciliationInterval = "1.00:00:00" }, Token);
+        using var dailyBody = JsonDocument.Parse(await daily.Content.ReadAsStringAsync(Token));
+        Assert.Equal("1.00:00:00", dailyBody.RootElement.GetProperty("reconciliationInterval").GetString());
+        Assert.True(dailyBody.RootElement.GetProperty("watcherEnabled").GetBoolean());
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
+        Assert.Equal("1.00:00:00", await db.Settings.Where(s => s.Key == ScanSchedule.IntervalKey).Select(s => s.Value).SingleAsync(Token));
+        Assert.Equal(2, await db.AuditEvents.CountAsync(e => e.Type == AuditEventTypes.SettingsChanged, Token));
     }
 
     [Fact]

@@ -1,0 +1,279 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Opdsy.Server.Testing;
+
+namespace Opdsy.Server.Host.Tests;
+
+public sealed class WebLibraryEndpointTests
+{
+    private const string Admin = "admin";
+    private const string AdminPassword = "correct horse battery";
+    private const string Reader = "bob";
+    private const string ReaderPassword = "bob's long secret phrase";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Reader_sessions_browse_only_the_libraries_they_can_access()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+
+        using var list = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?sort=title"), Token));
+        Assert.Equal(["Dune", "Emma"], list.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
+        Assert.Equal(2, list.RootElement.GetProperty("total").GetInt32());
+
+        using var home = await JsonAsync(await reader.GetAsync(Path("/api/library/home"), Token));
+        var shelves = home.RootElement.GetProperty("shelves").EnumerateArray().ToList();
+        Assert.DoesNotContain(shelves, s => s.GetProperty("title").GetString() == "Private");
+        Assert.DoesNotContain("Secret", home.RootElement.GetRawText(), StringComparison.Ordinal);
+
+        using var facets = await JsonAsync(await reader.GetAsync(Path("/api/library/facets"), Token));
+        Assert.Equal(["Books"], facets.RootElement.GetProperty("libraries").EnumerateArray().Select(l => l.GetProperty("label").GetString()));
+
+        using var searched = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?q=secret"), Token));
+        Assert.Equal(0, searched.RootElement.GetProperty("total").GetInt32());
+
+        using var secret = await reader.GetAsync(Path($"/api/library/publications/{ids["Secret"]}"), Token);
+        Assert.Equal(HttpStatusCode.Forbidden, secret.StatusCode);
+        using var secretEpub = await reader.GetAsync(Path($"/api/library/publications/{ids["Secret"]}/epub"), Token);
+        Assert.Equal(HttpStatusCode.Forbidden, secretEpub.StatusCode);
+
+        using var detail = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{ids["Dune"]}"), Token));
+        Assert.True(detail.RootElement.GetProperty("readers").GetProperty("epub").GetBoolean());
+        Assert.Equal("epub", detail.RootElement.GetProperty("card").GetProperty("kind").GetString());
+
+        using var adminApi = await reader.GetAsync(Path("/api/admin/users"), Token);
+        Assert.Equal(HttpStatusCode.Forbidden, adminApi.StatusCode);
+
+        using var adminSession = await SignInAsync(factory, Admin, AdminPassword);
+        using var adminSees = await JsonAsync(await adminSession.GetAsync(Path("/api/library/publications"), Token));
+        Assert.Equal(3, adminSees.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task The_library_api_requires_a_session_cookie()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await PrepareAsync(admin);
+
+        using var basic = await admin.GetAsync(Path("/api/library/home"), Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, basic.StatusCode);
+        using var anonymous = factory.CreateClient();
+        using var none = await anonymous.GetAsync(Path("/api/library/home"), Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
+    }
+
+    [Fact]
+    public async Task Progression_saved_on_the_web_is_shared_with_opds()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        var dune = ids["Dune"];
+
+        using var empty = await reader.GetAsync(Path($"/api/library/publications/{dune}/progression"), Token);
+        Assert.Equal(HttpStatusCode.OK, empty.StatusCode);
+        Assert.Empty(await empty.Content.ReadAsByteArrayAsync(Token));
+
+        var document = JsonSerializer.Serialize(new
+        {
+            modified = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("O"),
+            device = new { id = "urn:opdsy:web:test", name = "Web" },
+            progression = 0.4,
+            locator = new { href = "OEBPS/chapter1.xhtml", progression = 0.4 },
+        });
+        using var content = new StringContent(document, Encoding.UTF8, "application/opds-progression+json");
+        using var saved = await reader.PutAsync(Path($"/api/library/publications/{dune}/progression"), content, Token);
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+
+        using var web = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{dune}/progression"), Token));
+        Assert.Equal(0.4, web.RootElement.GetProperty("progression").GetDouble());
+        Assert.Equal("OEBPS/chapter1.xhtml", web.RootElement.GetProperty("locator").GetProperty("href").GetString());
+
+        using var opdsClient = factory.CreateClient(Reader, ReaderPassword);
+        using var opds = await JsonAsync(await opdsClient.GetAsync(Path($"/opds/v2/publications/{dune}/progression"), Token));
+        Assert.Equal(0.4, opds.RootElement.GetProperty("progression").GetDouble());
+
+        using var reading = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?status=reading"), Token));
+        var card = Assert.Single(reading.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(0.4, card.GetProperty("progress").GetProperty("progression").GetDouble());
+    }
+
+    [Fact]
+    public async Task Epub_resources_are_sandboxed_and_cannot_escape_the_archive()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        var root = $"/api/library/publications/{ids["Dune"]}/epub";
+
+        using var structure = await JsonAsync(await reader.GetAsync(Path(root), Token));
+        var href = structure.RootElement.GetProperty("spine")[0].GetProperty("href").GetString();
+        Assert.Equal("OEBPS/chapter1.xhtml", href);
+        Assert.Equal("Chapter 1", structure.RootElement.GetProperty("toc")[0].GetProperty("label").GetString());
+
+        using var chapter = await reader.GetAsync(Path($"{root}/{href}"), Token);
+        Assert.Equal(HttpStatusCode.OK, chapter.StatusCode);
+        Assert.Equal("application/xhtml+xml", chapter.Content.Headers.ContentType!.MediaType);
+        var policy = string.Join(";", chapter.Headers.GetValues("Content-Security-Policy"));
+        Assert.Contains("default-src 'none'", policy, StringComparison.Ordinal);
+        Assert.Contains("sandbox allow-same-origin", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("script-src", policy, StringComparison.Ordinal);
+        Assert.Equal("SAMEORIGIN", Assert.Single(chapter.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal("nosniff", Assert.Single(chapter.Headers.GetValues("X-Content-Type-Options")));
+
+        foreach (var hostile in new[] { "OEBPS/..%2F..%2Fsecret.txt", "OEBPS/%2E%2E/%2E%2E/etc/passwd", "META-INF/container.xml", "OEBPS/content.opf", "OEBPS%5Cchapter1.xhtml", "OEBPS/missing.xhtml" })
+        {
+            using var response = await reader.GetAsync(Path($"{root}/{hostile}"), Token);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Turning_the_web_library_off_hides_it_and_refuses_reader_sign_in()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await PrepareAsync(admin);
+        using var readerBefore = await SignInAsync(factory, Reader, ReaderPassword);
+
+        using (var off = await admin.PutAsJsonAsync(Path("/api/admin/settings"), new { webLibrary = false }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+        }
+
+        using var adminSession = await SignInAsync(factory, Admin, AdminPassword);
+        using var api = await adminSession.GetAsync(Path("/api/library/home"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, api.StatusCode);
+        using var ui = await adminSession.GetAsync(Path("/library/"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, ui.StatusCode);
+        using var adminUsers = await adminSession.GetAsync(Path("/api/admin/users"), Token);
+        Assert.Equal(HttpStatusCode.OK, adminUsers.StatusCode);
+        using var existing = await readerBefore.GetAsync(Path("/api/session"), Token);
+        using var existingBody = JsonDocument.Parse(await existing.Content.ReadAsStringAsync(Token));
+        Assert.False(existingBody.RootElement.GetProperty("authenticated").GetBoolean());
+
+        using var anonymous = factory.CreateClient();
+        using var refused = await anonymous.PostAsJsonAsync(Path("/api/session"), new { userName = Reader, password = ReaderPassword }, Token);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        using var opds = factory.CreateClient(Reader, ReaderPassword);
+        using var feed = await opds.GetAsync(Path("/opds/v2/"), Token);
+        Assert.Equal(HttpStatusCode.OK, feed.StatusCode);
+
+        using var settings = await JsonAsync(await admin.GetAsync(Path("/api/admin/settings"), Token));
+        Assert.False(settings.RootElement.GetProperty("webLibrary").GetBoolean());
+        Assert.True(settings.RootElement.GetProperty("webLibraryConfigured").GetBoolean());
+    }
+
+    [Fact]
+    public async Task The_configuration_override_turns_the_web_library_off()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books, enabled: false);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await PrepareAsync(admin);
+
+        using (var on = await admin.PutAsJsonAsync(Path("/api/admin/settings"), new { webLibrary = true }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, on.StatusCode);
+        }
+
+        using var adminSession = await SignInAsync(factory, Admin, AdminPassword);
+        using var api = await adminSession.GetAsync(Path("/api/library/home"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, api.StatusCode);
+        using var plain = factory.CreateDefaultClient(new Uri("https://localhost"));
+        using var root = await plain.GetAsync(Path("/"), Token);
+        Assert.Equal("/admin/", root.Headers.Location!.OriginalString);
+        using var status = await JsonAsync(await adminSession.GetAsync(Path("/api/session"), Token));
+        Assert.False(status.RootElement.GetProperty("webLibrary").GetBoolean());
+    }
+
+    private static Uri Path(string path) => new(path, UriKind.Relative);
+
+    private static async Task<JsonDocument> JsonAsync(HttpResponseMessage response)
+    {
+        using (response)
+        {
+            Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync(Token)}");
+            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        }
+    }
+
+    private static async Task<HttpClient> SignInAsync(OpdsyServerFactory factory, string userName, string password)
+    {
+        var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(Path("/api/session"), new { userName, password }, Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return client;
+    }
+
+    private static OpdsyServerFactory CreateServer(TestDirectory books, bool enabled = true)
+    {
+        Directory.CreateDirectory(books.Combine("library"));
+        Directory.CreateDirectory(books.Combine("private"));
+        new EpubBuilder { Title = "Dune" }.WriteTo(books.Combine("library", "dune.epub"));
+        new EpubBuilder { Title = "Emma" }.WriteTo(books.Combine("library", "emma.epub"));
+        new EpubBuilder { Title = "Secret" }.WriteTo(books.Combine("private", "secret.epub"));
+        return new OpdsyServerFactory(new Dictionary<string, string?>
+        {
+            ["Opdsy:Setup:AdminUser"] = Admin,
+            ["Opdsy:Setup:AdminPassword"] = AdminPassword,
+            ["Opdsy:BooksDirectory"] = books.Path,
+            ["Opdsy:Scanning:WatcherEnabled"] = "false",
+            ["Opdsy:Libraries:0:Name"] = "Books",
+            ["Opdsy:Libraries:0:Path"] = "library",
+            ["Opdsy:Libraries:1:Name"] = "Private",
+            ["Opdsy:Libraries:1:Path"] = "private",
+            ["Opdsy:WebLibrary:Enabled"] = enabled ? "true" : "false",
+        });
+    }
+
+    private static async Task<Dictionary<string, int>> PrepareAsync(HttpClient admin)
+    {
+        var ids = await WaitForPublicationsAsync(admin);
+        using (var user = await admin.PostAsJsonAsync(Path("/api/admin/users"), new { userName = Reader, password = ReaderPassword, role = "reader" }, Token))
+        {
+            Assert.Equal(HttpStatusCode.Created, user.StatusCode);
+        }
+
+        using var libraries = await JsonAsync(await admin.GetAsync(Path("/api/admin/libraries"), Token));
+        var restricted = libraries.RootElement.EnumerateArray().Single(l => l.GetProperty("name").GetString() == "Private").GetProperty("id").GetInt32();
+        using var access = await admin.PutAsJsonAsync(Path($"/api/admin/libraries/{restricted}/access"), new { restricted = true, allowAnonymous = false, userIds = Array.Empty<int>() }, Token);
+        Assert.Equal(HttpStatusCode.OK, access.StatusCode);
+        return ids;
+    }
+
+    private static async Task<Dictionary<string, int>> WaitForPublicationsAsync(HttpClient client)
+    {
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            using var response = await client.GetAsync(Path("/api/admin/publications"), Token);
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+                var items = body.RootElement.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("title").GetString()!, i => i.GetProperty("id").GetInt32());
+                if (items.ContainsKey("Dune") && items.ContainsKey("Emma") && items.ContainsKey("Secret"))
+                {
+                    return items;
+                }
+            }
+
+            await Task.Delay(100, Token);
+        }
+
+        throw new TimeoutException("The library was not scanned in time.");
+    }
+}

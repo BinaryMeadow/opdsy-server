@@ -1,0 +1,80 @@
+.wrap {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4) 48px;
+  background: radial-gradient(
+    ellipse 70% 45% at 50% 0%,
+    var(--color-accent-tint) 0%,
+    transparent 70%
+  );
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  inline-size: 100%;
+}
+
+.card {
+  max-inline-size: 440px;
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--color-hairline);
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.wide {
+  max-inline-size: 760px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.logo {
+  inline-size: 64px;
+  block-size: 64px;
+  margin-block-end: var(--space-1);
+  border-radius: 18px;
+  box-shadow: var(--shadow-accent);
+}
+
+.product {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: var(--font-heading-weight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.title {
+  letter-spacing: -0.02em;
+}
+
+.description {
+  max-inline-size: 420px;
+}
+
+html[dir='rtl'] .title,
+html[dir='rtl'] .description {
+  text-align: center;
+}
+
+@media (width >= 768px) {
+  .wrap {
+    align-items: center;
+    padding-block: 48px;
+  }
+
+  .card {
+    padding: 40px;
+  }
+}

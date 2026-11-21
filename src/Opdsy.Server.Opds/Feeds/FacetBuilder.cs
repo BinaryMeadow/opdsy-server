@@ -51,6 +51,7 @@ internal sealed class FacetBuilder(PublicationQuery query, OpdsUrls urls)
         FeedSort.Added => "Recently added",
         FeedSort.Position => "Series order",
         FeedSort.LastRead => "Recently read",
+        FeedSort.Collection => "Collection order",
         _ => "Relevance",
     };
 

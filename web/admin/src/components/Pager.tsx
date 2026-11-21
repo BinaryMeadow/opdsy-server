@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from '../styles/ui.module.css';
+import { Icon } from './Icon';
 
 interface PagerProps {
   total: number;
@@ -26,6 +27,7 @@ export function Pager({ total, skip, take, onChange }: PagerProps): ReactNode {
           onChange(Math.max(0, skip - take));
         }}
       >
+        <Icon name="arrow-left" size={18} className={styles.flip} />
         {t('pager.previous')}
       </button>
       <span className={styles.muted}>{t('pager.position', { page, pages })}</span>
@@ -38,6 +40,7 @@ export function Pager({ total, skip, take, onChange }: PagerProps): ReactNode {
         }}
       >
         {t('pager.next')}
+        <Icon name="arrow-right" size={18} className={styles.flip} />
       </button>
     </nav>
   );

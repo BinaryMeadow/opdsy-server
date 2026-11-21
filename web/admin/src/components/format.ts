@@ -6,7 +6,7 @@ export function cx(...names: (string | false | null | undefined)[]): string {
     .join(' ');
 }
 
-export function formatDateTime(value: string | null | undefined): string {
+function formatWith(value: string | null | undefined, options: Intl.DateTimeFormatOptions): string {
   if (value === null || value === undefined) {
     return '';
   }
@@ -14,9 +14,11 @@ export function formatDateTime(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    date,
-  );
+  return new Intl.DateTimeFormat(i18n.language, options).format(date);
+}
+
+export function formatDateTime(value: string | null | undefined): string {
+  return formatWith(value, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function formatNumber(value: number): string {
@@ -41,4 +43,21 @@ export function formatBytes(value: number | null | undefined): string {
     unitDisplay: 'short',
     maximumFractionDigits: unit === 0 ? 0 : 1,
   }).format(size);
+}
+
+export function formatDate(value: string | null | undefined): string {
+  return formatWith(value, { dateStyle: 'medium' });
+}
+
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
+    return '';
+  }
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = String(total % 60).padStart(2, '0');
+  return hours > 0
+    ? `${String(hours)}:${String(minutes).padStart(2, '0')}:${rest}`
+    : `${String(minutes)}:${rest}`;
 }

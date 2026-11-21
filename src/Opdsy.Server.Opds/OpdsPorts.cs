@@ -45,3 +45,18 @@ public interface IAudiobookSource
 
     Task<AudioExcerptDescriptor?> ExcerptAsync(string fullPath, string mediaType, double seconds, CancellationToken cancellationToken);
 }
+
+public sealed record EpubBookSpineItem(string Href, string MediaType, bool Linear);
+
+public sealed record EpubBookTocEntry(string Label, string Href, int Depth);
+
+public sealed record EpubBookStructure(string? Title, string? Direction, IReadOnlyList<EpubBookSpineItem> Spine, IReadOnlyList<EpubBookTocEntry> Toc);
+
+public sealed record EpubBookResource(byte[] Content, string MediaType);
+
+public interface IEpubContentSource
+{
+    Task<EpubBookStructure?> StructureAsync(string fullPath, CancellationToken cancellationToken);
+
+    Task<EpubBookResource?> ResourceAsync(string fullPath, string entryPath, CancellationToken cancellationToken);
+}

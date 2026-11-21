@@ -74,6 +74,19 @@ internal sealed class PublicationFeeds(CatalogueQueries queries, IOptions<OpdsOp
         return await ListAsync(context, feed, cancellationToken);
     }
 
+    public async Task<IResult> CollectionAsync(HttpContext context, int id, CancellationToken cancellationToken)
+    {
+        var name = await queries.Collections().Where(c => c.Id == id).Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
+        if (name is null)
+        {
+            return Problems.NotFound("The collection does not exist.");
+        }
+
+        var publications = queries.Visible().Where(p => p.CollectionItems.Any(i => i.CollectionId == id));
+        var feed = new FeedDefinition(name, publications, FeedSort.Collection, FeedDefinition.CollectionSorts) { CollectionId = id };
+        return await ListAsync(context, feed, cancellationToken);
+    }
+
     public Task<IResult> RecentAsync(HttpContext context, CancellationToken cancellationToken) =>
         ListAsync(context, new FeedDefinition(RecentTitle, queries.Visible(), FeedSort.Added, FeedDefinition.BrowseSorts), cancellationToken);
 

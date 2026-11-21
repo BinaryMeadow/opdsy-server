@@ -21,6 +21,7 @@ public static class OpdsMediaTypes
     public const string Comic7z = "application/x-cb7";
     public const string ComicTar = "application/x-cbt";
     public const string Pdf = "application/pdf";
+    public const string Epub = "application/epub+zip";
     public const string Progression = "application/opds-progression+json";
     public const string ProgressionRel = "http://opds-spec.org/progression";
     public const string AtomNavigation = "application/atom+xml;profile=opds-catalog;kind=navigation";

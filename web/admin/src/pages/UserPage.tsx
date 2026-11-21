@@ -14,8 +14,10 @@ import { Card, Page } from '../components/Page';
 import { RoleSelect } from '../components/RoleSelect';
 import styles from '../styles/ui.module.css';
 import { AppPasswordsPanel } from './AppPasswordsPanel';
+import { UserLibraryAccessPanel } from './UserLibraryAccessPanel';
 import { NotFoundPage } from './ErrorPage';
 import formStyles from './forms.module.css';
+import { Icon } from '../components/Icon';
 
 function AccountForm({ user }: { user: UserSummary }): ReactNode {
   const { t } = useTranslation();
@@ -40,6 +42,7 @@ function AccountForm({ user }: { user: UserSummary }): ReactNode {
       />
       <div className={styles.row}>
         <button type="submit" className={styles.primary} disabled={update.isPending}>
+          <Icon name="check" size={18} />
           {t('common.save')}
         </button>
         <Status message={update.isSuccess ? t('common.saved') : null} />
@@ -77,6 +80,7 @@ function PasswordForm({ user }: { user: UserSummary }): ReactNode {
       <NewPassword value={draft} onChange={setDraft} showErrors={submitted} />
       <div className={styles.row}>
         <button type="submit" className={styles.primary} disabled={setPassword.isPending}>
+          <Icon name="key" size={18} />
           {t('users.setPassword')}
         </button>
         <Status message={setPassword.isSuccess ? t('users.passwordChanged') : null} />
@@ -102,6 +106,7 @@ function DeleteUser({ user }: { user: UserSummary }): ReactNode {
             setOpen(true);
           }}
         >
+          <Icon name="trash" size={18} />
           {t('users.delete')}
         </button>
       </div>
@@ -146,17 +151,20 @@ export function UserPage(): ReactNode {
     return <NotFoundPage />;
   }
   return (
-    <Page title={user.userName} description={t(`users.roles.${user.role}`)}>
-      <Card title={t('users.account')}>
+    <Page icon="user" title={user.userName} description={t(`users.roles.${user.role}`)}>
+      <Card title={t('users.account')} icon="user">
         <AccountForm key={`${user.role}-${String(user.isDisabled)}`} user={user} />
       </Card>
-      <Card title={t('users.password')}>
+      <Card title={t('userAccess.title')} icon="library">
+        <UserLibraryAccessPanel userId={user.id} />
+      </Card>
+      <Card title={t('users.password')} icon="key">
         <PasswordForm user={user} />
       </Card>
-      <Card title={t('appPasswords.title')}>
+      <Card title={t('appPasswords.title')} icon="lock">
         <AppPasswordsPanel userId={user.id} />
       </Card>
-      <Card title={t('users.progress')}>
+      <Card title={t('users.progress')} icon="bookmark">
         <div className={styles.stack}>
           <p className={styles.muted}>{t('users.progressDescription')}</p>
           <div className={styles.row}>
@@ -166,12 +174,13 @@ export function UserPage(): ReactNode {
               download
               data-testid="progress-link"
             >
+              <Icon name="download" size={18} />
               {t('users.progressDownload')}
             </a>
           </div>
         </div>
       </Card>
-      <Card title={t('library.dangerZone')}>
+      <Card title={t('library.dangerZone')} icon="warning">
         <DeleteUser user={user} />
       </Card>
     </Page>

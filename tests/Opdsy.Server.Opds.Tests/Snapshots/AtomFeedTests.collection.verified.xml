@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:thr="http://purl.org/syndication/thread/1.0" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns="http://www.w3.org/2005/Atom">
+  <id>{origin}/opds/v1.2/collections/1</id>
+  <title>Staff picks</title>
+  <updated>2025-03-05T05:06:07Z</updated>
+  <author>
+    <name>OPDSy Server</name>
+    <uri>{origin}/opds/v1.2</uri>
+  </author>
+  <opensearch:totalResults>2</opensearch:totalResults>
+  <opensearch:itemsPerPage>50</opensearch:itemsPerPage>
+  <opensearch:startIndex>1</opensearch:startIndex>
+  <link rel="self" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" />
+  <link rel="start" href="{origin}/opds/v1.2" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  <link rel="search" href="{origin}/opds/v1.2/opensearch.xml" type="application/opensearchdescription+xml" title="Search" />
+  <link rel="search" href="{origin}/opds/v1.2/search?query={searchTerms}" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Search" />
+  <link rel="first" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" />
+  <link rel="last" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" />
+  <link rel="alternate" href="{origin}/opds/v2/collections/1" type="application/opds+json" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="All" opds:facetGroup="Format" opds:activeFacet="true" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?format=application%2Fepub%2Bzip" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="EPUB" opds:facetGroup="Format" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="All" opds:facetGroup="Language" opds:activeFacet="true" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?language=en_GB" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="English (United Kingdom)" opds:facetGroup="Language" thr:count="1" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?language=not%20a%20language%21" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="not a language!" opds:facetGroup="Language" thr:count="1" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="All" opds:facetGroup="Series" opds:activeFacet="true" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?series=1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="The Lantern Cycle" opds:facetGroup="Series" thr:count="1" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="All" opds:facetGroup="Read status" opds:activeFacet="true" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?status=unread" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Unread" opds:facetGroup="Read status" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?status=reading" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Reading" opds:facetGroup="Read status" thr:count="0" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?status=read" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Read" opds:facetGroup="Read status" thr:count="0" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Collection order" opds:facetGroup="Sort by" opds:activeFacet="true" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?sort=title" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Title" opds:facetGroup="Sort by" thr:count="2" />
+  <link rel="http://opds-spec.org/facet" href="{origin}/opds/v1.2/collections/1?sort=added" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Recently added" opds:facetGroup="Sort by" thr:count="2" />
+  <entry>
+    <title>Catalogue of Shelves</title>
+    <id>urn:uuid:00000000-0000-0000-0000-000000000003</id>
+    <updated>2025-03-04T05:09:07Z</updated>
+    <contributor>
+      <name>Bram Fennick</name>
+      <uri>{origin}/opds/v1.2/contributors/2</uri>
+    </contributor>
+    <dc:identifier>urn:uuid:00000000-0000-0000-0000-000000000003</dc:identifier>
+    <category term="Adventure" label="Adventure" />
+    <link rel="related" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Staff picks" />
+    <link rel="alternate" href="{origin}/opds/v1.2/publications/3" type="application/atom+xml;type=entry;profile=opds-catalog" />
+    <link rel="http://opds-spec.org/progression" href="{origin}/opds/v2/publications/3/progression" type="application/opds-progression+json" />
+  </entry>
+  <entry>
+    <title>The Lantern Keeper</title>
+    <id>urn:uuid:00000000-0000-0000-0000-000000000001</id>
+    <updated>2025-03-04T05:07:07Z</updated>
+    <author>
+      <name>Ada Quill</name>
+      <uri>{origin}/opds/v1.2/contributors/1</uri>
+    </author>
+    <contributor>
+      <name>Bram Fennick</name>
+      <uri>{origin}/opds/v1.2/contributors/2</uri>
+    </contributor>
+    <contributor>
+      <name>Cora Voice</name>
+      <uri>{origin}/opds/v1.2/contributors/3</uri>
+    </contributor>
+    <dc:identifier>urn:uuid:00000000-0000-0000-0000-000000000001</dc:identifier>
+    <dc:language>en-GB</dc:language>
+    <dc:publisher>Sample Press</dc:publisher>
+    <dc:issued>2001-02-03</dc:issued>
+    <category term="Adventure" label="Adventure" />
+    <category term="Fiction / General" label="Fiction / General" scheme="https://www.bisg.org/bisac" />
+    <content type="html">A keeper tends a lantern.</content>
+    <link rel="related" href="{origin}/opds/v1.2/series/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="The Lantern Cycle" />
+    <link rel="related" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Staff picks" />
+    <link rel="related" href="{origin}/opds/v1.2/contributors/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Ada Quill" />
+    <link rel="alternate" href="{origin}/opds/v1.2/publications/1" type="application/atom+xml;type=entry;profile=opds-catalog" />
+    <link rel="http://opds-spec.org/acquisition/open-access" href="{origin}/opds/v2/publications/1/files/1" type="application/epub+zip" length="1001" />
+    <link rel="http://opds-spec.org/progression" href="{origin}/opds/v2/publications/1/progression" type="application/opds-progression+json" />
+    <link rel="http://opds-spec.org/image" href="{origin}/opds/v2/publications/1/images/cover" type="image/png" />
+    <link rel="http://opds-spec.org/image/thumbnail" href="{origin}/opds/v2/publications/1/images/thumbnail-512" type="image/png" />
+  </entry>
+</feed>

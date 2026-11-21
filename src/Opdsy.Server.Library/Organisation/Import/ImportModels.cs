@@ -27,7 +27,12 @@ public enum ImportItemState
     RestoreFailed,
 }
 
-public sealed record ImportPlanItem(int Index, string Source, string? Target, long Length, long LastWriteTicks, string? Title, string? SkipReason);
+public sealed record ImportPlanItem(int Index, string Source, string? Target, long Length, long LastWriteTicks, string? Title, string? SkipReason)
+{
+    public IReadOnlyList<string>? Authors { get; init; }
+    public string? Isbn { get; init; }
+    public string? Asin { get; init; }
+}
 
 public sealed record ImportPlan(
     string BatchId,
@@ -59,7 +64,12 @@ public sealed record ImportPlan(
 
 public sealed record JournalRecord(string Op, DateTimeOffset At, int? Item = null, string? Detail = null);
 
-public sealed record ImportItemView(int Index, string Source, string? Target, string? Title, ImportItemState State, string? Detail);
+public sealed record ImportItemView(int Index, string Source, string? Target, string? Title, ImportItemState State, string? Detail)
+{
+    public IReadOnlyList<string>? Authors { get; init; }
+    public string? Isbn { get; init; }
+    public string? Asin { get; init; }
+}
 
 public sealed record ImportBatchView(
     string BatchId,

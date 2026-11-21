@@ -1,0 +1,163 @@
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import type { IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
+import ui from '../styles/ui.module.css';
+import styles from './library.module.css';
+import type { WebCard } from './types';
+
+const KIND_ICONS: Record<string, IconName> = {
+  audiobook: 'headphones',
+  comic: 'comic',
+  pdf: 'notes',
+  epub: 'book',
+  collection: 'collection',
+};
+
+function kindIcon(kind: string): IconName {
+  return KIND_ICONS[kind] ?? 'book';
+}
+
+export function authorNames(card: Pick<WebCard, 'authors'>): string {
+  return card.authors.map((author) => author.name).join(', ');
+}
+
+interface CoverProps {
+  card: WebCard;
+  eager?: boolean;
+}
+
+export function Cover({ card, eager = false }: CoverProps): ReactNode {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const percent = card.progress === null ? null : Math.round(card.progress.progression * 100);
+  return (
+    <div className={styles.cover}>
+      {card.cover === null || failed ? (
+        <div className={styles.placeholder} aria-hidden="true">
+          <span className={styles.placeholderTitle}>{card.title}</span>
+          <Icon name={kindIcon(card.kind)} size={28} className={styles.placeholderIcon} />
+        </div>
+      ) : (
+        <img
+          src={card.cover}
+          alt=""
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          onError={() => {
+            setFailed(true);
+          }}
+        />
+      )}
+      {card.progress?.finished === true ? (
+        <span className={styles.badge}>{t('library.progress.finished')}</span>
+      ) : null}
+      {percent === null || card.progress?.finished === true ? null : (
+        <progress
+          className={styles.progress}
+          max={100}
+          value={percent}
+          aria-label={t('library.progress.percent', { percent })}
+        />
+      )}
+    </div>
+  );
+}
+
+interface SelectProps {
+  selected: boolean;
+  onToggle: (id: number) => void;
+}
+
+interface BookCardProps {
+  card: WebCard;
+  select?: SelectProps | undefined;
+  eager?: boolean;
+}
+
+function BookCard({ card, select, eager = false }: BookCardProps): ReactNode {
+  const { t } = useTranslation();
+  const meta = card.series === null ? authorNames(card) : seriesLabel(card);
+  return (
+    <article className={styles.card}>
+      {select === undefined ? null : (
+        <input
+          type="checkbox"
+          className={styles.check}
+          checked={select.selected}
+          aria-label={t('library.bulk.selectOne', { title: card.title })}
+          onChange={() => {
+            select.onToggle(card.id);
+          }}
+        />
+      )}
+      <Link to={`/books/${String(card.id)}`} className={styles.cardLink}>
+        <Cover card={card} eager={eager} />
+        <h3 className={styles.cardTitle}>{card.title}</h3>
+      </Link>
+      {meta === '' ? null : <p className={styles.cardMeta}>{meta}</p>}
+    </article>
+  );
+}
+
+function seriesLabel(card: WebCard): string {
+  const name = card.series?.name ?? '';
+  return card.seriesPosition === null ? name : `${name} #${String(card.seriesPosition)}`;
+}
+
+interface BookGridProps {
+  cards: readonly WebCard[];
+  selected?: ReadonlySet<number> | undefined;
+  onToggle?: ((id: number) => void) | undefined;
+}
+
+export function BookGrid({ cards, selected, onToggle }: BookGridProps): ReactNode {
+  return (
+    <ul className={styles.grid}>
+      {cards.map((card, index) => (
+        <li key={card.id}>
+          <BookCard
+            card={card}
+            eager={index < 12}
+            select={
+              selected === undefined || onToggle === undefined
+                ? undefined
+                : { selected: selected.has(card.id), onToggle }
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface ShelfProps {
+  title: string;
+  to: string;
+  total: number;
+  cards: readonly WebCard[];
+}
+
+export function Shelf({ title, to, total, cards }: ShelfProps): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <section className={styles.shelf} aria-label={title}>
+      <div className={styles.shelfHeader}>
+        <h2>{title}</h2>
+        {total > cards.length ? (
+          <Link to={to} className={styles.seeAll}>
+            {t('library.home.seeAll', { count: total })}
+            <Icon name="chevron" size={16} className={ui.flip} />
+          </Link>
+        ) : null}
+      </div>
+      <div className={styles.rail}>
+        {cards.map((card, index) => (
+          <BookCard key={card.id} card={card} eager={index < 6} />
+        ))}
+      </div>
+    </section>
+  );
+}

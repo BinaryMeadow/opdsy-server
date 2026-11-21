@@ -390,6 +390,11 @@ internal sealed class AtomWriter(OpdsUrls urls, string serverTitle, IReadOnlyDic
             RelatedLink(xml, series.Links, series.Name);
         }
 
+        foreach (var collection in metadata.BelongsTo?.Collection ?? [])
+        {
+            RelatedLink(xml, collection.Links, collection.Name);
+        }
+
         foreach (var author in metadata.Author ?? [])
         {
             RelatedLink(xml, author.Links, author.Name);

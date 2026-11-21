@@ -7,9 +7,15 @@ import { usePreferences } from '../store/preferences';
 import styles from '../styles/ui.module.css';
 import { ACCENT_PRESETS } from '../theme/accents';
 import { Field } from '../components/Field';
+import type { IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import appearanceStyles from './AppearancePanel.module.css';
 
-const THEMES: readonly ThemePreference[] = ['system', 'dark', 'light'];
+const THEMES: readonly { id: ThemePreference; icon: IconName }[] = [
+  { id: 'system', icon: 'contrast' },
+  { id: 'dark', icon: 'moon' },
+  { id: 'light', icon: 'sun' },
+];
 
 function ThemeChoice(): ReactNode {
   const { t } = useTranslation();
@@ -20,18 +26,19 @@ function ThemeChoice(): ReactNode {
     <fieldset className={appearanceStyles.fieldset}>
       <legend className={styles.label}>{t('appearance.theme')}</legend>
       <div className={styles.row}>
-        {THEMES.map((item) => (
-          <label key={item} className={appearanceStyles.option}>
+        {THEMES.map(({ id, icon }) => (
+          <label key={id} className={appearanceStyles.option}>
             <input
               type="radio"
               name={name}
-              value={item}
-              checked={theme === item}
+              value={id}
+              checked={theme === id}
               onChange={() => {
-                setTheme(item);
+                setTheme(id);
               }}
             />
-            {t(`appearance.themes.${item}`)}
+            <Icon name={icon} size={18} />
+            {t(`appearance.themes.${id}`)}
           </label>
         ))}
       </div>

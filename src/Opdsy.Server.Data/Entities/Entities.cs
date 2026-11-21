@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Opdsy.Server.Data.Entities;
 
 public sealed class Library
@@ -97,6 +99,27 @@ public sealed class Publication
     public ICollection<PublicationContributor> Contributors { get; } = [];
     public ICollection<Tag> Tags { get; } = [];
     public ICollection<Image> Images { get; } = [];
+    public ICollection<CollectionItem> CollectionItems { get; } = [];
+}
+
+[SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Collection is the OPDS domain term exposed in belongsTo.collection.")]
+public sealed class Collection
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public string? Description { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public ICollection<CollectionItem> Items { get; } = [];
+}
+
+public sealed class CollectionItem
+{
+    public int CollectionId { get; set; }
+    public Collection? Collection { get; set; }
+    public int PublicationId { get; set; }
+    public Publication? Publication { get; set; }
+    public int Position { get; set; }
 }
 
 public sealed class PublicationAccessibility
@@ -132,6 +155,10 @@ public sealed class Contributor
     public int Id { get; set; }
     public required string Name { get; set; }
     public string? SortAs { get; set; }
+    public string? Biography { get; set; }
+    public string? PhotoMediaType { get; set; }
+    public string? MetadataSource { get; set; }
+    public DateTimeOffset? MetadataUpdatedAt { get; set; }
     public ICollection<PublicationContributor> Publications { get; } = [];
 }
 
@@ -181,6 +208,7 @@ public sealed class User
     public required string PasswordHash { get; set; }
     public bool IsAdmin { get; set; }
     public bool IsDisabled { get; set; }
+    public bool LimitedLibraryAccess { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public ICollection<AppPassword> AppPasswords { get; } = [];
     public ICollection<LibraryUserAccess> LibraryAccess { get; } = [];
@@ -208,6 +236,24 @@ public sealed class AuditEvent
     public string? UserName { get; set; }
     public string? RemoteAddress { get; set; }
     public string? Detail { get; set; }
+}
+
+public sealed class MetadataFieldLock
+{
+    public int PublicationId { get; set; }
+    public Publication? Publication { get; set; }
+    public required string Field { get; set; }
+    public string? LockedBy { get; set; }
+    public DateTimeOffset LockedAt { get; set; }
+}
+
+public sealed class MetadataCacheEntry
+{
+    public required string Key { get; set; }
+    public required string Provider { get; set; }
+    public string? Body { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
 }
 
 public sealed class Setting

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from '../styles/ui.module.css';
+import { Icon } from './Icon';
 
 interface CopyButtonProps {
   value: string;
@@ -40,6 +41,7 @@ export function CopyButton({ value, label }: CopyButtonProps): ReactNode {
           void copy();
         }}
       >
+        <Icon name="copy" size={18} />
         {t('common.copy')}
       </button>
       <span role="status" className={styles.caption}>

@@ -7,6 +7,7 @@ import type { PublicationDetail } from '../api/types';
 import { QueryState } from '../components/Feedback';
 import { formatBytes, formatDateTime } from '../components/format';
 import { Card, Page } from '../components/Page';
+import { AddToCollection } from '../library/AddToCollection';
 import styles from '../styles/ui.module.css';
 import { CoverPanel } from './CoverPanel';
 import { NotFoundPage } from './ErrorPage';
@@ -39,6 +40,7 @@ function Detail({ publication }: { publication: PublicationDetail }): ReactNode 
   return (
     <Page
       title={publication.title}
+      icon="book"
       description={t('publication.added', { date: formatDateTime(publication.added) })}
     >
       {publication.unavailableSince === null ? null : (
@@ -46,17 +48,23 @@ function Detail({ publication }: { publication: PublicationDetail }): ReactNode 
           {t('publication.unavailable', { date: formatDateTime(publication.unavailableSince) })}
         </p>
       )}
-      <Card title={t('metadata.title')}>
+      <Card title={t('metadata.title')} icon="edit">
         <MetadataForm publication={publication} />
       </Card>
-      <Card title={t('history.title')}>
+      <Card title={t('history.title')} icon="timer">
         <HistoryPanel publicationId={publication.id} />
       </Card>
-      <Card title={t('cover.title')}>
+      <Card title={t('cover.title')} icon="image">
         <CoverPanel publication={publication} />
       </Card>
-      <Card title={t('publication.files')}>
+      <Card title={t('publication.files')} icon="folder">
         <Files publication={publication} />
+      </Card>
+      <Card title={t('collections.title')} icon="collection">
+        <AddToCollection
+          publicationId={publication.id}
+          collectionHref={(id) => `/admin/collections/${String(id)}`}
+        />
       </Card>
     </Page>
   );

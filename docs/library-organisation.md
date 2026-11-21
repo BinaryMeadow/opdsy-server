@@ -107,6 +107,8 @@ For example, with the template above, `incoming/dune.epub` by Frank Herbert in t
 
 Imports are rescanned straight away, so the books appear in the catalogue within seconds.
 
+**Uploads.** Books uploaded in the admin interface, or with `POST /api/admin/libraries/{id}/uploads`, are checked and placed in a new `upload-...` folder in the incoming directory, then imported straight away as one batch that holds only those files. Other books waiting in the incoming directory are not touched. A file the import skips stays in the upload folder and can be imported later with a normal import. Only managed libraries take uploads. See [the admin guide](admin.md#uploads).
+
 ## Hybrid mode
 
 The directory tree is the base, and rules regroup parts of it. Like filesystem mode, no file is ever moved.
@@ -158,7 +160,7 @@ Order matters: `dune.epub` might be tagged Science Fiction, but the `Imports` ru
 }
 ```
 
-The response gives the number of books, how many would change folder, every proposed folder with its book count, and up to 1,000 books with their current and proposed folders. An invalid template or rule gets `400` with the reason. The preview is computed by the same code that indexes folders after a scan, so applying the same settings gives exactly the previewed result. To apply it, change the library's settings and restart the server; the folders are recomputed by the scan at start-up.
+The response gives the number of books, how many would change folder, the number of proposed folders, the 25 largest folders with their book counts, and the first 25 books with their current and proposed folders. `truncated` is `true` when there are more folders or books than that. An invalid template or rule gets `400` with the reason. The preview is computed by the same code that indexes folders after a scan, so applying the same settings gives exactly the previewed result. To apply it, change the library's settings and restart the server; the folders are recomputed by the scan at start-up.
 
 ## Effect on scanning and updates
 

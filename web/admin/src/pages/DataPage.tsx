@@ -8,6 +8,7 @@ import { formatBytes, formatDateTime, formatNumber } from '../components/format'
 import { Card, Page } from '../components/Page';
 import { TableWrap } from '../components/TableWrap';
 import styles from '../styles/ui.module.css';
+import { Icon } from '../components/Icon';
 
 function BackupList({ status }: { status: BackupStatus }): ReactNode {
   const { t } = useTranslation();
@@ -43,6 +44,7 @@ function BackupList({ status }: { status: BackupStatus }): ReactNode {
                   download={backup.name}
                   aria-label={t('data.backups.downloadNamed', { name: backup.name })}
                 >
+                  <Icon name="download" size={18} />
                   {t('data.backups.download')}
                 </a>
               </td>
@@ -93,6 +95,7 @@ function Backups(): ReactNode {
             create.mutate();
           }}
         >
+          <Icon name="database" size={18} />
           {t('data.backups.create')}
         </button>
         <Status
@@ -120,6 +123,7 @@ function Export(): ReactNode {
       <p className={styles.muted}>{t('data.export.description')}</p>
       <div className={styles.row}>
         <a className={styles.primary} href={exportPath} download data-testid="export-link">
+          <Icon name="download" size={18} />
           {t('data.export.download')}
         </a>
       </div>
@@ -179,6 +183,7 @@ function Import(): ReactNode {
       {action.isError ? <ErrorMessage error={action.error} /> : null}
       <div className={styles.field}>
         <label className={styles.label} htmlFor={inputId}>
+          <Icon name="folder" size={18} />
           {t('data.import.choose')}
         </label>
         <input
@@ -200,6 +205,7 @@ function Import(): ReactNode {
           className={styles.primary}
           disabled={file === null || action.isPending}
         >
+          <Icon name="upload" size={18} />
           {t('data.import.run')}
         </button>
         <Status message={action.isSuccess ? t('data.import.done') : null} />
@@ -212,14 +218,14 @@ function Import(): ReactNode {
 export function DataPage(): ReactNode {
   const { t } = useTranslation();
   return (
-    <Page title={t('data.title')} description={t('data.description')}>
-      <Card title={t('data.backups.title')}>
+    <Page icon="database" title={t('data.title')} description={t('data.description')}>
+      <Card title={t('data.backups.title')} icon="database">
         <Backups />
       </Card>
-      <Card title={t('data.export.title')}>
+      <Card title={t('data.export.title')} icon="download">
         <Export />
       </Card>
-      <Card title={t('data.import.title')}>
+      <Card title={t('data.import.title')} icon="upload">
         <Import />
       </Card>
     </Page>

@@ -15,6 +15,7 @@ public static class AuthConstants
     public const string AdminRole = "admin";
     public const string ReaderRole = "reader";
     public const string AdminPolicy = "opdsy-admin";
+    public const string SessionPolicy = "opdsy-session";
     public const string CredentialClaim = "opdsy:credential";
     public const string AuthenticationDocumentPath = "/opds/auth";
     public const string AuthenticationDocumentMediaType = "application/opds-authentication+json";
@@ -42,6 +43,7 @@ public static class AuditEventTypes
     public const string AppPasswordCreated = "app-password.created";
     public const string AppPasswordRevoked = "app-password.revoked";
     public const string LibraryAccessChanged = "library-access.changed";
+    public const string UserLibraryAccessChanged = "user.library-access-changed";
     public const string SessionStarted = "session.started";
     public const string SessionEnded = "session.ended";
     public const string SessionRefused = "session.refused";
@@ -51,4 +53,16 @@ public static class AuditEventTypes
     public const string AntiforgeryRejected = "antiforgery.rejected";
     public const string DataExported = "data.exported";
     public const string DataImported = "data.imported";
+    public const string CollectionCreated = "collection.created";
+    public const string CollectionUpdated = "collection.updated";
+    public const string CollectionDeleted = "collection.deleted";
+    public const string UploadAccepted = "upload.accepted";
+    public const string UploadRejected = "upload.rejected";
+    public const string DuplicateDeleted = "duplicate.deleted";
+    public const string MetadataSettingsChanged = "metadata.settings-changed";
+    public const string MetadataApplied = "metadata.applied";
+    public const string MetadataLocksChanged = "metadata.locks-changed";
+    public const string MetadataJobQueued = "metadata.job-queued";
+    public const string ContributorMetadataRefreshed = "contributor.metadata-refreshed";
+    public const string SettingsChanged = "settings.changed";
 }

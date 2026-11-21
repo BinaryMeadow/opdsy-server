@@ -156,12 +156,25 @@ internal static partial class PublicationMapper
                 },
             }
             : null;
-        var collection = Groups(publication, "collection");
+        var collection = Curated(publication, urls) is { } curated ? [.. Groups(publication, "collection") ?? [], .. curated] : Groups(publication, "collection");
         var storyArc = Groups(publication, "storyArc");
         return series is null && collection is null && storyArc is null
             ? null
             : new BelongsTo { Series = series, Collection = collection, StoryArc = storyArc };
     }
+
+    private static List<CollectionObject>? Curated(Publication publication, OpdsUrls urls) =>
+        publication.CollectionItems.Count == 0
+            ? null
+            : [.. publication.CollectionItems
+                .Where(i => i.Collection is not null)
+                .OrderBy(i => i.Collection!.Name, StringComparer.OrdinalIgnoreCase).ThenBy(i => i.CollectionId)
+                .Select(i => new CollectionObject
+                {
+                    Name = i.Collection!.Name,
+                    Position = i.Position + 1,
+                    Links = [new OpdsLink { Href = urls.Collection(i.CollectionId), Type = OpdsMediaTypes.Feed }],
+                })];
 
     private static List<CollectionObject>? Groups(Publication publication, string kind)
     {

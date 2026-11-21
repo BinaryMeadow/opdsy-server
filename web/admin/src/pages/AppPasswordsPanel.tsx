@@ -11,6 +11,7 @@ import { formatDateTime } from '../components/format';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import { TableWrap } from '../components/TableWrap';
+import { Icon } from '../components/Icon';
 
 function CreatedNotice({ created }: { created: CreatedAppPassword }): ReactNode {
   const { t } = useTranslation();
@@ -50,6 +51,7 @@ function AppPasswordRow({
             aria-label={t('appPasswords.revokeNamed', { name: item.name })}
             onClick={onRevoke}
           >
+            <Icon name="trash" size={18} />
             {t('appPasswords.revoke')}
           </button>
         ) : (
@@ -104,6 +106,7 @@ export function AppPasswordsPanel({ userId }: { userId: number }): ReactNode {
           className={styles.primary}
           disabled={create.isPending || name.trim() === ''}
         >
+          <Icon name="plus" size={18} />
           {t('appPasswords.create')}
         </button>
       </form>

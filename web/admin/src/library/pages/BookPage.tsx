@@ -1,0 +1,209 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { isAdmin, useSession } from '../../api/session';
+import { QueryState } from '../../components/Feedback';
+import { formatBytes, formatDate, formatDuration } from '../../components/format';
+import { Icon } from '../../components/Icon';
+import ui from '../../styles/ui.module.css';
+import { AddToCollection } from '../AddToCollection';
+import { publicationPath, usePublication } from '../api';
+import styles from '../book.module.css';
+import { Cover, Shelf } from '../Cards';
+import { formatLabel, plainText } from '../formats';
+import { LibraryPage } from '../LibraryPage';
+import type { WebPublicationDetail, WebReaders } from '../types';
+import { BookFacts } from './BookFacts';
+
+type ReaderKind = keyof WebReaders;
+
+const READER_ORDER: ReaderKind[] = ['epub', 'pages', 'audio', 'pdf'];
+
+function ReadButtons({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  const kinds = READER_ORDER.filter((kind) => detail.readers[kind]);
+  const labels: Record<ReaderKind, string> = {
+    epub: t('library.book.read'),
+    pages: t('library.book.readComic'),
+    audio: t('library.book.listen'),
+    pdf: t('library.book.readPdf'),
+  };
+  const progress = detail.card.progress;
+  const resume = progress !== null && !progress.finished && progress.progression > 0;
+  return (
+    <>
+      {kinds.map((kind, index) => (
+        <Link
+          key={kind}
+          to={`/books/${String(detail.card.id)}/read?as=${kind}`}
+          className={index === 0 ? ui.primary : ui.button}
+        >
+          <Icon name={kind === 'audio' ? 'play' : 'book'} size={18} />
+          {index === 0 && resume ? t('library.book.resume') : labels[kind]}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+function Files({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <ul className={styles.files}>
+      {detail.files.map((file) => (
+        <li key={file.id}>
+          <span className={styles.fileFormat}>{formatLabel(file.mediaType)}</span>
+          <span className={styles.fileName}>
+            {file.trackTitle ?? file.fileName}
+            <span className={ui.muted}>
+              {[
+                formatBytes(file.length),
+                file.duration === null ? null : formatDuration(file.duration),
+              ]
+                .filter((part) => part !== null)
+                .join(' · ')}
+            </span>
+          </span>
+          <a
+            className={ui.button}
+            href={publicationPath(detail.card.id, `/files/${String(file.id)}`)}
+            download
+            aria-label={t('library.book.downloadFile', { name: file.fileName })}
+          >
+            <Icon name="download" size={16} />
+            <span className={styles.downloadText}>{t('library.book.download')}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Progress({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  const progress = detail.card.progress;
+  if (progress === null) {
+    return null;
+  }
+  const percent = Math.round(progress.progression * 100);
+  return (
+    <div className={styles.progressBlock}>
+      <progress className={styles.progressBar} max={100} value={percent} aria-hidden="true" />
+      <span className={ui.muted}>
+        {progress.finished
+          ? t('library.progress.finished')
+          : t('library.book.progress', { percent, date: formatDate(progress.modified) })}
+      </span>
+    </div>
+  );
+}
+
+function Hero({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  const card = detail.card;
+  return (
+    <section className={styles.hero}>
+      <div className={styles.heroCover}>
+        <Cover card={card} eager />
+      </div>
+      <div className={styles.heroBody}>
+        {detail.subtitle === null ? null : <p className={styles.subtitle}>{detail.subtitle}</p>}
+        {card.authors.length > 0 ? (
+          <p className={styles.byline}>
+            {card.authors.map((author, index) => (
+              <span key={author.id}>
+                {index > 0 ? ', ' : null}
+                <Link to={`/authors/${String(author.id)}`}>{author.name}</Link>
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {card.series === null ? null : (
+          <p>
+            <Link to={`/series/${String(card.series.id)}`} className={styles.seriesLink}>
+              {card.seriesPosition === null
+                ? card.series.name
+                : t('library.seriesPosition', {
+                    name: card.series.name,
+                    position: card.seriesPosition,
+                  })}
+            </Link>
+          </p>
+        )}
+        <Progress detail={detail} />
+        {card.unavailable ? <p className={ui.notice}>{t('library.book.unavailable')}</p> : null}
+        <div className={styles.actions}>
+          <ReadButtons detail={detail} />
+        </div>
+        {plainText(detail.description).map((paragraph, index) => (
+          <p key={index} className={styles.description}>
+            {paragraph}
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  const session = useSession();
+  const series = detail.card.series;
+  return (
+    <>
+      <Hero detail={detail} />
+      <div className={styles.columns}>
+        <section className={styles.section} aria-labelledby="book-details">
+          <h2 id="book-details">{t('library.book.details')}</h2>
+          <BookFacts detail={detail} />
+        </section>
+        <section className={styles.section} aria-labelledby="book-files">
+          <h2 id="book-files">{t('library.book.files')}</h2>
+          <Files detail={detail} />
+          {detail.collections.length > 0 ? (
+            <>
+              <h2>{t('library.book.collections')}</h2>
+              <ul className={styles.links}>
+                {detail.collections.map((collection) => (
+                  <li key={collection.id}>
+                    <Link to={`/collections/${String(collection.id)}`}>{collection.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {isAdmin(session.data) ? (
+            <>
+              <h2>{t('library.book.manageCollections')}</h2>
+              <AddToCollection
+                publicationId={detail.card.id}
+                collectionHref={(id) => `/library/collections/${String(id)}`}
+              />
+            </>
+          ) : null}
+        </section>
+      </div>
+      {series !== null && detail.seriesItems.length > 1 ? (
+        <Shelf
+          title={t('library.book.moreInSeries', { name: series.name })}
+          to={`/series/${String(series.id)}`}
+          total={detail.seriesItems.length}
+          cards={detail.seriesItems}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function BookPage(): ReactNode {
+  const { t } = useTranslation();
+  const id = Number(useParams().id);
+  const query = usePublication(id);
+  return (
+    <LibraryPage title={query.data?.card.title ?? t('library.book.loading')}>
+      <QueryState query={query} lines={8}>
+        {(detail) => <BookBody detail={detail} />}
+      </QueryState>
+    </LibraryPage>
+  );
+}

@@ -11,19 +11,21 @@ using Opdsy.Server.Auth.Credentials;
 using Opdsy.Server.Auth.Http;
 using Opdsy.Server.Auth.Sessions;
 using Opdsy.Server.Auth.Users;
+using Opdsy.Server.Auth.WebLibrary;
 using Opdsy.Server.Data.Entities;
 
 namespace Opdsy.Server.Auth.Endpoints;
 
 public sealed record SessionRequest(string? UserName, string? Password);
 
-public sealed record SessionStatus(bool Authenticated, string? UserName, string? Role, bool SetupRequired);
+public sealed record SessionStatus(bool Authenticated, string? UserName, string? Role, bool SetupRequired, bool WebLibrary);
 
 public sealed record AntiforgeryTokenResponse(string Token, string HeaderName);
 
 internal static class SessionEndpoints
 {
-    public const string SignInRefused = "The user name or password is incorrect, or the account cannot sign in to the admin interface.";
+    public const string SignInRefused = "The user name or password is incorrect, or the account cannot sign in to the web interface.";
+    public const string WebLibraryDisabled = "The web library is turned off on this server. Use an OPDS reading app to read, or ask an administrator.";
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
@@ -41,19 +43,22 @@ internal static class SessionEndpoints
         return TypedResults.Ok(new AntiforgeryTokenResponse(tokens.RequestToken ?? string.Empty, AuthConstants.AntiforgeryHeaderName));
     }
 
-    private static async Task<IResult> StatusAsync(HttpContext context, ISetupService setup, CancellationToken ct)
+    private static async Task<IResult> StatusAsync(HttpContext context, ISetupService setup, WebLibraryState webLibrary, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         var user = context.User;
-        var authenticated = user.Identity?.IsAuthenticated == true && user.IsInRole(AuthConstants.AdminRole);
+        var role = user.Identity?.IsAuthenticated != true || user.FindFirstValue(AuthConstants.CredentialClaim) != "session"
+            ? null
+            : user.IsInRole(AuthConstants.AdminRole) ? AuthConstants.AdminRole : AuthConstants.ReaderRole;
         return TypedResults.Ok(new SessionStatus(
-            authenticated,
-            authenticated ? user.Identity!.Name : null,
-            authenticated ? AuthConstants.AdminRole : null,
-            await setup.IsSetupRequiredAsync(ct)));
+            role is not null,
+            role is null ? null : user.Identity!.Name,
+            role,
+            await setup.IsSetupRequiredAsync(ct),
+            await webLibrary.IsEnabledAsync(ct)));
     }
 
-    private static async Task<IResult> SignInAsync(SessionRequest? request, HttpContext context, CredentialVerifier verifier, LoginThrottle throttle, IAuditLog audit, CancellationToken ct)
+    private static async Task<IResult> SignInAsync(SessionRequest? request, HttpContext context, CredentialVerifier verifier, LoginThrottle throttle, IAuditLog audit, WebLibraryState webLibrary, CancellationToken ct)
     {
         var userName = request?.UserName?.Trim() ?? string.Empty;
         var password = request?.Password ?? string.Empty;
@@ -70,24 +75,38 @@ internal static class SessionEndpoints
         }
 
         var result = await verifier.VerifyAsync(userName, password, ct);
-        if (!result.Succeeded || result.AppPasswordId is not null || result.User is not { IsAdmin: true })
+        if (!result.Succeeded || result.AppPasswordId is not null || result.User is null)
         {
             await RefuseAsync(result, userName, address, throttle, audit, ct);
             return TypedResults.Problem(SignInRefused, statusCode: StatusCodes.Status401Unauthorized, title: "Sign-in failed");
         }
 
         throttle.RecordSuccess(userName);
-        await context.SignInAsync(AuthConstants.CookieScheme, Principal(result.User), new AuthenticationProperties { IsPersistent = false });
-        await audit.WriteAsync(new AuditEntry(AuditEventTypes.SessionStarted, new AuditActor(result.User.Id, result.User.UserName, address)), ct);
+        return await StartAsync(context, result.User, address, audit, webLibrary, ct);
+    }
+
+    private static async Task<IResult> StartAsync(HttpContext context, User user, string? address, IAuditLog audit, WebLibraryState webLibrary, CancellationToken ct)
+    {
+        var actor = new AuditActor(user.Id, user.UserName, address);
+        var enabled = await webLibrary.IsEnabledAsync(ct);
+        if (!user.IsAdmin && !enabled)
+        {
+            await audit.WriteAsync(new AuditEntry(AuditEventTypes.SessionRefused, actor, "The web library is turned off."), ct);
+            return TypedResults.Problem(WebLibraryDisabled, statusCode: StatusCodes.Status403Forbidden, title: "Web library turned off");
+        }
+
+        var role = user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole;
+        await context.SignInAsync(AuthConstants.CookieScheme, Principal(user, role), new AuthenticationProperties { IsPersistent = false });
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.SessionStarted, actor), ct);
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new SessionStatus(true, result.User.UserName, AuthConstants.AdminRole, false));
+        return TypedResults.Ok(new SessionStatus(true, user.UserName, role, false, enabled));
     }
 
     private static async Task RefuseAsync(CredentialResult result, string userName, string? address, LoginThrottle throttle, IAuditLog audit, CancellationToken ct)
     {
         var locked = throttle.RecordFailure(userName, address);
         var actor = new AuditActor(result.User?.Id, result.User?.UserName, address);
-        var reason = result.Succeeded ? "Not an administrator or an app password was used." : result.Failure.ToString();
+        var reason = result.Succeeded ? "An app password was used." : result.Failure.ToString();
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.SessionRefused, actor, reason), ct);
         if (locked)
         {
@@ -106,11 +125,11 @@ internal static class SessionEndpoints
         return TypedResults.NoContent();
     }
 
-    private static ClaimsPrincipal Principal(User user) => new(new ClaimsIdentity(
+    private static ClaimsPrincipal Principal(User user, string role) => new(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)),
             new Claim(ClaimTypes.Name, user.UserName),
-            new Claim(ClaimTypes.Role, AuthConstants.AdminRole),
+            new Claim(ClaimTypes.Role, role),
             new Claim(AuthConstants.CredentialClaim, "session"),
             new Claim(AuthConstants.StampClaim, SessionStamp.For(user.PasswordHash)),
         ],

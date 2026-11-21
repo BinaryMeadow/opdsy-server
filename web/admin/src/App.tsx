@@ -21,6 +21,11 @@ import { SetupPage } from './pages/SetupPage';
 import { SignInPage } from './pages/SignInPage';
 import { UserPage } from './pages/UserPage';
 import { UsersPage } from './pages/UsersPage';
+import { CollectionAdminPage } from './pages/CollectionAdminPage';
+import { CollectionsAdminPage } from './pages/CollectionsAdminPage';
+import { DuplicatesPage } from './pages/DuplicatesPage';
+import { UploadsPage } from './pages/UploadsPage';
+import { libraryRouter } from './library/routes';
 import { useAppearance } from './store/appearance';
 
 const queryClient = new QueryClient({
@@ -62,39 +67,47 @@ function RequireAdmin(): ReactNode {
   return <Outlet />;
 }
 
-const router = createBrowserRouter(
-  [
-    {
-      element: <Root />,
-      errorElement: <ErrorPage />,
-      children: [
-        { path: 'sign-in', element: <SignInPage /> },
-        { path: 'setup', element: <SetupPage /> },
-        {
-          element: <RequireAdmin />,
-          children: [
-            { index: true, element: <DashboardPage /> },
-            { path: 'libraries', element: <LibrariesPage /> },
-            { path: 'libraries/new', element: <LibraryPage /> },
-            { path: 'libraries/:id', element: <LibraryPage /> },
-            { path: 'organisation', element: <OrganisationPage /> },
-            { path: 'publications', element: <PublicationsPage /> },
-            { path: 'publications/:id', element: <PublicationPage /> },
-            { path: 'scans', element: <ScansPage /> },
-            { path: 'users', element: <UsersPage /> },
-            { path: 'users/:id', element: <UserPage /> },
-            { path: 'health', element: <HealthPage /> },
-            { path: 'logs', element: <LogsPage /> },
-            { path: 'data', element: <DataPage /> },
-            { path: 'settings', element: <SettingsPage /> },
-            { path: '*', element: <NotFoundPage /> },
-          ],
-        },
-      ],
-    },
-  ],
-  { basename: '/admin' },
-);
+function adminRoutes(): ReturnType<typeof createBrowserRouter> {
+  return createBrowserRouter(
+    [
+      {
+        element: <Root />,
+        errorElement: <ErrorPage />,
+        children: [
+          { path: 'sign-in', element: <SignInPage area="admin" /> },
+          { path: 'setup', element: <SetupPage /> },
+          {
+            element: <RequireAdmin />,
+            children: [
+              { index: true, element: <DashboardPage /> },
+              { path: 'libraries', element: <LibrariesPage /> },
+              { path: 'libraries/new', element: <LibraryPage /> },
+              { path: 'libraries/:id', element: <LibraryPage /> },
+              { path: 'organisation', element: <OrganisationPage /> },
+              { path: 'publications', element: <PublicationsPage /> },
+              { path: 'publications/:id', element: <PublicationPage /> },
+              { path: 'scans', element: <ScansPage /> },
+              { path: 'users', element: <UsersPage /> },
+              { path: 'users/:id', element: <UserPage /> },
+              { path: 'health', element: <HealthPage /> },
+              { path: 'logs', element: <LogsPage /> },
+              { path: 'data', element: <DataPage /> },
+              { path: 'settings', element: <SettingsPage /> },
+              { path: 'collections', element: <CollectionsAdminPage /> },
+              { path: 'collections/:id', element: <CollectionAdminPage /> },
+              { path: 'uploads', element: <UploadsPage /> },
+              { path: 'duplicates', element: <DuplicatesPage /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+    { basename: '/admin' },
+  );
+}
+
+const router = window.location.pathname.startsWith('/library') ? libraryRouter() : adminRoutes();
 
 export function App(): ReactNode {
   return (

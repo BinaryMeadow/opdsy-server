@@ -7,8 +7,10 @@ import { formatDateTime, formatNumber } from '../components/format';
 import { LibraryStatus } from '../components/LibraryStatus';
 import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
+import local from './ScansPage.module.css';
 import { FilesPanel } from './FilesPanel';
 import { TableWrap } from '../components/TableWrap';
+import { Icon } from '../components/Icon';
 
 function LibraryScans({ libraries }: { libraries: readonly LibrarySummary[] }): ReactNode {
   const { t } = useTranslation();
@@ -16,22 +18,41 @@ function LibraryScans({ libraries }: { libraries: readonly LibrarySummary[] }): 
   return (
     <div className={styles.stack}>
       {scan.isError ? <ErrorMessage error={scan.error} /> : null}
-      <ul className={styles.list}>
+      <ul className={local.libraries}>
         {libraries.map((library) => (
-          <li key={library.id} className={styles.row} data-testid="scan-library">
-            <strong>{library.name}</strong>
-            <LibraryStatus library={library} />
-            <button
-              type="button"
-              className={styles.button}
-              disabled={library.scanning || library.queued || library.isOffline || scan.isPending}
-              aria-label={t('scans.scanNamed', { name: library.name })}
-              onClick={() => {
-                scan.mutate(library.id);
-              }}
-            >
-              {t('scans.scanNow')}
-            </button>
+          <li key={library.id} className={local.library} data-testid="scan-library">
+            <div className={local.details}>
+              <span className={local.name}>{library.name}</span>
+              <span className={local.meta}>
+                {t('scans.bookCount', {
+                  count: library.counts.publications,
+                  formatted: formatNumber(library.counts.publications),
+                })}
+                {' · '}
+                {library.lastScan
+                  ? t('scans.lastScanned', {
+                      date: formatDateTime(
+                        library.lastScan.completedAt ?? library.lastScan.startedAt,
+                      ),
+                    })
+                  : t('scans.neverScanned')}
+              </span>
+            </div>
+            <div className={local.actions}>
+              <LibraryStatus library={library} />
+              <button
+                type="button"
+                className={styles.button}
+                disabled={library.scanning || library.queued || library.isOffline || scan.isPending}
+                aria-label={t('scans.scanNamed', { name: library.name })}
+                onClick={() => {
+                  scan.mutate(library.id);
+                }}
+              >
+                <Icon name="sync" size={18} />
+                {t('scans.scanNow')}
+              </button>
+            </div>
           </li>
         ))}
       </ul>
@@ -85,6 +106,7 @@ export function ScansPage(): ReactNode {
   return (
     <Page
       title={t('scans.title')}
+      icon="radar"
       description={t('scans.description')}
       actions={
         <button
@@ -95,18 +117,19 @@ export function ScansPage(): ReactNode {
             scanAll.mutate(null);
           }}
         >
+          <Icon name="sync" size={18} />
           {t('scans.scanAll')}
         </button>
       }
     >
       {scanAll.isError ? <ErrorMessage error={scanAll.error} /> : null}
-      <Card title={t('scans.libraries')}>
+      <Card title={t('scans.libraries')} icon="library">
         <QueryState query={libraries}>{(items) => <LibraryScans libraries={items} />}</QueryState>
       </Card>
-      <Card title={t('scans.history')}>
+      <Card title={t('scans.history')} icon="timer">
         <QueryState query={scans}>{(status) => <History items={status.history} />}</QueryState>
       </Card>
-      <Card title={t('files.title')}>
+      <Card title={t('files.title')} icon="warning">
         <FilesPanel />
       </Card>
     </Page>

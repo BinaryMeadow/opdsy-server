@@ -9,6 +9,9 @@ internal sealed record FeedDefinition(string Title, IQueryable<Publication> Scop
     public static readonly IReadOnlyList<FeedSort> SeriesSorts = [FeedSort.Position, FeedSort.Title, FeedSort.Added];
     public static readonly IReadOnlyList<FeedSort> SearchSorts = [FeedSort.Relevance, FeedSort.Title, FeedSort.Added];
     public static readonly IReadOnlyList<FeedSort> ReadingSorts = [FeedSort.LastRead, FeedSort.Title, FeedSort.Added];
+    public static readonly IReadOnlyList<FeedSort> CollectionSorts = [FeedSort.Collection, FeedSort.Title, FeedSort.Added];
+
+    public int? CollectionId { get; init; }
 
     public bool LanguageFacet { get; init; } = true;
 
@@ -55,6 +58,7 @@ internal sealed class PublicationQuery(CatalogueQueries queries, FeedDefinition 
             FeedSort.Added => await new KeyedQuerySource(queries.ByAdded(filtered), descending: true).OrderedIdsAsync(cancellationToken),
             FeedSort.LastRead => await new KeyedQuerySource(queries.ByLastRead(filtered), descending: true).OrderedIdsAsync(cancellationToken),
             FeedSort.Position => await CatalogueQueries.SeriesOrderAsync(filtered, cancellationToken),
+            FeedSort.Collection when feed.CollectionId is { } collectionId => await queries.CollectionOrderAsync(collectionId, filtered, cancellationToken),
             FeedSort.Relevance when plan.Match is { } match => await queries.RankedAsync(match, filtered, cancellationToken),
             _ => await new KeyedQuerySource(CatalogueQueries.ByTitle(filtered)).OrderedIdsAsync(cancellationToken),
         };

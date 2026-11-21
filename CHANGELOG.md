@@ -94,9 +94,25 @@ All notable changes to this project are documented in this file. The format foll
 - Feed summary cache: the ordered ids and facets of each feed are kept until the catalogue changes (ADR 0024).
 - The image cache index is built in the background at start-up instead of on the first cover request.
 - Quick start, reverse proxy, reading apps, upgrading and troubleshooting guides, a Caddy Compose example, and the documentation checklist and 1.0 acceptance review under `docs/acceptance`.
+- Collections (2.0): administrators curate ordered collections of publications under `/api/admin/collections`. OPDS 2.0 and 1.2 show a "Collections" entry in the root feed, a feed per collection with a "Collection order" sort, and `belongsTo.collection` with `position` on each publication, filtered by library access (ADR 0025). New `Collections` migration.
+- Uploads (2.0): `POST /api/admin/libraries/{id}/uploads` takes books as `multipart/form-data` into a managed library, checks each file's name, format, content signature, size and readability, and imports the accepted files as one undoable batch. New settings `Opdsy:Uploads:MaxFileMegabytes` and `Opdsy:Uploads:MaxFiles` (ADR 0026).
+- Duplicate detection (2.0): `GET /api/admin/duplicates` lists exact duplicates by content hash and likely duplicates by normalised title and first author in any format; `DELETE /api/admin/duplicates/files/{fileId}` deletes a copy from a managed library while another copy remains (ADR 0027).
+- Online metadata (2.0): administrators can look publications up with Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, compare scored candidates field by field and apply chosen fields and covers as a metadata edit that can be rolled back. Off by default; only HTTPS to each provider's own hosts, with throttling, retries, size limits and a cache. Adds field locks, per-field provider preferences, bulk jobs of up to 500 publications, optional automatic filling of empty fields after scans, author biographies and photos, and match scores in import review, under `/api/admin/metadata`, `/api/admin/publications/{id}/metadata` and `/api/admin/contributors`. New settings `Opdsy:Metadata:AllowOnline`, `Opdsy:Metadata:RequestTimeout`, `Opdsy:Metadata:CacheDuration` and `Opdsy:Metadata:Providers:{provider}:ApiKey`, and a new `OnlineMetadata` migration (ADR 0028).
+- Conformance check `collections.feeds`.
+- Web library (2.0): every signed-in user, reader or administrator, can browse the books they have access to at `/library`, with home shelves, search, filters, sorting, a cover grid and a table view, and pages for books, series, authors and collections. It uses a new read-only API under `/api/library`, filtered by library access like OPDS (ADR 0029).
+- Web readers (2.0): EPUB (chapter by chapter, with contents, font size and themes), comics and other paged books (one or two pages, fit, right to left, keys and swipes), PDF (the browser's viewer) and audiobooks (tracks, speed, skip, Media Session). Positions are saved as OPDS progression documents, so they stay in step with the OPDSy app. EPUB resources are served from inside the archive with a sandbox content security policy (ADR 0030).
+- Readers can sign in to the web with the session cookie; `/admin` and `/api/admin` stay administrator only.
+- Bulk actions in the web library table for administrators: add to or remove from a collection, and export the selection or every filtered book as CSV.
+- Headless mode: turn the web library off with `Opdsy:WebLibrary:Enabled` or on the Settings screen. When off, `/library` and `/api/library` answer `404` and readers cannot sign in to the web.
+- Scanning settings on the Settings screen: turn the folder watcher on or off and choose how often to rescan in full (every hour to weekly, or never). Changes apply at once without a restart and are audited.
+- Admin screens for collections (create, edit, delete, reorder by dragging or with buttons), uploads (drag and drop with progress per file and links to the import review) and duplicates (exact and likely tabs, delete with confirmation), and "Add to collection" on the publication screen.
 
 ### Changed
 
+- The web library sidebar lists each library you can open instead of a single Browse entry.
+- The dashboard's libraries card shows libraries as plain rows instead of nested boxes.
+- The web EPUB reader offers a Black background, matching the OPDSy app.
+- The admin interface shows one catalogue address for the whole server in Settings instead of an address per library, so reading apps connect once and new libraries appear automatically. Per-library feeds still work.
 - The read status facet counts a publication as read when its stored progression is 1 and as reading when it has any other stored progression.
 - The sample library's non-fiction EPUB books carry EPUB accessibility metadata.
 - The cover cache ignores the new `cache/pages` folder, and cache temporary files are removed only once they are ten minutes old, so a write in progress is never deleted.
@@ -115,6 +131,8 @@ All notable changes to this project are documented in this file. The format foll
 - The quality gate keeps its working files under `artifacts/verify-work` instead of the system temporary folder.
 - Facet "All" counts reuse the feed total when the facet is not filtered, read status counts start from the user's progress rows, and a page's files are loaded by publication id.
 - The container image uses workstation garbage collection with `DOTNET_GCConserveMemory=7`, which lowers resident memory with a large library.
+- The organisation preview returns the number of proposed folders, the 25 largest folders and the first 25 books, instead of every folder and up to 1,000 books.
+- The build uses .NET SDK 10.0.404 (runtime 10.0.15), and the build scripts' ILCompiler moves from 10.0.1 to 10.0.15, which fixes GHSA-p3jp-9v83-76w9.
 
 ### Removed
 

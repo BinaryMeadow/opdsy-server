@@ -28,5 +28,11 @@ Decisions D1 to D11 from the [implementation plan](../implementation-plan.md), o
 | [0022](0022-admin-ui.md)                  | Admin interface architecture                        | Proposed |
 | [0023](0023-backup-export-metrics.md)     | Backups, data transfer, readiness and metrics       | Proposed |
 | [0024](0024-feed-summary-cache.md)        | Feed summary cache                                  | Proposed |
+| [0025](0025-collections.md)               | Collections                                         | Proposed |
+| [0026](0026-uploads.md)                   | Uploads                                             | Proposed |
+| [0027](0027-duplicate-detection.md)       | Duplicate detection                                 | Proposed |
+| [0028](0028-online-metadata.md)           | Online metadata                                     | Proposed |
+| [0029](0029-web-library.md)               | Web library and readers                             | Proposed |
+| [0030](0030-epub-resource-sandbox.md)     | EPUB resource sandbox                               | Proposed |
 
 Proposed records await the maintainer's confirmation before the tasks that depend on them start.

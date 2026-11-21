@@ -156,7 +156,9 @@ declare module 'react' {
     target: EventTarget & T;
   }
   type ClipboardEvent<T = Element> = SyntheticEvent<T, globalThis.ClipboardEvent>;
-  type DragEvent<T = Element> = MouseEvent<T, globalThis.DragEvent>;
+  interface DragEvent<T = Element> extends MouseEvent<T, globalThis.DragEvent> {
+    dataTransfer: DataTransfer;
+  }
   type PointerEvent<T = Element> = MouseEvent<T, globalThis.PointerEvent>;
   type EventHandler<E> = (event: E) => void;
 
@@ -186,7 +188,16 @@ declare module 'react' {
     onCancel?: EventHandler<SyntheticEvent<T>> | undefined;
     onClose?: EventHandler<SyntheticEvent<T>> | undefined;
     onToggle?: EventHandler<SyntheticEvent<T>> | undefined;
+    onDragStart?: EventHandler<DragEvent<T>> | undefined;
+    onDragEnter?: EventHandler<DragEvent<T>> | undefined;
     onDragOver?: EventHandler<DragEvent<T>> | undefined;
+    onDragLeave?: EventHandler<DragEvent<T>> | undefined;
+    onDragEnd?: EventHandler<DragEvent<T>> | undefined;
+    onLoadedMetadata?: EventHandler<SyntheticEvent<T>> | undefined;
+    onTimeUpdate?: EventHandler<SyntheticEvent<T>> | undefined;
+    onPlay?: EventHandler<SyntheticEvent<T>> | undefined;
+    onPause?: EventHandler<SyntheticEvent<T>> | undefined;
+    onEnded?: EventHandler<SyntheticEvent<T>> | undefined;
     onDrop?: EventHandler<DragEvent<T>> | undefined;
     onPaste?: EventHandler<ClipboardEvent<T>> | undefined;
   }
@@ -220,6 +231,7 @@ declare module 'react' {
     colSpan?: number | undefined;
     cols?: number | undefined;
     content?: string | undefined;
+    controls?: boolean | undefined;
     dateTime?: string | undefined;
     decoding?: 'async' | 'auto' | 'sync' | undefined;
     defaultChecked?: boolean | undefined;
@@ -232,6 +244,7 @@ declare module 'react' {
     high?: number | undefined;
     href?: string | undefined;
     hrefLang?: string | undefined;
+    kind?: string | undefined;
     htmlFor?: string | undefined;
     label?: string | undefined;
     list?: string | undefined;
@@ -249,11 +262,13 @@ declare module 'react' {
     optimum?: number | undefined;
     pattern?: string | undefined;
     placeholder?: string | undefined;
+    preload?: 'none' | 'metadata' | 'auto' | undefined;
     readOnly?: boolean | undefined;
     rel?: string | undefined;
     required?: boolean | undefined;
     rows?: number | undefined;
     rowSpan?: number | undefined;
+    sandbox?: string | undefined;
     scope?: string | undefined;
     selected?: boolean | undefined;
     size?: number | undefined;
@@ -298,6 +313,12 @@ declare module 'react' {
     cx?: number | string | undefined;
     cy?: number | string | undefined;
     r?: number | string | undefined;
+    rx?: number | string | undefined;
+    ry?: number | string | undefined;
+    x1?: number | string | undefined;
+    y1?: number | string | undefined;
+    x2?: number | string | undefined;
+    y2?: number | string | undefined;
     transform?: string | undefined;
   }
   type SVGProps<T> = SVGAttributes<T> & RefAttributes<T> & { key?: Key | null | undefined };
@@ -371,4 +392,10 @@ declare module 'react-dom/client' {
   }
 
   export function createRoot(container: Element | DocumentFragment): Root;
+}
+
+declare module 'react-dom/server' {
+  import type { ReactNode } from 'react';
+
+  export function renderToStaticMarkup(element: ReactNode): string;
 }

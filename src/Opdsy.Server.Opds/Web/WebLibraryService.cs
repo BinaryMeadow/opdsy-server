@@ -1,0 +1,227 @@
+using Microsoft.EntityFrameworkCore;
+using Opdsy.Server.Data.Entities;
+using Opdsy.Server.Opds.Feeds;
+using Opdsy.Server.Opds.Http;
+
+namespace Opdsy.Server.Opds.Web;
+
+internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCards cards, WebLibraryFilters filters)
+{
+    private const int ShelfSize = 12;
+    private const int FacetSize = 50;
+    private const int SeriesLimit = 500;
+    private static readonly string[] DetailImages = ["cover", "thumbnail-512", "thumbnail-256"];
+    private static readonly string[] SmallImages = ["thumbnail-256", "thumbnail-512", "cover"];
+
+    public async Task<WebHome> HomeAsync(CancellationToken cancellationToken)
+    {
+        var shelves = new List<WebShelf>();
+        var reading = queries.InProgress();
+        var readingIds = await new KeyedQuerySource(queries.ByLastRead(reading), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
+        if (readingIds.Count > 0)
+        {
+            shelves.Add(new WebShelf("continue", "Continue reading", null, await reading.CountAsync(cancellationToken), await cards.CardsAsync(readingIds, cancellationToken)));
+        }
+
+        var visible = queries.Visible();
+        var recent = await new KeyedQuerySource(queries.ByAdded(visible), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
+        if (recent.Count > 0)
+        {
+            shelves.Add(new WebShelf("recent", "Recently added", null, await visible.CountAsync(cancellationToken), await cards.CardsAsync(recent, cancellationToken)));
+        }
+
+        foreach (var library in await queries.Libraries().OrderBy(l => l.Name).Select(l => new { l.Id, l.Name }).ToListAsync(cancellationToken))
+        {
+            var files = queries.VisibleFiles().Where(f => f.LibraryId == library.Id);
+            var inLibrary = visible.Where(p => files.Any(f => f.PublicationId == p.Id));
+            var ids = await new KeyedQuerySource(queries.ByAdded(inLibrary), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
+            if (ids.Count > 0)
+            {
+                shelves.Add(new WebShelf("library", library.Name, library.Id, await inLibrary.CountAsync(cancellationToken), await cards.CardsAsync(ids, cancellationToken)));
+            }
+        }
+
+        return new WebHome(shelves);
+    }
+
+    public async Task<List<WebLibrarySummary>> LibrariesAsync(CancellationToken cancellationToken)
+    {
+        var files = queries.VisibleFiles();
+        var rows = await queries.Libraries()
+            .OrderBy(l => l.Name)
+            .Select(l => new { l.Id, l.Name, Count = files.Where(f => f.LibraryId == l.Id && f.PublicationId != null).Select(f => f.PublicationId).Distinct().Count() })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new WebLibrarySummary(r.Id, r.Name, r.Count))];
+    }
+
+    public async Task<WebPage<WebCard>> PublicationsAsync(WebFilter filter, CancellationToken cancellationToken)
+    {
+        var page = await filters.OrderAsync(filters.Apply(filter), filter, cancellationToken);
+        return new WebPage<WebCard>(page.Total, page.Skip, page.Take, await cards.CardsAsync(page.Items, cancellationToken));
+    }
+
+    public async Task<WebFacets> FacetsAsync(WebFilter filter, CancellationToken cancellationToken)
+    {
+        var source = filters.Apply(filter);
+        var files = queries.VisibleFiles().Where(f => source.Any(p => p.Id == f.PublicationId));
+        var libraries = await queries.Libraries()
+            .Select(l => new { l.Id, l.Name, Count = files.Where(f => f.LibraryId == l.Id).Select(f => f.PublicationId).Distinct().Count() })
+            .Where(r => r.Count > 0).OrderBy(r => r.Name).ToListAsync(cancellationToken);
+        var formats = await files.GroupBy(f => f.MediaType)
+            .Select(g => new { g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count() })
+            .OrderByDescending(r => r.Count).ToListAsync(cancellationToken);
+        var authors = await queries.Db.Contributors.AsNoTracking()
+            .Select(c => new { c.Id, c.Name, Count = c.Publications.Count(pc => pc.Role == "author" && source.Any(p => p.Id == pc.PublicationId)) })
+            .Where(r => r.Count > 0).OrderByDescending(r => r.Count).ThenBy(r => r.Name).Take(FacetSize).ToListAsync(cancellationToken);
+        var series = await queries.Db.Series.AsNoTracking()
+            .Select(s => new { s.Id, s.Name, Count = s.Publications.Count(p => source.Any(v => v.Id == p.Id)) })
+            .Where(r => r.Count > 0).OrderByDescending(r => r.Count).ThenBy(r => r.Name).Take(FacetSize).ToListAsync(cancellationToken);
+        var tags = await queries.Db.Tags.AsNoTracking()
+            .Select(t => new { t.Id, t.Name, Count = t.Publications.Count(p => source.Any(v => v.Id == p.Id)) })
+            .Where(r => r.Count > 0).OrderByDescending(r => r.Count).ThenBy(r => r.Name).Take(FacetSize).ToListAsync(cancellationToken);
+        var languages = await source.Where(p => p.Language != null && p.Language != string.Empty)
+            .GroupBy(p => p.Language!).Select(g => new { g.Key, Count = g.Count() })
+            .OrderByDescending(r => r.Count).ToListAsync(cancellationToken);
+        return new WebFacets(
+            [.. libraries.Select(r => new WebFacetValue(WebLibraryFilters.Number(r.Id), r.Name, r.Count))],
+            [.. formats.Select(r => new WebFacetValue(r.Key, r.Key, r.Count))],
+            [.. authors.Select(r => new WebFacetValue(WebLibraryFilters.Number(r.Id), r.Name, r.Count))],
+            [.. series.Select(r => new WebFacetValue(WebLibraryFilters.Number(r.Id), r.Name, r.Count))],
+            [.. tags.Select(r => new WebFacetValue(WebLibraryFilters.Number(r.Id), r.Name, r.Count))],
+            [.. languages.Select(r => new WebFacetValue(r.Key, r.Key, r.Count))]);
+    }
+
+    public async Task<WebPublicationDetail?> DetailAsync(int id, CancellationToken cancellationToken)
+    {
+        if (!await queries.Reachable().AnyAsync(p => p.Id == id, cancellationToken))
+        {
+            return null;
+        }
+
+        var publication = (await queries.LoadAsync([id], cancellationToken)).Single();
+        var progress = await cards.ProgressAsync([id], cancellationToken);
+        var card = WebLibraryCards.Card(publication, progress.GetValueOrDefault(id)) with { Cover = WebLibraryCards.Cover(publication, DetailImages) };
+        var files = publication.Files.Where(f => !f.IsMissing).ToList();
+        return new WebPublicationDetail(
+            card,
+            publication.Subtitle,
+            publication.Description,
+            publication.Publisher,
+            publication.NumberOfPages,
+            publication.Duration,
+            publication.ReadingProgression,
+            [.. publication.Contributors.Where(c => c.Contributor is not null).OrderBy(c => c.Role == "author" ? 0 : 1).ThenBy(c => c.Position)
+                .Select(c => new WebContributor(c.ContributorId, c.Contributor!.Name, c.Role))],
+            [.. publication.Tags.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).Select(t => new WebNamed(t.Id, t.Name))],
+            [.. files.OrderBy(f => f.Position).ThenBy(f => f.Id).Select(File)],
+            [.. publication.CollectionItems.Where(i => i.Collection is not null).OrderBy(i => i.Collection!.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(i => new WebNamed(i.CollectionId, i.Collection!.Name))],
+            await SeriesItemsAsync(publication.SeriesId, cancellationToken),
+            WebLibraryCards.Readers(files));
+    }
+
+    private static WebFile File(LibraryFile file) =>
+        new(file.Id, file.MediaType, Path.GetFileName(file.RelativePath), file.Length, file.LibraryId, file.Library?.Name ?? string.Empty, file.Duration, file.TrackTitle);
+
+    private async Task<IReadOnlyList<WebCard>> SeriesItemsAsync(int? seriesId, CancellationToken cancellationToken)
+    {
+        if (seriesId is not { } id)
+        {
+            return [];
+        }
+
+        var ids = await CatalogueQueries.SeriesOrderAsync(queries.Visible().Where(p => p.SeriesId == id), cancellationToken);
+        return await cards.CardsAsync([.. ids.Take(SeriesLimit)], cancellationToken);
+    }
+
+    public async Task<WebSeries?> SeriesAsync(int id, CancellationToken cancellationToken)
+    {
+        var series = await queries.AllSeries().Where(s => s.Id == id).Select(s => new { s.Id, s.Name }).FirstOrDefaultAsync(cancellationToken);
+        if (series is null)
+        {
+            return null;
+        }
+
+        var ids = await CatalogueQueries.SeriesOrderAsync(queries.Visible().Where(p => p.SeriesId == id), cancellationToken);
+        return new WebSeries(series.Id, series.Name, ids.Count, await cards.CardsAsync([.. ids.Take(SeriesLimit)], cancellationToken));
+    }
+
+    public async Task<WebAuthor?> AuthorAsync(int id, int skip, int take, CancellationToken cancellationToken)
+    {
+        var author = await queries.Contributors().Where(c => c.Id == id).Select(c => new { c.Id, c.Name, c.SortAs }).FirstOrDefaultAsync(cancellationToken);
+        if (author is null)
+        {
+            return null;
+        }
+
+        var source = queries.Visible().Where(p => p.Contributors.Any(c => c.ContributorId == id));
+        var keyed = new KeyedQuerySource(CatalogueQueries.ByTitle(source));
+        var total = await keyed.CountAsync(cancellationToken);
+        var ids = await keyed.OffsetAsync(skip, take, cancellationToken);
+        return new WebAuthor(author.Id, author.Name, author.SortAs, null, null, total, await cards.CardsAsync(ids, cancellationToken));
+    }
+
+    public async Task<List<WebCollectionSummary>> CollectionsAsync(CancellationToken cancellationToken)
+    {
+        var files = queries.VisibleFiles();
+        var rows = await queries.Collections()
+            .Select(c => new
+            {
+                c.Id,
+                c.Name,
+                c.Description,
+                c.UpdatedAt,
+                Count = c.Items.Count(i => files.Any(f => f.PublicationId == i.PublicationId)),
+                First = c.Items.Where(i => files.Any(f => f.PublicationId == i.PublicationId)).OrderBy(i => i.Position).Select(i => (int?)i.PublicationId).FirstOrDefault(),
+            })
+            .ToListAsync(cancellationToken);
+        var firstIds = rows.Where(r => r.First is not null).Select(r => r.First!.Value).Distinct().ToList();
+        var images = await queries.Db.Images.AsNoTracking().Where(i => firstIds.Contains(i.PublicationId)).ToListAsync(cancellationToken);
+        return [.. rows.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).Select(r => new WebCollectionSummary(
+            r.Id, r.Name, r.Description, r.Count, r.First, CoverOf(r.First, images), r.UpdatedAt))];
+    }
+
+    private static string? CoverOf(int? publicationId, List<Image> images)
+    {
+        if (publicationId is not { } id)
+        {
+            return null;
+        }
+
+        var publication = new Publication { Id = id, Identifier = string.Empty, Title = string.Empty };
+        foreach (var image in images.Where(i => i.PublicationId == id))
+        {
+            publication.Images.Add(image);
+        }
+
+        return WebLibraryCards.Cover(publication, SmallImages);
+    }
+
+    public async Task<WebCollectionDetail?> CollectionAsync(int id, int skip, int take, CancellationToken cancellationToken)
+    {
+        var collection = await queries.Collections().Where(c => c.Id == id).Select(c => new { c.Id, c.Name, c.Description, c.UpdatedAt }).FirstOrDefaultAsync(cancellationToken);
+        if (collection is null)
+        {
+            return null;
+        }
+
+        var ids = await queries.CollectionOrderAsync(id, queries.Visible(), cancellationToken);
+        return new WebCollectionDetail(collection.Id, collection.Name, collection.Description, collection.UpdatedAt, ids.Count, await cards.CardsAsync([.. ids.Skip(skip).Take(take)], cancellationToken));
+    }
+
+    public async Task<LibraryFile?> FirstFileAsync(int id, Func<string, bool> predicate, CancellationToken cancellationToken)
+    {
+        var permitted = queries.Scope.LibraryIds;
+        var candidates = await queries.Db.LibraryFiles.AsNoTracking()
+            .Include(f => f.Publication)
+            .Where(f => f.PublicationId == id && !f.IsMissing && permitted.Contains(f.LibraryId) && !f.Library!.IsOffline)
+            .ToListAsync(cancellationToken);
+        return candidates.Where(f => predicate(f.MediaType))
+            .OrderBy(f => OpdsMediaTypes.IsComic(f.MediaType) ? 0 : 1)
+            .ThenBy(f => f.Position).ThenBy(f => f.Id)
+            .FirstOrDefault();
+    }
+
+    public async Task<bool> ExistsElsewhereAsync(int id, CancellationToken cancellationToken) =>
+        !await queries.Reachable().AnyAsync(p => p.Id == id, cancellationToken) && await queries.PublicationExistsAsync(id, cancellationToken);
+}

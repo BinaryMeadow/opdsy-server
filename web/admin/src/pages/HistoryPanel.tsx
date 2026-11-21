@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, QueryState } from '../components/Feedback';
 import { formatDateTime } from '../components/format';
 import styles from '../styles/ui.module.css';
+import { Icon } from '../components/Icon';
 
 function summarise(override: MetadataOverride | null): string {
   if (override === null) {
@@ -52,6 +53,7 @@ export function HistoryPanel({ publicationId }: { publicationId: number }): Reac
                         setTarget(item);
                       }}
                     >
+                      <Icon name="retry" size={18} />
                       {t('history.rollback')}
                     </button>
                   </div>

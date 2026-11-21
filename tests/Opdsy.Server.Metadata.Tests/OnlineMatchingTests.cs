@@ -1,0 +1,146 @@
+using Opdsy.Server.Metadata.Online;
+using Opdsy.Server.Metadata.Online.Providers;
+
+namespace Opdsy.Server.Metadata.Tests;
+
+public sealed class OnlineMatchingTests
+{
+    [Theory]
+    [InlineData("978-0-261-10334-4", "9780261103344")]
+    [InlineData("ISBN 978 0261103344", "9780261103344")]
+    [InlineData("urn:isbn:9780261103344", "9780261103344")]
+    [InlineData("0-261-10334-2", "9780261103344")]
+    [InlineData("014143951X", null)]
+    [InlineData("0141439513", "9780141439518")]
+    [InlineData("9780261103345", null)]
+    [InlineData("0261103343", null)]
+    [InlineData("97802611033", null)]
+    [InlineData("97802611033441", null)]
+    [InlineData("abc", null)]
+    [InlineData(null, null)]
+    public void Isbns_are_normalised_and_checked(string? input, string? expected) => Assert.Equal(expected, Isbn.Normalise(input));
+
+    [Fact]
+    public void Isbn_10_with_x_check_digit_is_accepted()
+    {
+        Assert.True(Isbn.IsValid10("080442957X"));
+        Assert.Equal("9780804429573", Isbn.Normalise("0-8044-2957-x"));
+        Assert.Equal("080442957X", Isbn.ToIsbn10("9780804429573"));
+        Assert.Null(Isbn.ToIsbn10("9791000000008"));
+    }
+
+    [Theory]
+    [InlineData("B0099SNOW8", "B0099SNOW8")]
+    [InlineData(" b0099snow8 ", "B0099SNOW8")]
+    [InlineData("B00", null)]
+    [InlineData("B0099SNOW8!", null)]
+    [InlineData(null, null)]
+    public void Asins_are_normalised(string? input, string? expected) => Assert.Equal(expected, Asin.Normalise(input));
+
+    [Fact]
+    public void Similarity_ignores_case_accents_punctuation_and_articles()
+    {
+        Assert.Equal(1, TextSimilarity.Similarity("The Hobbit!", "the  hobbit"));
+        Assert.Equal(1, TextSimilarity.Similarity("Les Misérables", "les miserables"));
+        Assert.True(TextSimilarity.Similarity("The Hobbit", "Hobbit") >= 0.9);
+        Assert.True(TextSimilarity.Similarity("The Hobbit", "Dune") < 0.3);
+        Assert.Equal(0, TextSimilarity.Similarity("", "Dune"));
+    }
+
+    [Fact]
+    public void Author_overlap_matches_initials_and_name_order()
+    {
+        Assert.True(TextSimilarity.AuthorOverlap(["J.R.R. Tolkien"], ["J. R. R. Tolkien"]) >= 0.9);
+        Assert.True(TextSimilarity.AuthorOverlap(["Tolkien, J. R. R."], ["J.R.R. Tolkien"]) >= 0.8);
+        Assert.True(TextSimilarity.AuthorOverlap(["Frank Herbert"], ["J.R.R. Tolkien"]) < 0.5);
+    }
+
+    [Fact]
+    public void Exact_title_and_author_scores_highly()
+    {
+        var query = new MetadataQuery { Title = "The Hobbit", Authors = ["J.R.R. Tolkien"], Year = 1937 };
+
+        var good = CandidateScorer.Score(query, Candidate("a", "The Hobbit", ["J. R. R. Tolkien"], 1937));
+        var poor = CandidateScorer.Score(query, Candidate("b", "The Hobbit Companion", ["Someone Else"], 2001));
+
+        Assert.True(good.Score >= 0.95, $"score {good.Score}");
+        Assert.True(poor.Score < 0.6, $"score {poor.Score}");
+        Assert.InRange(good.Score, 0, 1);
+        Assert.Equal(1, good.Breakdown.Title);
+    }
+
+    [Fact]
+    public void Identifier_match_lifts_score()
+    {
+        var query = new MetadataQuery { Title = "Hobbit", Isbn = "9780261103344" };
+        var plain = CandidateScorer.Score(query, Candidate("a", "The Hobbit, or There and Back Again", [], null));
+        var matched = CandidateScorer.Score(query, Candidate("a", "The Hobbit, or There and Back Again", [], null) with { Isbn13 = "9780261103344" });
+
+        Assert.True(matched.Breakdown.Identifier);
+        Assert.True(matched.Score >= 0.9);
+        Assert.True(matched.Score > plain.Score);
+    }
+
+    [Fact]
+    public void Media_kind_and_series_mismatch_reduce_score()
+    {
+        var query = new MetadataQuery { Title = "Saga", Series = "Saga", SeriesPosition = 1, MediaKind = MediaKinds.Comic };
+        var match = CandidateScorer.Score(query, Candidate("a", "Saga", [], null) with { Series = "Saga", SeriesPosition = 1, MediaKind = MediaKinds.Comic });
+        var wrongIssue = CandidateScorer.Score(query, Candidate("a", "Saga", [], null) with { Series = "Saga", SeriesPosition = 2, MediaKind = MediaKinds.Comic });
+        var wrongKind = CandidateScorer.Score(query, Candidate("a", "Saga", [], null) with { Series = "Saga", SeriesPosition = 1, MediaKind = MediaKinds.Book });
+
+        Assert.True(match.Score > wrongIssue.Score);
+        Assert.True(match.Score > wrongKind.Score);
+    }
+
+    [Fact]
+    public void Agreement_across_providers_boosts_score()
+    {
+        var query = new MetadataQuery { Title = "The Hobbit", Authors = ["Tolkien"], Year = 1990 };
+        var ranked = CandidateScorer.Rank(query,
+        [
+            Candidate("openlibrary", "The Hobbit", ["J.R.R. Tolkien"], 1995),
+            Candidate("googlebooks", "The Hobbit", ["J. R. R. Tolkien"], 2012),
+            Candidate("hardcover", "Dune", ["Frank Herbert"], 1965),
+        ]);
+        var alone = CandidateScorer.Score(query, Candidate("openlibrary", "The Hobbit", ["J.R.R. Tolkien"], 1995));
+
+        var boosted = ranked.Single(r => r.Candidate.Provider == "openlibrary");
+        Assert.Equal(1, boosted.Breakdown.Agreement);
+        Assert.Equal(Math.Round(alone.Score + CandidateScorer.AgreementStep, 3), boosted.Score);
+        Assert.Equal(0, ranked.Single(r => r.Candidate.Provider == "hardcover").Breakdown.Agreement);
+        Assert.Equal("hardcover", ranked[^1].Candidate.Provider);
+    }
+
+    [Fact]
+    public void Candidates_sharing_an_isbn_agree_even_with_different_titles()
+    {
+        var left = Candidate("a", "The Hobbit", [], null) with { Isbn13 = "9780261103344" };
+        var right = Candidate("b", "Der kleine Hobbit", [], null) with { Isbn13 = "9780261103344" };
+
+        Assert.True(CandidateScorer.Agree(left, right));
+        Assert.False(CandidateScorer.Agree(left with { Isbn13 = null }, right));
+    }
+
+    [Theory]
+    [InlineData("Discworld #3", "Discworld", "3")]
+    [InlineData("Discworld, no. 12", "Discworld", "12")]
+    [InlineData("Middle-earth (1)", "Middle-earth", "1")]
+    [InlineData("Standalone", "Standalone", null)]
+    public void Series_text_is_split(string input, string name, string? position)
+    {
+        var (series, number) = OpenLibraryProvider.SplitSeries(input);
+
+        Assert.Equal(name, series);
+        Assert.Equal(position is null ? null : decimal.Parse(position, System.Globalization.CultureInfo.InvariantCulture), number);
+    }
+
+    private static MetadataCandidate Candidate(string provider, string title, IReadOnlyList<string> authors, int? year) => new()
+    {
+        Provider = provider,
+        CandidateId = provider + title,
+        Title = title,
+        Authors = authors,
+        Published = year is { } y ? new DateOnly(y, 1, 1) : null,
+    };
+}

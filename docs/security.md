@@ -56,13 +56,13 @@ Authentication and administrative events are written to the `AuditEvents` table 
 
 ## Admin interface
 
-The [admin interface](admin.md) at `/admin` is for administrators only. Readers cannot sign in to it.
+The [admin interface](admin.md) at `/admin` is for administrators only. Readers can sign in to the [web library](#web-library) with the same session, but never to `/admin` or `/api/admin`.
 
 ### Session cookie
 
-Signing in with `POST /api/session` sets the `opdsy.session` cookie. It is `HttpOnly`, so scripts cannot read it, and `SameSite=Strict`, so other sites cannot send it. It is marked `Secure` whenever the request arrived over HTTPS, including through a trusted reverse proxy. Over plain HTTP the sign-in is refused unless `Opdsy:Security:AllowInsecureLocalHttp` is `true` and the client is on a local network, and the cookie is then sent without `Secure` so the browser keeps it. The session lasts eight hours and is renewed while it is used. Each request checks that the account still exists, is enabled, is an administrator and has the same password, so disabling a user, removing the administrator role or changing the password ends their sessions at once. `DELETE /api/session` signs out.
+Signing in with `POST /api/session` sets the `opdsy.session` cookie. It is `HttpOnly`, so scripts cannot read it, and `SameSite=Strict`, so other sites cannot send it. It is marked `Secure` whenever the request arrived over HTTPS, including through a trusted reverse proxy. Over plain HTTP the sign-in is refused unless `Opdsy:Security:AllowInsecureLocalHttp` is `true` and the client is on a local network, and the cookie is then sent without `Secure` so the browser keeps it. The session lasts eight hours and is renewed while it is used. The session records whether the user is an administrator or a reader. Each request checks that the account still exists, is enabled, has the same role and the same password, and, for a reader, that the web library is on, so disabling a user, changing their role or password, or turning the web library off ends their sessions at once. `DELETE /api/session` signs out.
 
-The cookie is accepted only on `/api`, `/openapi` and `/scalar`, and only when the request has no `Authorization` header. OPDS feeds never accept it, so a browser session cannot be used to download books.
+The cookie is accepted only on `/api`, `/openapi` and `/scalar`, and only when the request has no `Authorization` header. OPDS feeds never accept it. Books are read and downloaded in the browser only through `/api/library`, which applies the same library access as OPDS.
 
 ### Antiforgery
 
@@ -72,15 +72,15 @@ Every request to `/api` that changes something (any method other than `GET`, `HE
 
 Every response carries:
 
-| Header                         | Value                                                              |
-| ------------------------------ | ------------------------------------------------------------------ |
-| `X-Content-Type-Options`       | `nosniff`                                                          |
-| `X-Frame-Options`              | `DENY`                                                             |
-| `Referrer-Policy`              | `no-referrer`                                                      |
-| `Cross-Origin-Opener-Policy`   | `same-origin`                                                      |
-| `Permissions-Policy`           | `camera=(), microphone=(), geolocation=(), payment=(), usb=()`     |
-| `Content-Security-Policy`      | See below.                                                         |
-| `Cross-Origin-Resource-Policy` | `same-origin`, on `/admin`, `/api`, `/openapi` and `/scalar` only. |
+| Header                         | Value                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `X-Content-Type-Options`       | `nosniff`                                                                      |
+| `X-Frame-Options`              | `DENY`                                                                         |
+| `Referrer-Policy`              | `no-referrer`                                                                  |
+| `Cross-Origin-Opener-Policy`   | `same-origin`                                                                  |
+| `Permissions-Policy`           | `camera=(), microphone=(), geolocation=(), payment=(), usb=()`                 |
+| `Content-Security-Policy`      | See below.                                                                     |
+| `Cross-Origin-Resource-Policy` | `same-origin`, on `/admin`, `/library`, `/api`, `/openapi` and `/scalar` only. |
 
 The admin interface has a strict content security policy with no inline scripts or styles:
 
@@ -88,7 +88,19 @@ The admin interface has a strict content security policy with no inline scripts 
 default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 ```
 
-Everything else, including OPDS feeds, gets `default-src 'none'; img-src 'self'; style-src 'self'; sandbox; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. The API reference page at `/scalar` is the one exception: its scripts run with a fresh random nonce per response and it allows inline styles, because the reference page needs them. Turn it off with `Opdsy:ApiReference=false` if you do not use it. The interface itself never renders HTML from book metadata; descriptions are shown as plain text.
+The web library at `/library` uses the same policy. Everything else, including OPDS feeds, gets `default-src 'none'; img-src 'self'; style-src 'self'; sandbox; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. The API reference page at `/scalar` is the one exception: its scripts run with a fresh random nonce per response and it allows inline styles, because the reference page needs them. Turn it off with `Opdsy:ApiReference=false` if you do not use it. The interface itself never renders HTML from book metadata; descriptions are shown as plain text.
+
+### Web library
+
+The [web library](web-library.md) uses the admin interface's session cookie, antiforgery tokens, HTTPS rules, lockout and rate limits. A reader's session is refused with `403` everywhere under `/api/admin`, `/openapi` and `/scalar`. Every `/api/library` response is filtered by the user's library access in the same way as the OPDS catalogue, and administrators see every library. When the web library is off (`Opdsy:WebLibrary:Enabled=false` or the Settings screen), `/library` and `/api/library` answer `404`, readers are refused at sign-in with `403` and a message, and their sessions end.
+
+Book content is never rendered by the interface itself. EPUB chapters are served by `GET /api/library/publications/{id}/epub/{path}`, which reads only entries inside the book's archive, refuses absolute paths, `..`, backslashes, `:`, null characters and `META-INF/`, checks each entry with the archive limits used by the scanner and serves only an allow list of content types (ADR 0030). Each of those responses has its own policy, which stops scripts, forms and requests to other sites:
+
+```text
+default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-same-origin
+```
+
+They are sent with `X-Frame-Options: SAMEORIGIN` so the reader can frame them, and the reader shows them in an `iframe` with `sandbox="allow-same-origin"` and without `allow-scripts`. PDFs for the browser's viewer come from `/api/library/publications/{id}/files/{fileId}/inline` with `Content-Disposition: inline`, `SAMEORIGIN` framing and `default-src 'none'; object-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`. Every other response keeps `X-Frame-Options: DENY`.
 
 ### Update checks
 
@@ -96,7 +108,7 @@ The update notice asks only the configured release feed, sends no cookies, crede
 
 ## Admin API
 
-The admin interface uses these endpoints, and scripts can use them too, with the session cookie or with Basic authentication as an administrator, plus an antiforgery token for changes. They accept and return JSON, and errors are Problem Details. The full list, including libraries, scans, publications, metadata edits and their history, covers, health, settings, logs and updates, is in the OpenAPI document at `/openapi/v1.json`. The endpoints below are the ones for accounts, access, imports, backups and data transfer.
+The admin interface uses these endpoints, and scripts can use them too, with the session cookie or with Basic authentication as an administrator, plus an antiforgery token for changes. They accept and return JSON, and errors are Problem Details. The full list, including libraries, scans, publications, metadata edits and their history, covers, health, settings, logs and updates, is in the OpenAPI document at `/openapi/v1.json`. The endpoints below are the ones for accounts, access, imports, uploads, collections, duplicates, online metadata, backups and data transfer.
 
 | Method and path                                            | Purpose                                                                                                                       |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -114,6 +126,25 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `GET /api/admin/libraries/{id}/imports/{batchId}`          | Show a batch and the state of every file.                                                                                     |
 | `POST /api/admin/libraries/{id}/imports/{batchId}/confirm` | Move the planned files: `{ "fingerprint" }` from the preview.                                                                 |
 | `POST /api/admin/libraries/{id}/imports/{batchId}/undo`    | Move imported files back to the incoming directory.                                                                           |
+| `POST /api/admin/libraries/{id}/uploads`                   | Upload books as `multipart/form-data` into a managed library. Returns each file's result.                                     |
+| `GET /api/admin/collections`                               | List collections; `POST` creates one: `{ "name", "description" }`.                                                            |
+| `GET /api/admin/collections/{id}`                          | Show a collection and its items; `PUT` renames it and `DELETE` removes it.                                                    |
+| `POST /api/admin/collections/{id}/items`                   | Add publications: `{ "publicationIds" }`. `PUT` with every member reorders them.                                              |
+| `DELETE /api/admin/collections/{id}/items/{publicationId}` | Remove a publication from a collection.                                                                                       |
+| `GET /api/admin/publications/{id}/collections`             | List the collections that hold a publication.                                                                                 |
+| `GET /api/admin/duplicates?kind=exact`                     | List exact (`exact`) or likely (`likely`) duplicate groups.                                                                   |
+| `DELETE /api/admin/duplicates/files/{fileId}`              | Delete one copy from a managed library while another copy still exists.                                                       |
+| `GET /api/admin/metadata/settings`                         | Online metadata settings and providers. API keys are never returned.                                                          |
+| `PUT /api/admin/metadata/settings`                         | Change the settings; a provider key is write-only and `""` clears it.                                                         |
+| `POST /api/admin/metadata/providers/{provider}/test`       | Send one test request to an enabled provider.                                                                                 |
+| `DELETE /api/admin/metadata/cache`                         | Clear cached provider answers.                                                                                                |
+| `POST /api/admin/publications/{id}/metadata/search`        | Search the enabled providers for a publication: `{ "query", "isbn", "asin", "providers", "limit" }`, all optional.            |
+| `POST /api/admin/publications/{id}/metadata/apply`         | Apply fields from a found candidate as one metadata edit: `{ "provider", "candidateId", "fields", "includeCover" }`.          |
+| `GET /api/admin/publications/{id}/metadata/locks`          | List locked fields; `PUT` with `{ "fields" }` replaces them.                                                                  |
+| `POST /api/admin/metadata/jobs`                            | Queue up to 500 publications: `{ "publicationIds", "mode" }`. Returns `202`. `GET /api/admin/metadata/jobs` lists jobs.       |
+| `GET /api/admin/metadata/jobs/{jobId}`                     | Show a job and each publication's result; `POST .../cancel` stops it.                                                         |
+| `GET /api/admin/contributors/{id}`                         | Show a contributor's biography and photo; `POST .../metadata/refresh` fetches them again.                                     |
+| `POST /api/admin/libraries/{id}/imports/{batchId}/matches` | Best online match and score for each file in a pending import.                                                                |
 | `GET /api/admin/backups`                                   | Backup schedule and the list of backups.                                                                                      |
 | `POST /api/admin/backups`                                  | Take a backup now. Returns `201` with its name and size.                                                                      |
 | `GET /api/admin/backups/{name}`                            | Download a backup. Only names of existing backups are accepted; anything else is `404`.                                       |
@@ -132,7 +163,7 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 
 ## Moving files
 
-OPDSy Server writes inside a library folder only when an administrator confirms an import into a managed library. Filesystem and hybrid libraries, and books already in a managed library, are never moved, renamed or written to, so those libraries can be mounted read-only.
+OPDSy Server writes inside a library folder only when an administrator confirms an import or uploads books into a managed library, or deletes a duplicate copy from one. Filesystem and hybrid libraries are never moved, renamed or written to, so those libraries can be mounted read-only. Books already in a managed library are never moved or renamed.
 
 Imports are guarded as follows:
 
@@ -141,3 +172,26 @@ Imports are guarded as follows:
 - An existing file is never overwritten: the plan picks a free name and the move itself refuses to replace a file.
 - Each move is written to a journal in the config directory, and flushed to disk, before it starts. An interrupted batch is recovered from the journal at start-up and can be resumed or undone.
 - Batch ids are 32 hexadecimal characters; anything else is answered with `404` and never used as a path.
+
+## Uploads
+
+- Only administrators can upload, with the usual antiforgery token, and only into a managed library. Each upload goes to its own folder in the incoming directory and is imported with the guards above, so it never overwrites a file and can be undone.
+- A file name is reduced to its last segment, so `../` and absolute paths cannot place a file anywhere else. The name is sanitised like template names and the extension is lower-cased.
+- The body is streamed to disk, never held in memory, and counted while it arrives; a file over `Opdsy:Uploads:MaxFileMegabytes` is discarded. At most `Opdsy:Uploads:MaxFiles` files are taken from one request.
+- The extension must be a scanned format and the first bytes must match it, so a renamed executable or script is rejected. The book is then read once with the scanner's limits (entry count, entry size, compression ratio and time), so an archive bomb is rejected before it reaches the catalogue.
+- Every accepted and rejected file is written to the audit log.
+
+## Deleting duplicates
+
+- Only administrators can delete a file, and only from a managed library. The file must be listed as a duplicate and another copy must still exist on disk; deletes run one at a time, so two requests cannot remove every copy.
+- The path is resolved and checked to be inside the library folder before anything is deleted. Each delete is written to the audit log with the path, size and content hash.
+
+## Online metadata
+
+- **Off by default.** The server sends no lookup until an administrator turns online metadata on and enables a provider. `Opdsy:Metadata:AllowOnline=false` blocks every lookup whatever the database says. Provider tests, searches, jobs and author refreshes all go through the same check.
+- **Known hosts only.** Requests go only over HTTPS on port 443 to the enabled provider's own API hosts. URLs with an IP address, user information or another port are refused, and a redirect is followed only to another allowed host, at most three times. The server never fetches a URL typed by a user.
+- **Images.** Cover and author photo URLs come only from provider answers and must be on that provider's image hosts. The answer must have an image content type and be no larger than 10 MB, and the bytes must decode as an image before they are resized and stored. JSON answers are limited to 4 MB.
+- **Throttling.** Each provider has a minimum interval between requests. `429` and `5xx` answers are retried at most twice, waiting for `Retry-After` when given; other errors are not retried. Answers are cached, so repeated lookups do not reach the provider.
+- **API keys.** Keys come from configuration or the Metadata screen, configuration first. The admin API never returns a key: it reports only whether one is set, its last four characters and where it comes from. Keys are kept out of logs, audit entries and cache keys. A key entered in the interface is stored in plain text in the database, so protect the database file and its backups, or set keys as secret files instead.
+- **What is sent.** A lookup carries a book's title, authors, ISBN or ASIN, and a `User-Agent` naming the server. Nothing about users, libraries or the server's address is sent.
+- **Edits.** Only administrators can search, apply, lock fields or queue jobs, with the usual antiforgery token. Applied values go through the same cleaning as manual edits, descriptions included, and every apply, settings change, lock change, job and author refresh is written to the audit log without key values.

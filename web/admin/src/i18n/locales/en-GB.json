@@ -8,7 +8,8 @@
     "home": "OPDSy home",
     "signOut": "Sign out",
     "menu": "Menu",
-    "navigation": "Main"
+    "navigation": "Main",
+    "badge": "Admin"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -20,7 +21,22 @@
     "health": "Health",
     "logs": "Logs",
     "settings": "Settings",
-    "data": "Backups and data"
+    "data": "Backups and data",
+    "groups": {
+      "overview": "Overview",
+      "catalogue": "Catalogue",
+      "people": "People",
+      "server": "Server",
+      "reading": "Reading",
+      "manage": "Manage",
+      "libraries": "Libraries"
+    },
+    "collections": "Collections",
+    "uploads": "Upload books",
+    "duplicates": "Duplicates",
+    "home": "Home",
+    "webLibrary": "Web library",
+    "admin": "Administration"
   },
   "common": {
     "retry": "Try again",
@@ -53,7 +69,12 @@
     "submit": "Sign in",
     "signingIn": "Signing in",
     "refused": "The user name or password is incorrect, or the account is not an administrator.",
-    "throttled": "Too many attempts. Wait a minute and try again."
+    "throttled": "Too many attempts. Wait a minute and try again.",
+    "libraryTitle": "Sign in to your library",
+    "libraryDescription": "Sign in to browse and read the books shared with you.",
+    "readerTitle": "Administrators only",
+    "readerNoAdmin": "You are signed in, but this area is for administrators. The web library is turned off on this server, so use an OPDS reading app such as OPDSy instead.",
+    "webLibraryOff": "The web library is turned off on this server. Use an OPDS reading app to read your books."
   },
   "setup": {
     "title": "Set up OPDSy Server",
@@ -117,6 +138,25 @@
     "progressDescription": "Download this user's reading positions as JSON.",
     "progressDownload": "Download reading progress"
   },
+  "userAccess": {
+    "title": "Library access",
+    "mode": "What this user can read",
+    "modes": {
+      "all": {
+        "title": "All shared libraries",
+        "description": "Every library open to signed in users, plus any restricted library ticked below."
+      },
+      "limited": {
+        "title": "Only chosen libraries",
+        "description": "Good for a child's account. Libraries open to everyone stay hidden unless ticked."
+      }
+    },
+    "libraries": "Libraries",
+    "openToAll": "Open to every signed in user",
+    "noLibraries": "There are no libraries yet.",
+    "admin": "Administrators can always read every library.",
+    "limitedBadge": "Limited"
+  },
   "password": {
     "new": "New password",
     "confirm": "Confirm password",
@@ -147,7 +187,7 @@
     "allowAnonymous": "Allow anyone without signing in",
     "allowAnonymousHint": "Only use this on a trusted home network.",
     "restricted": "Only selected users",
-    "restrictedHint": "When off, every signed in user can read this library.",
+    "restrictedHint": "When off, every signed in user can read this library, apart from users limited to chosen libraries.",
     "users": "Users with access",
     "adminsAlways": "Administrators can always read every library.",
     "save": "Save access"
@@ -180,12 +220,213 @@
       "offline": "Offline",
       "scanning": "Scanning",
       "queued": "Queued",
-      "ready": "Ready"
+      "ready": "Ready",
+      "unread": "Not started",
+      "reading": "In progress",
+      "read": "Finished"
     },
     "counts": {
       "publications": "Publications",
       "missing": "Missing files",
       "failed": "Failed files"
+    },
+    "documentTitle": "{{page}} · Library",
+    "seriesPosition": "{{name}} #{{position}}",
+    "search": {
+      "label": "Search the library",
+      "placeholder": "Search titles, authors, series"
+    },
+    "home": {
+      "eyebrow": "Your library",
+      "title": "Welcome back, {{name}}",
+      "continue": "Continue reading",
+      "recent": "Recently added",
+      "seeAll": "See all {{count}}",
+      "emptyTitle": "No books yet",
+      "emptyMessage": "Books appear here once a library you can access has been scanned."
+    },
+    "progress": {
+      "finished": "Finished",
+      "percent": "{{percent}}% read"
+    },
+    "bulk": {
+      "selectOne": "Select {{title}}",
+      "selectPage": "Select all on this page",
+      "label": "Bulk actions",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "exported_one": "Exported {{count}} book.",
+      "exported_other": "Exported {{count}} books.",
+      "added_one": "Added {{count}} book.",
+      "added_other": "Added {{count}} books.",
+      "removed_one": "Removed {{count}} book.",
+      "removed_other": "Removed {{count}} books.",
+      "clear": "Clear selection",
+      "collection": "Collection",
+      "noCollections": "No collections yet",
+      "addToCollection": "Add to collection",
+      "removeFromCollection": "Remove from collection",
+      "exportSelected": "Export selected",
+      "exportAll": "Export all results"
+    },
+    "filters": {
+      "title": "Filters",
+      "fewer": "Show fewer",
+      "more": "Show more",
+      "library": "Library",
+      "format": "Format",
+      "author": "Author",
+      "series": "Series",
+      "tag": "Tag",
+      "language": "Language",
+      "status": "Reading status",
+      "inCollection": "Collection",
+      "active": "Active filters",
+      "remove": "Remove filter {{name}}",
+      "clear": "Clear all"
+    },
+    "table": {
+      "label": "Books",
+      "title": "Title",
+      "authors": "Authors",
+      "series": "Series",
+      "format": "Format",
+      "published": "Published",
+      "added": "Added",
+      "progress": "Progress"
+    },
+    "csv": {
+      "id": "ID",
+      "seriesPosition": "Series position",
+      "language": "Language",
+      "progress": "Progress"
+    },
+    "sort": {
+      "label": "Sort by",
+      "relevance": "Best match",
+      "title": "Title",
+      "author": "Author",
+      "added": "Date added",
+      "published": "Date published",
+      "series": "Series order",
+      "ascending": "Ascending",
+      "descending": "Descending"
+    },
+    "view": {
+      "label": "View",
+      "grid": "Covers",
+      "table": "Table"
+    },
+    "browse": {
+      "title": "Browse",
+      "total_one": "{{count}} book",
+      "total_other": "{{count}} books",
+      "emptyTitle": "No books match",
+      "emptyMessage": "Try a different search or remove some filters."
+    },
+    "book": {
+      "read": "Read",
+      "readComic": "Read comic",
+      "listen": "Listen",
+      "readPdf": "Open PDF",
+      "resume": "Resume",
+      "download": "Download",
+      "downloadFile": "Download {{name}}",
+      "progress": "{{percent}}% read, last opened {{date}}",
+      "unavailable": "The files for this book are not available right now.",
+      "details": "Details",
+      "files": "Files",
+      "collections": "Collections",
+      "manageCollections": "Manage collections",
+      "moreInSeries": "More in {{name}}",
+      "loading": "Loading book",
+      "format": "Format",
+      "publisher": "Publisher",
+      "published": "Published",
+      "language": "Language",
+      "pages": "Pages",
+      "duration": "Length",
+      "added": "Added",
+      "tags": "Tags"
+    },
+    "roles": {
+      "translator": "Translator",
+      "illustrator": "Illustrator",
+      "narrator": "Narrator",
+      "editor": "Editor",
+      "artist": "Artist",
+      "colourist": "Colourist",
+      "letterer": "Letterer",
+      "penciller": "Penciller",
+      "inker": "Inker"
+    },
+    "listing": {
+      "emptyTitle": "Nothing here yet",
+      "emptyMessage": "There are no books to show.",
+      "filter": "Show in Browse",
+      "count_one": "{{count}} book",
+      "count_other": "{{count}} books"
+    },
+    "series": {
+      "eyebrow": "Series"
+    },
+    "author": {
+      "eyebrow": "Author"
+    },
+    "collections": {
+      "eyebrow": "Collections",
+      "title": "Collections",
+      "description": "Groups of books put together by your administrator.",
+      "emptyTitle": "No collections yet",
+      "emptyMessage": "Collections your administrator creates appear here."
+    },
+    "reader": {
+      "deviceName": "Web browser",
+      "close": "Close reader",
+      "singlePage": "Single page",
+      "doublePage": "Two pages",
+      "fitHeight": "Fit height",
+      "fitWidth": "Fit width",
+      "leftToRight": "Left to right",
+      "rightToLeft": "Right to left",
+      "pageAlt": "Page {{page}} of {{count}}",
+      "next": "Next page",
+      "previous": "Previous page",
+      "pageOf": "{{page}} / {{count}}",
+      "page": "Page",
+      "ofCount": "of {{count}}",
+      "markFinished": "Mark as finished",
+      "openPdf": "Open in a new tab",
+      "pdfHint": "Your browser shows this PDF. Enter the page you reached to save your place.",
+      "pdfTitle": "{{title}} (PDF)",
+      "track": "Track {{number}} of {{count}}",
+      "back30": "Back 30 seconds",
+      "forward30": "Forward 30 seconds",
+      "pause": "Pause",
+      "play": "Play",
+      "speed": "Playback speed",
+      "speedValue": "{{value}}×",
+      "elapsed": "{{elapsed}} of {{total}}",
+      "tracks": "Tracks",
+      "chapters": "Chapters",
+      "contents": "Contents",
+      "closeContents": "Close contents",
+      "textSize": "Text size",
+      "smaller": "Smaller text",
+      "larger": "Larger text",
+      "letter": "A",
+      "fontSize": "{{value}}%",
+      "theme": "Page colour",
+      "themeLight": "Light",
+      "themeSepia": "Sepia",
+      "themeDark": "Dark",
+      "themeBlack": "Black",
+      "chapterTitle": "{{title}}, chapter {{chapter}} of {{count}}",
+      "chapterOf": "Chapter {{chapter}} of {{count}}",
+      "previousChapter": "Previous chapter",
+      "nextChapter": "Next chapter",
+      "unsupportedTitle": "This book cannot be read in the browser",
+      "unsupportedMessage": "Download it and open it in a reading app instead."
     }
   },
   "libraries": {
@@ -196,14 +437,16 @@
     "addDescription": "Point OPDSy Server at a folder of books.",
     "create": "Create library",
     "manage": "Manage",
-    "manageNamed": "Manage {{name}}"
+    "manageNamed": "Manage {{name}}",
+    "oneCatalogue": "Reading apps connect once and see every library they can access.",
+    "oneCatalogueLink": "Find the catalogue address in Settings."
   },
   "opds": {
     "title": "Connect a reading app",
-    "description": "Add one of these catalogue addresses to your reading app. The QR code holds the address only, never a password.",
+    "description": "Add this one address to your reading app. It lists every library the signed-in account can open, and new libraries appear automatically. The QR code holds the address only, never a password.",
     "v2": "OPDS 2.0",
     "v1": "OPDS 1.2",
-    "copy": "Copy the {{version}} address for {{name}}",
+    "copy": "Copy the {{version}} address",
     "qrVersion": "QR code format",
     "qrLabel": "QR code for {{url}}",
     "qrHint": "Scan with the OPDSy app to add this catalogue."
@@ -222,7 +465,7 @@
     "preview": "Preview",
     "previewDescription": "How the library would be arranged with these settings. Nothing moves until you confirm an import.",
     "previewSummary": "{{changed}} of {{publications}} publications would be placed differently.",
-    "previewTruncated": "Only the first folders are shown.",
+    "previewTruncated": "Showing the {{shown}} largest of {{total}} folders.",
     "foldersCaption": "Proposed folders",
     "folder": "Folder",
     "count": "Books",
@@ -253,7 +496,7 @@
   },
   "imports": {
     "title": "Imports",
-    "description": "Plan an import to see where books in {{folder}} would go, then confirm it.",
+    "description": "Put new books in {{folder}} and import them to file them into this library using the folder template. Plan import shows where each book would go without moving anything. Confirm import moves them, and Undo import puts them back. Nothing is ever overwritten.",
     "filesystemOnly": "Imports are available when the library is managed or hybrid.",
     "plan": "Plan import",
     "none": "No imports yet.",
@@ -295,6 +538,10 @@
     "scanAll": "Scan all libraries",
     "scanNow": "Scan now",
     "scanNamed": "Scan {{name}} now",
+    "bookCount_one": "{{formatted}} book",
+    "bookCount_other": "{{formatted}} books",
+    "lastScanned": "last scanned {{date}}",
+    "neverScanned": "not scanned yet",
     "libraries": "Libraries",
     "history": "Scan history",
     "noHistory": "No scans yet.",
@@ -340,7 +587,8 @@
     "modified": "Updated",
     "status": "Status",
     "unavailable": "Unavailable",
-    "edited": "Edited"
+    "edited": "Edited",
+    "empty": "No publications match your search."
   },
   "publication": {
     "added": "Added {{date}}",
@@ -402,7 +650,19 @@
     "title": "Dashboard",
     "description": "An overview of your libraries and server.",
     "libraries": "Libraries",
-    "healthDetails": "View health details"
+    "healthDetails": "View health details",
+    "welcome": "Welcome back, {{name}}",
+    "summary": "Summary",
+    "lastScan": "Last scan",
+    "lastScanned": "Last scanned {{date}}",
+    "viewAll": "View all",
+    "activity": "Recent scans",
+    "filesRead_one": "{{formatted}} file read",
+    "filesRead_other": "{{formatted}} files read",
+    "filesFailed_one": "{{formatted}} failed",
+    "filesFailed_other": "{{formatted}} failed",
+    "quickActions": "Quick actions",
+    "searchPublications": "Search publications"
   },
   "health": {
     "title": "Health",
@@ -463,7 +723,32 @@
     "watcher": "Watch folders for changes",
     "reconciliation": "Full check interval",
     "missingGrace": "Missing file grace period",
-    "insecureHttp": "Allow sign in over local HTTP"
+    "insecureHttp": "Allow sign in over local HTTP",
+    "webLibrary": {
+      "title": "Web library",
+      "enable": "Web library",
+      "hint": "Lets signed in users browse and read their books in the browser. Turn it off to run the server for OPDS apps only.",
+      "disabledByConfiguration": "Turned off in the server configuration (Opdsy:WebLibrary:Enabled).",
+      "open": "Open the web library"
+    },
+    "scanning": {
+      "title": "Scanning",
+      "description": "The folder watcher rescans a library within seconds of a change. The full rescan checks everything on a schedule and catches changes the watcher can miss, for example on network shares.",
+      "watcherHint": "Uses file system events. Some network shares and containers do not send them.",
+      "frequency": "Full rescan",
+      "frequencyHint": "The configuration default is {{value}}.",
+      "saved": "Saved.",
+      "intervals": {
+        "hour": "Every hour",
+        "threeHours": "Every 3 hours",
+        "sixHours": "Every 6 hours",
+        "twelveHours": "Every 12 hours",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "never": "Never (watcher and manual scans only)",
+        "custom": "Every {{value}}"
+      }
+    }
   },
   "appearance": {
     "title": "Appearance",
@@ -555,5 +840,105 @@
       "pending": "Waiting for a scan",
       "warnings": "Warnings"
     }
+  },
+  "collections": {
+    "title": "Collections",
+    "description": "Hand picked groups of books, in the order you choose. Readers see them in the web library and OPDS apps.",
+    "list": "All collections",
+    "add": "New collection",
+    "create": "Create collection",
+    "created": "Created {{name}}.",
+    "search": "Search collections",
+    "name": "Name",
+    "nameRequired": "Enter a name.",
+    "descriptionLabel": "Description",
+    "items": "Books",
+    "updated": "Updated",
+    "actions": "Actions",
+    "emptyTitle": "No collections yet",
+    "emptyMessage": "Create a collection, then add books to it from a publication page or the web library.",
+    "delete": "Delete collection",
+    "deleteNamed": "Delete {{name}}",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "The collection is removed. The books in it stay in your libraries.",
+    "deleted": "Collection deleted.",
+    "back": "All collections",
+    "viewInLibrary": "View in library",
+    "detailDescription": "Books in this collection, in reading order.",
+    "members": "Books",
+    "reorderHint": "Drag books to change the order, or use the up and down buttons.",
+    "noItemsTitle": "This collection is empty",
+    "noItemsMessage": "Add books from a publication page or from the web library table view.",
+    "moveUp": "Move {{title}} up",
+    "moveDown": "Move {{title}} down",
+    "moved": "Moved {{title}} to position {{position}}.",
+    "unavailable": "Unavailable",
+    "details": "Details",
+    "save": "Save changes",
+    "saved": "Saved.",
+    "dangerZone": "Delete",
+    "removeFrom": "Remove from {{name}}",
+    "removed": "Removed from {{name}}.",
+    "noMemberships": "This book is not in any collection yet.",
+    "addedTo": "Added to {{name}}."
+  },
+  "uploads": {
+    "title": "Upload books",
+    "description": "Add books from this device to a managed library. They are filed using the library naming template.",
+    "target": "Library",
+    "targetHint": "Only libraries that organise files (with a naming template and an incoming folder) accept uploads.",
+    "dropLabel": "Upload area",
+    "dropTitle": "Drop books here",
+    "dropHint": "EPUB, PDF, comic archives, audiobooks and other supported formats. Up to 50 files at a time.",
+    "choose": "Choose files",
+    "chooseMore": "Add more files",
+    "results": "Uploads",
+    "review": "Review imports",
+    "clear": "Clear finished",
+    "progress": "Uploading {{name}}",
+    "summary": "{{imported}} imported, {{pending}} waiting for review, {{rejected}} rejected.",
+    "states": {
+      "waiting": "Waiting",
+      "uploading": "Uploading",
+      "failed": "Failed",
+      "Imported": "Imported",
+      "Pending": "Needs review",
+      "Rejected": "Rejected"
+    },
+    "noManagedTitle": "No library accepts uploads yet",
+    "noManagedMessage": "Uploads go to a managed or hybrid library with a naming template and an incoming folder. Set one up on the Organisation page.",
+    "setUpOrganisation": "Open Organisation"
+  },
+  "duplicates": {
+    "title": "Duplicates",
+    "description": "Find copies of the same book and free up space.",
+    "kind": "Duplicate type",
+    "tabs": {
+      "exact": "Exact copies",
+      "likely": "Likely duplicates"
+    },
+    "explain": {
+      "exact": "Files with identical contents. Deleting extra copies is safe.",
+      "likely": "Different files that share a title and author, such as another edition or format. Check before deleting."
+    },
+    "kinds": {
+      "Exact": "Exact",
+      "Likely": "Likely"
+    },
+    "groupSummary_one": "{{count}} file, {{size}} in total",
+    "groupSummary_other": "{{count}} files, {{size}} in total",
+    "path": "File",
+    "library": "Library",
+    "size": "Size",
+    "actions": "Actions",
+    "publication": "Publication",
+    "cannotDelete": "This file cannot be deleted here, because it is the last copy or its library is not managed.",
+    "deleteFile": "Delete {{path}}",
+    "deleteTitle": "Delete this file?",
+    "deleteMessage": "{{path}} is deleted from disk. This cannot be undone.",
+    "delete": "Delete file",
+    "deleted": "File deleted.",
+    "emptyTitle": "No duplicates found",
+    "emptyMessage": "Nothing to tidy up. Duplicates appear here after a scan finds them."
   }
 }

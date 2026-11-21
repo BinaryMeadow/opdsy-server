@@ -6,6 +6,7 @@ import type { HybridRule, LibraryRequest, OrganisationMode } from '../api/types'
 import styles from '../styles/ui.module.css';
 import { Checkbox, Field } from './Field';
 import fieldStyles from './LibraryFields.module.css';
+import { Icon } from './Icon';
 
 interface DraftProps {
   draft: LibraryRequest;
@@ -262,6 +263,7 @@ export function OrganisationFields({ draft, onChange, disabled = false }: DraftP
                 });
               }}
             >
+              <Icon name="plus" size={18} />
               {t('organisation.rule.add')}
             </button>
           </div>

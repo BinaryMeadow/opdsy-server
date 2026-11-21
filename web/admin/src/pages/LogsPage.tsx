@@ -81,8 +81,8 @@ export function LogsPage(): ReactNode {
   const logs = useLogs(level);
   const audit = useAudit();
   return (
-    <Page title={t('logs.title')} description={t('logs.description')}>
-      <Card title={t('logs.server')}>
+    <Page icon="logs" title={t('logs.title')} description={t('logs.description')}>
+      <Card title={t('logs.server')} icon="server">
         <div className={logStyles.filter}>
           <Field label={t('logs.minimumLevel')}>
             {({ id, describedBy }) => (
@@ -106,7 +106,7 @@ export function LogsPage(): ReactNode {
         </div>
         <QueryState query={logs}>{(items) => <LogTable items={items} />}</QueryState>
       </Card>
-      <Card title={t('audit.title')}>
+      <Card title={t('audit.title')} icon="activity">
         <QueryState query={audit}>{(items) => <AuditTable items={items} />}</QueryState>
       </Card>
     </Page>

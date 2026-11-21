@@ -14,7 +14,8 @@ public sealed record UserRecord(
     bool IsDisabled,
     DateTimeOffset CreatedAt,
     IReadOnlyList<string> Libraries,
-    IReadOnlyList<AppPasswordRecord> AppPasswords);
+    IReadOnlyList<AppPasswordRecord> AppPasswords,
+    bool LimitedLibraryAccess = false);
 
 public sealed record UserImportResult(int Imported, IReadOnlyList<string> Skipped);
 
@@ -38,7 +39,8 @@ public sealed class UserTransfer(OpdsyDbContext db)
             u.IsDisabled,
             u.CreatedAt,
             [.. u.LibraryAccess.Select(a => a.Library?.Name).OfType<string>().Order(StringComparer.Ordinal)],
-            [.. u.AppPasswords.OrderBy(a => a.Id).Select(a => new AppPasswordRecord(a.Name, a.Prefix, a.PasswordHash, a.CreatedAt, a.LastUsedAt, a.RevokedAt))]))];
+            [.. u.AppPasswords.OrderBy(a => a.Id).Select(a => new AppPasswordRecord(a.Name, a.Prefix, a.PasswordHash, a.CreatedAt, a.LastUsedAt, a.RevokedAt))],
+            u.LimitedLibraryAccess))];
     }
 
     public static IReadOnlyList<string> Validate(IReadOnlyList<UserRecord> users)
@@ -162,6 +164,7 @@ public sealed class UserTransfer(OpdsyDbContext db)
             PasswordHash = record.PasswordHash,
             IsAdmin = record.IsAdmin,
             IsDisabled = record.IsDisabled,
+            LimitedLibraryAccess = !record.IsAdmin && record.LimitedLibraryAccess,
             CreatedAt = record.CreatedAt,
         };
         foreach (var appPassword in record.AppPasswords)

@@ -25,7 +25,7 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
     public const string LastAdministrator = "At least one enabled administrator must remain.";
 
     public static UserSummary Summarise(User user) =>
-        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt);
+        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt, !user.IsAdmin && user.LimitedLibraryAccess);
 
     public async Task<IReadOnlyList<UserSummary>> ListAsync(CancellationToken cancellationToken)
     {

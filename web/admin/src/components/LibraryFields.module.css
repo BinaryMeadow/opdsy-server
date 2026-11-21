@@ -17,18 +17,6 @@
   cursor: pointer;
 }
 
-.mode input {
-  inline-size: 20px;
-  block-size: 20px;
-  margin-block-start: 2px;
-  accent-color: var(--color-accent);
-}
-
-.mode:has(input:checked) {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
 .rule {
   display: flex;
   flex-direction: column;

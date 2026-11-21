@@ -85,6 +85,8 @@ public static class OpdsServiceCollectionExtensions
         Feed(group, "/series/{id:int}", acquisition, (HttpContext c, int id, PublicationFeeds f, CancellationToken ct) => f.SeriesAsync(c, id, ct));
         Feed(group, "/tags", navigation, (HttpContext c, NavigationFeeds f, CancellationToken ct) => f.TagsAsync(c, ct));
         Feed(group, "/tags/{id:int}", acquisition, (HttpContext c, int id, PublicationFeeds f, CancellationToken ct) => f.TagAsync(c, id, ct));
+        Feed(group, "/collections", navigation, (HttpContext c, NavigationFeeds f, CancellationToken ct) => f.CollectionsAsync(c, ct));
+        Feed(group, "/collections/{id:int}", acquisition, (HttpContext c, int id, PublicationFeeds f, CancellationToken ct) => f.CollectionAsync(c, id, ct));
         Feed(group, "/languages", navigation, (HttpContext c, NavigationFeeds f, CancellationToken ct) => f.LanguagesAsync(c, ct));
         Feed(group, "/languages/{code}", acquisition, (HttpContext c, string code, PublicationFeeds f, CancellationToken ct) => f.LanguageAsync(c, code, ct));
         Feed(group, "/recent", acquisition, (HttpContext c, PublicationFeeds f, CancellationToken ct) => f.RecentAsync(c, ct));

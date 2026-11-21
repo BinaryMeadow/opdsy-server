@@ -19,6 +19,7 @@ internal enum FeedSort
     Position,
     Relevance,
     LastRead,
+    Collection,
 }
 
 internal enum FacetKind

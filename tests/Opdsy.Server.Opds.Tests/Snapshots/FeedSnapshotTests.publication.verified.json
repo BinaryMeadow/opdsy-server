@@ -78,6 +78,18 @@
             }
           ]
         }
+      ],
+      "collection": [
+        {
+          "name": "Staff picks",
+          "position": 2,
+          "links": [
+            {
+              "href": "{origin}/opds/v2/collections/1",
+              "type": "application/opds+json"
+            }
+          ]
+        }
       ]
     }
   },

@@ -2,12 +2,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: var(--space-4);
-  margin-block-end: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-soft);
+  inline-size: calc(100% - 2 * var(--space-4));
+  max-inline-size: calc(var(--page-max-width) - 2 * var(--space-4));
+  margin: var(--space-4) auto 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-accent-tint-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-tint);
+}
+
+@media (width >= 768px) {
+  .notice {
+    inline-size: calc(100% - 2 * var(--space-6));
+    max-inline-size: calc(var(--page-max-width) - 2 * var(--space-6));
+    margin-block-start: var(--space-6);
+  }
 }
 
 .title {

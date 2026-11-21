@@ -10,6 +10,8 @@ internal sealed record NavigationEntry(int Id, string Title, int Count);
 
 internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOptions> options, IEnumerable<IRootGroupProvider> groupProviders)
 {
+    public const string CollectionsTitle = "Collections";
+
     public async Task<IResult> RootAsync(HttpContext context, CancellationToken cancellationToken)
     {
         var urls = new OpdsUrls(context.Request);
@@ -21,6 +23,7 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
             FeedComposer.Navigation(urls.Authors(), "Authors", await queries.Authors().CountAsync(cancellationToken)),
             FeedComposer.Navigation(urls.AllSeries(), "Series", await queries.AllSeries().CountAsync(cancellationToken)),
             FeedComposer.Navigation(urls.Tags(), "Tags", await queries.Tags().CountAsync(cancellationToken)),
+            FeedComposer.Navigation(urls.Collections(), CollectionsTitle, await queries.Collections().CountAsync(cancellationToken)),
             FeedComposer.Navigation(urls.Languages(), "Languages", (await queries.LanguagesAsync(cancellationToken)).Count),
         };
         var feed = new OpdsFeed
@@ -105,6 +108,16 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
             .Where(t => ids.Contains(t.Id))
             .Select(t => new NavigationEntry(t.Id, t.Name, t.Publications.Count(p => files.Any(f => f.PublicationId == p.Id))))
             .ToListAsync(cancellationToken), (urls, id) => urls.Tag(id), cancellationToken);
+    }
+
+    public Task<IResult> CollectionsAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        var files = queries.VisibleFiles();
+        var rows = queries.Collections().Select(c => new KeyedRow { Id = c.Id, Key = EF.Functions.Collate(c.Name, "NOCASE") });
+        return PagedAsync(context, CollectionsTitle, rows, ids => queries.Db.Collections.AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .Select(c => new NavigationEntry(c.Id, c.Name, c.Items.Count(i => files.Any(f => f.PublicationId == i.PublicationId))))
+            .ToListAsync(cancellationToken), (urls, id) => urls.Collection(id), cancellationToken);
     }
 
     private async Task<IResult> ListAsync(OpdsUrls urls, string title, List<OpdsLink> entries, CancellationToken cancellationToken)

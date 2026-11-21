@@ -17,6 +17,7 @@ using Opdsy.Server.Auth.Endpoints;
 using Opdsy.Server.Auth.Http;
 using Opdsy.Server.Auth.Sessions;
 using Opdsy.Server.Auth.Users;
+using Opdsy.Server.Auth.WebLibrary;
 using Opdsy.Server.Data.Entities;
 
 namespace Opdsy.Server.Auth;
@@ -28,6 +29,7 @@ public static class AuthServiceCollectionExtensions
         services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<SetupOptions>().BindConfiguration(SetupOptions.SectionName).ValidateOnStart();
         services.AddOptions<AuthenticationDocumentOptions>().ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<WebLibraryOptions>().BindConfiguration(WebLibraryOptions.SectionName);
         services.AddSingleton<IValidateOptions<SecurityOptions>, SecurityOptionsValidator>();
         services.AddSingleton<IValidateOptions<SetupOptions>, SetupOptionsValidator>();
 
@@ -41,6 +43,7 @@ public static class AuthServiceCollectionExtensions
         services.TryAddSingleton<AuthenticationDocumentWriter>();
         services.TryAddSingleton<IAuditLog, AuditLog>();
         services.TryAddSingleton<ISetupService, SetupService>();
+        services.TryAddSingleton<WebLibraryState>();
         services.TryAddScoped<CredentialVerifier>();
         services.TryAddScoped<IUserService, UserService>();
         services.TryAddScoped<IAppPasswordService, AppPasswordService>();
@@ -54,7 +57,8 @@ public static class AuthServiceCollectionExtensions
             .AddCookie(AuthConstants.CookieScheme, CookieSessionConfiguration.ConfigureCookie);
         services.AddAntiforgery(CookieSessionConfiguration.ConfigureAntiforgery);
         services.AddAuthorizationBuilder()
-            .AddPolicy(AuthConstants.AdminPolicy, p => p.RequireAuthenticatedUser().RequireRole(AuthConstants.AdminRole));
+            .AddPolicy(AuthConstants.AdminPolicy, p => p.RequireAuthenticatedUser().RequireRole(AuthConstants.AdminRole))
+            .AddPolicy(AuthConstants.SessionPolicy, p => p.AddAuthenticationSchemes(AuthConstants.CookieScheme).RequireAuthenticatedUser());
 
         services.AddOptions<ForwardedHeadersOptions>().Configure<IOptions<SecurityOptions>>(ConfigureForwardedHeaders);
         services.AddRateLimiter(ConfigureRateLimiter);

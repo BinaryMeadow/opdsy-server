@@ -80,6 +80,7 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddSingleton<ImportRecoveryService>();
         services.TryAddSingleton<OrganisationPreviewService>();
         services.TryAddSingleton<LibraryScanner>();
+        services.TryAddSingleton<ScanSchedule>();
         services.TryAddSingleton<ScanCoordinator>();
         services.TryAddSingleton<ILibraryScanScheduler>(sp => sp.GetRequiredService<ScanCoordinator>());
         services.AddHostedService(sp => sp.GetRequiredService<ImportRecoveryService>());

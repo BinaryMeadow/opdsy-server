@@ -6,6 +6,7 @@ import type { PublicationDetail } from '../api/types';
 import { ErrorMessage, Status } from '../components/Feedback';
 import styles from '../styles/ui.module.css';
 import coverStyles from './CoverPanel.module.css';
+import { Icon } from '../components/Icon';
 
 export function CoverPanel({ publication }: { publication: PublicationDetail }): ReactNode {
   const { t } = useTranslation();
@@ -46,6 +47,7 @@ export function CoverPanel({ publication }: { publication: PublicationDetail }):
         {action.isError ? <ErrorMessage error={action.error} /> : null}
         <div className={styles.field}>
           <label className={styles.label} htmlFor={inputId}>
+            <Icon name="image" size={18} />
             {t('cover.choose')}
           </label>
           <input
@@ -67,6 +69,7 @@ export function CoverPanel({ publication }: { publication: PublicationDetail }):
             className={styles.primary}
             disabled={file === null || action.isPending}
           >
+            <Icon name="upload" size={18} />
             {t('cover.upload')}
           </button>
           {publication.customCover ? (
@@ -78,6 +81,7 @@ export function CoverPanel({ publication }: { publication: PublicationDetail }):
                 run(null);
               }}
             >
+              <Icon name="retry" size={18} />
               {t('cover.reset')}
             </button>
           ) : null}

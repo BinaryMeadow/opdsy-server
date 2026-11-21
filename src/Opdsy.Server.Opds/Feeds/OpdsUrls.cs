@@ -13,7 +13,7 @@ internal sealed class OpdsUrls(HttpRequest request)
 
     private readonly string origin = request.Scheme + "://" + request.Host.ToUriComponent() + request.PathBase.ToUriComponent();
 
-    private static readonly string[] AtomNavigationPaths = ["", "/libraries", "/folders", "/authors", "/series", "/tags", "/languages"];
+    private static readonly string[] AtomNavigationPaths = ["", "/libraries", "/folders", "/authors", "/series", "/tags", "/languages", "/collections"];
 
     public string Absolute(string path) => origin + path;
 
@@ -43,6 +43,10 @@ internal sealed class OpdsUrls(HttpRequest request)
     public string Tags() => Absolute(Root + "/tags");
 
     public string Tag(int id) => Absolute(Root + "/tags/" + Number(id));
+
+    public string Collections() => Absolute(Root + "/collections");
+
+    public string Collection(int id) => Absolute(Root + "/collections/" + Number(id));
 
     public string Languages() => Absolute(Root + "/languages");
 

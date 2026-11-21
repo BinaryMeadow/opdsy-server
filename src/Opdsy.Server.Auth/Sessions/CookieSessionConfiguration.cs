@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Opdsy.Server.Auth.Http;
+using Opdsy.Server.Auth.WebLibrary;
 using Opdsy.Server.Data;
 
 namespace Opdsy.Server.Auth.Sessions;
@@ -25,7 +26,7 @@ internal static class CookieSessionConfiguration
         options.ExpireTimeSpan = SessionLifetime;
         options.SlidingExpiration = true;
         options.Events.OnRedirectToLogin = context =>
-            AuthProblems.WriteAsync(context.HttpContext, StatusCodes.Status401Unauthorized, "Sign-in required", "Sign in to the admin interface to continue.");
+            AuthProblems.WriteAsync(context.HttpContext, StatusCodes.Status401Unauthorized, "Sign-in required", "Sign in to continue.");
         options.Events.OnRedirectToAccessDenied = context =>
             AuthProblems.WriteAsync(context.HttpContext, StatusCodes.Status403Forbidden, "Forbidden", "You do not have access to this resource.");
         options.Events.OnValidatePrincipal = ValidateAsync;
@@ -59,7 +60,13 @@ internal static class CookieSessionConfiguration
         var stamp = principal?.FindFirstValue(AuthConstants.StampClaim);
         var db = context.HttpContext.RequestServices.GetRequiredService<OpdsyDbContext>();
         var user = id == 0 ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, context.HttpContext.RequestAborted);
-        if (user is null || user.IsDisabled || !user.IsAdmin || stamp != SessionStamp.For(user.PasswordHash))
+        var claimsAdmin = principal?.IsInRole(AuthConstants.AdminRole) == true;
+        var valid = user is not null
+            && !user.IsDisabled
+            && stamp == SessionStamp.For(user.PasswordHash)
+            && claimsAdmin == user.IsAdmin
+            && (user.IsAdmin || await context.HttpContext.RequestServices.GetRequiredService<WebLibraryState>().IsEnabledAsync(context.HttpContext.RequestAborted));
+        if (!valid)
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(AuthConstants.CookieScheme);

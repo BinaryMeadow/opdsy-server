@@ -1,32 +1,28 @@
-import { env, expect, expectAccessible, lookupIds, signIn, test } from './support';
+import { env, expect, expectAccessible, signIn, test } from './support';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-test('a library shows both OPDS addresses with copy buttons and a QR code', async ({
+test('settings shows one catalogue address for every library with copy buttons and a QR code', async ({
   page,
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  const ids = await lookupIds(page);
-  const id = String(ids.libraries.Fiction);
-  await page.goto(`/admin/libraries/${id}`);
+  await page.goto('/admin/settings');
   const v2 = page.getByTestId('opds-v2');
   const v1 = page.getByTestId('opds-v1');
-  await expect(v2).toHaveText(`${env.main}/opds/v2/libraries/${id}`);
-  await expect(v1).toHaveText(`${env.main}/opds/v1.2/libraries/${id}`);
+  await expect(v2).toHaveText(`${env.main}/opds/v2`);
+  await expect(v1).toHaveText(`${env.main}/opds/v1.2`);
 
-  await page.getByRole('button', { name: 'Copy the OPDS 2.0 address for Fiction' }).click();
+  await page.getByRole('button', { name: 'Copy the OPDS 2.0 address' }).click();
   await expect(page.getByText('Copied to the clipboard')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `${env.main}/opds/v2/libraries/${id}`,
-  );
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${env.main}/opds/v2`);
 
   const qr = page.getByRole('img', { name: /QR code for/ });
-  await expect(qr).toHaveAttribute('data-qr-value', `${env.main}/opds/v2/libraries/${id}`);
+  await expect(qr).toHaveAttribute('data-qr-value', `${env.main}/opds/v2`);
   await page.getByRole('button', { name: 'OPDS 1.2', exact: true }).click();
-  await expect(qr).toHaveAttribute('data-qr-value', `${env.main}/opds/v1.2/libraries/${id}`);
+  await expect(qr).toHaveAttribute('data-qr-value', `${env.main}/opds/v1.2`);
   const markup = await qr.evaluate((element) => element.outerHTML);
   expect(markup).not.toContain(env.password);
   expect(markup).not.toContain('@');
@@ -69,7 +65,7 @@ test('a library shows both OPDS addresses with copy buttons and a QR code', asyn
       description: 'BarcodeDetector is not available; the Vitest QR decoder covers decoding.',
     });
   } else {
-    expect(decoded).toBe(`${env.main}/opds/v1.2/libraries/${id}`);
+    expect(decoded).toBe(`${env.main}/opds/v1.2`);
   }
   await expectAccessible(page);
 });
@@ -81,7 +77,6 @@ test('a library can be added and deleted', async ({ page }) => {
   await page.getByLabel('Folder', { exact: true }).fill('temporary');
   await page.getByRole('button', { name: 'Create library' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Temporary' })).toBeVisible();
-  await expect(page.getByTestId('opds-v2')).toContainText('/opds/v2/libraries/');
   await page.getByRole('button', { name: 'Delete library' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Delete Temporary?');

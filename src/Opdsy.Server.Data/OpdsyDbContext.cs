@@ -25,6 +25,10 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
     public DbSet<ReadingProgress> ReadingProgress => Set<ReadingProgress>();
     public DbSet<PageIndex> PageIndexes => Set<PageIndex>();
     public DbSet<PageEntry> PageEntries => Set<PageEntry>();
+    public DbSet<Collection> Collections => Set<Collection>();
+    public DbSet<CollectionItem> CollectionItems => Set<CollectionItem>();
+    public DbSet<MetadataFieldLock> MetadataFieldLocks => Set<MetadataFieldLock>();
+    public DbSet<MetadataCacheEntry> MetadataCache => Set<MetadataCacheEntry>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -69,6 +73,8 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
         ConfigureUsers(modelBuilder);
         ConfigureProgress(modelBuilder);
         ConfigurePages(modelBuilder);
+        ConfigureCollections(modelBuilder);
+        ConfigureOnlineMetadata(modelBuilder);
         modelBuilder.Entity<Setting>(e => e.HasKey(x => x.Key));
     }
 
@@ -137,7 +143,13 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
             e.HasMany(x => x.Tags).WithMany(x => x.Publications).UsingEntity("PublicationTag");
         });
 
-        modelBuilder.Entity<Contributor>(e => e.HasIndex(x => x.Name).IsUnique());
+        modelBuilder.Entity<Contributor>(e =>
+        {
+            e.HasIndex(x => x.Name).IsUnique();
+            e.Property(x => x.Biography).HasMaxLength(20000);
+            e.Property(x => x.PhotoMediaType).HasMaxLength(32);
+            e.Property(x => x.MetadataSource).HasMaxLength(32);
+        });
 
         modelBuilder.Entity<PublicationContributor>(e =>
         {
@@ -168,7 +180,49 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
         });
     }
 
-    private static void ConfigureProgress(ModelBuilder modelBuilder) =>
+    private static void ConfigureCollections(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Collection>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(200).UseCollation("NOCASE");
+            e.Property(x => x.Description).HasMaxLength(2000);
+            e.HasIndex(x => x.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<CollectionItem>(e =>
+        {
+            e.HasKey(x => new { x.CollectionId, x.PublicationId });
+            e.HasIndex(x => x.PublicationId);
+            e.HasIndex(x => new { x.CollectionId, x.Position });
+            e.HasOne(x => x.Collection).WithMany(x => x.Items).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Publication).WithMany(x => x.CollectionItems).OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+
+    private static void ConfigureOnlineMetadata(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<MetadataFieldLock>(e =>
+        {
+            e.HasKey(x => new { x.PublicationId, x.Field });
+            e.Property(x => x.Field).HasMaxLength(32);
+            e.Property(x => x.LockedBy).HasMaxLength(64);
+            e.HasOne(x => x.Publication).WithMany().HasForeignKey(x => x.PublicationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MetadataCacheEntry>(e =>
+        {
+            e.ToTable("MetadataCache");
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(128);
+            e.Property(x => x.Provider).HasMaxLength(32);
+            e.Property(x => x.CreatedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.Property(x => x.ExpiresAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.HasIndex(x => x.ExpiresAt);
+        });
+    }
+
+    private static void ConfigureProgress(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<ReadingProgress>(e =>
         {
             e.ToTable("ReadingProgress");
@@ -180,6 +234,7 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
             e.HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Publication).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
+    }
 
     private static void ConfigureUsers(ModelBuilder modelBuilder)
     {

@@ -7,6 +7,7 @@ import { useLibraryAccess, useSaveLibraryAccess, useUsers } from '../api/users';
 import styles from '../styles/ui.module.css';
 import { Checkbox } from './Field';
 import { ErrorMessage, QueryState, Status } from './Feedback';
+import { Icon } from './Icon';
 
 function AccessForm({
   initial,
@@ -74,6 +75,7 @@ function AccessForm({
       ) : null}
       <div className={styles.row}>
         <button type="submit" className={styles.primary} disabled={save.isPending}>
+          <Icon name="check" size={18} />
           {t('access.save')}
         </button>
         <Status message={save.isSuccess ? t('common.saved') : null} />

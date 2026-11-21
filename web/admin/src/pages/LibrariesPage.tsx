@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useLibraries, useStartScan } from '../api/libraries';
+import { EmptyState } from '../components/EmptyState';
 import { ErrorMessage, QueryState } from '../components/Feedback';
 import { formatNumber } from '../components/format';
 import { LibraryStatus } from '../components/LibraryStatus';
-import { OpdsUrls } from '../components/OpdsLinks';
 import { Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
+import { Icon } from '../components/Icon';
 
 export function LibrariesPage(): ReactNode {
   const { t } = useTranslation();
@@ -16,20 +17,34 @@ export function LibrariesPage(): ReactNode {
   return (
     <Page
       title={t('libraries.title')}
+      icon="library"
       description={t('libraries.description')}
       actions={
         <Link className={styles.primary} to="/libraries/new">
+          <Icon name="plus" size={18} />
           {t('libraries.add')}
         </Link>
       }
     >
       {scan.isError ? <ErrorMessage error={scan.error} /> : null}
+      <p className={styles.muted}>
+        {t('libraries.oneCatalogue')} <Link to="/settings">{t('libraries.oneCatalogueLink')}</Link>
+      </p>
       <QueryState query={libraries}>
         {(items) =>
           items.length === 0 ? (
-            <p className={styles.muted}>{t('libraries.empty')}</p>
+            <EmptyState
+              icon="library"
+              title={t('libraries.empty')}
+              action={
+                <Link className={styles.primary} to="/libraries/new">
+                  <Icon name="plus" size={18} />
+                  {t('libraries.add')}
+                </Link>
+              }
+            />
           ) : (
-            <ul className={styles.list}>
+            <ul className={styles.grid}>
               {items.map((library) => (
                 <li key={library.id} className={styles.card} data-testid="library-card">
                   <div className={styles.cardHeader}>
@@ -56,13 +71,13 @@ export function LibrariesPage(): ReactNode {
                     <dt>{t('library.counts.publications')}</dt>
                     <dd>{formatNumber(library.counts.publications)}</dd>
                   </dl>
-                  <OpdsUrls library={library} />
                   <div className={styles.row}>
                     <Link
                       className={styles.button}
                       to={`/libraries/${String(library.id)}`}
                       aria-label={t('libraries.manageNamed', { name: library.name })}
                     >
+                      <Icon name="edit" size={18} />
                       {t('libraries.manage')}
                     </Link>
                     <button
@@ -74,6 +89,7 @@ export function LibrariesPage(): ReactNode {
                         scan.mutate(library.id);
                       }}
                     >
+                      <Icon name="sync" size={18} />
                       {t('scans.scanNow')}
                     </button>
                   </div>

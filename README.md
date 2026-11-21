@@ -8,6 +8,9 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 
 - Strict conformance to OPDS 2.0, the Readium Web Publication Manifest, Authentication for OPDS 1.0 and OPDS Progression, proven by an automated [conformance suite](docs/conformance.md).
 - Filesystem, managed and hybrid library organisation.
+- Curated collections, book uploads into managed libraries and duplicate detection.
+- Optional online metadata from Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, off by default, with field locks and undo.
+- A web library where every user can browse and read in the browser (EPUB, comics, PDF and audiobooks), with progress shared with the OPDSy app, or turned off for an OPDS-only server.
 - A single container with no external database, running as a non-root user.
 - No telemetry.
 
@@ -36,6 +39,7 @@ The [quick start](docs/quick-start.md) explains each step.
 | [Reverse proxy and HTTPS](docs/reverse-proxy.md)              | Caddy with Docker Compose, other proxies and trusted proxy settings.          |
 | [Reading apps](docs/clients.md)                               | Adding the server to OPDSy, KOReader, Thorium, Panels, Chunky and others.     |
 | [Admin interface](docs/admin.md)                              | The set-up wizard and every screen.                                           |
+| [Web library](docs/web-library.md)                            | Browsing and reading in the browser, progress sync and turning it off.        |
 | [Operations](docs/operations.md)                              | Backups, restore, export and import, health checks, metrics and Docker users. |
 | [Upgrading, rolling back and uninstalling](docs/upgrading.md) | Moving between versions and removing the server.                              |
 | [Troubleshooting](docs/troubleshooting.md)                    | Permissions, network shares, sign-in failures and missing covers.             |
@@ -49,11 +53,27 @@ The [specification](docs/specificationV2.md) and the [architecture decision reco
 
 Requirements: .NET SDK 10, Node.js 22.12 or later (for the admin interface and documentation tooling) and Docker (optional). Java is optional; without it the Atom schema validation step is skipped.
 
+### Run locally
+
+From the repository root, build the admin interface, point the server at writable configuration and books directories, then start it:
+
+```sh
+(cd web/admin && npm ci && npm run build)
+mkdir -p "$HOME/.local/share/opdsy-server/config" "$HOME/Books"
+Opdsy__ConfigDirectory="$HOME/.local/share/opdsy-server/config" \
+Opdsy__BooksDirectory="$HOME/Books" \
+Opdsy__Security__AllowInsecureLocalHttp=true \
+  dotnet run --project src/Opdsy.Server.Host
+```
+
+Open `http://localhost:8080/admin` and complete the set-up wizard. The server listens on port 8080 by default; set `Opdsy__Port` to use another port. To check that it is ready, run `curl -fsS http://localhost:8080/health/ready`. Allowing HTTP credentials is suitable only on a trusted local network; use HTTPS for other access. Stop the server with Ctrl+C.
+
+### Build and verify
+
 ```sh
 npm ci                      # documentation linting tools
 dotnet tool restore         # dotnet-ef
 ./verify.sh                 # the full local quality gate; run before every push
-dotnet run --project src/Opdsy.Server.Host
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and coding standards.

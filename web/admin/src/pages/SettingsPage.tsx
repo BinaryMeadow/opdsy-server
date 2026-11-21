@@ -3,13 +3,17 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCheckForUpdate, useSaveSettings, useSettings, useUpdateStatus } from '../api/system';
-import type { Settings, UpdateStatus } from '../api/types';
+import type { Settings } from '../api/system';
+import type { UpdateStatus } from '../api/types';
 import { Checkbox } from '../components/Field';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
 import { formatDateTime } from '../components/format';
 import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import { AppearancePanel } from './AppearancePanel';
+import { ConnectReaderCard } from './ConnectReaderCard';
+import { ScanSettings, WebLibrarySettings } from './SettingsSections';
+import { Icon } from '../components/Icon';
 
 function updateMessage(status: UpdateStatus | undefined, t: TFunction): string | null {
   if (status?.enabled !== true) {
@@ -64,6 +68,7 @@ function UpdateSettings({ settings }: { settings: Settings }): ReactNode {
             check.mutate();
           }}
         >
+          <Icon name="retry" size={18} />
           {t('updates.checkNow')}
         </button>
         <Status message={updateMessage(check.data ?? status.data, t)} />
@@ -85,12 +90,6 @@ function ServerSettings({ settings }: { settings: Settings }): ReactNode {
       <dd>
         <code>{settings.booksDirectory}</code>
       </dd>
-      <dt>{t('settings.watcher')}</dt>
-      <dd>{yesNo(settings.watcherEnabled)}</dd>
-      <dt>{t('settings.reconciliation')}</dt>
-      <dd>
-        <code>{settings.reconciliationInterval}</code>
-      </dd>
       <dt>{t('settings.missingGrace')}</dt>
       <dd>
         <code>{settings.missingGracePeriod}</code>
@@ -105,14 +104,21 @@ export function SettingsPage(): ReactNode {
   const { t } = useTranslation();
   const settings = useSettings();
   return (
-    <Page title={t('settings.title')} description={t('settings.description')}>
-      <Card title={t('appearance.title')}>
+    <Page icon="settings" title={t('settings.title')} description={t('settings.description')}>
+      <ConnectReaderCard />
+      <Card title={t('appearance.title')} icon="palette">
         <AppearancePanel />
       </Card>
-      <Card title={t('updates.title')}>
+      <Card title={t('settings.webLibrary.title')} icon="library">
+        <QueryState query={settings}>{(data) => <WebLibrarySettings settings={data} />}</QueryState>
+      </Card>
+      <Card title={t('settings.scanning.title')} icon="radar">
+        <QueryState query={settings}>{(data) => <ScanSettings settings={data} />}</QueryState>
+      </Card>
+      <Card title={t('updates.title')} icon="bell">
         <QueryState query={settings}>{(data) => <UpdateSettings settings={data} />}</QueryState>
       </Card>
-      <Card title={t('settings.server')}>
+      <Card title={t('settings.server')} icon="server">
         <p className={styles.muted}>{t('settings.serverDescription')}</p>
         <QueryState query={settings}>{(data) => <ServerSettings settings={data} />}</QueryState>
       </Card>

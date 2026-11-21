@@ -46,7 +46,38 @@ public sealed class SessionTests
     }
 
     [Fact]
-    public async Task Readers_wrong_passwords_and_app_passwords_cannot_start_a_session()
+    public async Task Readers_sign_in_to_the_web_library_but_cannot_use_the_admin_api()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var client = host.CreateClient();
+
+        using var signIn = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = AuthTestHost.ReaderName, password = AuthTestHost.ReaderPassword }, Token);
+        Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        using var status = await client.GetAsync(new Uri("/api/session", UriKind.Relative), Token);
+        using var body = JsonDocument.Parse(await status.Content.ReadAsStringAsync(Token));
+        Assert.True(body.RootElement.GetProperty("authenticated").GetBoolean());
+        Assert.Equal("reader", body.RootElement.GetProperty("role").GetString());
+        Assert.True(body.RootElement.GetProperty("webLibrary").GetBoolean());
+
+        using var users = await client.GetAsync(new Uri("/api/admin/users", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.Forbidden, users.StatusCode);
+    }
+
+    [Fact]
+    public async Task Readers_cannot_start_a_session_when_the_web_library_is_turned_off()
+    {
+        await using var host = await AuthTestHost.StartAsync(new Dictionary<string, string?> { ["Opdsy:WebLibrary:Enabled"] = "false" });
+        using var client = host.CreateClient();
+
+        using var reader = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = AuthTestHost.ReaderName, password = AuthTestHost.ReaderPassword }, Token);
+        Assert.Equal(HttpStatusCode.Forbidden, reader.StatusCode);
+        Assert.Contains("Web library", await reader.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        using var admin = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = AuthTestHost.AdminName, password = AuthTestHost.AdminPassword }, Token);
+        Assert.Equal(HttpStatusCode.OK, admin.StatusCode);
+    }
+
+    [Fact]
+    public async Task Wrong_passwords_and_app_passwords_cannot_start_a_session()
     {
         await using var host = await AuthTestHost.StartAsync();
         using var admin = host.CreateClient(AuthTestHost.AdminName, AuthTestHost.AdminPassword);
@@ -56,7 +87,7 @@ public sealed class SessionTests
         var appPassword = json.RootElement.GetProperty("password").GetString()!;
         using var client = host.CreateClient();
 
-        foreach (var (user, password) in new[] { (AuthTestHost.ReaderName, AuthTestHost.ReaderPassword), (AuthTestHost.AdminName, "not the password"), (AuthTestHost.AdminName, appPassword) })
+        foreach (var (user, password) in new[] { (AuthTestHost.ReaderName, "not the password"), (AuthTestHost.AdminName, "not the password"), (AuthTestHost.AdminName, appPassword) })
         {
             using var response = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = user, password }, Token);
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

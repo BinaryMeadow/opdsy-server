@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api/client';
 import { isAdmin, useSession, useSignIn } from '../api/session';
+import type { Session } from '../api/types';
 import { Loading } from '../components/Feedback';
 import { Field } from '../components/Field';
-import { Page } from '../components/Page';
+import { AuthPage } from '../components/AuthPage';
+import { Icon } from '../components/Icon';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 
@@ -15,6 +17,9 @@ function safeNext(value: string | null): string {
 }
 
 function signInError(error: unknown, t: (key: string) => string): string {
+  if (error instanceof ApiError && error.status === 403) {
+    return t('signIn.webLibraryOff');
+  }
   if (error instanceof ApiError && error.status === 429) {
     return t('signIn.throttled');
   }
@@ -24,29 +29,70 @@ function signInError(error: unknown, t: (key: string) => string): string {
   return t('errors.generic');
 }
 
-export function SignInPage(): ReactNode {
+interface SignInPageProps {
+  area: 'admin' | 'library';
+}
+
+function ReaderNotice({ webLibrary }: { webLibrary: boolean }): ReactNode {
+  const { t } = useTranslation();
+  if (webLibrary) {
+    window.location.assign('/library/');
+    return <Loading />;
+  }
+  return (
+    <AuthPage title={t('signIn.readerTitle')} description={t('signIn.readerNoAdmin')}>
+      <span />
+    </AuthPage>
+  );
+}
+
+function sessionGate(
+  pending: boolean,
+  data: Session | undefined,
+  area: SignInPageProps['area'],
+  next: string | null,
+): ReactNode {
+  if (pending) {
+    return <Loading />;
+  }
+  if (data?.setupRequired === true) {
+    if (area === 'library') {
+      window.location.assign('/admin/setup');
+      return <Loading />;
+    }
+    return <Navigate to="/setup" replace />;
+  }
+  const signedIn = data?.authenticated === true;
+  if (isAdmin(data) || (area === 'library' && signedIn)) {
+    return <Navigate to={safeNext(next)} replace />;
+  }
+  if (signedIn) {
+    return <ReaderNotice webLibrary={data.webLibrary} />;
+  }
+  return null;
+}
+
+export function SignInPage({ area }: SignInPageProps): ReactNode {
   const { t } = useTranslation();
   const session = useSession();
   const signIn = useSignIn();
   const [params] = useSearchParams();
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
-  if (session.isPending) {
-    return <Loading />;
-  }
-  if (session.data?.setupRequired === true) {
-    return <Navigate to="/setup" replace />;
-  }
-  if (isAdmin(session.data)) {
-    return <Navigate to={safeNext(params.get('next'))} replace />;
+  const gate = sessionGate(session.isPending, session.data, area, params.get('next'));
+  if (gate !== null) {
+    return gate;
   }
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     signIn.mutate({ userName: userName.trim(), password });
   };
   return (
-    <Page title={t('signIn.title')} description={t('signIn.description')}>
-      <form className={formStyles.narrowForm} onSubmit={submit} noValidate>
+    <AuthPage
+      title={area === 'library' ? t('signIn.libraryTitle') : t('signIn.title')}
+      description={area === 'library' ? t('signIn.libraryDescription') : t('signIn.description')}
+    >
+      <form className={formStyles.authForm} onSubmit={submit} noValidate>
         {signIn.isError ? (
           <div className={styles.error} role="alert">
             {signInError(signIn.error, t)}
@@ -83,16 +129,17 @@ export function SignInPage(): ReactNode {
             />
           )}
         </Field>
-        <div>
+        <div className={formStyles.authActions}>
           <button
             type="submit"
             className={styles.primary}
             disabled={signIn.isPending || userName.trim() === '' || password === ''}
           >
+            <Icon name="lock" size={18} />
             {signIn.isPending ? t('signIn.signingIn') : t('signIn.submit')}
           </button>
         </div>
       </form>
-    </Page>
+    </AuthPage>
   );
 }

@@ -1,11 +1,13 @@
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
+using Opdsy.Server.Auth.WebLibrary;
 
 namespace Opdsy.Server.Host.Web;
 
 public static class AdminUi
 {
     public const string BasePath = "/admin";
+    public const string LibraryPath = WebLibraryGateMiddleware.UiPath;
     private const string IndexFile = "index.html";
 
     public static string ResolveDirectory(ServerOptions options)
@@ -46,10 +48,14 @@ public static class AdminUi
     public static IEndpointRouteBuilder MapOpdsyAdminUi(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        endpoints.MapGet("/", () => Results.Redirect(BasePath + "/")).AllowAnonymous().ExcludeFromDescription();
+        endpoints.MapGet("/", async (WebLibraryState state, CancellationToken cancellationToken) =>
+            Results.Redirect((await state.IsEnabledAsync(cancellationToken) ? LibraryPath : BasePath) + "/")).AllowAnonymous().ExcludeFromDescription();
         endpoints.MapMethods(BasePath, [HttpMethods.Get, HttpMethods.Head], (HttpContext context, IOptions<ServerOptions> options) =>
             context.Request.Path.Value?.EndsWith('/') == true ? Index(null, context, options) : Results.Redirect(BasePath + "/")).AllowAnonymous().ExcludeFromDescription();
         endpoints.MapMethods(BasePath + "/{**path}", [HttpMethods.Get, HttpMethods.Head], Index).AllowAnonymous().ExcludeFromDescription();
+        endpoints.MapMethods(LibraryPath, [HttpMethods.Get, HttpMethods.Head], (HttpContext context, IOptions<ServerOptions> options) =>
+            context.Request.Path.Value?.EndsWith('/') == true ? Index(null, context, options) : Results.Redirect(LibraryPath + "/")).AllowAnonymous().ExcludeFromDescription();
+        endpoints.MapMethods(LibraryPath + "/{**path}", [HttpMethods.Get, HttpMethods.Head], Index).AllowAnonymous().ExcludeFromDescription();
         endpoints.MapMethods("/branding/icon", [HttpMethods.Get, HttpMethods.Head], Icon).AllowAnonymous().ExcludeFromDescription();
         return endpoints;
     }
@@ -66,14 +72,33 @@ public static class AdminUi
         return Results.File(file, "text/html; charset=utf-8");
     }
 
+    private static readonly (string FileName, string ContentType)[] IconCandidates =
+    [
+        ("icon.svg", "image/svg+xml"),
+        ("logo.png", "image/png"),
+        ("icon.png", "image/png"),
+    ];
+
+    public static (string Path, string ContentType)? ResolveIcon(string brandingDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(brandingDirectory);
+        foreach (var (fileName, contentType) in IconCandidates)
+        {
+            var path = Path.Combine(brandingDirectory, fileName);
+            if (File.Exists(path))
+            {
+                return (path, contentType);
+            }
+        }
+
+        return null;
+    }
+
     private static IResult Icon(HttpContext context)
     {
-        var directory = Path.Combine(AppContext.BaseDirectory, "wwwroot", "branding");
-        var svg = Path.Combine(directory, "icon.svg");
-        var png = Path.Combine(directory, "icon.png");
         context.Response.Headers.CacheControl = "public, max-age=86400";
-        return File.Exists(svg) ? Results.File(svg, "image/svg+xml")
-            : File.Exists(png) ? Results.File(png, "image/png")
+        return ResolveIcon(Path.Combine(AppContext.BaseDirectory, "wwwroot", "branding")) is { } icon
+            ? Results.File(icon.Path, icon.ContentType)
             : Results.NotFound();
     }
 }

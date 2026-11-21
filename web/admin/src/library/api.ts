@@ -1,0 +1,161 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { ApiError, api } from '../api/client';
+import type { ProgressionDocument } from './progression';
+import { parseDocument } from './progression';
+import type { BrowseState } from './query';
+import { apiQuery } from './query';
+import type {
+  WebAudiobook,
+  WebAuthor,
+  WebCard,
+  WebCollectionDetail,
+  WebCollectionSummary,
+  WebEpub,
+  WebFacets,
+  WebLibrarySummary,
+  WebListing,
+  WebPage,
+  WebPages,
+  WebPublicationDetail,
+  WebShelf,
+} from './types';
+
+const ROOT = '/api/library';
+
+export function publicationPath(id: number, suffix = ''): string {
+  return `${ROOT}/publications/${String(id)}${suffix}`;
+}
+
+export function useWebLibraries(enabled: boolean): UseQueryResult<WebLibrarySummary[]> {
+  return useQuery({
+    queryKey: ['library', 'libraries'],
+    queryFn: () => api.get<WebLibrarySummary[]>(`${ROOT}/libraries`),
+    enabled,
+  });
+}
+
+export function useHome(): UseQueryResult<{ shelves: WebShelf[] }> {
+  return useQuery({
+    queryKey: ['library', 'home'],
+    queryFn: () => api.get<{ shelves: WebShelf[] }>(`${ROOT}/home`),
+  });
+}
+
+export function useBrowse(
+  state: BrowseState,
+  skip: number,
+  take: number,
+): UseQueryResult<WebPage<WebCard>> {
+  const query = apiQuery(state, skip, take);
+  return useQuery({
+    queryKey: ['library', 'publications', query],
+    queryFn: () => api.get<WebPage<WebCard>>(`${ROOT}/publications?${query}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function fetchAll(state: BrowseState, limit = 5000): Promise<WebCard[]> {
+  const load = async (skip: number, found: WebCard[]): Promise<WebCard[]> => {
+    const page = await api.get<WebPage<WebCard>>(
+      `${ROOT}/publications?${apiQuery(state, skip, 100)}`,
+    );
+    const items = [...found, ...page.items];
+    return page.items.length === 0 || items.length >= Math.min(page.total, limit)
+      ? items
+      : load(skip + page.items.length, items);
+  };
+  return load(0, []);
+}
+
+export function useFacets(state: BrowseState): UseQueryResult<WebFacets> {
+  const query = apiQuery({ ...state, sort: null, order: null }, 0, 1);
+  return useQuery({
+    queryKey: ['library', 'facets', query],
+    queryFn: () => api.get<WebFacets>(`${ROOT}/facets?${query}`),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+export function usePublication(id: number): UseQueryResult<WebPublicationDetail> {
+  return useQuery({
+    queryKey: ['library', 'publication', id],
+    queryFn: () => api.get<WebPublicationDetail>(publicationPath(id)),
+  });
+}
+
+function listing<T extends WebListing>(kind: string, id: number, skip: number) {
+  return {
+    queryKey: ['library', kind, id, skip],
+    queryFn: () => api.get<T>(`${ROOT}/${kind}/${String(id)}?skip=${String(skip)}&take=48`),
+    placeholderData: keepPreviousData,
+  };
+}
+
+export function useSeries(id: number): UseQueryResult<WebListing> {
+  return useQuery(listing<WebListing>('series', id, 0));
+}
+
+export function useAuthor(id: number, skip: number): UseQueryResult<WebAuthor> {
+  return useQuery(listing<WebAuthor>('authors', id, skip));
+}
+
+export function useCollections(): UseQueryResult<WebCollectionSummary[]> {
+  return useQuery({
+    queryKey: ['library', 'collections'],
+    queryFn: () => api.get<WebCollectionSummary[]>(`${ROOT}/collections`),
+  });
+}
+
+export function useCollection(id: number, skip: number): UseQueryResult<WebCollectionDetail> {
+  return useQuery(listing<WebCollectionDetail>('collections', id, skip));
+}
+
+export function usePages(id: number, enabled: boolean): UseQueryResult<WebPages> {
+  return useQuery({
+    queryKey: ['library', 'pages', id],
+    queryFn: () => api.get<WebPages>(publicationPath(id, '/pages')),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+export function useAudiobook(id: number, enabled: boolean): UseQueryResult<WebAudiobook> {
+  return useQuery({
+    queryKey: ['library', 'audiobook', id],
+    queryFn: () => api.get<WebAudiobook>(publicationPath(id, '/audiobook')),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+export function useEpub(id: number, enabled: boolean): UseQueryResult<WebEpub> {
+  return useQuery({
+    queryKey: ['library', 'epub', id],
+    queryFn: () => api.get<WebEpub>(publicationPath(id, '/epub')),
+    enabled,
+    staleTime: Infinity,
+  });
+}
+
+async function readProgression(id: number): Promise<ProgressionDocument | null> {
+  const response = await fetch(publicationPath(id, '/progression'), {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { Accept: 'application/opds-progression+json' },
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status);
+  }
+  return parseDocument(await response.text());
+}
+
+export function useProgression(id: number): UseQueryResult<ProgressionDocument | null> {
+  return useQuery({
+    queryKey: ['library', 'progression', id],
+    queryFn: () => readProgression(id),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}

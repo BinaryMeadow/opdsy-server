@@ -49,6 +49,7 @@ internal static class Runner
         new AtomFacetsCheck(),
         new PseCheck(),
         new FolderTreeCheck(),
+        new CollectionCheck(),
     ];
 
     public static async Task<int> RunAsync(Options options, TextWriter output, CancellationToken cancellationToken)

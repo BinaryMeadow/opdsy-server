@@ -1,0 +1,154 @@
+export interface WebNamed {
+  id: number;
+  name: string;
+}
+
+export interface WebProgress {
+  progression: number;
+  finished: boolean;
+  modified: string;
+}
+
+export interface WebCard {
+  id: number;
+  title: string;
+  authors: WebNamed[];
+  series: WebNamed | null;
+  seriesPosition: number | null;
+  formats: string[];
+  kind: string;
+  added: string;
+  published: string | null;
+  language: string | null;
+  cover: string | null;
+  progress: WebProgress | null;
+  unavailable: boolean;
+}
+
+export interface WebPage<T> {
+  total: number;
+  skip: number;
+  take: number;
+  items: T[];
+}
+
+export interface WebShelf {
+  key: string;
+  title: string;
+  libraryId: number | null;
+  total: number;
+  items: WebCard[];
+}
+
+export interface WebLibrarySummary {
+  id: number;
+  name: string;
+  count: number;
+}
+
+export interface WebFacetValue {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface WebFacets {
+  libraries: WebFacetValue[];
+  formats: WebFacetValue[];
+  authors: WebFacetValue[];
+  series: WebFacetValue[];
+  tags: WebFacetValue[];
+  languages: WebFacetValue[];
+}
+
+export interface WebFile {
+  id: number;
+  mediaType: string;
+  fileName: string;
+  length: number;
+  libraryId: number;
+  libraryName: string;
+  duration: number | null;
+  trackTitle: string | null;
+}
+
+export interface WebReaders {
+  epub: boolean;
+  pages: boolean;
+  pdf: boolean;
+  audio: boolean;
+}
+
+export interface WebPublicationDetail {
+  card: WebCard;
+  subtitle: string | null;
+  description: string | null;
+  publisher: string | null;
+  numberOfPages: number | null;
+  duration: number | null;
+  readingProgression: string | null;
+  contributors: (WebNamed & { role: string })[];
+  tags: WebNamed[];
+  files: WebFile[];
+  collections: WebNamed[];
+  seriesItems: WebCard[];
+  readers: WebReaders;
+}
+
+export interface WebListing {
+  id: number;
+  name: string;
+  total: number;
+  items: WebCard[];
+}
+
+export interface WebAuthor extends WebListing {
+  sortAs: string | null;
+  biography: string | null;
+  photo: string | null;
+}
+
+export interface WebCollectionSummary {
+  id: number;
+  name: string;
+  description: string | null;
+  count: number;
+  coverPublicationId: number | null;
+  cover: string | null;
+  updatedAt: string;
+}
+
+export interface WebCollectionDetail extends WebListing {
+  description: string | null;
+  updatedAt: string;
+}
+
+export interface WebPages {
+  fileId: number;
+  mediaType: string;
+  readingProgression: string | null;
+  pages: { index: number; mediaType: string; width: number | null; height: number | null }[];
+}
+
+export interface WebTrack {
+  index: number;
+  fileId: number;
+  mediaType: string;
+  title: string | null;
+  duration: number;
+  start: number;
+}
+
+export interface WebAudiobook {
+  duration: number;
+  tracks: WebTrack[];
+  chapters: { title: string; start: number }[];
+}
+
+export interface WebEpub {
+  fileId: number;
+  title: string | null;
+  direction: string | null;
+  spine: { index: number; href: string; mediaType: string; linear: boolean }[];
+  toc: { label: string; href: string; depth: number }[];
+}

@@ -54,14 +54,14 @@ export function HealthPage(): ReactNode {
   const { t } = useTranslation();
   const health = useHealth();
   return (
-    <Page title={t('health.title')} description={t('health.description')}>
+    <Page icon="pulse" title={t('health.title')} description={t('health.description')}>
       <QueryState query={health}>
         {(data) => (
           <>
-            <Card title={t('health.overview')}>
+            <Card title={t('health.overview')} icon="pulse">
               <Overview health={data} />
             </Card>
-            <Card title={t('health.libraries')}>
+            <Card title={t('health.libraries')} icon="library">
               <TableWrap label={t('health.libraries')}>
                 <table className={styles.table}>
                   <caption className={styles.visuallyHidden}>{t('health.libraries')}</caption>

@@ -21,6 +21,7 @@ public sealed partial class ImportService(
     public const string PreviewedEvent = "organisation.import.previewed";
     public const string ConfirmedEvent = "organisation.import.confirmed";
     public const string UndoneEvent = "organisation.import.undone";
+    public const string UploadsNeedManagedLibrary = "Uploads need a managed library with a template and an incoming directory. The server never writes to filesystem or hybrid libraries.";
 
     private readonly ConcurrentDictionary<int, SemaphoreSlim> locks = new();
 
@@ -43,6 +44,44 @@ public sealed partial class ImportService(
             var view = executor.Replay(plan).ToView();
             LogPreviewed(plan.BatchId, libraryId, view.Planned, view.Skipped);
             await AuditAsync(PreviewedEvent, actor, $"Library {libraryId}, batch {plan.BatchId}: {view.Planned} planned, {view.Skipped} skipped.", cancellationToken);
+            return new OrganisationResult<ImportBatchView>(view, null);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public OrganisationResult<string> UploadDirectory(int libraryId)
+    {
+        var target = Importable(libraryId);
+        return target.Incoming is { } incoming
+            ? new OrganisationResult<string>(incoming, null)
+            : new OrganisationResult<string>(null, target.Error!.StatusCode == 404 ? target.Error : OrganisationError.Conflict(UploadsNeedManagedLibrary));
+    }
+
+    public async Task<OrganisationResult<ImportBatchView>> ImportAsync(int libraryId, IReadOnlySet<string> sources, OrganisationActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(actor);
+        var target = Importable(libraryId);
+        if (target is not { Definition: { } definition, Template: { } template, Incoming: { } incoming })
+        {
+            return Fail(target.Error!);
+        }
+
+        var gate = locks.GetOrAdd(libraryId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var root = new LibraryRoot(libraryId, definition.RootPath, definition.Include, definition.Exclude);
+            var request = new ImportPlanRequest(libraryId, incoming, root, template, timeProvider.GetUtcNow()) { Only = sources };
+            var plan = await planner.PlanAsync(request, cancellationToken);
+            store.SavePlan(plan);
+            var view = executor.Run(plan, executor.Replay(plan), CancellationToken.None).ToView();
+            scheduler.RequestScan(libraryId);
+            LogExecuted(ConfirmedEvent, plan.BatchId, view.Moved, view.Restored, view.Failed);
+            await AuditAsync(ConfirmedEvent, actor, $"Library {libraryId}, batch {plan.BatchId}: {view.Moved} uploaded files moved, {view.Skipped} skipped, {view.Failed} failed.", cancellationToken);
             return new OrganisationResult<ImportBatchView>(view, null);
         }
         finally

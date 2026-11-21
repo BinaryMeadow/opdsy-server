@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api/client';
 import styles from '../styles/ui.module.css';
+import { Icon } from './Icon';
 
 function errorText(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
@@ -27,6 +28,7 @@ export function ErrorMessage({ error, onRetry }: ErrorMessageProps): ReactNode {
         {onRetry === undefined ? null : (
           <div>
             <button type="button" className={styles.button} onClick={onRetry}>
+              <Icon name="retry" size={18} />
               {t('common.retry')}
             </button>
           </div>

@@ -1,13 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Opdsy.Server.Admin.Backups;
+using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Admin.Diagnostics;
+using Opdsy.Server.Admin.Duplicates;
 using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Admin.Logs;
+using Opdsy.Server.Admin.OnlineMetadata;
 using Opdsy.Server.Admin.Publications;
 using Opdsy.Server.Admin.Settings;
 using Opdsy.Server.Admin.Transfer;
 using Opdsy.Server.Admin.Updates;
+using Opdsy.Server.Admin.Uploads;
+using Opdsy.Server.Metadata.Online;
 
 namespace Opdsy.Server.Admin;
 
@@ -32,7 +37,34 @@ public static class AdminServiceCollectionExtensions
         services.TryAddScoped<ScanAdminService>();
         services.TryAddScoped<PublicationAdminService>();
         services.TryAddScoped<SystemAdminService>();
+        services.TryAddScoped<CollectionAdminService>();
+        services.AddOptions<UploadOptions>().BindConfiguration(UploadOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+        services.TryAddScoped<UploadService>();
+        services.TryAddScoped<DuplicateService>();
+        AddOnlineMetadata(services);
         return services;
+    }
+
+    private static void AddOnlineMetadata(IServiceCollection services)
+    {
+        services.AddOptions<OnlineMetadataOptions>().BindConfiguration(OnlineMetadataOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+        services.TryAddSingleton(_ => MetadataProviderRegistry.CreateDefault());
+        services.TryAddSingleton<OnlineMetadataSettingsService>();
+        services.TryAddSingleton<MetadataCacheStore>();
+        services.TryAddSingleton<OnlineMetadataClient>();
+        services.TryAddSingleton<MetadataCandidateCache>();
+        services.AddHttpClient(OnlineMetadataClient.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromMinutes(5);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(OnlineMetadataClient.UserAgent);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All, UseCookies = false });
+        services.TryAddScoped<MetadataLookupService>();
+        services.TryAddScoped<MetadataLockService>();
+        services.TryAddScoped<ContributorMetadataService>();
+        services.TryAddScoped<ImportMatchService>();
+        services.TryAddSingleton<MetadataJobRunner>();
+        services.AddHostedService(sp => sp.GetRequiredService<MetadataJobRunner>());
     }
 
     private static void AddOperations(IServiceCollection services)

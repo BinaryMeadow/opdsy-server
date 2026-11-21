@@ -3,11 +3,16 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Admin.Diagnostics;
+using Opdsy.Server.Admin.Duplicates;
 using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Admin.Logs;
+using Opdsy.Server.Admin.OnlineMetadata;
 using Opdsy.Server.Admin.Publications;
 using Opdsy.Server.Admin.Updates;
+using Opdsy.Server.Admin.Uploads;
+using Opdsy.Server.Auth.Users;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Publications;
 
@@ -24,6 +29,10 @@ public static class AdminEndpoints
         MapLibraries(admin);
         MapPublications(admin);
         MapSystem(admin);
+        CollectionEndpoints.Map(admin);
+        UploadEndpoints.Map(admin);
+        DuplicateEndpoints.Map(admin);
+        OnlineMetadataEndpoints.Map(admin);
         OperationsEndpoints.MapOperations(admin);
         return endpoints;
     }
@@ -80,8 +89,8 @@ public static class AdminEndpoints
     {
         admin.MapGet("/health", async (SystemAdminService service, CancellationToken ct) => TypedResults.Ok(await service.HealthAsync(ct)));
         admin.MapGet("/settings", async (SystemAdminService service, CancellationToken ct) => TypedResults.Ok(await service.SettingsAsync(ct)));
-        admin.MapPut("/settings", async (SettingsRequest? request, SystemAdminService service, CancellationToken ct) =>
-            request is null ? BodyRequired() : Results.Ok(await service.UpdateSettingsAsync(request, ct)));
+        admin.MapPut("/settings", async (SettingsRequest? request, HttpContext context, SystemAdminService service, CancellationToken ct) =>
+            request is null ? BodyRequired() : ValueResult(await service.UpdateSettingsAsync(request, AuditActor.From(context), ct)));
         admin.MapGet("/logs", (string? level, int? limit, LogBuffer logs) =>
             TypedResults.Ok(logs.Read(level, Math.Clamp(limit ?? 200, 1, LogBuffer.Capacity))));
         admin.MapGet("/update", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(false, ct)));
@@ -126,6 +135,17 @@ public static class AdminEndpoints
             StatusCodes.Status201Created => Results.Json(new { id = result.Value }, statusCode: StatusCodes.Status201Created),
             _ => Results.Ok(new { id = result.Value }),
         };
+    }
+
+    private static IResult ValueResult<T>(AdminResult<T> result)
+    {
+        if (result.Succeeded)
+        {
+            return Results.Ok(result.Value);
+        }
+
+        var extensions = result.Errors is null ? null : new Dictionary<string, object?> { ["errors"] = result.Errors };
+        return TypedResults.Problem(result.Error, statusCode: result.StatusCode, extensions: extensions);
     }
 
     private static IResult OkOrNotFound<T>(T? value) where T : class => value is null ? PublicationNotFound() : Results.Ok(value);

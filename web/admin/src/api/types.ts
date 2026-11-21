@@ -6,6 +6,7 @@ export interface Session {
   userName: string | null;
   role: string | null;
   setupRequired: boolean;
+  webLibrary: boolean;
 }
 
 export interface HybridRule {
@@ -170,6 +171,7 @@ export interface OrganisationPreview {
   mode: OrganisationMode;
   publications: number;
   changed: number;
+  folderCount: number;
   truncated: boolean;
   folders: { path: string; count: number }[];
   files: {
@@ -211,6 +213,7 @@ export interface UserSummary {
   role: Role;
   isDisabled: boolean;
   createdAt: string;
+  limitedLibraryAccess: boolean;
 }
 
 export interface AppPasswordSummary {
@@ -224,6 +227,23 @@ export interface AppPasswordSummary {
 export interface CreatedAppPassword {
   appPassword: AppPasswordSummary;
   password: string;
+}
+
+export interface UserLibraryAccessItem {
+  libraryId: number;
+  name: string;
+  restricted: boolean;
+  allowAnonymous: boolean;
+  granted: boolean;
+  hasAccess: boolean;
+}
+
+export interface UserLibraryAccess {
+  userId: number;
+  userName: string;
+  isAdmin: boolean;
+  limited: boolean;
+  libraries: UserLibraryAccessItem[];
 }
 
 export interface LibraryAccess {
@@ -252,17 +272,6 @@ export interface Health {
   version: string;
   startedAt: string;
   uptimeSeconds: number;
-}
-
-export interface Settings {
-  updateChecks: boolean;
-  updateChecksConfigured: boolean;
-  allowInsecureLocalHttp: boolean;
-  watcherEnabled: boolean;
-  reconciliationInterval: string;
-  missingGracePeriod: string;
-  configDirectory: string;
-  booksDirectory: string;
 }
 
 export interface LogItem {

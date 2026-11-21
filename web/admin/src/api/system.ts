@@ -2,7 +2,29 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { api } from './client';
 import { keys } from './keys';
-import type { Health, LogItem, Settings, UpdateStatus } from './types';
+import type { Health, LogItem, UpdateStatus } from './types';
+
+export interface Settings {
+  updateChecks: boolean;
+  updateChecksConfigured: boolean;
+  allowInsecureLocalHttp: boolean;
+  watcherEnabled: boolean;
+  reconciliationInterval: string;
+  missingGracePeriod: string;
+  configDirectory: string;
+  booksDirectory: string;
+  webLibrary: boolean;
+  webLibraryConfigured: boolean;
+  watcherDefault: boolean;
+  reconciliationDefault: string;
+}
+
+export interface SettingsUpdate {
+  updateChecks?: boolean;
+  webLibrary?: boolean;
+  watcherEnabled?: boolean;
+  reconciliationInterval?: string;
+}
 
 export function useHealth(): UseQueryResult<Health> {
   return useQuery({
@@ -19,11 +41,10 @@ export function useSettings(): UseQueryResult<Settings> {
   });
 }
 
-export function useSaveSettings(): UseMutationResult<Settings, Error, { updateChecks: boolean }> {
+export function useSaveSettings(): UseMutationResult<Settings, Error, SettingsUpdate> {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (request: { updateChecks: boolean }) =>
-      api.put<Settings>('/api/admin/settings', request),
+    mutationFn: (request: SettingsUpdate) => api.put<Settings>('/api/admin/settings', request),
     onSettled: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: keys.settings }),

@@ -10,7 +10,9 @@ import { Field } from '../components/Field';
 import { emptyLibrary, LibraryBasics, OrganisationFields } from '../components/LibraryFields';
 import { NewPassword, passwordProblem } from '../components/NewPassword';
 import type { PasswordDraft } from '../components/NewPassword';
-import { Card, Page } from '../components/Page';
+import { AuthPage } from '../components/AuthPage';
+import { Icon } from '../components/Icon';
+import { Card } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 
@@ -32,7 +34,7 @@ function AccountStep(): ReactNode {
     setup.mutate({ userName: userName.trim(), password: password.password });
   };
   return (
-    <Card title={t('setup.account.title')}>
+    <Card title={t('setup.account.title')} icon="user">
       <form className={formStyles.narrowForm} onSubmit={submit} noValidate>
         <p className={styles.muted}>{t('setup.account.description')}</p>
         {setup.isError ? <ErrorMessage error={setup.error} /> : null}
@@ -59,6 +61,7 @@ function AccountStep(): ReactNode {
         <div>
           <button type="submit" className={styles.primary} disabled={setup.isPending}>
             {t('setup.account.submit')}
+            <Icon name="arrow-right" size={18} className={styles.flip} />
           </button>
         </div>
       </form>
@@ -98,7 +101,7 @@ function LibraryStep({ step, onDone, onBack }: LibraryStepProps): ReactNode {
     );
   };
   return (
-    <Card title={t(`setup.${step}.title`)}>
+    <Card title={t(`setup.${step}.title`)} icon={step === 'library' ? 'folder' : 'organisation'}>
       <form className={formStyles.narrowForm} onSubmit={submit} noValidate>
         <p className={styles.muted}>{t(`setup.${step}.description`)}</p>
         {save.isError ? <ErrorMessage error={save.error} /> : null}
@@ -110,6 +113,7 @@ function LibraryStep({ step, onDone, onBack }: LibraryStepProps): ReactNode {
         <div className={formStyles.actions}>
           {onBack === undefined ? null : (
             <button type="button" className={styles.button} onClick={onBack}>
+              <Icon name="arrow-left" size={18} className={styles.flip} />
               {t('common.back')}
             </button>
           )}
@@ -119,6 +123,7 @@ function LibraryStep({ step, onDone, onBack }: LibraryStepProps): ReactNode {
             disabled={save.isPending || current.name.trim() === ''}
           >
             {t('common.continue')}
+            <Icon name="arrow-right" size={18} className={styles.flip} />
           </button>
         </div>
       </form>
@@ -137,11 +142,12 @@ function ScanStep({
   const navigate = useNavigate();
   const scan = useStartScan();
   return (
-    <Card title={t('setup.scan.title')}>
+    <Card title={t('setup.scan.title')} icon="radar">
       <p className={styles.muted}>{t('setup.scan.description')}</p>
       {scan.isError ? <ErrorMessage error={scan.error} /> : null}
       <div className={formStyles.actions}>
         <button type="button" className={styles.button} onClick={onBack}>
+          <Icon name="arrow-left" size={18} className={styles.flip} />
           {t('common.back')}
         </button>
         <button
@@ -156,6 +162,7 @@ function ScanStep({
             });
           }}
         >
+          <Icon name="sync" size={18} />
           {t('setup.scan.submit')}
         </button>
       </div>
@@ -185,7 +192,7 @@ export function SetupPage(): ReactNode {
   const current: Step = step ?? (admin ? 'library' : 'account');
   const index = STEPS.indexOf(current);
   return (
-    <Page title={t('setup.title')} description={t('setup.description')}>
+    <AuthPage wide title={t('setup.title')} description={t('setup.description')}>
       <ol className={formStyles.steps} aria-label={t('setup.progress')}>
         {STEPS.map((item, position) => (
           <li
@@ -223,6 +230,6 @@ export function SetupPage(): ReactNode {
           }}
         />
       ) : null}
-    </Page>
+    </AuthPage>
   );
 }

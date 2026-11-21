@@ -118,6 +118,73 @@ public sealed class ScanCoordinatorTests
         }
     }
 
+    [Fact]
+    public async Task Changing_the_rescan_interval_restarts_the_timer_and_never_stops_it()
+    {
+        await using var harness = await LibraryHarness.CreateAsync(s => s["Opdsy:Scanning:ReconciliationInterval"] = "01:00:00");
+        harness.AddBook("a.epub");
+        var coordinator = harness.Services.GetRequiredService<ScanCoordinator>();
+        var schedule = harness.Services.GetRequiredService<ScanSchedule>();
+        var completed = 0;
+        coordinator.ScanCompleted += (_, _) => Interlocked.Increment(ref completed);
+        await coordinator.StartAsync(Ct);
+        try
+        {
+            await WaitUntilAsync(() => Volatile.Read(ref completed) == 1);
+
+            await schedule.UpdateAsync(null, "02:00:00", Ct);
+            harness.Clock.Advance(TimeSpan.FromHours(1));
+            await Task.Delay(300, Ct);
+            Assert.Equal(1, Volatile.Read(ref completed));
+
+            harness.Clock.Advance(TimeSpan.FromHours(1));
+            await WaitUntilAsync(() => Volatile.Read(ref completed) == 2);
+
+            await schedule.UpdateAsync(null, ScanSchedule.Never, Ct);
+            harness.Clock.Advance(TimeSpan.FromDays(31));
+            await Task.Delay(300, Ct);
+            Assert.Equal(2, Volatile.Read(ref completed));
+            Assert.Null((await schedule.LoadAsync(Ct)).ReconciliationInterval);
+        }
+        finally
+        {
+            await coordinator.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Turning_the_watcher_on_and_off_takes_effect_without_a_restart()
+    {
+        await using var harness = await LibraryHarness.CreateAsync(s => s["Opdsy:Scanning:WatcherDebounce"] = "00:00:00.200", realTime: true);
+        harness.AddBook("first.epub");
+        var coordinator = harness.Services.GetRequiredService<ScanCoordinator>();
+        var schedule = harness.Services.GetRequiredService<ScanSchedule>();
+        var completed = 0;
+        coordinator.ScanCompleted += (_, _) => Interlocked.Increment(ref completed);
+        await coordinator.StartAsync(Ct);
+        try
+        {
+            await WaitUntilAsync(() => Volatile.Read(ref completed) == 1);
+
+            await schedule.UpdateAsync(true, null, Ct);
+            await WaitUntilAsync(() => Volatile.Read(ref completed) == 2);
+            await Task.Delay(TimeSpan.FromSeconds(1), Ct);
+            harness.AddBook("watched.epub");
+            await WaitForAsync(harness, files => files.Any(f => f.RelativePath == "watched.epub"));
+
+            await schedule.UpdateAsync(false, null, Ct);
+            var before = Volatile.Read(ref completed);
+            harness.AddBook("unwatched.epub");
+            await Task.Delay(TimeSpan.FromSeconds(2), Ct);
+            Assert.Equal(before, Volatile.Read(ref completed));
+            Assert.DoesNotContain(await harness.FilesAsync(), f => f.RelativePath == "unwatched.epub");
+        }
+        finally
+        {
+            await coordinator.StopAsync(Ct);
+        }
+    }
+
     private static int Count(List<ScanResult> results)
     {
         lock (results)

@@ -7,6 +7,7 @@ import type { MetadataAction } from '../api/publications';
 import type { PublicationDetail } from '../api/types';
 import { Field } from '../components/Field';
 import { ErrorMessage, Status } from '../components/Feedback';
+import { Icon } from '../components/Icon';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import type { DraftField, MetadataDraft } from './metadataDraft';
@@ -97,6 +98,7 @@ function MetadataFields({ publication, action }: MetadataFieldsProps): ReactNode
       </div>
       <div className={styles.row}>
         <button type="submit" className={styles.primary} disabled={action.isPending}>
+          <Icon name="check" size={18} />
           {t('metadata.save')}
         </button>
         {publication.metadata.override === null ? null : (

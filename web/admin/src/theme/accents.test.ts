@@ -5,6 +5,8 @@ import { contrastRatio, onAccent } from './contrast';
 
 const DARK_BACKGROUND = '#0B0B0F';
 const DARK_SURFACE = '#15151D';
+const LIGHT_BACKGROUND = '#F6F6FA';
+const LIGHT_SURFACE_ALT = '#EEEEF4';
 
 function declaration(selector: string, property: string): string | undefined {
   const start = tokens.indexOf(selector);
@@ -39,6 +41,19 @@ describe('accent presets', () => {
     expect(declaration(selector, '--color-on-accent')?.toUpperCase()).toBe(preset.foreground);
   });
 
+  it.each(ACCENT_PRESETS)('$id has a light theme variant readable on light surfaces', (preset) => {
+    const selector = `[data-theme='light'][data-accent='${preset.id}']`;
+    const colour = declaration(selector, '--color-accent');
+    const foreground = declaration(selector, '--color-on-accent');
+    const soft = declaration(selector, '--color-accent-soft');
+    expect(colour && foreground && soft).toBeTruthy();
+    expect(contrastRatio(colour!, foreground!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colour!, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colour!, LIGHT_BACKGROUND)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colour!, LIGHT_SURFACE_ALT)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#14141C', soft!)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('picks white on a dark accent', () => {
     expect(onAccent('#202020')).toBe('#FFFFFF');
   });
@@ -51,12 +66,12 @@ describe('theme text', () => {
     ['dark danger', '#FF5C7C', DARK_SURFACE],
     ['dark success', '#46D39A', DARK_SURFACE],
     ['dark warning', '#FFB454', DARK_SURFACE],
-    ['light', '#000000', '#FFFFFF'],
-    ['light muted', '#3A3A3A', '#F2F2F2'],
-    ['light faint', '#5A5A5A', '#FFFFFF'],
-    ['light danger', '#8A0016', '#F7E4E7'],
-    ['light success', '#0A5A2E', '#FFFFFF'],
-    ['light warning', '#6A4A00', '#FFFFFF'],
+    ['light', '#14141C', LIGHT_BACKGROUND],
+    ['light muted', '#5A5A70', LIGHT_SURFACE_ALT],
+    ['light faint', '#6B6B80', '#FFFFFF'],
+    ['light danger', '#C2183A', '#FCE8EC'],
+    ['light success', '#0F7A4E', '#FFFFFF'],
+    ['light warning', '#8A5A00', '#FFFFFF'],
   ])('%s text meets 4.5:1', (_name, foreground, background) => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });

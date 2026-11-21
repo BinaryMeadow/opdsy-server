@@ -53,6 +53,7 @@
     <category term="Fiction / General" label="Fiction / General" scheme="https://www.bisg.org/bisac" />
     <content type="html">A keeper tends a lantern.</content>
     <link rel="related" href="{origin}/opds/v1.2/series/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="The Lantern Cycle" />
+    <link rel="related" href="{origin}/opds/v1.2/collections/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Staff picks" />
     <link rel="related" href="{origin}/opds/v1.2/contributors/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Ada Quill" />
     <link rel="alternate" href="{origin}/opds/v1.2/publications/1" type="application/atom+xml;type=entry;profile=opds-catalog" />
     <link rel="http://opds-spec.org/acquisition/open-access" href="{origin}/opds/v2/publications/1/files/1" type="application/epub+zip" length="1001" />

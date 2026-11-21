@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LibrarySummary } from '../api/types';
 import styles from '../styles/ui.module.css';
 import { CopyButton } from './CopyButton';
 import linkStyles from './OpdsLinks.module.css';
@@ -9,7 +8,16 @@ import { QrCode } from './QrCode';
 
 type Version = 'v2' | 'v1';
 
-export function OpdsUrls({ library }: { library: LibrarySummary }): ReactNode {
+export interface CatalogueLinks {
+  v2: string;
+  v1: string;
+}
+
+export function catalogueLinks(origin: string = window.location.origin): CatalogueLinks {
+  return { v2: `${origin}/opds/v2`, v1: `${origin}/opds/v1.2` };
+}
+
+export function OpdsUrls({ links }: { links: CatalogueLinks }): ReactNode {
   const { t } = useTranslation();
   return (
     <dl className={linkStyles.urls}>
@@ -18,11 +26,11 @@ export function OpdsUrls({ library }: { library: LibrarySummary }): ReactNode {
           <dt className={styles.label}>{t(`opds.${version}`)}</dt>
           <dd className={linkStyles.value}>
             <code className={styles.code} data-testid={`opds-${version}`}>
-              {library.opds[version]}
+              {links[version]}
             </code>
             <CopyButton
-              value={library.opds[version]}
-              label={t('opds.copy', { version: t(`opds.${version}`), name: library.name })}
+              value={links[version]}
+              label={t('opds.copy', { version: t(`opds.${version}`) })}
             />
           </dd>
         </div>
@@ -31,7 +39,7 @@ export function OpdsUrls({ library }: { library: LibrarySummary }): ReactNode {
   );
 }
 
-export function OpdsQr({ library }: { library: LibrarySummary }): ReactNode {
+export function OpdsQr({ links }: { links: CatalogueLinks }): ReactNode {
   const { t } = useTranslation();
   const [version, setVersion] = useState<Version>('v2');
   return (
@@ -52,10 +60,7 @@ export function OpdsQr({ library }: { library: LibrarySummary }): ReactNode {
         ))}
       </div>
       <div className={linkStyles.qrFrame}>
-        <QrCode
-          value={library.opds[version]}
-          label={t('opds.qrLabel', { url: library.opds[version] })}
-        />
+        <QrCode value={links[version]} label={t('opds.qrLabel', { url: links[version] })} />
       </div>
       <p className={styles.hint}>{t('opds.qrHint')}</p>
     </div>

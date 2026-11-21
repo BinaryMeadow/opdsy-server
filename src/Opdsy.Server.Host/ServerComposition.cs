@@ -10,6 +10,7 @@ using Opdsy.Server.Library;
 using Opdsy.Server.Library.Organisation;
 using Opdsy.Server.Opds;
 using Opdsy.Server.Opds.Access;
+using Opdsy.Server.Opds.Web;
 using Serilog;
 using Serilog.Events;
 
@@ -50,6 +51,7 @@ public static class ServerComposition
         builder.Services.AddOptions<AuthenticationDocumentOptions>()
             .Configure<IOptions<OpdsOptions>>((document, opds) => document.Title = opds.Value.Title);
         builder.Services.AddOpdsyOpds();
+        builder.Services.AddOpdsyWebLibrary();
         builder.Services.AddOpdsyAdmin();
         builder.Services.AddOpdsyApiDocumentation();
         builder.Services.AddScoped<ICatalogueAccessPolicy, CatalogueAccessPolicy>();
@@ -57,6 +59,7 @@ public static class ServerComposition
         builder.Services.AddScoped<IAudiobookSource, AudiobookSource>();
         builder.Services.AddSingleton<ICoverImageSource, CoverImageSource>();
         builder.Services.AddSingleton<IPublicationPageSource, PublicationPageSource>();
+        builder.Services.AddSingleton<IEpubContentSource, EpubContentSource>();
     }
 
     private static void AddOpdsyLogging(this WebApplicationBuilder builder) =>
@@ -78,12 +81,14 @@ public static class ServerComposition
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseOpdsyStaticContent();
+        app.UseMiddleware<WebLibraryGateMiddleware>();
         app.UseOpdsyAuth();
         app.MapHealthChecks("/health/live", new() { Predicate = _ => false }).AllowAnonymous();
         app.MapHealthChecks(ReadinessChecks.ReadyPath, new() { Predicate = c => c.Tags.Contains(ReadinessChecks.ReadyTag), ResponseWriter = ReadinessChecks.WriteAsync }).AllowAnonymous();
         app.MapOpdsyMetrics();
         app.MapOpdsyAuth();
         app.MapOpdsyOpds(RateLimitPolicies.Search, RateLimitPolicies.Pages);
+        app.MapOpdsyWebLibrary().RequireAuthorization(AuthConstants.SessionPolicy).RequireRateLimiting(RateLimitPolicies.Pages);
         app.MapOpdsyOrganisation(AuthConstants.AdminPolicy, RateLimitPolicies.Admin);
         app.MapOpdsyAdmin(AuthConstants.AdminPolicy, RateLimitPolicies.Admin);
         app.MapOpdsyAdminUi();

@@ -7,7 +7,7 @@ namespace Opdsy.Server.Auth.Tests;
 
 public sealed class AdminApiTests
 {
-    private static readonly int[] UnknownUsers = [999];
+    private static readonly int[] UnknownIds = [999];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -138,7 +138,7 @@ public sealed class AdminApiTests
 
         using var updated = await admin.PutAsJsonAsync(new Uri($"/api/admin/libraries/{libraryId}/access", UriKind.Relative), new { restricted = true, allowAnonymous = false, userIds = new[] { readerId, readerId } }, Token);
         using var read = await admin.GetAsync(new Uri($"/api/admin/libraries/{libraryId}/access", UriKind.Relative), Token);
-        using var unknownUser = await admin.PutAsJsonAsync(new Uri($"/api/admin/libraries/{libraryId}/access", UriKind.Relative), new { restricted = true, allowAnonymous = false, userIds = UnknownUsers }, Token);
+        using var unknownUser = await admin.PutAsJsonAsync(new Uri($"/api/admin/libraries/{libraryId}/access", UriKind.Relative), new { restricted = true, allowAnonymous = false, userIds = UnknownIds }, Token);
         using var missing = await admin.GetAsync(new Uri("/api/admin/libraries/999/access", UriKind.Relative), Token);
         using var missingPut = await admin.PutAsJsonAsync(new Uri("/api/admin/libraries/999/access", UriKind.Relative), new { restricted = true, allowAnonymous = false }, Token);
         using var nullBody = new StringContent("null", System.Text.Encoding.UTF8, "application/json");
@@ -203,6 +203,46 @@ public sealed class AdminApiTests
         Assert.Equal($"{{\"isAnonymous\":false,\"libraryIds\":[{open},{restricted},{granted}]}}", await BodyAsync(reader, "/catalogue"));
         using var failed = await wrong.GetAsync(new Uri("/catalogue", UriKind.Relative), Token);
         await AuthenticationTests.AssertChallengeAsync(failed);
+    }
+
+    [Fact]
+    public async Task Limited_users_only_see_the_libraries_granted_to_them()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        var open = await host.AddLibraryAsync("Open");
+        var shared = await host.AddLibraryAsync("Shared", restricted: true);
+        var kids = await host.AddLibraryAsync("Kids");
+        await host.WithDbAsync(db => db.Libraries.Where(l => l.Id == shared).ExecuteUpdateAsync(s => s.SetProperty(l => l.AllowAnonymous, true)));
+        var readerId = await ReaderIdAsync(host);
+        var adminId = await host.WithDbAsync(db => db.Users.Where(u => u.UserName == AuthTestHost.AdminName).Select(u => u.Id).SingleAsync());
+        using var admin = host.CreateClient(AuthTestHost.AdminName, AuthTestHost.AdminPassword);
+        using var reader = host.CreateClient(AuthTestHost.ReaderName, AuthTestHost.ReaderPassword);
+        var path = new Uri($"/api/admin/users/{readerId}/library-access", UriKind.Relative);
+
+        using var limited = await admin.PutAsJsonAsync(path, new { limited = true, libraryIds = new[] { kids } }, Token);
+        Assert.Equal(HttpStatusCode.OK, limited.StatusCode);
+        Assert.Equal($"{{\"isAnonymous\":false,\"libraryIds\":[{kids}]}}", await BodyAsync(reader, "/catalogue"));
+        using (var json = JsonDocument.Parse(await BodyAsync(admin, path.OriginalString)))
+        {
+            Assert.True(json.RootElement.GetProperty("limited").GetBoolean());
+            var access = json.RootElement.GetProperty("libraries").EnumerateArray()
+                .ToDictionary(l => l.GetProperty("libraryId").GetInt32(), l => l.GetProperty("hasAccess").GetBoolean());
+            Assert.Equal(new Dictionary<int, bool> { [kids] = true, [open] = false, [shared] = false }, access);
+        }
+
+        using var unlimited = await admin.PutAsJsonAsync(path, new { limited = false, libraryIds = Array.Empty<int>() }, Token);
+        Assert.Equal(HttpStatusCode.OK, unlimited.StatusCode);
+        Assert.Equal($"{{\"isAnonymous\":false,\"libraryIds\":[{open},{shared},{kids}]}}", await BodyAsync(reader, "/catalogue"));
+
+        using var adminLimited = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{adminId}/library-access", UriKind.Relative), new { limited = true, libraryIds = new[] { kids } }, Token);
+        using var unknownLibrary = await admin.PutAsJsonAsync(path, new { limited = true, libraryIds = UnknownIds }, Token);
+        using var missing = await admin.GetAsync(new Uri("/api/admin/users/999/library-access", UriKind.Relative), Token);
+        using var forbidden = await reader.GetAsync(path, Token);
+        Assert.Equal(HttpStatusCode.BadRequest, adminLimited.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknownLibrary.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.UserLibraryAccessChanged)));
     }
 
     private static async Task<string> BodyAsync(HttpClient client, string path)

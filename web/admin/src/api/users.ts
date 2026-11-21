@@ -9,6 +9,7 @@ import type {
   CreatedAppPassword,
   LibraryAccess,
   Role,
+  UserLibraryAccess,
   UserSummary,
 } from './types';
 
@@ -111,6 +112,35 @@ export function useSaveLibraryAccess(
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: keys.access(libraryId) }),
+        client.invalidateQueries({ queryKey: keys.libraries }),
+        client.invalidateQueries({ queryKey: keys.users }),
+      ]);
+    },
+  });
+}
+
+export function useUserLibraryAccess(userId: number): UseQueryResult<UserLibraryAccess> {
+  return useQuery({
+    queryKey: keys.userLibraryAccess(userId),
+    queryFn: () => api.get<UserLibraryAccess>(`/api/admin/users/${String(userId)}/library-access`),
+  });
+}
+
+interface SaveUserLibraryAccess {
+  limited: boolean;
+  libraryIds: number[];
+}
+
+export function useSaveUserLibraryAccess(
+  userId: number,
+): UseMutationResult<UserLibraryAccess, Error, SaveUserLibraryAccess> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (access: SaveUserLibraryAccess) =>
+      api.put<UserLibraryAccess>(`/api/admin/users/${String(userId)}/library-access`, access),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: keys.users }),
         client.invalidateQueries({ queryKey: keys.libraries }),
       ]);
     },

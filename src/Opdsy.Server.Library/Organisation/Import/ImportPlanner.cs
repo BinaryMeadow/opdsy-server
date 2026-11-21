@@ -2,10 +2,14 @@ using Opdsy.Server.Library.Paths;
 using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Metadata;
 using Opdsy.Server.Metadata.Audio;
+using Opdsy.Server.Metadata.Online;
 
 namespace Opdsy.Server.Library.Organisation.Import;
 
-public sealed record ImportPlanRequest(int LibraryId, string IncomingPath, LibraryRoot Root, PathTemplate Template, DateTimeOffset CreatedAt);
+public sealed record ImportPlanRequest(int LibraryId, string IncomingPath, LibraryRoot Root, PathTemplate Template, DateTimeOffset CreatedAt)
+{
+    public IReadOnlySet<string>? Only { get; init; }
+}
 
 public sealed class ImportPlanner(BookExtractor extractor)
 {
@@ -25,6 +29,11 @@ public sealed class ImportPlanner(BookExtractor extractor)
         ArgumentNullException.ThrowIfNull(request);
         var incoming = new PathGuard(request.IncomingPath);
         var sources = Enumerate(incoming);
+        if (request.Only is { } only)
+        {
+            sources = [.. sources.Where(only.Contains)];
+        }
+
         var truncated = sources.Count > MaxItems;
         var context = new PlanContext(request, incoming);
         foreach (var group in Group(sources.Take(MaxItems)))
@@ -100,6 +109,7 @@ public sealed class ImportPlanner(BookExtractor extractor)
         var metadata = await ReadAsync(context, supported, cancellationToken);
         var fields = OrganisationFields.From(metadata, supported[0]);
         var segments = context.Request.Template.Expand(fields);
+        context.Current = metadata;
         if (supported.Count == 1 && !AudiobookGrouper.IsGroupedTrack(supported[0]))
         {
             PlanFile(context, supported[0], segments, metadata.Title);
@@ -108,6 +118,8 @@ public sealed class ImportPlanner(BookExtractor extractor)
         {
             PlanTracks(context, supported, segments, metadata.Title);
         }
+
+        context.Current = null;
     }
 
     private async Task<BookMetadata> ReadAsync(PlanContext context, List<string> sources, CancellationToken cancellationToken)
@@ -215,10 +227,18 @@ public sealed class ImportPlanner(BookExtractor extractor)
             return request.Root.Matches(target) ? null : "The target path is excluded by the library's include or exclude patterns.";
         }
 
+        public BookMetadata? Current { get; set; }
+
         public void Add(string source, string? target, string? title, string? skipReason)
         {
             var info = new FileInfo(FullSource(source));
-            Items.Add(new ImportPlanItem(Items.Count, source, skipReason is null ? target : null, info.Exists ? info.Length : 0, info.Exists ? info.LastWriteTimeUtc.Ticks : 0, title, skipReason));
+            var authors = Current?.GetAuthors().Select(a => a.Name).Take(10).ToList();
+            Items.Add(new ImportPlanItem(Items.Count, source, skipReason is null ? target : null, info.Exists ? info.Length : 0, info.Exists ? info.LastWriteTimeUtc.Ticks : 0, title, skipReason)
+            {
+                Authors = authors is { Count: > 0 } ? authors : null,
+                Isbn = Current is null ? null : Isbn.FromIdentifiers(Current.Identifiers),
+                Asin = Current is null ? null : Asin.FromIdentifiers(Current.Identifiers),
+            });
         }
     }
 }

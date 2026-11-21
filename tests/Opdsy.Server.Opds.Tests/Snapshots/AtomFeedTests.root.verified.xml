@@ -49,6 +49,13 @@
     <link rel="subsection" href="{origin}/opds/v1.2/tags" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Tags" thr:count="2" />
   </entry>
   <entry>
+    <title>Collections</title>
+    <id>{origin}/opds/v1.2/collections</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">1 item</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/collections" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Collections" thr:count="1" />
+  </entry>
+  <entry>
     <title>Languages</title>
     <id>{origin}/opds/v1.2/languages</id>
     <updated>2025-03-05T05:06:07Z</updated>

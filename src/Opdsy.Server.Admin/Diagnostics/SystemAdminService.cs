@@ -1,8 +1,13 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Admin.Settings;
 using Opdsy.Server.Admin.Updates;
 using Opdsy.Server.Auth;
+using Opdsy.Server.Auth.Audit;
+using Opdsy.Server.Auth.Users;
+using Opdsy.Server.Auth.WebLibrary;
 using Opdsy.Server.Data;
 using Opdsy.Server.Library.Configuration;
 using Opdsy.Server.Library.Scanning;
@@ -22,6 +27,9 @@ public sealed class SystemAdminService(
     IOptions<UpdateOptions> updates,
     AdminSettingsStore settings,
     UpdateChecker checker,
+    WebLibraryState webLibrary,
+    ScanSchedule schedule,
+    IAuditLog audit,
     ServerClock clock,
     TimeProvider time)
 {
@@ -46,27 +54,60 @@ public sealed class SystemAdminService(
     public async Task<SettingsView> SettingsAsync(CancellationToken cancellationToken)
     {
         var options = library.Value;
+        var web = await webLibrary.StatusAsync(cancellationToken);
+        var scan = await schedule.LoadAsync(cancellationToken);
         return new SettingsView(
             await checker.IsEnabledAsync(cancellationToken),
             updates.Value.Enabled,
             security.Value.AllowInsecureLocalHttp,
-            options.Scanning.WatcherEnabled,
-            options.Scanning.ReconciliationInterval.ToString("c", System.Globalization.CultureInfo.InvariantCulture),
+            scan.WatcherEnabled,
+            ScanSchedule.Format(scan.ReconciliationInterval),
             options.Scanning.MissingGracePeriod.ToString("c", System.Globalization.CultureInfo.InvariantCulture),
             options.ConfigDirectory,
-            options.BooksDirectory);
+            options.BooksDirectory,
+            web.Setting,
+            web.Configured,
+            options.Scanning.WatcherEnabled,
+            ScanSchedule.Format(options.Scanning.ReconciliationInterval));
     }
 
-    public async Task<SettingsView> UpdateSettingsAsync(SettingsRequest request, CancellationToken cancellationToken)
+    public async Task<AdminResult<SettingsView>> UpdateSettingsAsync(SettingsRequest request, AuditActor actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.ReconciliationInterval is { } text && !ScanSchedule.TryParse(text, out _))
+        {
+            return AdminResult.Fail<SettingsView>(
+                StatusCodes.Status400BadRequest,
+                "The settings are not valid.",
+                ["The full rescan interval must be between 15 minutes and 30 days, or never."]);
+        }
+
+        var changes = new List<string>();
         if (request.UpdateChecks is { } enabled)
         {
             await settings.SetBooleanAsync(AdminSettingsStore.UpdateChecksKey, enabled, cancellationToken);
             checker.Forget();
+            changes.Add($"update checks {(enabled ? "on" : "off")}");
         }
 
-        return await SettingsAsync(cancellationToken);
+        if (request.WebLibrary is { } web)
+        {
+            await webLibrary.SetAsync(web, cancellationToken);
+            changes.Add($"web library {(web ? "on" : "off")}");
+        }
+
+        if (request.WatcherEnabled is not null || request.ReconciliationInterval is not null)
+        {
+            var scan = await schedule.UpdateAsync(request.WatcherEnabled, request.ReconciliationInterval, cancellationToken);
+            changes.Add($"folder watcher {(scan.WatcherEnabled ? "on" : "off")}, full rescan {ScanSchedule.Format(scan.ReconciliationInterval)}");
+        }
+
+        if (changes.Count > 0)
+        {
+            await audit.WriteAsync(new AuditEntry(AuditEventTypes.SettingsChanged, actor, "Changed settings: " + string.Join("; ", changes) + "."), cancellationToken);
+        }
+
+        return AdminResult.Ok(await SettingsAsync(cancellationToken));
     }
 
     private static DiskHealth Disk(string path)

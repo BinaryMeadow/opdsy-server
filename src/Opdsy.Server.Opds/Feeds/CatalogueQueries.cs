@@ -15,7 +15,8 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope)
         + "UNION ALL SELECT MAX(CreatedAt) FROM Libraries "
         + "UNION ALL SELECT MAX(CompletedAt) FROM LibraryScans "
         + "UNION ALL SELECT MAX(MissingSince) FROM LibraryFiles "
-        + "UNION ALL SELECT MAX(UpdatedAt) FROM ReadingProgress)";
+        + "UNION ALL SELECT MAX(UpdatedAt) FROM ReadingProgress "
+        + "UNION ALL SELECT MAX(UpdatedAt) FROM Collections)";
 
     public OpdsyDbContext Db => db;
 
@@ -108,6 +109,19 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope)
         return db.Series.AsNoTracking().Where(s => s.Publications.Any(p => files.Any(f => f.PublicationId == p.Id)));
     }
 
+    public IQueryable<Collection> Collections()
+    {
+        var files = VisibleFiles();
+        return db.Collections.AsNoTracking().Where(c => c.Items.Any(i => files.Any(f => f.PublicationId == i.PublicationId)));
+    }
+
+    public Task<List<int>> CollectionOrderAsync(int collectionId, IQueryable<Publication> publications, CancellationToken cancellationToken) =>
+        db.CollectionItems.AsNoTracking()
+            .Where(i => i.CollectionId == collectionId && publications.Any(p => p.Id == i.PublicationId))
+            .OrderBy(i => i.Position).ThenBy(i => i.PublicationId)
+            .Select(i => i.PublicationId)
+            .ToListAsync(cancellationToken);
+
     public IQueryable<Tag> Tags()
     {
         var files = VisibleFiles();
@@ -137,6 +151,7 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope)
             .Include(p => p.Tags)
             .Include(p => p.Series)
             .Include(p => p.Images)
+            .Include(p => p.CollectionItems).ThenInclude(i => i.Collection)
             .Where(p => ids.Contains(p.Id))
             .ToListAsync(cancellationToken);
         var byId = loaded.ToDictionary(p => p.Id);

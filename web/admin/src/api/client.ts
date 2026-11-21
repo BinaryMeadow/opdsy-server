@@ -55,6 +55,11 @@ function getAntiforgery(): Promise<AntiforgeryToken> {
   return antiforgery;
 }
 
+export async function antiforgeryHeader(): Promise<Record<string, string>> {
+  const token = await getAntiforgery();
+  return { [token.headerName]: token.token };
+}
+
 async function toError(response: Response): Promise<ApiError> {
   let body: ProblemBody | undefined;
   try {

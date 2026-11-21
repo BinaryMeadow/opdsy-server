@@ -79,7 +79,7 @@ public sealed class ImportReplay
     public ImportBatchView ToView()
     {
         var items = Plan.Items
-            .Select(i => new ImportItemView(i.Index, i.Source, i.Target, i.Title, States[i.Index], Details.GetValueOrDefault(i.Index)))
+            .Select(i => new ImportItemView(i.Index, i.Source, i.Target, i.Title, States[i.Index], Details.GetValueOrDefault(i.Index)) { Authors = i.Authors, Isbn = i.Isbn, Asin = i.Asin })
             .ToList();
         return new ImportBatchView(
             Plan.BatchId,

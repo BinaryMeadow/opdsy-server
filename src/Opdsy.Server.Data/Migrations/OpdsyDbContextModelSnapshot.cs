@@ -92,14 +92,79 @@ namespace Opdsy.Server.Data.Migrations
                     b.ToTable("AuditEvents");
                 });
 
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.Collection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Collections");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.CollectionItem", b =>
+                {
+                    b.Property<int>("CollectionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PublicationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CollectionId", "PublicationId");
+
+                    b.HasIndex("PublicationId");
+
+                    b.HasIndex("CollectionId", "Position");
+
+                    b.ToTable("CollectionItems");
+                });
+
             modelBuilder.Entity("Opdsy.Server.Data.Entities.Contributor", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Biography")
+                        .HasMaxLength(20000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MetadataSource")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("MetadataUpdatedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhotoMediaType")
+                        .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SortAs")
@@ -321,6 +386,54 @@ namespace Opdsy.Server.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("LibraryUserAccess");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.MetadataCacheEntry", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Body")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ExpiresAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("MetadataCache", (string)null);
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.MetadataFieldLock", b =>
+                {
+                    b.Property<int>("PublicationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("LockedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LockedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PublicationId", "Field");
+
+                    b.ToTable("MetadataFieldLocks");
                 });
 
             modelBuilder.Entity("Opdsy.Server.Data.Entities.PageEntry", b =>
@@ -641,6 +754,9 @@ namespace Opdsy.Server.Data.Migrations
                     b.Property<bool>("IsDisabled")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("LimitedLibraryAccess")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -683,6 +799,25 @@ namespace Opdsy.Server.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.CollectionItem", b =>
+                {
+                    b.HasOne("Opdsy.Server.Data.Entities.Collection", "Collection")
+                        .WithMany("Items")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Opdsy.Server.Data.Entities.Publication", "Publication")
+                        .WithMany("CollectionItems")
+                        .HasForeignKey("PublicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("Publication");
                 });
 
             modelBuilder.Entity("Opdsy.Server.Data.Entities.Image", b =>
@@ -742,6 +877,17 @@ namespace Opdsy.Server.Data.Migrations
                     b.Navigation("Library");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.MetadataFieldLock", b =>
+                {
+                    b.HasOne("Opdsy.Server.Data.Entities.Publication", "Publication")
+                        .WithMany()
+                        .HasForeignKey("PublicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Publication");
                 });
 
             modelBuilder.Entity("Opdsy.Server.Data.Entities.PageEntry", b =>
@@ -919,6 +1065,11 @@ namespace Opdsy.Server.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.Collection", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("Opdsy.Server.Data.Entities.Contributor", b =>
                 {
                     b.Navigation("Publications");
@@ -940,6 +1091,8 @@ namespace Opdsy.Server.Data.Migrations
 
             modelBuilder.Entity("Opdsy.Server.Data.Entities.Publication", b =>
                 {
+                    b.Navigation("CollectionItems");
+
                     b.Navigation("Contributors");
 
                     b.Navigation("Files");

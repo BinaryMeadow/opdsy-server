@@ -26,6 +26,8 @@ public sealed class FeedSnapshotTests : IAsyncLifetime
     [InlineData("series", "/opds/v2/series/1")]
     [InlineData("tags", "/opds/v2/tags")]
     [InlineData("languages", "/opds/v2/languages")]
+    [InlineData("collections", "/opds/v2/collections")]
+    [InlineData("collection", "/opds/v2/collections/1")]
     [InlineData("offline-library", "/opds/v2/libraries/2?page=1")]
     [InlineData("unavailable-publication", "/opds/v2/publications/2")]
     public async Task Feed_matches_snapshot(string name, string path)

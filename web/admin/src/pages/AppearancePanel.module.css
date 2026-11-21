@@ -17,18 +17,24 @@
   padding-inline: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 }
 
-.option:has(input:checked),
-.swatchOption:has(input:checked) {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
+.option:hover,
+.swatchOption:hover {
+  border-color: var(--color-text-faint);
 }
 
 .swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
   gap: var(--space-2);
 }
 

@@ -6,6 +6,7 @@ export const keys = {
   health: ['health'] as const,
   users: ['users'] as const,
   appPasswords: (userId: number) => ['users', userId, 'app-passwords'] as const,
+  userLibraryAccess: (userId: number) => ['users', userId, 'library-access'] as const,
   access: (libraryId: number) => ['libraries', libraryId, 'access'] as const,
   imports: (libraryId: number) => ['libraries', libraryId, 'imports'] as const,
   publications: (query: string, libraryId: number | null, skip: number) =>

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Opdsy.Server.Opds.Web;
 
 namespace Opdsy.Server.Host.Web;
 
@@ -16,15 +17,16 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
     {
         ArgumentNullException.ThrowIfNull(context);
         var path = context.Request.Path;
-        var policy = path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase) ? AdminPolicy
+        var policy = IsSpa(path) ? AdminPolicy
             : path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase) ? ReferencePolicy(context)
             : DefaultPolicy;
         var adminSurface = IsAdminSurface(path);
         context.Response.OnStarting(() =>
         {
             var headers = context.Response.Headers;
+            var framed = context.Items[WebLibraryEndpoints.FramePolicyItem] as string;
             headers.XContentTypeOptions = "nosniff";
-            headers.XFrameOptions = "DENY";
+            headers.XFrameOptions = framed is null ? "DENY" : "SAMEORIGIN";
             headers["Referrer-Policy"] = "no-referrer";
             headers["Cross-Origin-Opener-Policy"] = "same-origin";
             if (adminSurface)
@@ -33,14 +35,17 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
             }
 
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-            headers.ContentSecurityPolicy = policy;
+            headers.ContentSecurityPolicy = framed ?? policy;
             return Task.CompletedTask;
         });
         return next(context);
     }
 
+    private static bool IsSpa(PathString path) =>
+        path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments(WebLibraryGateMiddleware.UiPath, StringComparison.OrdinalIgnoreCase);
+
     private static bool IsAdminSurface(PathString path) =>
-        path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase)
+        IsSpa(path)
         || path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase);

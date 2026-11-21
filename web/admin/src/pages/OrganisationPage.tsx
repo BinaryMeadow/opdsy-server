@@ -14,6 +14,7 @@ import { useDebounced } from '../hooks/useDebounced';
 import styles from '../styles/ui.module.css';
 import { ImportsPanel } from './ImportsPanel';
 import { TableWrap } from '../components/TableWrap';
+import { Icon } from '../components/Icon';
 
 function Preview({ libraryId, draft }: { libraryId: number; draft: LibraryRequest }): ReactNode {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ function Preview({ libraryId, draft }: { libraryId: number; draft: LibraryReques
                     </tr>
                   </thead>
                   <tbody>
-                    {data.folders.slice(0, 50).map((folder) => (
+                    {data.folders.map((folder) => (
                       <tr key={folder.path}>
                         <td>
                           <code>{folder.path === '' ? '/' : folder.path}</code>
@@ -55,8 +56,13 @@ function Preview({ libraryId, draft }: { libraryId: number; draft: LibraryReques
                 </table>
               </TableWrap>
             )}
-            {data.truncated || data.folders.length > 50 ? (
-              <p className={styles.hint}>{t('organisation.previewTruncated')}</p>
+            {data.truncated ? (
+              <p className={styles.hint}>
+                {t('organisation.previewTruncated', {
+                  shown: formatNumber(data.folders.length),
+                  total: formatNumber(data.folderCount),
+                })}
+              </p>
             ) : null}
           </div>
         )}
@@ -71,7 +77,7 @@ function Editor({ library }: { library: LibrarySummary }): ReactNode {
   const [draft, setDraft] = useState<LibraryRequest>(toRequest(library));
   return (
     <>
-      <Card title={t('organisation.settings')}>
+      <Card title={t('organisation.settings')} icon="organisation">
         {library.editable ? null : (
           <p className={styles.notice}>{t('library.configuredElsewhere')}</p>
         )}
@@ -87,6 +93,7 @@ function Editor({ library }: { library: LibrarySummary }): ReactNode {
           {library.editable ? (
             <div className={styles.row}>
               <button type="submit" className={styles.primary} disabled={save.isPending}>
+                <Icon name="check" size={18} />
                 {t('organisation.save')}
               </button>
               <Status message={save.isSuccess ? t('organisation.saved') : null} />
@@ -94,11 +101,11 @@ function Editor({ library }: { library: LibrarySummary }): ReactNode {
           ) : null}
         </form>
       </Card>
-      <Card title={t('organisation.preview')}>
+      <Card title={t('organisation.preview')} icon="eye">
         <p className={styles.muted}>{t('organisation.previewDescription')}</p>
         <Preview libraryId={library.id} draft={draft} />
       </Card>
-      <Card title={t('imports.title')}>
+      <Card title={t('imports.title')} icon="inbox">
         <ImportsPanel key={`${String(library.id)}-${library.mode}`} library={library} />
       </Card>
     </>
@@ -111,7 +118,11 @@ export function OrganisationPage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const requested = Number(params.get('library') ?? Number.NaN);
   return (
-    <Page title={t('organisation.title')} description={t('organisation.description')}>
+    <Page
+      icon="organisation"
+      title={t('organisation.title')}
+      description={t('organisation.description')}
+    >
       <QueryState query={libraries}>
         {(items) => {
           const library = items.find((item) => item.id === requested) ?? items[0];
