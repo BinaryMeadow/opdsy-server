@@ -10,6 +10,7 @@ import { ErrorMessage, QueryState, Status } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
+import { CollectionAddBooks } from './CollectionAddBooks';
 import { CollectionForm } from './CollectionForm';
 import { CollectionItems } from './CollectionItems';
 
@@ -152,6 +153,7 @@ export function CollectionAdminPage(): ReactNode {
         {(detail) => (
           <>
             <Members collection={detail} />
+            <CollectionAddBooks collection={detail} />
             <Settings collection={detail} />
           </>
         )}

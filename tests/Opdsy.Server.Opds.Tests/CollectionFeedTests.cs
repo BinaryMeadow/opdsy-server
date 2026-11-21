@@ -47,6 +47,21 @@ public sealed class CollectionFeedTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_empty_collection_opens_with_no_publications()
+    {
+        await host.SeedAsync(db =>
+        {
+            db.Collections.Add(new Opdsy.Server.Data.Entities.Collection { Name = "New shelf", CreatedAt = DateTimeOffset.UnixEpoch, UpdatedAt = DateTimeOffset.UnixEpoch });
+            return db.SaveChangesAsync(Token);
+        });
+
+        using var feed = await GetJsonAsync("/opds/v2/collections/3");
+
+        Assert.Equal("New shelf", feed.RootElement.GetProperty("metadata").GetProperty("title").GetString());
+        Assert.False(feed.RootElement.TryGetProperty("publications", out var items) && items.GetArrayLength() > 0);
+    }
+
+    [Fact]
     public async Task A_collection_keeps_its_curated_order_until_another_sort_is_chosen()
     {
         using var curated = await GetJsonAsync("/opds/v2/collections/1");

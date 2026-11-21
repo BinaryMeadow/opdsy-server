@@ -115,6 +115,12 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope)
         return db.Collections.AsNoTracking().Where(c => c.Items.Any(i => files.Any(f => f.PublicationId == i.PublicationId)));
     }
 
+    public IQueryable<Collection> ReachableCollections()
+    {
+        var files = VisibleFiles();
+        return db.Collections.AsNoTracking().Where(c => !c.Items.Any() || c.Items.Any(i => files.Any(f => f.PublicationId == i.PublicationId)));
+    }
+
     public Task<List<int>> CollectionOrderAsync(int collectionId, IQueryable<Publication> publications, CancellationToken cancellationToken) =>
         db.CollectionItems.AsNoTracking()
             .Where(i => i.CollectionId == collectionId && publications.Any(p => p.Id == i.PublicationId))

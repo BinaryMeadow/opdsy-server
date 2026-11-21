@@ -76,7 +76,7 @@ internal sealed class PublicationFeeds(CatalogueQueries queries, IOptions<OpdsOp
 
     public async Task<IResult> CollectionAsync(HttpContext context, int id, CancellationToken cancellationToken)
     {
-        var name = await queries.Collections().Where(c => c.Id == id).Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
+        var name = await queries.ReachableCollections().Where(c => c.Id == id).Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
         if (name is null)
         {
             return Problems.NotFound("The collection does not exist.");

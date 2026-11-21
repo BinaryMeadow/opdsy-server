@@ -888,7 +888,7 @@
     "members": "Books",
     "reorderHint": "Drag books to change the order, or use the up and down buttons.",
     "noItemsTitle": "This collection is empty",
-    "noItemsMessage": "Add books from a publication page or from the web library table view.",
+    "noItemsMessage": "Use Add books below, or add them from a publication page or the web library table view.",
     "moveUp": "Move {{title}} up",
     "moveDown": "Move {{title}} down",
     "moved": "Moved {{title}} to position {{position}}.",
@@ -900,7 +900,14 @@
     "removeFrom": "Remove from {{name}}",
     "removed": "Removed from {{name}}.",
     "noMemberships": "This book is not in any collection yet.",
-    "addedTo": "Added to {{name}}."
+    "addedTo": "Added to {{name}}.",
+    "addBooks": "Add books",
+    "findBooks": "Find books by title or author",
+    "noMatches": "No books match that search.",
+    "inCollection": "In collection",
+    "addBook": "Add",
+    "addNamed": "Add {{title}} to this collection",
+    "added": "Added {{title}}."
   },
   "uploads": {
     "title": "Upload books",

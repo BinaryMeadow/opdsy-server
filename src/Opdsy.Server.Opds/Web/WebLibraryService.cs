@@ -199,7 +199,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
 
     public async Task<WebCollectionDetail?> CollectionAsync(int id, int skip, int take, CancellationToken cancellationToken)
     {
-        var collection = await queries.Collections().Where(c => c.Id == id).Select(c => new { c.Id, c.Name, c.Description, c.UpdatedAt }).FirstOrDefaultAsync(cancellationToken);
+        var collection = await queries.ReachableCollections().Where(c => c.Id == id).Select(c => new { c.Id, c.Name, c.Description, c.UpdatedAt }).FirstOrDefaultAsync(cancellationToken);
         if (collection is null)
         {
             return null;
