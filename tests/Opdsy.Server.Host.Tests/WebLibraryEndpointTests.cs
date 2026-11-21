@@ -201,6 +201,58 @@ public sealed class WebLibraryEndpointTests
         Assert.False(status.RootElement.GetProperty("webLibrary").GetBoolean());
     }
 
+    [Fact]
+    public async Task Folders_can_be_browsed_and_used_to_filter_a_library()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await PrepareAsync(admin);
+        using var session = await SignInAsync(factory, Admin, AdminPassword);
+        using var libraries = await JsonAsync(await session.GetAsync(Path("/api/library/libraries"), Token));
+        var library = libraries.RootElement.EnumerateArray().Single(l => l.GetProperty("name").GetString() == "Books");
+        var id = library.GetProperty("id").GetInt32();
+        Assert.Equal("Filesystem", library.GetProperty("organisation").GetString());
+
+        using var root = await WaitForFoldersAsync(session, id);
+        var top = root.RootElement.GetProperty("folders").EnumerateArray().Single();
+        Assert.Equal(("Sci-Fi", "Sci-Fi", 1), (top.GetProperty("name").GetString(), top.GetProperty("path").GetString(), top.GetProperty("count").GetInt32()));
+        using var nested = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Sci-Fi"), Token));
+        Assert.Equal(["Sci-Fi/Classics"], nested.RootElement.GetProperty("folders").EnumerateArray().Select(f => f.GetProperty("path").GetString()));
+
+        using var filtered = await JsonAsync(await session.GetAsync(Path($"/api/library/publications?library={id}&folder=Sci-Fi"), Token));
+        Assert.Equal(["Dune"], filtered.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
+
+        using var unknown = await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Nope"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        using var escape = await session.GetAsync(Path($"/api/library/publications?library={id}&folder=../x"), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, escape.StatusCode);
+        using var orphan = await session.GetAsync(Path("/api/library/publications?folder=Sci-Fi"), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, orphan.StatusCode);
+
+        var hidden = libraries.RootElement.EnumerateArray().Single(l => l.GetProperty("name").GetString() == "Private").GetProperty("id").GetInt32();
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        using var denied = await reader.GetAsync(Path($"/api/library/libraries/{hidden}/folders"), Token);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
+
+    private static async Task<JsonDocument> WaitForFoldersAsync(HttpClient client, int libraryId)
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            var body = await JsonAsync(await client.GetAsync(Path($"/api/library/libraries/{libraryId}/folders"), Token));
+            if (body.RootElement.GetProperty("folders").GetArrayLength() > 0)
+            {
+                return body;
+            }
+
+            body.Dispose();
+            await Task.Delay(100, Token);
+        }
+
+        throw new TimeoutException("The folders were not indexed in time.");
+    }
+
     private static Uri Path(string path) => new(path, UriKind.Relative);
 
     private static async Task<JsonDocument> JsonAsync(HttpResponseMessage response)
@@ -222,9 +274,9 @@ public sealed class WebLibraryEndpointTests
 
     private static OpdsyServerFactory CreateServer(TestDirectory books, bool enabled = true)
     {
-        Directory.CreateDirectory(books.Combine("library"));
+        Directory.CreateDirectory(books.Combine("library", "Sci-Fi", "Classics"));
         Directory.CreateDirectory(books.Combine("private"));
-        new EpubBuilder { Title = "Dune" }.WriteTo(books.Combine("library", "dune.epub"));
+        new EpubBuilder { Title = "Dune" }.WriteTo(books.Combine("library", "Sci-Fi", "Classics", "dune.epub"));
         new EpubBuilder { Title = "Emma" }.WriteTo(books.Combine("library", "emma.epub"));
         new EpubBuilder { Title = "Secret" }.WriteTo(books.Combine("private", "secret.epub"));
         return new OpdsyServerFactory(new Dictionary<string, string?>

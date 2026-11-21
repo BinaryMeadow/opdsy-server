@@ -44,6 +44,7 @@ public static class WebLibraryEndpoints
     {
         group.MapGet("/home", HomeAsync);
         group.MapGet("/libraries", LibrariesAsync);
+        group.MapGet("/libraries/{id:int}/folders", FoldersAsync);
         group.MapGet("/publications", PublicationsAsync);
         group.MapGet("/facets", FacetsAsync);
         group.MapGet("/publications/{id:int}", DetailAsync);
@@ -70,6 +71,9 @@ public static class WebLibraryEndpoints
     private static Task<WebHome> HomeAsync(WebLibraryService service, CancellationToken cancellationToken) => service.HomeAsync(cancellationToken);
 
     private static Task<List<WebLibrarySummary>> LibrariesAsync(WebLibraryService service, CancellationToken cancellationToken) => service.LibrariesAsync(cancellationToken);
+
+    private static Task<IResult> FoldersAsync(int id, string? path, WebLibraryService service, CancellationToken cancellationToken) =>
+        service.FoldersAsync(id, path, cancellationToken);
 
     private static Task<List<WebCollectionSummary>> CollectionsAsync(WebLibraryService service, CancellationToken cancellationToken) => service.CollectionsAsync(cancellationToken);
 

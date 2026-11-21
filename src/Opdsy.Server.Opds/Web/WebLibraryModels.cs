@@ -27,7 +27,16 @@ public sealed record WebShelf(string Key, string Title, int? LibraryId, int Tota
 
 public sealed record WebHome(IReadOnlyList<WebShelf> Shelves);
 
-public sealed record WebLibrarySummary(int Id, string Name, int Count, [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.LibraryKind>))] Opdsy.Server.Data.Entities.LibraryKind Kind);
+public sealed record WebLibrarySummary(
+    int Id,
+    string Name,
+    int Count,
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.LibraryKind>))] Opdsy.Server.Data.Entities.LibraryKind Kind,
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.OrganisationMode>))] Opdsy.Server.Data.Entities.OrganisationMode Organisation = Opdsy.Server.Data.Entities.OrganisationMode.Filesystem);
+
+public sealed record WebFolder(string Name, string Path, int Count);
+
+public sealed record WebFolders(int LibraryId, string Path, IReadOnlyList<WebFolder> Folders);
 
 public sealed record WebFacetValue(string Value, string Label, int Count);
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Opds.Feeds;
@@ -49,9 +50,24 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         var files = queries.VisibleFiles();
         var rows = await queries.Libraries()
             .OrderBy(l => l.Name)
-            .Select(l => new { l.Id, l.Name, l.Kind, Count = files.Where(f => f.LibraryId == l.Id && f.PublicationId != null).Select(f => f.PublicationId).Distinct().Count() })
+            .Select(l => new { l.Id, l.Name, l.Kind, l.OrganisationMode, Count = files.Where(f => f.LibraryId == l.Id && f.PublicationId != null).Select(f => f.PublicationId).Distinct().Count() })
             .ToListAsync(cancellationToken);
-        return [.. rows.Select(r => new WebLibrarySummary(r.Id, r.Name, r.Count, r.Kind))];
+        return [.. rows.Select(r => new WebLibrarySummary(r.Id, r.Name, r.Count, r.Kind, r.OrganisationMode))];
+    }
+
+    public async Task<IResult> FoldersAsync(int libraryId, string? path, CancellationToken cancellationToken)
+    {
+        if (!await queries.Libraries().AnyAsync(l => l.Id == libraryId, cancellationToken))
+        {
+            return await queries.LibraryExistsAsync(libraryId, cancellationToken) ? queries.Scope.Denied() : Problems.NotFound("The library does not exist.");
+        }
+
+        if (FolderTree.Normalise(path) is not { } folder || await FolderTree.ChildrenAsync(queries, libraryId, folder, cancellationToken) is not { } children)
+        {
+            return Problems.NotFound("The folder does not exist.");
+        }
+
+        return Results.Ok(new WebFolders(libraryId, folder, [.. children.Select(c => new WebFolder(c.Name, c.Path, c.Count))]));
     }
 
     public async Task<WebPage<WebCard>> PublicationsAsync(WebFilter filter, CancellationToken cancellationToken)

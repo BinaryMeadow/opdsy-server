@@ -40,59 +40,16 @@ internal sealed class FolderFeeds(CatalogueQueries queries, PublicationFeeds pub
                 : Problems.NotFound("The library does not exist.");
         }
 
-        if (Normalise(path) is not { } folder)
-        {
-            return Problems.NotFound("The folder does not exist.");
-        }
-
-        var counts = await CountsAsync(id, folder, cancellationToken);
-        if (folder.Length > 0 && counts.Count == 0)
+        if (FolderTree.Normalise(path) is not { } folder
+            || await FolderTree.ChildrenAsync(queries, id, folder, cancellationToken) is not { } counts)
         {
             return Problems.NotFound("The folder does not exist.");
         }
 
         var urls = new OpdsUrls(context.Request);
-        var prefix = folder.Length == 0 ? "" : folder + "/";
-        var children = counts
-            .Where(c => c.Path.Length > prefix.Length)
-            .GroupBy(c => c.Path[prefix.Length..].Split('/')[0], StringComparer.Ordinal)
-            .Select(g => (Name: g.Key, Count: g.Sum(c => c.Count)))
-            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Name, StringComparer.Ordinal)
-            .Select(c => FeedComposer.Navigation(urls.LibraryFolder(id, prefix + c.Name), c.Name, c.Count))
-            .ToList();
+        var children = counts.Select(c => FeedComposer.Navigation(urls.LibraryFolder(id, c.Path), c.Name, c.Count)).ToList();
         var title = folder.Length == 0 ? name : folder[(folder.LastIndexOf('/') + 1)..];
         var visible = queries.Visible().Where(p => p.Files.Any(f => f.LibraryId == id && !f.IsMissing && f.FolderPath == folder));
         return await publications.ListAsync(context, PublicationFeeds.Browse(title, visible), cancellationToken, navigation: children);
     }
-
-    private async Task<List<FolderCount>> CountsAsync(int id, string folder, CancellationToken cancellationToken)
-    {
-        var prefix = folder + "/";
-        var files = queries.VisibleFiles().Where(f => f.LibraryId == id && f.FolderPath != null);
-        if (folder.Length > 0)
-        {
-            files = files.Where(f => f.FolderPath == folder || f.FolderPath!.StartsWith(prefix));
-        }
-
-        var rows = await files
-            .GroupBy(f => f.FolderPath!)
-            .Select(g => new FolderCount(g.Key, g.Select(f => f.PublicationId).Distinct().Count()))
-            .ToListAsync(cancellationToken);
-        return folder.Length == 0
-            ? rows
-            : [.. rows.Where(r => string.Equals(r.Path, folder, StringComparison.Ordinal) || r.Path.StartsWith(prefix, StringComparison.Ordinal))];
-    }
-
-    private static string? Normalise(string? path)
-    {
-        var trimmed = (path ?? "").Trim('/');
-        if (trimmed.Length == 0)
-        {
-            return "";
-        }
-
-        return trimmed.Split('/').Any(s => s.Length == 0 || s is "." or "..") ? null : trimmed;
-    }
-
-    private sealed record FolderCount(string Path, int Count);
 }

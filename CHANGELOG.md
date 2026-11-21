@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- The web library shows the folders of libraries that leave files alone (and hybrid libraries), with breadcrumbs and book counts, and can filter a library to a folder. The API gains `GET /api/library/libraries/{id}/folders` and a `folder` filter.
 - A new Metadata screen scans your libraries against online catalogues and suggests better metadata with a confidence level. Apply a suggestion in one click, or all of them above a chosen confidence, either to OPDSy only (files untouched) or written into the EPUB file as well. Online metadata and its providers are also turned on and off here.
 - Collections can be filled from their admin page with a new Add books search, and an empty collection now opens in the web library and OPDS feeds instead of reporting that it does not exist.
 - The admin Publications list keeps its page, search and library filter in the address, so going back from a publication returns to the same page. Pagers on long lists gain First and Last buttons.

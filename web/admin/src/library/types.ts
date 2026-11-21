@@ -46,7 +46,20 @@ export interface WebLibrarySummary {
   id: number;
   name: string;
   kind?: LibraryKind;
+  organisation?: 'Filesystem' | 'Managed' | 'Hybrid';
   count: number;
+}
+
+export interface WebFolder {
+  name: string;
+  path: string;
+  count: number;
+}
+
+export interface WebFolders {
+  libraryId: number;
+  path: string;
+  folders: WebFolder[];
 }
 
 export interface WebFacetValue {

@@ -16,13 +16,14 @@ public sealed class WebQuery
     public string? Language { get; init; }
     public string? Status { get; init; }
     public int? Collection { get; init; }
+    public string? Folder { get; init; }
     public string? Sort { get; init; }
     public string? Order { get; init; }
     public int? Skip { get; init; }
     public int? Take { get; init; }
 }
 
-internal sealed record WebFilter(SearchPlan Plan, WebQuery Query, ReadStatus? Status);
+internal sealed record WebFilter(SearchPlan Plan, WebQuery Query, ReadStatus? Status, string? Folder = null);
 
 internal sealed class WebLibraryFilters(CatalogueQueries queries)
 {
@@ -42,6 +43,11 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
             return "skip must be zero or more and take must be between 1 and 100.";
         }
 
+        if (ParseFolder(query, out var folder) is { } folderError)
+        {
+            return folderError;
+        }
+
         ReadStatus? status = null;
         if (!string.IsNullOrEmpty(query.Status))
         {
@@ -59,14 +65,37 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
             return error;
         }
 
-        filter = new WebFilter(plan, query, status);
+        filter = new WebFilter(plan, query, status, folder);
         return null;
+    }
+
+    private static string? ParseFolder(WebQuery query, out string? folder)
+    {
+        folder = null;
+        if (query.Folder is null)
+        {
+            return null;
+        }
+
+        if (query.Library is null)
+        {
+            return "folder can only be used together with library.";
+        }
+
+        folder = FolderTree.Normalise(query.Folder);
+        return folder is null ? "folder is not a valid folder path." : null;
     }
 
     public IQueryable<Publication> Apply(WebFilter filter)
     {
         var source = Searched(queries.Visible(), filter.Plan);
         source = ByRelations(source, filter.Query);
+        if (filter.Folder is { Length: > 0 } folder && filter.Query.Library is { } library)
+        {
+            var files = FolderTree.Within(queries.VisibleFiles(), library, folder);
+            source = source.Where(p => files.Any(f => f.PublicationId == p.Id));
+        }
+
         source = string.IsNullOrEmpty(filter.Query.Language) ? source : ByLanguage(source, filter.Query.Language);
         return filter.Status is { } status ? ByStatus(source, status) : source;
     }

@@ -13,6 +13,7 @@ import type {
   WebCollectionSummary,
   WebEpub,
   WebFacets,
+  WebFolders,
   WebLibrarySummary,
   WebListing,
   WebPage,
@@ -32,6 +33,22 @@ export function useWebLibraries(enabled: boolean): UseQueryResult<WebLibrarySumm
     queryKey: ['library', 'libraries'],
     queryFn: () => api.get<WebLibrarySummary[]>(`${ROOT}/libraries`),
     enabled,
+  });
+}
+
+export function useFolders(
+  libraryId: number,
+  path: string,
+  enabled: boolean,
+): UseQueryResult<WebFolders> {
+  return useQuery({
+    queryKey: ['library', 'folders', libraryId, path],
+    queryFn: () =>
+      api.get<WebFolders>(
+        `${ROOT}/libraries/${String(libraryId)}/folders?${new URLSearchParams({ path }).toString()}`,
+      ),
+    enabled,
+    placeholderData: keepPreviousData,
   });
 }
 

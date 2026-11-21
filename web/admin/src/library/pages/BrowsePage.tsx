@@ -16,6 +16,7 @@ import styles from '../browse.module.css';
 import { BulkBar } from '../BulkBar';
 import { BookGrid } from '../Cards';
 import { Filters, useStatusLabels } from '../Filters';
+import { FolderBar } from '../FolderBar';
 import { LibraryPage } from '../LibraryPage';
 import type { BrowseState, FilterKey } from '../query';
 import {
@@ -224,6 +225,7 @@ export function BrowsePage(): ReactNode {
           />
         </aside>
         <div className={styles.results} aria-busy={results.isFetching}>
+          <FolderBar state={state} />
           {selectable ? (
             <BulkBar state={state} selected={selected} cards={cards} onClear={clear} />
           ) : null}

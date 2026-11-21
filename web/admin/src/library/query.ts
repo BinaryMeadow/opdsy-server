@@ -15,6 +15,7 @@ export interface BrowseState {
   language: string | null;
   status: ReadStatus | null;
   collection: number | null;
+  folder: string | null;
   sort: Sort | null;
   order: 'asc' | 'desc' | null;
   page: number;
@@ -45,6 +46,16 @@ function text(value: string | null): string | null {
   return trimmed === '' ? null : trimmed.slice(0, 256);
 }
 
+function folderPath(value: string | null): string | null {
+  const trimmed = (value ?? '').replace(/^\/+|\/+$/g, '');
+  if (trimmed === '' || trimmed.length > 1024) {
+    return null;
+  }
+  return trimmed.split('/').some((part) => part === '' || part === '.' || part === '..')
+    ? null
+    : trimmed;
+}
+
 export function parseBrowse(params: URLSearchParams): BrowseState {
   const numeric = Object.fromEntries(
     NUMERIC.map((key) => [key, positive(params.get(key))]),
@@ -55,6 +66,7 @@ export function parseBrowse(params: URLSearchParams): BrowseState {
     format: text(params.get('format')),
     language: text(params.get('language')),
     status: oneOf(STATUSES, params.get('status')),
+    folder: numeric.library === null ? null : folderPath(params.get('folder')),
     sort: oneOf(SORTS, params.get('sort')),
     order: oneOf(['asc', 'desc'] as const, params.get('order')),
     page: Math.max(1, positive(params.get('page')) ?? 1),
@@ -69,6 +81,7 @@ function entries(state: BrowseState): [string, string | number | null][] {
     ['format', state.format],
     ['language', state.language],
     ['status', state.status],
+    ['folder', state.folder],
     ['sort', state.sort],
     ['order', state.order],
   ];
@@ -107,7 +120,7 @@ export function withFilter(
   key: FilterKey,
   value: string | number | null,
 ): BrowseState {
-  const next = { ...state, page: 1 };
+  const next = { ...state, page: 1, folder: key === 'library' ? null : state.folder };
   if (key === 'format' || key === 'language') {
     return { ...next, [key]: value === null ? null : String(value) };
   }
@@ -133,6 +146,7 @@ export function clearFilters(state: BrowseState): BrowseState {
     language: null,
     status: null,
     collection: null,
+    folder: null,
     page: 1,
   };
 }

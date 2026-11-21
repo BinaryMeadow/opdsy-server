@@ -336,6 +336,14 @@
       "emptyTitle": "No books match",
       "emptyMessage": "Try a different search or remove some filters."
     },
+    "folders": {
+      "label": "Folders",
+      "open_one": "Open folder {{name}}, {{count}} book",
+      "open_other": "Open folder {{name}}, {{count}} books",
+      "all_one": "Show all {{count}} folder",
+      "all_other": "Show all {{count}} folders",
+      "fewer": "Show fewer folders"
+    },
     "book": {
       "read": "Read",
       "readComic": "Read comic",

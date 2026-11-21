@@ -158,6 +158,17 @@ describe('browse state', () => {
     expect(activeFilters(clearFilters(filtered))).toEqual([]);
     expect(clearFilters(filtered).q).toBe('x');
   });
+
+  it('keeps a folder only within a library and drops it when the library changes', () => {
+    const state = parseBrowse(new URLSearchParams('library=3&folder=/Amulet/Book%201/'));
+    expect(state.folder).toBe('Amulet/Book 1');
+    expect(apiQuery(state, 0, 10)).toContain('folder=Amulet%2FBook+1');
+    expect(parseBrowse(new URLSearchParams('folder=Amulet')).folder).toBeNull();
+    expect(parseBrowse(new URLSearchParams('library=3&folder=a/../b')).folder).toBeNull();
+    expect(withFilter(state, 'format', 'application/pdf').folder).toBe('Amulet/Book 1');
+    expect(withFilter(state, 'library', 4).folder).toBeNull();
+    expect(clearFilters(state).folder).toBeNull();
+  });
 });
 
 describe('CSV export', () => {
