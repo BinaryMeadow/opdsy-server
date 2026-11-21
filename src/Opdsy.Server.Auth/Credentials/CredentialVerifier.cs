@@ -40,13 +40,18 @@ internal sealed class CredentialVerifier(
     DummyPasswordHash dummy,
     TimeProvider time)
 {
-    public async Task<CredentialResult> VerifyAsync(string userName, string password, CancellationToken cancellationToken)
+    public async Task<CredentialResult> VerifyAsync(string userName, string password, bool allowPasswordless, CancellationToken cancellationToken)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.UserName == userName, cancellationToken);
         if (user is null)
         {
             Verify(dummy.User, dummy.Hash, password);
             return new CredentialResult(CredentialFailure.UnknownUser, null, null);
+        }
+
+        if (password.Length == 0)
+        {
+            return VerifyPasswordless(user, allowPasswordless);
         }
 
         var result = await FromCacheAsync(user, userName, password, cancellationToken)
@@ -60,6 +65,16 @@ internal sealed class CredentialVerifier(
         }
 
         return result;
+    }
+
+    private static CredentialResult VerifyPasswordless(User user, bool allowed)
+    {
+        if (!allowed || !CredentialRules.IsPasswordless(user))
+        {
+            return new CredentialResult(CredentialFailure.WrongPassword, user, null);
+        }
+
+        return new CredentialResult(user.IsDisabled ? CredentialFailure.Disabled : CredentialFailure.None, user, null);
     }
 
     private async Task<CredentialResult?> FromCacheAsync(User user, string userName, string password, CancellationToken cancellationToken)

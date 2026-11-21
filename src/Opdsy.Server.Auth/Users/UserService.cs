@@ -16,6 +16,8 @@ public interface IUserService
 
     Task<ServiceResult<UserSummary>> SetPasswordAsync(int id, string? password, AuditActor actor, CancellationToken cancellationToken);
 
+    Task<ServiceResult<UserSummary>> RemovePasswordAsync(int id, AuditActor actor, CancellationToken cancellationToken);
+
     Task<ServiceResult<UserSummary>> DeleteAsync(int id, AuditActor actor, CancellationToken cancellationToken);
 }
 
@@ -23,9 +25,10 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
 {
     public const string UserNotFound = "User not found.";
     public const string LastAdministrator = "At least one enabled administrator must remain.";
+    public const string AdministratorsNeedPasswords = "Administrators must have a password.";
 
     public static UserSummary Summarise(User user) =>
-        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt, !user.IsAdmin && user.LimitedLibraryAccess, user.DisplayName);
+        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt, !user.IsAdmin && user.LimitedLibraryAccess, user.DisplayName, user.PasswordHash.Length > 0);
 
     public async Task<IReadOnlyList<UserSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -41,16 +44,11 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        var invalid = CredentialRules.ValidateUserName(userName) ?? CredentialRules.ValidatePassword(password);
-        if (invalid is not null)
+        var effectiveRole = string.IsNullOrEmpty(role) ? AuthConstants.ReaderRole : role;
+        var passwordless = string.IsNullOrEmpty(password);
+        if (ValidateCreate(userName, password, effectiveRole, passwordless) is { } invalid)
         {
             return ServiceResult.Invalid<UserSummary>(invalid);
-        }
-
-        var effectiveRole = string.IsNullOrEmpty(role) ? AuthConstants.ReaderRole : role;
-        if (effectiveRole is not (AuthConstants.AdminRole or AuthConstants.ReaderRole))
-        {
-            return ServiceResult.Invalid<UserSummary>($"Role must be '{AuthConstants.AdminRole}' or '{AuthConstants.ReaderRole}'.");
         }
 
         var name = userName!.Trim();
@@ -66,10 +64,10 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
             IsAdmin = effectiveRole == AuthConstants.AdminRole,
             CreatedAt = time.GetUtcNow(),
         };
-        user.PasswordHash = hasher.HashPassword(user, password!);
+        user.PasswordHash = passwordless ? string.Empty : hasher.HashPassword(user, password!);
         db.Users.Add(user);
         await db.SaveChangesAsync(cancellationToken);
-        await audit.WriteAsync(new AuditEntry(AuditEventTypes.UserCreated, actor, $"Created user {user.Id} '{user.UserName}' with role {effectiveRole}."), cancellationToken);
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.UserCreated, actor, $"Created user {user.Id} '{user.UserName}' with role {effectiveRole}{(passwordless ? " and no password" : "")}."), cancellationToken);
         return ServiceResult.Ok(Summarise(user));
     }
 
@@ -89,15 +87,9 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
 
         var makeAdmin = role is null ? user.IsAdmin : role == AuthConstants.AdminRole;
         var makeDisabled = disabled ?? user.IsDisabled;
-        var losesAdmin = user.IsAdmin && !user.IsDisabled && (!makeAdmin || makeDisabled);
-        if (losesAdmin && actor.UserId == id)
+        if (await RefuseRoleChangeAsync(user, makeAdmin, makeDisabled, actor, cancellationToken) is { } refused)
         {
-            return ServiceResult.Invalid<UserSummary>("You cannot remove your own administrator access or disable your own account.");
-        }
-
-        if (losesAdmin && !await HasOtherActiveAdminAsync(id, cancellationToken))
-        {
-            return ServiceResult.Conflict<UserSummary>(LastAdministrator);
+            return refused;
         }
 
         user.IsAdmin = makeAdmin;
@@ -129,6 +121,26 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
         user.PasswordHash = hasher.HashPassword(user, password!);
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.UserPasswordChanged, actor, $"Password changed for user {user.Id} '{user.UserName}'."), cancellationToken);
+        return ServiceResult.Ok(Summarise(user));
+    }
+
+    public async Task<ServiceResult<UserSummary>> RemovePasswordAsync(int id, AuditActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null)
+        {
+            return ServiceResult.NotFound<UserSummary>(UserNotFound);
+        }
+
+        if (user.IsAdmin)
+        {
+            return ServiceResult.Invalid<UserSummary>(AdministratorsNeedPasswords);
+        }
+
+        user.PasswordHash = string.Empty;
+        await db.SaveChangesAsync(cancellationToken);
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.UserPasswordChanged, actor, $"Password removed for user {user.Id} '{user.UserName}'."), cancellationToken);
         return ServiceResult.Ok(Summarise(user));
     }
 
@@ -164,4 +176,42 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
 
     private Task<bool> HasOtherActiveAdminAsync(int id, CancellationToken cancellationToken) =>
         db.Users.AnyAsync(u => u.Id != id && u.IsAdmin && !u.IsDisabled, cancellationToken);
+
+    private async Task<ServiceResult<UserSummary>?> RefuseRoleChangeAsync(User user, bool makeAdmin, bool makeDisabled, AuditActor actor, CancellationToken cancellationToken)
+    {
+        if (makeAdmin && user.PasswordHash.Length == 0)
+        {
+            return ServiceResult.Invalid<UserSummary>(AdministratorsNeedPasswords);
+        }
+
+        var losesAdmin = user.IsAdmin && !user.IsDisabled && (!makeAdmin || makeDisabled);
+        if (losesAdmin && actor.UserId == user.Id)
+        {
+            return ServiceResult.Invalid<UserSummary>("You cannot remove your own administrator access or disable your own account.");
+        }
+
+        return losesAdmin && !await HasOtherActiveAdminAsync(user.Id, cancellationToken)
+            ? ServiceResult.Conflict<UserSummary>(LastAdministrator)
+            : null;
+    }
+
+    private static string? ValidateCreate(string? userName, string? password, string role, bool passwordless)
+    {
+        if (CredentialRules.ValidateUserName(userName) is { } invalidName)
+        {
+            return invalidName;
+        }
+
+        if (role is not (AuthConstants.AdminRole or AuthConstants.ReaderRole))
+        {
+            return $"Role must be '{AuthConstants.AdminRole}' or '{AuthConstants.ReaderRole}'.";
+        }
+
+        if (passwordless)
+        {
+            return role == AuthConstants.AdminRole ? AdministratorsNeedPasswords : null;
+        }
+
+        return CredentialRules.ValidatePassword(password);
+    }
 }

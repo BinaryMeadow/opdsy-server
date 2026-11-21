@@ -5,7 +5,7 @@ import { Paged } from '../components/Pager';
 import { Link } from 'react-router';
 import type { Role } from '../api/types';
 import { useCreateUser, useUsers } from '../api/users';
-import { Field } from '../components/Field';
+import { Checkbox, Field } from '../components/Field';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
 import { formatDateTime } from '../components/format';
 import type { PasswordDraft } from '../components/NewPassword';
@@ -23,21 +23,24 @@ function CreateUser(): ReactNode {
   const [userName, setUserName] = useState('');
   const [role, setRole] = useState<Role>('reader');
   const [password, setPassword] = useState<PasswordDraft>({ password: '', confirm: '' });
+  const [noPassword, setNoPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const passwordless = noPassword && role === 'reader';
   const nameProblem = userName.trim() === '' ? t('users.userNameRequired') : undefined;
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     setSubmitted(true);
-    if (nameProblem !== undefined || passwordProblem(password) !== null) {
+    if (nameProblem !== undefined || (!passwordless && passwordProblem(password) !== null)) {
       return;
     }
     create.mutate(
-      { userName: userName.trim(), password: password.password, role },
+      { userName: userName.trim(), password: passwordless ? '' : password.password, role },
       {
         onSuccess: () => {
           setUserName('');
           setPassword({ password: '', confirm: '' });
           setRole('reader');
+          setNoPassword(false);
           setSubmitted(false);
         },
       },
@@ -62,7 +65,17 @@ function CreateUser(): ReactNode {
         )}
       </Field>
       <RoleSelect value={role} onChange={setRole} />
-      <NewPassword value={password} onChange={setPassword} showErrors={submitted} />
+      {role === 'reader' ? (
+        <Checkbox
+          label={t('users.noPassword')}
+          hint={t('users.noPasswordHint')}
+          checked={noPassword}
+          onChange={setNoPassword}
+        />
+      ) : null}
+      {passwordless ? null : (
+        <NewPassword value={password} onChange={setPassword} showErrors={submitted} />
+      )}
       <div className={styles.row}>
         <button type="submit" className={styles.primary} disabled={create.isPending}>
           <Icon name="user-plus" size={18} />
@@ -118,6 +131,12 @@ export function UsersPage(): ReactNode {
                             >
                               {user.isDisabled ? t('users.disabled') : t('users.active')}
                             </span>
+                            {user.hasPassword === false ? (
+                              <>
+                                {' '}
+                                <span className={styles.badge}>{t('users.passwordless')}</span>
+                              </>
+                            ) : null}
                           </td>
                           <td>{formatDateTime(user.createdAt)}</td>
                         </tr>

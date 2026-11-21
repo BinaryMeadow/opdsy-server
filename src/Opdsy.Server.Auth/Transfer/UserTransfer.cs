@@ -116,7 +116,7 @@ public sealed class UserTransfer(OpdsyDbContext db)
             yield return $"{label}: the user name appears more than once.";
         }
 
-        if (!IsPasswordHash(user.PasswordHash))
+        if (!IsPasswordHash(user.PasswordHash) && !(user.PasswordHash?.Length == 0 && !user.IsAdmin))
         {
             yield return $"{label}: the password must be a supported password hash.";
         }

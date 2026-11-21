@@ -59,9 +59,19 @@ export function useSetPassword(): UseMutationResult<
   Error,
   { id: number; password: string }
 > {
+  const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, password }: { id: number; password: string }) =>
       api.put(`/api/admin/users/${String(id)}/password`, { password }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.users }),
+  });
+}
+
+export function useRemovePassword(): UseMutationResult<unknown, Error, number> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/api/admin/users/${String(id)}/password`),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.users }),
   });
 }
 

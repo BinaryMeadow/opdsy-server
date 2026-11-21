@@ -192,6 +192,7 @@ export interface UserSummary {
   createdAt: string;
   limitedLibraryAccess: boolean;
   displayName?: string | null;
+  hasPassword?: boolean;
 }
 
 export interface AppPasswordSummary {

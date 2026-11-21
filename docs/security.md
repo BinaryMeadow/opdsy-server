@@ -13,6 +13,10 @@ Create the first administrator in one of two ways:
 
 User names are up to 64 characters without colons or control characters, and are matched without regard to case. Passwords must be 12 to 256 characters. Passwords are stored as PBKDF2 hashes from ASP.NET Core Identity's `PasswordHasher`; hashes are never returned by the API or written to logs.
 
+### Readers without a password
+
+A reader account can be created without a password, for example for a child. Administrators always need a password. A reader without a password signs in by leaving the password empty, in the web library or as Basic credentials `name:` in an OPDS client, and only from a local network: the addresses in `Opdsy:Security:LocalNetworks`, or loopback, private and link-local addresses when that is not set. A request that still carries an `X-Forwarded-For` header after the trusted proxies are applied is refused, so a reverse proxy that is not trusted cannot pass outside traffic off as local. Such a reader cannot be made an administrator until a password is set. Setting a password ends their signed-in sessions, and their app passwords work from anywhere as usual.
+
 ## OPDS authentication
 
 OPDS clients use HTTP Basic authentication on every route under `/opds`. An unauthenticated request receives:
@@ -110,46 +114,47 @@ The update notice asks only the configured release feed, sends no cookies, crede
 
 The admin interface uses these endpoints, and scripts can use them too, with the session cookie or with Basic authentication as an administrator, plus an antiforgery token for changes. They accept and return JSON, and errors are Problem Details. The full list, including libraries, scans, publications, metadata edits and their history, covers, health, settings, logs and updates, is in the OpenAPI document at `/openapi/v1.json`. The endpoints below are the ones for accounts, access, imports, uploads, collections, duplicates, online metadata, backups and data transfer.
 
-| Method and path                                            | Purpose                                                                                                                     |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/admin/users`                                     | List users.                                                                                                                 |
-| `POST /api/admin/users`                                    | Create a user: `{ "userName", "password", "role" }`, where `role` is `admin` or `reader`.                                   |
-| `GET /api/admin/users/{id}/app-passwords`                  | List a user's app passwords without their values.                                                                           |
-| `POST /api/admin/users/{id}/app-passwords`                 | Create an app password: `{ "name" }`. The response contains the password, which is not shown again.                         |
-| `DELETE /api/admin/users/{id}/app-passwords/{passwordId}`  | Revoke an app password.                                                                                                     |
-| `GET /api/admin/libraries/{id}/access`                     | Show a library's access settings.                                                                                           |
-| `PUT /api/admin/libraries/{id}/access`                     | Set `{ "restricted", "allowAnonymous", "userIds" }`.                                                                        |
-| `PUT /api/admin/libraries/order`                           | Set the library order: `{ "ids" }`, listing every library once.                                                             |
-| `GET /api/admin/audit?limit=100`                           | Recent audit events, newest first, up to 500.                                                                               |
-| `POST /api/admin/libraries/{id}/organisation/preview`      | Preview a mode, template or rules: `{ "mode", "template", "rules" }`. Changes nothing.                                      |
-| `POST /api/admin/libraries/{id}/uploads`                   | Upload files as `multipart/form-data` into any library. Returns each file's result.                                         |
-| `GET /api/admin/collections`                               | List collections; `POST` creates one: `{ "name", "description" }`.                                                          |
-| `GET /api/admin/collections/{id}`                          | Show a collection and its items; `PUT` renames it and `DELETE` removes it.                                                  |
-| `POST /api/admin/collections/{id}/items`                   | Add publications: `{ "publicationIds" }`. `PUT` with every member reorders them.                                            |
-| `DELETE /api/admin/collections/{id}/items/{publicationId}` | Remove a publication from a collection.                                                                                     |
-| `GET /api/admin/publications/{id}/collections`             | List the collections that hold a publication.                                                                               |
-| `GET /api/admin/duplicates?kind=exact`                     | List exact (`exact`) or likely (`likely`) duplicate groups.                                                                 |
-| `DELETE /api/admin/duplicates/files/{fileId}`              | Delete one copy from a managed library while another copy still exists.                                                     |
-| `GET /api/admin/metadata/settings`                         | Online metadata settings and providers. API keys are never returned.                                                        |
-| `PUT /api/admin/metadata/settings`                         | Change the settings; a provider key is write-only and `""` clears it.                                                       |
-| `POST /api/admin/metadata/providers/{provider}/test`       | Send one test request to an enabled provider.                                                                               |
-| `DELETE /api/admin/metadata/cache`                         | Clear cached provider answers.                                                                                              |
-| `POST /api/admin/publications/{id}/metadata/search`        | Search the enabled providers for a publication: `{ "query", "isbn", "asin", "providers", "limit" }`, all optional.          |
-| `POST /api/admin/publications/{id}/metadata/apply`         | Apply fields from a found candidate as one metadata edit: `{ "provider", "candidateId", "fields", "includeCover" }`.        |
-| `GET /api/admin/publications/{id}/metadata/locks`          | List locked fields; `PUT` with `{ "fields" }` replaces them.                                                                |
-| `POST /api/admin/metadata/jobs`                            | Queue up to 500 publications: `{ "publicationIds", "mode" }`. Returns `202`. `GET /api/admin/metadata/jobs` lists jobs.     |
-| `GET /api/admin/metadata/jobs/{jobId}`                     | Show a job and each publication's result; `POST .../cancel` stops it.                                                       |
-| `POST /api/admin/metadata/suggestions/scan`                | Scan for suggestions: `{ "libraryId" }`, optional. Returns `202`; `GET` shows progress and `POST .../scan/cancel` stops it. |
-| `GET /api/admin/metadata/suggestions`                      | List pending suggestions by confidence: `libraryId`, `minScore`, `status`, `skip` and `take` (up to 100).                   |
-| `POST /api/admin/metadata/suggestions/{id}/apply`          | Apply a suggestion: `{ "target", "fields" }`, where `target` is `server` or `file`. `POST .../dismiss` dismisses it.        |
-| `POST /api/admin/metadata/suggestions/apply`               | Apply up to 500 pending suggestions: `{ "minScore", "libraryId", "target" }`.                                               |
-| `GET /api/admin/contributors/{id}`                         | Show a contributor's biography and photo; `POST .../metadata/refresh` fetches them again.                                   |
-| `GET /api/admin/backups`                                   | Backup schedule and the list of backups.                                                                                    |
-| `POST /api/admin/backups`                                  | Take a backup now. Returns `201` with its name and size.                                                                    |
-| `GET /api/admin/backups/{name}`                            | Download a backup. Only names of existing backups are accepted; anything else is `404`.                                     |
-| `GET /api/admin/export`                                    | Download an export archive.                                                                                                 |
-| `POST /api/admin/import`                                   | Import an export archive sent as the request body, up to 256 MB.                                                            |
-| `GET /api/admin/users/{id}/progress`                       | Download one user's reading progress as JSON.                                                                               |
+| Method and path                                            | Purpose                                                                                                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/users`                                     | List users.                                                                                                                   |
+| `POST /api/admin/users`                                    | Create a user: `{ "userName", "password", "role" }`, where `role` is `admin` or `reader`. Readers may leave out the password. |
+| `DELETE /api/admin/users/{id}/password`                    | Remove a reader's password so they sign in from the local network without one. Refused for administrators.                    |
+| `GET /api/admin/users/{id}/app-passwords`                  | List a user's app passwords without their values.                                                                             |
+| `POST /api/admin/users/{id}/app-passwords`                 | Create an app password: `{ "name" }`. The response contains the password, which is not shown again.                           |
+| `DELETE /api/admin/users/{id}/app-passwords/{passwordId}`  | Revoke an app password.                                                                                                       |
+| `GET /api/admin/libraries/{id}/access`                     | Show a library's access settings.                                                                                             |
+| `PUT /api/admin/libraries/{id}/access`                     | Set `{ "restricted", "allowAnonymous", "userIds" }`.                                                                          |
+| `PUT /api/admin/libraries/order`                           | Set the library order: `{ "ids" }`, listing every library once.                                                               |
+| `GET /api/admin/audit?limit=100`                           | Recent audit events, newest first, up to 500.                                                                                 |
+| `POST /api/admin/libraries/{id}/organisation/preview`      | Preview a mode, template or rules: `{ "mode", "template", "rules" }`. Changes nothing.                                        |
+| `POST /api/admin/libraries/{id}/uploads`                   | Upload files as `multipart/form-data` into any library. Returns each file's result.                                           |
+| `GET /api/admin/collections`                               | List collections; `POST` creates one: `{ "name", "description" }`.                                                            |
+| `GET /api/admin/collections/{id}`                          | Show a collection and its items; `PUT` renames it and `DELETE` removes it.                                                    |
+| `POST /api/admin/collections/{id}/items`                   | Add publications: `{ "publicationIds" }`. `PUT` with every member reorders them.                                              |
+| `DELETE /api/admin/collections/{id}/items/{publicationId}` | Remove a publication from a collection.                                                                                       |
+| `GET /api/admin/publications/{id}/collections`             | List the collections that hold a publication.                                                                                 |
+| `GET /api/admin/duplicates?kind=exact`                     | List exact (`exact`) or likely (`likely`) duplicate groups.                                                                   |
+| `DELETE /api/admin/duplicates/files/{fileId}`              | Delete one copy from a managed library while another copy still exists.                                                       |
+| `GET /api/admin/metadata/settings`                         | Online metadata settings and providers. API keys are never returned.                                                          |
+| `PUT /api/admin/metadata/settings`                         | Change the settings; a provider key is write-only and `""` clears it.                                                         |
+| `POST /api/admin/metadata/providers/{provider}/test`       | Send one test request to an enabled provider.                                                                                 |
+| `DELETE /api/admin/metadata/cache`                         | Clear cached provider answers.                                                                                                |
+| `POST /api/admin/publications/{id}/metadata/search`        | Search the enabled providers for a publication: `{ "query", "isbn", "asin", "providers", "limit" }`, all optional.            |
+| `POST /api/admin/publications/{id}/metadata/apply`         | Apply fields from a found candidate as one metadata edit: `{ "provider", "candidateId", "fields", "includeCover" }`.          |
+| `GET /api/admin/publications/{id}/metadata/locks`          | List locked fields; `PUT` with `{ "fields" }` replaces them.                                                                  |
+| `POST /api/admin/metadata/jobs`                            | Queue up to 500 publications: `{ "publicationIds", "mode" }`. Returns `202`. `GET /api/admin/metadata/jobs` lists jobs.       |
+| `GET /api/admin/metadata/jobs/{jobId}`                     | Show a job and each publication's result; `POST .../cancel` stops it.                                                         |
+| `POST /api/admin/metadata/suggestions/scan`                | Scan for suggestions: `{ "libraryId" }`, optional. Returns `202`; `GET` shows progress and `POST .../scan/cancel` stops it.   |
+| `GET /api/admin/metadata/suggestions`                      | List pending suggestions by confidence: `libraryId`, `minScore`, `status`, `skip` and `take` (up to 100).                     |
+| `POST /api/admin/metadata/suggestions/{id}/apply`          | Apply a suggestion: `{ "target", "fields" }`, where `target` is `server` or `file`. `POST .../dismiss` dismisses it.          |
+| `POST /api/admin/metadata/suggestions/apply`               | Apply up to 500 pending suggestions: `{ "minScore", "libraryId", "target" }`.                                                 |
+| `GET /api/admin/contributors/{id}`                         | Show a contributor's biography and photo; `POST .../metadata/refresh` fetches them again.                                     |
+| `GET /api/admin/backups`                                   | Backup schedule and the list of backups.                                                                                      |
+| `POST /api/admin/backups`                                  | Take a backup now. Returns `201` with its name and size.                                                                      |
+| `GET /api/admin/backups/{name}`                            | Download a backup. Only names of existing backups are accepted; anything else is `404`.                                       |
+| `GET /api/admin/export`                                    | Download an export archive.                                                                                                   |
+| `POST /api/admin/import`                                   | Import an export archive sent as the request body, up to 256 MB.                                                              |
+| `GET /api/admin/users/{id}/progress`                       | Download one user's reading progress as JSON.                                                                                 |
 
 ## Backups, exports and metrics
 

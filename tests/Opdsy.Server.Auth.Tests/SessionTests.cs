@@ -98,6 +98,63 @@ public sealed class SessionTests
     }
 
     [Fact]
+    public async Task Readers_without_a_password_sign_in_only_from_the_local_network()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var admin = host.CreateClient(AuthTestHost.AdminName, AuthTestHost.AdminPassword);
+        using var created = await admin.PostAsJsonAsync(new Uri("/api/admin/users", UriKind.Relative), new { userName = "kid" }, Token);
+        using var adminWithout = await admin.PostAsJsonAsync(new Uri("/api/admin/users", UriKind.Relative), new { userName = "boss", role = "admin" }, Token);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, adminWithout.StatusCode);
+        using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
+        Assert.False(createdBody.RootElement.GetProperty("hasPassword").GetBoolean());
+        var kidId = createdBody.RootElement.GetProperty("id").GetInt32();
+
+        Assert.Equal(HttpStatusCode.OK, await SignInFromAsync(host, "kid", "192.168.1.20"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await SignInFromAsync(host, "kid", "203.0.113.5"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await SignInFromAsync(host, "kid", "192.168.1.20", forwardedFor: "203.0.113.5"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await SignInFromAsync(host, AuthTestHost.ReaderName, "192.168.1.20"));
+        Assert.Equal(HttpStatusCode.OK, await BasicFromAsync(host, "kid", "192.168.1.20"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await BasicFromAsync(host, "kid", "203.0.113.5"));
+
+        using var promote = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{kidId}", UriKind.Relative), new { role = "admin" }, Token);
+        using var setPassword = await admin.PutAsJsonAsync(new Uri($"/api/admin/users/{kidId}/password", UriKind.Relative), new { password = "a long kid password" }, Token);
+        Assert.Equal(HttpStatusCode.BadRequest, promote.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, setPassword.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await SignInFromAsync(host, "kid", "192.168.1.20"));
+
+        var adminId = await host.WithDbAsync(db => db.Users.Where(u => u.UserName == AuthTestHost.AdminName).Select(u => u.Id).SingleAsync());
+        using var removeAdmin = await admin.DeleteAsync(new Uri($"/api/admin/users/{adminId}/password", UriKind.Relative), Token);
+        using var remove = await admin.DeleteAsync(new Uri($"/api/admin/users/{kidId}/password", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, removeAdmin.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, remove.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, await SignInFromAsync(host, "kid", "192.168.1.20"));
+    }
+
+    private static async Task<HttpStatusCode> SignInFromAsync(AuthTestHost host, string userName, string address, string? forwardedFor = null)
+    {
+        using var client = host.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/session", UriKind.Relative)) { Content = JsonContent.Create(new { userName, password = "" }) };
+        request.Headers.Add(AuthTestHost.RemoteAddressHeader, address);
+        if (forwardedFor is not null)
+        {
+            request.Headers.Add("X-Forwarded-For", forwardedFor);
+        }
+
+        using var response = await client.SendAsync(request, Token);
+        return response.StatusCode;
+    }
+
+    private static async Task<HttpStatusCode> BasicFromAsync(AuthTestHost host, string userName, string address)
+    {
+        using var client = host.CreateClient(userName, "");
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/protected", UriKind.Relative));
+        request.Headers.Add(AuthTestHost.RemoteAddressHeader, address);
+        using var response = await client.SendAsync(request, Token);
+        return response.StatusCode;
+    }
+
+    [Fact]
     public async Task State_changing_requests_without_an_antiforgery_token_are_rejected()
     {
         await using var host = await AuthTestHost.StartAsync();

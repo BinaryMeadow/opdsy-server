@@ -18,6 +18,10 @@ internal sealed class TransportPolicy(IOptions<SecurityOptions> options)
     public bool IsAcceptable(HttpContext context) =>
         context.Request.IsHttps
         || (options.Value.AllowInsecureLocalHttp && NetworkRanges.Contains(localNetworks.Value, context.Connection.RemoteIpAddress));
+
+    public bool AllowsPasswordless(HttpContext context) =>
+        !context.Request.Headers.ContainsKey("X-Forwarded-For")
+        && NetworkRanges.Contains(localNetworks.Value, context.Connection.RemoteIpAddress);
 }
 
 internal static class AuthProblems

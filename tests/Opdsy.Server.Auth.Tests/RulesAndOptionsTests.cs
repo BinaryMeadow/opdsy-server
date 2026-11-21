@@ -124,7 +124,7 @@ public sealed class RulesAndOptionsTests
     [InlineData("alice:secret", true, "alice", "secret")]
     [InlineData("alice:pass:with:colons", true, "alice", "pass:with:colons")]
     [InlineData(":secret", false, "", "")]
-    [InlineData("alice:", false, "", "")]
+    [InlineData("alice:", true, "alice", "")]
     [InlineData("alice", false, "", "")]
     public void Basic_credentials_are_decoded_strictly(string raw, bool valid, string user, string password)
     {

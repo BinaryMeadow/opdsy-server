@@ -59,6 +59,8 @@ internal static class AuthEndpoints
             ToResult(await users.UpdateAsync(id, request?.Role, request?.Disabled, request?.DisplayName, AuditActor.From(context), ct)));
         admin.MapPut("/users/{id:int}/password", async (int id, SetPasswordRequest? request, HttpContext context, IUserService users, CancellationToken ct) =>
             ToResult(await users.SetPasswordAsync(id, request?.Password, AuditActor.From(context), ct)));
+        admin.MapDelete("/users/{id:int}/password", async (int id, HttpContext context, IUserService users, CancellationToken ct) =>
+            ToResult(await users.RemovePasswordAsync(id, AuditActor.From(context), ct)));
         admin.MapDelete("/users/{id:int}", async (int id, HttpContext context, IUserService users, CancellationToken ct) =>
             ToResult(await users.DeleteAsync(id, AuditActor.From(context), ct)));
         admin.MapGet("/users/{id:int}/app-passwords", async (int id, IAppPasswordService service, CancellationToken ct) =>

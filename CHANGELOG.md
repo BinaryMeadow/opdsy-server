@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Reader accounts can have no password, for example for a child. They sign in from the local network with an empty password, in the web library or an OPDS client. Administrators can remove a reader's password from the user's page or set one again. The API gains `DELETE /api/admin/users/{id}/password`.
 - The web library sidebar has an **All content** entry above your libraries that opens every book you can read.
 - Libraries can be put in order from the admin Libraries screen. The order is used in the web library, its navigation and home shelves, and the OPDS catalogue. The API gains `PUT /api/admin/libraries/order`.
 - The web library shows the folders of libraries that leave files alone (and hybrid libraries), with breadcrumbs and book counts, and can filter a library to a folder. The API gains `GET /api/library/libraries/{id}/folders` and a `folder` filter.

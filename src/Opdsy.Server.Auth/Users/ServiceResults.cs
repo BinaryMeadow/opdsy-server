@@ -41,7 +41,7 @@ public sealed record AuditActor(int? UserId, string? UserName, string? RemoteAdd
     }
 }
 
-public sealed record UserSummary(int Id, string UserName, string Role, bool IsDisabled, DateTimeOffset CreatedAt, bool LimitedLibraryAccess, string? DisplayName = null);
+public sealed record UserSummary(int Id, string UserName, string Role, bool IsDisabled, DateTimeOffset CreatedAt, bool LimitedLibraryAccess, string? DisplayName = null, bool HasPassword = true);
 
 public sealed record AppPasswordSummary(int Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt, DateTimeOffset? RevokedAt);
 

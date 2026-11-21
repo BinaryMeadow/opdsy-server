@@ -61,14 +61,14 @@ internal static class SessionEndpoints
             role is null ? null : await DisplayNameAsync(user, db, ct)));
     }
 
-    private static async Task<IResult> SignInAsync(SessionRequest? request, HttpContext context, CredentialVerifier verifier, LoginThrottle throttle, IAuditLog audit, WebLibraryState webLibrary, CancellationToken ct)
+    private static async Task<IResult> SignInAsync(SessionRequest? request, HttpContext context, CredentialVerifier verifier, LoginThrottle throttle, IAuditLog audit, WebLibraryState webLibrary, TransportPolicy transport, CancellationToken ct)
     {
         var userName = request?.UserName?.Trim() ?? string.Empty;
         var password = request?.Password ?? string.Empty;
         var address = context.Connection.RemoteIpAddress?.ToString();
-        if (userName.Length == 0 || password.Length == 0)
+        if (userName.Length == 0)
         {
-            return TypedResults.Problem("A user name and password are required.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request");
+            return TypedResults.Problem("A user name is required.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request");
         }
 
         if (throttle.RetryAfter(userName, address) is { } retryAfter)
@@ -77,7 +77,7 @@ internal static class SessionEndpoints
             return TypedResults.Empty;
         }
 
-        var result = await verifier.VerifyAsync(userName, password, ct);
+        var result = await verifier.VerifyAsync(userName, password, transport.AllowsPasswordless(context), ct);
         if (!result.Succeeded || result.AppPasswordId is not null || result.User is null)
         {
             await RefuseAsync(result, userName, address, throttle, audit, ct);

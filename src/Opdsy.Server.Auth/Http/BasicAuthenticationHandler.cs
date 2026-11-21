@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using Opdsy.Server.Auth.Audit;
 using Opdsy.Server.Auth.Credentials;
 using Opdsy.Server.Auth.Users;
+using Opdsy.Server.Data.Entities;
 
 namespace Opdsy.Server.Auth.Http;
 
@@ -75,7 +76,7 @@ internal sealed class BasicAuthenticationHandler(
             return AuthenticateResult.Fail("Too many failed attempts.");
         }
 
-        var result = await verifier.VerifyAsync(userName, password, Context.RequestAborted);
+        var result = await verifier.VerifyAsync(userName, password, transport.AllowsPasswordless(Context), Context.RequestAborted);
         return result.Succeeded
             ? await SucceedAsync(result, userName, address)
             : await FailAsync(result, userName, address);
@@ -87,7 +88,7 @@ internal sealed class BasicAuthenticationHandler(
         throttle.RecordSuccess(userName);
         if (signIns.ShouldRecord(user.Id, result.AppPasswordId, address))
         {
-            var detail = result.AppPasswordId is { } id ? $"App password {id}." : "Password.";
+            var detail = result.AppPasswordId is { } id ? $"App password {id}." : SignInDetail(user);
             await audit.WriteAsync(new AuditEntry(AuditEventTypes.AuthenticationSucceeded, new AuditActor(user.Id, user.UserName, address), detail), Context.RequestAborted);
         }
 
@@ -101,6 +102,9 @@ internal sealed class BasicAuthenticationHandler(
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
         return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
     }
+
+    private static string SignInDetail(User user) =>
+        CredentialRules.IsPasswordless(user) ? "No password, from the local network." : "Password.";
 
     private async Task<AuthenticateResult> FailAsync(CredentialResult result, string userName, string? address)
     {
@@ -169,7 +173,7 @@ internal sealed class BasicAuthenticationHandler(
 
             userName = decoded[..separator];
             password = decoded[(separator + 1)..];
-            return password.Length > 0;
+            return true;
         }
         finally
         {

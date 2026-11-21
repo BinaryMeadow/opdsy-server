@@ -121,7 +121,6 @@ export function SignInPage({ area }: SignInPageProps): ReactNode {
               type="password"
               aria-describedby={describedBy}
               autoComplete="current-password"
-              required
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value);
@@ -133,7 +132,7 @@ export function SignInPage({ area }: SignInPageProps): ReactNode {
           <button
             type="submit"
             className={styles.primary}
-            disabled={signIn.isPending || userName.trim() === '' || password === ''}
+            disabled={signIn.isPending || userName.trim() === ''}
           >
             <Icon name="lock" size={18} />
             {signIn.isPending ? t('signIn.signingIn') : t('signIn.submit')}

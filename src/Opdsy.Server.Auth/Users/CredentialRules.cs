@@ -8,6 +8,8 @@ internal static class CredentialRules
     public const int MaximumAppPasswordNameLength = 100;
     public const int MaximumDisplayNameLength = 64;
 
+    public static bool IsPasswordless(Data.Entities.User user) => user.PasswordHash.Length == 0 && !user.IsAdmin;
+
     public static string? ValidateDisplayName(string? displayName)
     {
         var trimmed = displayName?.Trim() ?? string.Empty;

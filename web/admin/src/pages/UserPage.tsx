@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { progressPath } from '../api/operations';
 import type { Role, UserSummary } from '../api/types';
-import { useDeleteUser, useSetPassword, useUpdateUser, useUsers } from '../api/users';
+import {
+  useDeleteUser,
+  useRemovePassword,
+  useSetPassword,
+  useUpdateUser,
+  useUsers,
+} from '../api/users';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DisplayNameField } from '../components/DisplayNameField';
 import { Checkbox } from '../components/Field';
@@ -92,6 +98,36 @@ function PasswordForm({ user }: { user: UserSummary }): ReactNode {
   );
 }
 
+function RemovePassword({ user }: { user: UserSummary }): ReactNode {
+  const { t } = useTranslation();
+  const remove = useRemovePassword();
+  if (user.role !== 'reader') {
+    return null;
+  }
+  if (user.hasPassword === false) {
+    return <p className={styles.muted}>{t('users.passwordlessNote')}</p>;
+  }
+  return (
+    <div className={styles.stack}>
+      {remove.isError ? <ErrorMessage error={remove.error} /> : null}
+      <p className={styles.muted}>{t('users.removePasswordHint')}</p>
+      <div>
+        <button
+          type="button"
+          className={styles.button}
+          disabled={remove.isPending}
+          onClick={() => {
+            remove.mutate(user.id);
+          }}
+        >
+          <Icon name="lock" size={18} />
+          {t('users.removePassword')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function DeleteUser({ user }: { user: UserSummary }): ReactNode {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -162,7 +198,10 @@ export function UserPage(): ReactNode {
         <UserLibraryAccessPanel userId={user.id} />
       </Card>
       <Card title={t('users.password')} icon="key">
-        <PasswordForm user={user} />
+        <div className={styles.stack}>
+          <RemovePassword user={user} />
+          <PasswordForm user={user} />
+        </div>
       </Card>
       <Card title={t('appPasswords.title')} icon="lock">
         <AppPasswordsPanel userId={user.id} />
