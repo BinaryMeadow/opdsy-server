@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { isAdmin, useSession } from '../api/session';
+import type { Session } from '../api/types';
 import { useHealth } from '../api/system';
 import { useAccountInset } from '../hooks/useAccountInset';
 import { cx } from './format';
@@ -58,8 +59,7 @@ function HealthChip(): ReactNode {
 }
 
 interface AccountProps {
-  userName: string | null | undefined;
-  displayName: string | null | undefined;
+  account: Session | undefined;
   admin: boolean;
 }
 
@@ -149,8 +149,7 @@ function ShellHeader({
   navigable,
   library,
   admin,
-  userName,
-  displayName,
+  account,
   menuOpen,
   navId,
   onMenu,
@@ -175,7 +174,7 @@ function ShellHeader({
         {navigable ? (
           <div ref={actions} className={styles.headerActions}>
             {library ? null : <HealthChip />}
-            <UserMenu userName={userName} displayName={displayName} admin={admin} />
+            <UserMenu account={account} admin={admin} />
             <button
               type="button"
               className={styles.menuButton}
@@ -230,8 +229,7 @@ export function Shell({
           navigable={navigable}
           library={library}
           admin={admin}
-          userName={session.data?.userName}
-          displayName={session.data?.displayName}
+          account={session.data}
           menuOpen={menuOpen}
           navId={navId}
           onMenu={() => {

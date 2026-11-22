@@ -3,17 +3,18 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useSignOut } from '../api/session';
+import type { Session } from '../api/types';
 import { useDismiss } from '../hooks/useDismiss';
+import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 import styles from './UserMenu.module.css';
 
 interface UserMenuProps {
-  userName: string | null | undefined;
-  displayName: string | null | undefined;
+  account: Session | undefined;
   admin: boolean;
 }
 
-export function UserMenu({ userName, displayName, admin }: UserMenuProps): ReactNode {
+export function UserMenu({ account, admin }: UserMenuProps): ReactNode {
   const { t } = useTranslation();
   const signOut = useSignOut();
   const navigate = useNavigate();
@@ -21,8 +22,9 @@ export function UserMenu({ userName, displayName, admin }: UserMenuProps): React
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menuId = useId();
-  const name = displayName ?? userName ?? '';
-  const signInName = userName ?? '';
+  const signInName = account?.userName ?? '';
+  const name = account?.displayName ?? signInName;
+  const avatar = account?.avatar;
   const role = admin ? t('users.roles.admin') : t('users.roles.reader');
   useDismiss(
     open,
@@ -58,17 +60,13 @@ export function UserMenu({ userName, displayName, admin }: UserMenuProps): React
           setOpen(!open);
         }}
       >
-        <span className={styles.avatar} aria-hidden="true">
-          {name.slice(0, 1).toUpperCase()}
-        </span>
+        <Avatar avatar={avatar} name={name} />
         <span className={styles.name}>{name}</span>
         <Icon name="chevron-down" size={16} />
       </button>
       <div id={menuId} className={styles.menu} hidden={!open}>
         <div className={styles.identity}>
-          <span className={styles.avatarLarge} aria-hidden="true">
-            {name.slice(0, 1).toUpperCase()}
-          </span>
+          <Avatar avatar={avatar} name={name} className={styles.avatarLarge} />
           <span className={styles.identityText}>
             <span className={styles.identityName}>{name}</span>
             <span className={styles.identityRole}>

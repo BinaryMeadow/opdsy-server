@@ -40,13 +40,14 @@ interface UpdateUser {
   role: Role;
   disabled: boolean;
   displayName: string;
+  avatar: string;
 }
 
 export function useUpdateUser(): UseMutationResult<UserSummary, Error, UpdateUser> {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, role, disabled, displayName }: UpdateUser) =>
-      api.put<UserSummary>(`/api/admin/users/${String(id)}`, { role, disabled, displayName }),
+    mutationFn: ({ id, ...body }: UpdateUser) =>
+      api.put<UserSummary>(`/api/admin/users/${String(id)}`, body),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: keys.users });
       await client.invalidateQueries({ queryKey: sessionKey });

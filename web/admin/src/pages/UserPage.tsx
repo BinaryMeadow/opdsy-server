@@ -12,6 +12,7 @@ import {
   useUsers,
 } from '../api/users';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AvatarPicker } from '../components/AvatarPicker';
 import { DisplayNameField } from '../components/DisplayNameField';
 import { Checkbox } from '../components/Field';
 import { ErrorMessage, Loading, Status } from '../components/Feedback';
@@ -32,16 +33,22 @@ function AccountForm({ user }: { user: UserSummary }): ReactNode {
   const [role, setRole] = useState<Role>(user.role);
   const [disabled, setDisabled] = useState(user.isDisabled);
   const [displayName, setDisplayName] = useState(user.displayName ?? '');
+  const [avatar, setAvatar] = useState(user.avatar ?? '');
   return (
     <form
       className={formStyles.narrowForm}
       onSubmit={(event) => {
         event.preventDefault();
-        update.mutate({ id: user.id, role, disabled, displayName });
+        update.mutate({ id: user.id, role, disabled, displayName, avatar });
       }}
     >
       {update.isError ? <ErrorMessage error={update.error} /> : null}
       <DisplayNameField value={displayName} onChange={setDisplayName} />
+      <AvatarPicker
+        value={avatar}
+        name={displayName.trim() || user.userName}
+        onChange={setAvatar}
+      />
       <RoleSelect value={role} onChange={setRole} />
       <Checkbox
         label={t('users.disable')}

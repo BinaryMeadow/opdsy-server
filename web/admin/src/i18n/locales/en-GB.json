@@ -120,6 +120,8 @@
     "userName": "User name",
     "displayName": "Display name",
     "displayNameHint": "Optional. Shown in the header instead of the user name.",
+    "avatar": "Avatar",
+    "avatarHint": "Shown beside the name in the header and the users list. Choose the first option to show an initial instead.",
     "userNameRequired": "Enter a user name.",
     "role": "Role",
     "roleHint": "Administrators can manage the server. Readers can only read.",
@@ -1378,5 +1380,20 @@
     "appPassword": "Give each reading app or device its own app password, so if a phone is lost you can revoke just that one and the others keep working. The name is only a label to tell them apart, such as Kobo or Sam's phone.",
     "webLibrary": "The web library lets users browse and read in a browser at /library. Turning it off leaves reading apps and these admin screens working as before.",
     "updates": "Once a day the server asks GitHub for the latest release and shows a notice if there is a newer version. Nothing is downloaded or installed for you, and nothing about your library is sent."
+  },
+  "avatars": {
+    "none": "Initial",
+    "cat": "Cat",
+    "fox": "Fox",
+    "owl": "Owl",
+    "bear": "Bear",
+    "panda": "Panda",
+    "rabbit": "Rabbit",
+    "frog": "Frog",
+    "penguin": "Penguin",
+    "lion": "Lion",
+    "koala": "Koala",
+    "mouse": "Mouse",
+    "whale": "Whale"
   }
 }

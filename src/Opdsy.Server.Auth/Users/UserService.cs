@@ -12,7 +12,7 @@ public interface IUserService
 
     Task<ServiceResult<UserSummary>> CreateAsync(string? userName, string? password, string? role, AuditActor actor, CancellationToken cancellationToken);
 
-    Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, string? displayName, AuditActor actor, CancellationToken cancellationToken);
+    Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, string? displayName, string? avatar, AuditActor actor, CancellationToken cancellationToken);
 
     Task<ServiceResult<UserSummary>> SetPasswordAsync(int id, string? password, AuditActor actor, CancellationToken cancellationToken);
 
@@ -28,7 +28,7 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
     public const string AdministratorsNeedPasswords = "Administrators must have a password.";
 
     public static UserSummary Summarise(User user) =>
-        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt, !user.IsAdmin && user.LimitedLibraryAccess, user.DisplayName, user.PasswordHash.Length > 0);
+        new(user.Id, user.UserName, user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole, user.IsDisabled, user.CreatedAt, !user.IsAdmin && user.LimitedLibraryAccess, user.DisplayName, user.PasswordHash.Length > 0, user.Avatar);
 
     public async Task<IReadOnlyList<UserSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -71,10 +71,10 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
         return ServiceResult.Ok(Summarise(user));
     }
 
-    public async Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, string? displayName, AuditActor actor, CancellationToken cancellationToken)
+    public async Task<ServiceResult<UserSummary>> UpdateAsync(int id, string? role, bool? disabled, string? displayName, string? avatar, AuditActor actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        if (ValidateUpdate(role, displayName) is { } invalid)
+        if ((ValidateUpdate(role, displayName) ?? CredentialRules.ValidateAvatar(avatar)) is { } invalid)
         {
             return ServiceResult.Invalid<UserSummary>(invalid);
         }
@@ -97,6 +97,11 @@ internal sealed class UserService(OpdsyDbContext db, IPasswordHasher<User> hashe
         if (displayName is not null)
         {
             user.DisplayName = CredentialRules.NormaliseDisplayName(displayName);
+        }
+
+        if (avatar is not null)
+        {
+            user.Avatar = CredentialRules.NormaliseAvatar(avatar);
         }
 
         await db.SaveChangesAsync(cancellationToken);

@@ -245,6 +245,28 @@ public sealed class AdminApiTests
         Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.UserLibraryAccessChanged)));
     }
 
+    [Fact]
+    public async Task Avatars_must_be_a_preset_and_can_be_cleared()
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        var readerId = await ReaderIdAsync(host);
+        using var admin = host.CreateClient(AuthTestHost.AdminName, AuthTestHost.AdminPassword);
+        var path = new Uri($"/api/admin/users/{readerId}", UriKind.Relative);
+
+        using var chosen = await admin.PutAsJsonAsync(path, new { role = "reader", disabled = false, avatar = "fox" }, Token);
+        using var unknown = await admin.PutAsJsonAsync(path, new { role = "reader", disabled = false, avatar = "../evil.svg" }, Token);
+        using var untouched = await admin.PutAsJsonAsync(path, new { role = "reader", disabled = false }, Token);
+
+        Assert.Equal(HttpStatusCode.OK, chosen.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        using var kept = JsonDocument.Parse(await untouched.Content.ReadAsStringAsync(Token));
+        Assert.Equal("fox", kept.RootElement.GetProperty("avatar").GetString());
+
+        using var cleared = await admin.PutAsJsonAsync(path, new { role = "reader", disabled = false, avatar = "" }, Token);
+        using var reset = JsonDocument.Parse(await cleared.Content.ReadAsStringAsync(Token));
+        Assert.Equal(JsonValueKind.Null, reset.RootElement.GetProperty("avatar").ValueKind);
+    }
+
     private static async Task<string> BodyAsync(HttpClient client, string path)
     {
         using var response = await client.GetAsync(new Uri(path, UriKind.Relative), Token);

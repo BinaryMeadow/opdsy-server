@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Users can have an avatar. Administrators pick one of 12 preset animals on the user page, or keep the initial, and it shows in the account menu and the users list.
 - Info buttons beside settings that need more explanation (library folder, type, patterns, incoming folder, folder template, access, role, scanning, web library, update checks, online metadata, app password names) open a short explanation.
 - **Fix match** on a book's page in the web library lets administrators search the online catalogues for one book, see each result with its cover, provider and match score, and apply it in one click. Result covers are served through the server by `GET /api/admin/publications/{id}/metadata/cover`, which only returns covers from the last search.
 - New books are checked for metadata suggestions after the scan that adds them, whether they were found by a scan, uploaded or filed from an incoming folder. Turn it off with **Check new books when they are added** on the Metadata screen (`metadata.suggestions.check-new`). When automatic filling is on, the check runs after it.

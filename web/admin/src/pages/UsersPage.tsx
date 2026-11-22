@@ -1,3 +1,4 @@
+import { Avatar } from '../components/Avatar';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -112,7 +113,14 @@ export function UsersPage(): ReactNode {
                       {visible.map((user) => (
                         <tr key={user.id}>
                           <td>
-                            <Link to={`/users/${String(user.id)}`}>{user.userName}</Link>
+                            <span className={styles.withAvatar}>
+                              <Avatar
+                                avatar={user.avatar}
+                                name={user.displayName ?? user.userName}
+                                className={styles.avatarSmall}
+                              />
+                              <Link to={`/users/${String(user.id)}`}>{user.userName}</Link>
+                            </span>
                           </td>
                           <td>
                             {t(`users.roles.${user.role}`)}

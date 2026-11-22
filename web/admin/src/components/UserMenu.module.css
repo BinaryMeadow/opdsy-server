@@ -24,24 +24,6 @@
   border-color: var(--color-text-faint);
 }
 
-.avatar,
-.avatarLarge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: var(--font-title-weight);
-}
-
-.avatar {
-  inline-size: 32px;
-  block-size: 32px;
-  font-size: 14px;
-}
-
 .avatarLarge {
   inline-size: 40px;
   block-size: 40px;

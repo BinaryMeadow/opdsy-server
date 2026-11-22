@@ -20,7 +20,7 @@ namespace Opdsy.Server.Auth.Endpoints;
 
 public sealed record SessionRequest(string? UserName, string? Password);
 
-public sealed record SessionStatus(bool Authenticated, string? UserName, string? Role, bool SetupRequired, bool WebLibrary, string? DisplayName = null);
+public sealed record SessionStatus(bool Authenticated, string? UserName, string? Role, bool SetupRequired, bool WebLibrary, string? DisplayName = null, string? Avatar = null);
 
 public sealed record AntiforgeryTokenResponse(string Token, string HeaderName);
 
@@ -52,13 +52,15 @@ internal static class SessionEndpoints
         var role = user.Identity?.IsAuthenticated != true || user.FindFirstValue(AuthConstants.CredentialClaim) != "session"
             ? null
             : user.IsInRole(AuthConstants.AdminRole) ? AuthConstants.AdminRole : AuthConstants.ReaderRole;
+        var profile = role is null ? null : await ProfileAsync(user, db, ct);
         return TypedResults.Ok(new SessionStatus(
             role is not null,
             role is null ? null : user.Identity!.Name,
             role,
             await setup.IsSetupRequiredAsync(ct),
             await webLibrary.IsEnabledAsync(ct),
-            role is null ? null : await DisplayNameAsync(user, db, ct)));
+            profile?.DisplayName,
+            profile?.Avatar));
     }
 
     private static async Task<IResult> SignInAsync(SessionRequest? request, HttpContext context, CredentialVerifier verifier, LoginThrottle throttle, IAuditLog audit, WebLibraryState webLibrary, TransportPolicy transport, CancellationToken ct)
@@ -102,12 +104,14 @@ internal static class SessionEndpoints
         await context.SignInAsync(AuthConstants.CookieScheme, Principal(user, role), new AuthenticationProperties { IsPersistent = false });
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.SessionStarted, actor), ct);
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new SessionStatus(true, user.UserName, role, false, enabled, user.DisplayName));
+        return TypedResults.Ok(new SessionStatus(true, user.UserName, role, false, enabled, user.DisplayName, user.Avatar));
     }
 
-    private static async Task<string?> DisplayNameAsync(ClaimsPrincipal user, OpdsyDbContext db, CancellationToken ct) =>
+    private sealed record Profile(string? DisplayName, string? Avatar);
+
+    private static async Task<Profile?> ProfileAsync(ClaimsPrincipal user, OpdsyDbContext db, CancellationToken ct) =>
         int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
-            ? await db.Users.Where(u => u.Id == id).Select(u => u.DisplayName).FirstOrDefaultAsync(ct)
+            ? await db.Users.Where(u => u.Id == id).Select(u => new Profile(u.DisplayName, u.Avatar)).FirstOrDefaultAsync(ct)
             : null;
 
     private static async Task RefuseAsync(CredentialResult result, string userName, string? address, LoginThrottle throttle, IAuditLog audit, CancellationToken ct)

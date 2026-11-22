@@ -17,7 +17,7 @@ public sealed record SetupStatus(bool SetupRequired);
 
 public sealed record CreateUserRequest(string? UserName, string? Password, string? Role);
 
-public sealed record UpdateUserRequest(string? Role, bool? Disabled, string? DisplayName = null);
+public sealed record UpdateUserRequest(string? Role, bool? Disabled, string? DisplayName = null, string? Avatar = null);
 
 public sealed record SetPasswordRequest(string? Password);
 
@@ -56,7 +56,7 @@ internal static class AuthEndpoints
         admin.MapGet("/users", async (IUserService users, CancellationToken ct) => TypedResults.Ok(await users.ListAsync(ct)));
         admin.MapPost("/users", CreateUserAsync);
         admin.MapPut("/users/{id:int}", async (int id, UpdateUserRequest? request, HttpContext context, IUserService users, CancellationToken ct) =>
-            ToResult(await users.UpdateAsync(id, request?.Role, request?.Disabled, request?.DisplayName, AuditActor.From(context), ct)));
+            ToResult(await users.UpdateAsync(id, request?.Role, request?.Disabled, request?.DisplayName, request?.Avatar, AuditActor.From(context), ct)));
         admin.MapPut("/users/{id:int}/password", async (int id, SetPasswordRequest? request, HttpContext context, IUserService users, CancellationToken ct) =>
             ToResult(await users.SetPasswordAsync(id, request?.Password, AuditActor.From(context), ct)));
         admin.MapDelete("/users/{id:int}/password", async (int id, HttpContext context, IUserService users, CancellationToken ct) =>

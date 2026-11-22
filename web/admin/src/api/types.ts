@@ -9,6 +9,7 @@ export interface Session {
   setupRequired: boolean;
   webLibrary: boolean;
   displayName?: string | null;
+  avatar?: string | null;
 }
 
 export interface HybridRule {
@@ -199,6 +200,7 @@ export interface UserSummary {
   limitedLibraryAccess: boolean;
   displayName?: string | null;
   hasPassword?: boolean;
+  avatar?: string | null;
 }
 
 export interface AppPasswordSummary {

@@ -8,6 +8,16 @@ internal static class CredentialRules
     public const int MaximumAppPasswordNameLength = 100;
     public const int MaximumDisplayNameLength = 64;
 
+    public static readonly IReadOnlySet<string> Avatars = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "cat", "fox", "owl", "bear", "panda", "rabbit", "frog", "penguin", "lion", "koala", "mouse", "whale",
+    };
+
+    public static string? ValidateAvatar(string? avatar) =>
+        string.IsNullOrEmpty(avatar) || Avatars.Contains(avatar) ? null : "Choose one of the preset avatars.";
+
+    public static string? NormaliseAvatar(string? avatar) => string.IsNullOrEmpty(avatar) ? null : avatar;
+
     public static bool IsPasswordless(Data.Entities.User user) => user.PasswordHash.Length == 0 && !user.IsAdmin;
 
     public static string? ValidateDisplayName(string? displayName)
