@@ -214,7 +214,7 @@ export function UserPage(): ReactNode {
         </div>
       </Card>
       <Card title={t('appPasswords.title')} icon="lock">
-        <AppPasswordsPanel userId={user.id} />
+        <AppPasswordsPanel userId={user.id} userName={user.userName} />
       </Card>
       <Card title={t('users.progress')} icon="bookmark">
         <div className={styles.stack}>

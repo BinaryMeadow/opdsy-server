@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- The web library shows a softly blurred cover behind the page that drifts as you scroll. When browsing a library a random book from the list is used, and a book's own page uses its cover. Turn it off with **Moving backgrounds** under **Settings** > **Appearance**; the choice is saved per browser.
+- The web library home shows a small panel at the bottom of the sidebar with links to the OPDSy apps for Android and iPhone.
+- The **App passwords** card on a user's page explains what app passwords are for and gives step by step instructions, with copy buttons for the OPDS 2.0 and 1.2 addresses and the user name to enter in a reading app.
 - Users can have an avatar. Administrators pick one of 12 preset animals on the user page, or keep the initial, and it shows in the account menu and the users list.
 - Info buttons beside settings that need more explanation (library folder, type, patterns, incoming folder, folder template, access, role, scanning, web library, update checks, online metadata, app password names) open a short explanation.
 - **Fix match** on a book's page in the web library lets administrators search the online catalogues for one book, see each result with its cover, provider and match score, and apply it in one click. Result covers are served through the server by `GET /api/admin/publications/{id}/metadata/cover`, which only returns covers from the last search.

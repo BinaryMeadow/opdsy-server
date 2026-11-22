@@ -12,6 +12,7 @@ import type { Area, NavItem, NavLibrary } from './navigation';
 import { navGroups } from './navigation';
 import styles from './Shell.module.css';
 import { UpdateNotice } from './UpdateNotice';
+import { GetTheApp } from './GetTheApp';
 import { UserMenu } from './UserMenu';
 
 function navClass({ isActive }: { isActive: boolean }): string {
@@ -114,6 +115,7 @@ interface SidebarProps {
 function Sidebar({ id, open, admin, area, webLibrary, libraries }: SidebarProps): ReactNode {
   const { t } = useTranslation();
   const groupId = useId();
+  const location = useLocation();
   return (
     <div id={id} className={cx(styles.sidebar, open && styles.sidebarOpen)}>
       <nav className={styles.nav} aria-label={t('shell.navigation')}>
@@ -132,6 +134,7 @@ function Sidebar({ id, open, admin, area, webLibrary, libraries }: SidebarProps)
           </div>
         ))}
       </nav>
+      {area === 'library' && location.pathname === '/' ? <GetTheApp /> : null}
     </div>
   );
 }

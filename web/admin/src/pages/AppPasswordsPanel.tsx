@@ -11,14 +11,21 @@ import { formatDateTime } from '../components/format';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import { TableWrap } from '../components/TableWrap';
+import { AppPasswordGuide } from './AppPasswordGuide';
 import { Icon } from '../components/Icon';
 
-function CreatedNotice({ created }: { created: CreatedAppPassword }): ReactNode {
+function CreatedNotice({
+  created,
+  userName,
+}: {
+  created: CreatedAppPassword;
+  userName: string;
+}): ReactNode {
   const { t } = useTranslation();
   return (
     <div className={styles.notice} role="status" data-testid="app-password-created">
       <div className={styles.stack}>
-        <p>{t('appPasswords.createdOnce', { name: created.appPassword.name })}</p>
+        <p>{t('appPasswords.createdOnce', { name: created.appPassword.name, userName })}</p>
         <div className={styles.row}>
           <code className={styles.code}>{created.password}</code>
           <CopyButton value={created.password} label={t('appPasswords.copy')} />
@@ -62,7 +69,13 @@ function AppPasswordRow({
   );
 }
 
-export function AppPasswordsPanel({ userId }: { userId: number }): ReactNode {
+export function AppPasswordsPanel({
+  userId,
+  userName,
+}: {
+  userId: number;
+  userName: string;
+}): ReactNode {
   const { t } = useTranslation();
   const list = useAppPasswords(userId);
   const create = useCreateAppPassword(userId);
@@ -71,8 +84,8 @@ export function AppPasswordsPanel({ userId }: { userId: number }): ReactNode {
   const [target, setTarget] = useState<AppPasswordSummary | null>(null);
   return (
     <div className={styles.stack}>
-      <p className={styles.muted}>{t('appPasswords.description')}</p>
-      {create.isSuccess ? <CreatedNotice created={create.data} /> : null}
+      <AppPasswordGuide userName={userName} />
+      {create.isSuccess ? <CreatedNotice created={create.data} userName={userName} /> : null}
       {create.isError ? <ErrorMessage error={create.error} /> : null}
       {revoke.isError ? <ErrorMessage error={revoke.error} /> : null}
       <form
@@ -88,7 +101,11 @@ export function AppPasswordsPanel({ userId }: { userId: number }): ReactNode {
           }
         }}
       >
-        <Field label={t('appPasswords.name')} info={t('info.appPassword')}>
+        <Field
+          label={t('appPasswords.name')}
+          hint={t('appPasswords.nameHint')}
+          info={t('info.appPassword')}
+        >
           {({ id, describedBy }) => (
             <input
               id={id}

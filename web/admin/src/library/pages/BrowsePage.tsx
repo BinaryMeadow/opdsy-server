@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon';
 import { Pager } from '../../components/Pager';
 import ui from '../../styles/ui.module.css';
 import { useBrowse, useFacets } from '../api';
+import { RandomBackdrop } from '../Backdrop';
 import { BookTable } from '../BookTable';
 import { BrowseToolbar } from '../BrowseToolbar';
 import styles from '../browse.module.css';
@@ -188,6 +189,7 @@ export function BrowsePage(): ReactNode {
   const selectable = admin && state.view === 'table';
   return (
     <LibraryPage title={t('library.browse.title')}>
+      <RandomBackdrop covers={(results.data?.items ?? []).map((card) => card.cover)} />
       <BrowseToolbar
         state={state}
         total={results.data?.total}

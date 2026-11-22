@@ -8,9 +8,11 @@ interface PreferencesState {
   theme: ThemePreference;
   accent: string;
   locale: string | null;
+  parallax: boolean;
   setTheme: (theme: ThemePreference) => void;
   setAccent: (accent: string) => void;
   setLocale: (locale: string) => void;
+  setParallax: (parallax: boolean) => void;
 }
 
 export const usePreferences = create<PreferencesState>()(
@@ -19,6 +21,7 @@ export const usePreferences = create<PreferencesState>()(
       theme: 'system',
       accent: DEFAULT_ACCENT,
       locale: null,
+      parallax: true,
       setTheme: (theme) => {
         set({ theme });
       },
@@ -30,11 +33,19 @@ export const usePreferences = create<PreferencesState>()(
       setLocale: (locale) => {
         set({ locale });
       },
+      setParallax: (parallax) => {
+        set({ parallax });
+      },
     }),
     {
       name: 'opdsy-admin-preferences',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ theme: state.theme, accent: state.accent, locale: state.locale }),
+      partialize: (state) => ({
+        theme: state.theme,
+        accent: state.accent,
+        locale: state.locale,
+        parallax: state.parallax,
+      }),
     },
   ),
 );

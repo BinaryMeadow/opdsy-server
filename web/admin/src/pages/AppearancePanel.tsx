@@ -5,7 +5,7 @@ import { LANGUAGES } from '../i18n/languages';
 import { usePreferences } from '../store/preferences';
 import styles from '../styles/ui.module.css';
 import { ACCENT_PRESETS } from '../theme/accents';
-import { Field } from '../components/Field';
+import { Checkbox, Field } from '../components/Field';
 import appearanceStyles from './AppearancePanel.module.css';
 
 function AccentChoice(): ReactNode {
@@ -63,6 +63,20 @@ function LanguageChoice(): ReactNode {
   );
 }
 
+function ParallaxChoice(): ReactNode {
+  const { t } = useTranslation();
+  const parallax = usePreferences((state) => state.parallax);
+  const setParallax = usePreferences((state) => state.setParallax);
+  return (
+    <Checkbox
+      label={t('appearance.parallax')}
+      hint={t('appearance.parallaxHint')}
+      checked={parallax}
+      onChange={setParallax}
+    />
+  );
+}
+
 export function AppearancePanel(): ReactNode {
   return (
     <div className={styles.stack}>
@@ -70,6 +84,7 @@ export function AppearancePanel(): ReactNode {
       <div className={appearanceStyles.language}>
         <LanguageChoice />
       </div>
+      <ParallaxChoice />
     </div>
   );
 }

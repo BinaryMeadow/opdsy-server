@@ -1,16 +1,14 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import styles from './book.module.css';
+import { usePreferences } from '../store/preferences';
+import styles from './Backdrop.module.css';
 
 const DRIFT = 0.4;
 
-export function Backdrop({ src }: { src: string | null }): ReactNode {
-  const ref = useRef<HTMLDivElement>(null);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-
+function useParallax(ref: RefObject<HTMLDivElement | null>, key: string): void {
   useEffect(() => {
     const element = ref.current;
-    if (element === null || src === null) {
+    if (element === null) {
       return undefined;
     }
     let frame = 0;
@@ -34,21 +32,46 @@ export function Backdrop({ src }: { src: string | null }): ReactNode {
         cancelAnimationFrame(frame);
       }
     };
-  }, [src]);
+  }, [ref, key]);
+}
 
-  if (src === null) {
-    return null;
-  }
+function Layer({ src }: { src: string }): ReactNode {
+  const ref = useRef<HTMLDivElement>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  useParallax(ref, src);
   return (
-    <div ref={ref} className={styles.backdrop} data-loaded={loadedSrc === src} aria-hidden="true">
-      <img
-        src={src}
-        alt=""
-        decoding="async"
-        onLoad={() => {
-          setLoadedSrc(src);
-        }}
-      />
+    <div
+      ref={ref}
+      className={styles.backdrop}
+      data-loaded={loadedSrc === src}
+      data-testid="backdrop"
+      aria-hidden="true"
+    >
+      <div className={styles.layer}>
+        <img
+          src={src}
+          alt=""
+          decoding="async"
+          onLoad={() => {
+            setLoadedSrc(src);
+          }}
+        />
+      </div>
     </div>
   );
+}
+
+export function Backdrop({ src }: { src: string | null }): ReactNode {
+  const enabled = usePreferences((state) => state.parallax);
+  return enabled && src !== null ? <Layer src={src} /> : null;
+}
+
+function RandomPick({ choices }: { choices: readonly string[] }): ReactNode {
+  const [src] = useState(() => choices[Math.floor(Math.random() * choices.length)] ?? null);
+  return <Backdrop src={src} />;
+}
+
+export function RandomBackdrop({ covers }: { covers: readonly (string | null)[] }): ReactNode {
+  const choices = covers.filter((cover): cover is string => cover !== null);
+  return choices.length === 0 ? null : <RandomPick key={choices.join('|')} choices={choices} />;
 }

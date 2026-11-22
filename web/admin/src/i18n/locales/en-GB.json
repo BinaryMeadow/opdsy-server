@@ -183,10 +183,11 @@
   },
   "appPasswords": {
     "title": "App passwords",
-    "description": "App passwords let reading apps sign in without the account password. Each one can be revoked on its own.",
+    "description": "An app password lets a reading app, such as KOReader, Moon+ Reader or OPDSy, download books from this server. Use one instead of the account password, so the real password never sits on a phone or e-reader. App passwords only work in reading apps: they cannot sign in to this website.",
     "name": "Name",
+    "nameHint": "The device or app this password is for, for example Kobo or Sam's phone.",
     "create": "Create app password",
-    "createdOnce": "App password for {{name}} created. Copy it now: it will not be shown again.",
+    "createdOnce": "App password for {{name}} created. Copy it now, as it will not be shown again. In the reading app, enter the user name {{userName}} and this password.",
     "copy": "Copy app password",
     "createdAt": "Created",
     "lastUsed": "Last used",
@@ -197,7 +198,21 @@
     "revokeNamed": "Revoke {{name}}",
     "revoked": "Revoked",
     "revokeTitle": "Revoke {{name}}?",
-    "revokeMessage": "Apps using this password will be signed out straight away."
+    "revokeMessage": "Apps using this password will be signed out straight away.",
+    "guide": {
+      "stepCreate": "Type a name for the device below and choose Create app password.",
+      "stepCopy": "Copy the password that appears. It is shown only once.",
+      "stepApp": "In the reading app, add an OPDS catalogue (sometimes called a library or server) with these details:",
+      "v2": "OPDS 2.0 address",
+      "v2Hint": "For newer apps such as OPDSy and Thorium.",
+      "v12": "OPDS 1.2 address",
+      "v12Hint": "For apps that only support the older version, such as KOReader.",
+      "userName": "User name",
+      "password": "Password",
+      "passwordText": "The app password you copied.",
+      "stepRevoke": "If a device is lost or no longer used, revoke its password in the list below. Other devices keep working.",
+      "copy": "Copy {{term}}"
+    }
   },
   "access": {
     "title": "Who can read this library",
@@ -824,7 +839,9 @@
       "seafoam": "Seafoam"
     },
     "language": "Language",
-    "languageHint": "Untranslated text is shown in English (UK)."
+    "languageHint": "Untranslated text is shown in English (UK).",
+    "parallax": "Moving backgrounds",
+    "parallaxHint": "Show softly blurred covers behind the web library that drift as you scroll, when browsing a library and on a book page. Saved for this browser only."
   },
   "updates": {
     "title": "Updates",
@@ -1395,5 +1412,12 @@
     "koala": "Koala",
     "mouse": "Mouse",
     "whale": "Whale"
+  },
+  "getTheApp": {
+    "title": "Read on your phone with OPDSy",
+    "android": "Android",
+    "androidLabel": "Get OPDSy on Google Play (opens in a new tab)",
+    "apple": "iPhone",
+    "appleLabel": "Get OPDSy on the App Store (opens in a new tab)"
   }
 }
