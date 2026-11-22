@@ -15,13 +15,15 @@ function Attribution({ text }: { text: string }): ReactNode {
   return (
     <details>
       <summary>{t('dictionary.attribution')}</summary>
-      {text.split('\n').map((line, index) =>
-        line.trim() === '' ? null : (
+      {text
+        .split(/\n\s*\n/)
+        .map((paragraph) => paragraph.replace(/\s*\n\s*/g, ' ').trim())
+        .filter((paragraph) => paragraph !== '')
+        .map((paragraph, index) => (
           <p key={String(index)} className={styles.muted}>
-            {line}
+            {paragraph}
           </p>
-        ),
-      )}
+        ))}
     </details>
   );
 }
