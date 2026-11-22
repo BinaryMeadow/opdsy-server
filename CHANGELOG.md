@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.0.8] - 2026-11-22
+
+### Changed
+
+- Browsing a "leave files alone" or hybrid library in the web library shows its folders as covers with a folder badge, using the first book in each folder as the cover, and lists only the books stored directly in the current folder instead of every book in its subfolders. Searching or filtering still covers the folder and its subfolders.
+
+### Fixed
+
+- Reading and listening progress in the web library is saved again when the server is opened over plain HTTP on a local network address, such as `http://192.168.1.10:8080`. The browser does not offer `crypto.randomUUID` on these addresses, so the reader could not create its device id and never saved a position.
+
 ## [2.0.4] - 2026-11-22
 
 ### Added
