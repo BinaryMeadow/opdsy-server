@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CollectionSummary } from '../api/collections';
-import {
-  useAdminCollections,
-  useCollectionAction,
-  usePublicationCollections,
-} from '../api/collections';
+import { useCollectionAction, usePublicationCollections } from '../api/collections';
 import { ErrorMessage, Status } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import ui from '../styles/ui.module.css';
 import styles from './browse.module.css';
+import { CollectionSearch } from './CollectionSearch';
 
 interface AddToCollectionProps {
   publicationId: number;
@@ -51,65 +48,15 @@ function Memberships({ collections, collectionHref, busy, onRemove }: Membership
   );
 }
 
-interface PickerProps {
-  options: readonly CollectionSummary[];
-  busy: boolean;
-  onAdd: (collection: CollectionSummary) => void;
-}
-
-function CollectionPicker({ options, busy, onAdd }: PickerProps): ReactNode {
-  const { t } = useTranslation();
-  const pickerId = useId();
-  const [target, setTarget] = useState<number | null>(null);
-  const chosen = options.find((item) => item.id === target) ?? options[0];
-  if (chosen === undefined) {
-    return null;
-  }
-  return (
-    <div className={ui.row}>
-      <label htmlFor={pickerId} className={ui.visuallyHidden}>
-        {t('library.bulk.collection')}
-      </label>
-      <select
-        id={pickerId}
-        className={styles.select}
-        value={chosen.id}
-        onChange={(event) => {
-          setTarget(Number(event.target.value));
-        }}
-      >
-        {options.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        className={ui.button}
-        disabled={busy}
-        onClick={() => {
-          onAdd(chosen);
-        }}
-      >
-        <Icon name="plus" size={16} />
-        {t('library.bulk.addToCollection')}
-      </button>
-    </div>
-  );
-}
-
 export function AddToCollection({
   publicationId,
   collectionHref,
 }: AddToCollectionProps): ReactNode {
   const { t } = useTranslation();
   const member = usePublicationCollections(publicationId);
-  const all = useAdminCollections('', 0, 100);
   const action = useCollectionAction();
   const [message, setMessage] = useState<string | null>(null);
   const memberIds = new Set((member.data ?? []).map((item) => item.id));
-  const options = (all.data?.items ?? []).filter((item) => !memberIds.has(item.id));
   return (
     <div className={ui.stack}>
       <Memberships
@@ -127,8 +74,8 @@ export function AddToCollection({
           );
         }}
       />
-      <CollectionPicker
-        options={options}
+      <CollectionSearch
+        exclude={memberIds}
         busy={action.isPending}
         onAdd={(collection) => {
           action.mutate(
@@ -141,7 +88,6 @@ export function AddToCollection({
           );
         }}
       />
-      {all.data?.total === 0 ? <p className={ui.hint}>{t('library.bulk.noCollections')}</p> : null}
       {action.isError ? <ErrorMessage error={action.error} /> : null}
       <Status message={message} />
     </div>

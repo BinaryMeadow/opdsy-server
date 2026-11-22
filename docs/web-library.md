@@ -34,7 +34,7 @@ When you open a library whose organisation mode is "leave files alone" (filesyst
 
 In the table view, administrators can select books (one by one, or every book on the page) and:
 
-- add them to a collection, or remove them from one;
+- add them to a collection, or remove them from one. When there are more than 20 collections, type in **Find a collection** to narrow the list;
 - export the selected books, or every book that matches the current filters, as a CSV file with their metadata.
 
 The CSV export runs in the browser from the same API the page uses, so it never includes a book you could not see. Fields that start with `=`, `+`, `-` or `@` are prefixed with `'` so spreadsheets do not run them as formulas.

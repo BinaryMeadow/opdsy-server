@@ -168,6 +168,40 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
         return await TouchAsync(collection, actor, $"Added {added.Count} publications to collection {id}.", cancellationToken);
     }
 
+    public async Task<AdminResult<CollectionMatchResult>> AddMatchingAsync(int id, CollectionMatchRequest request, AuditActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!PublicationListStatus.IsKnown(request.Status))
+        {
+            return AdminResult.Fail<CollectionMatchResult>(StatusCodes.Status400BadRequest, "Status must be suggested, edited, not-edited or unavailable.");
+        }
+
+        var collection = await db.Collections.Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (collection is null)
+        {
+            return Missing<CollectionMatchResult>();
+        }
+
+        var filter = new PublicationListQuery(request.Query, request.LibraryId, request.Status, null, 0, 0, request.Author, request.Series);
+        var matching = await PublicationFilter.Sort(db, PublicationFilter.Apply(db, filter), null).Select(p => p.Id).Take(MaxItems + 1).ToListAsync(cancellationToken);
+        var present = collection.Items.Select(i => i.PublicationId).ToHashSet();
+        var added = matching.Where(i => !present.Contains(i)).ToList();
+        if (matching.Count > MaxItems || collection.Items.Count + added.Count > MaxItems)
+        {
+            return AdminResult.Fail<CollectionMatchResult>(StatusCodes.Status409Conflict, $"A collection may hold at most {MaxItems} publications.");
+        }
+
+        var next = collection.Items.Count == 0 ? 0 : collection.Items.Max(i => i.Position) + 1;
+        foreach (var publicationId in added)
+        {
+            collection.Items.Add(new CollectionItem { PublicationId = publicationId, Position = next++ });
+        }
+
+        var result = await TouchAsync(collection, actor, $"Added {added.Count} matching publications to collection {id}.", cancellationToken);
+        return AdminResult.Ok(new CollectionMatchResult(matching.Count, added.Count, result.Value!));
+    }
+
     public async Task<AdminResult<CollectionDetail>> RemoveItemAsync(int id, int publicationId, AuditActor actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);

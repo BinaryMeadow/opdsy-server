@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAdminCollections, useBulkCollection } from '../api/collections';
+import { useBulkCollection } from '../api/collections';
 import { ErrorMessage, Status } from '../components/Feedback';
 import { cx } from '../components/format';
 import type { IconName } from '../components/Icon';
@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import ui from '../styles/ui.module.css';
 import { fetchAll } from './api';
 import styles from './browse.module.css';
+import { CollectionSearch } from './CollectionSearch';
 import type { CSV_COLUMNS } from './csv';
 import { downloadCsv, toCsv } from './csv';
 import type { BrowseState } from './query';
@@ -51,14 +52,10 @@ function barClass(count: number): string | undefined {
 
 export function BulkBar({ state, selected, cards, onClear }: BulkBarProps): ReactNode {
   const { t } = useTranslation();
-  const pickerId = useId();
-  const collections = useAdminCollections('', 0, 100);
   const bulk = useBulkCollection();
   const headings = useHeadings();
-  const [target, setTarget] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const ids = [...selected];
-  const collectionId = target ?? collections.data?.items[0]?.id ?? null;
   const exportCards = async (all: boolean): Promise<void> => {
     const rows = all ? await fetchAll(state) : cards.filter((card) => selected.has(card.id));
     downloadCsv(all ? 'opdsy-library.csv' : 'opdsy-selection.csv', toCsv(rows, headings));
@@ -121,40 +118,13 @@ export function BulkBar({ state, selected, cards, onClear }: BulkBarProps): Reac
         </button>
       ) : null}
       <span className={styles.bulkSpacer} />
-      <span className={styles.bulkGroup}>
-        <label htmlFor={pickerId} className={ui.visuallyHidden}>
-          {t('library.bulk.collection')}
-        </label>
-        <select
-          id={pickerId}
-          className={styles.select}
-          value={collectionId ?? ''}
-          disabled={collections.data === undefined || collections.data.items.length === 0}
-          onChange={(event) => {
-            setTarget(Number(event.target.value));
-          }}
-        >
-          {collections.data?.items.length === 0 ? (
-            <option value="">{t('library.bulk.noCollections')}</option>
-          ) : null}
-          {collections.data?.items.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className={ui.button}
-          disabled={selected.size === 0 || collectionId === null || bulk.isPending}
-          onClick={() => {
-            collectionAction('add', collectionId);
-          }}
-        >
-          <Icon name="plus" size={16} />
-          {t('library.bulk.addToCollection')}
-        </button>
-      </span>
+      <CollectionSearch
+        busy={bulk.isPending}
+        disabled={selected.size === 0}
+        onAdd={(collection) => {
+          collectionAction('add', collection.id);
+        }}
+      />
       {actions.map((action) => (
         <button
           key={action.key}

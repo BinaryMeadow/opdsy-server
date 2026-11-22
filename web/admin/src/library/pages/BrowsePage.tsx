@@ -28,6 +28,7 @@ import {
   withFilter,
 } from '../query';
 import type { WebFacets } from '../types';
+import { withIds } from '../../hooks/selection';
 
 function useSelection(): [
   Set<number>,
@@ -46,17 +47,7 @@ function useSelection(): [
     });
   }, []);
   const toggleAll = useCallback((ids: number[], on: boolean) => {
-    setSelected((current) => {
-      const next = new Set(current);
-      for (const id of ids) {
-        if (on) {
-          next.add(id);
-        } else {
-          next.delete(id);
-        }
-      }
-      return next;
-    });
+    setSelected((current) => withIds(current, ids, on));
   }, []);
   const clear = useCallback(() => {
     setSelected(new Set());

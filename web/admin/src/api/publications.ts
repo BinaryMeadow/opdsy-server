@@ -27,17 +27,24 @@ function search(values: Record<string, string | number | null>): string {
   return params.toString();
 }
 
+export interface PublicationListFilters {
+  status?: PublicationStatusFilter;
+  sort?: PublicationSort;
+  author?: string;
+  series?: string;
+}
+
 export function usePublications(
   query: string,
   libraryId: number | null,
   skip: number,
-  { status = '', sort = '' }: { status?: PublicationStatusFilter; sort?: PublicationSort } = {},
+  { status = '', sort = '', author = '', series = '' }: PublicationListFilters = {},
 ): UseQueryResult<Paged<PublicationListItem>> {
   return useQuery({
-    queryKey: keys.publications(query, libraryId, skip, { status, sort }),
+    queryKey: keys.publications(query, libraryId, skip, { status, sort, author, series }),
     queryFn: () =>
       api.get<Paged<PublicationListItem>>(
-        `/api/admin/publications?${search({ q: query, libraryId, status, sort, skip, take: PAGE_SIZE })}`,
+        `/api/admin/publications?${search({ q: query, libraryId, status, sort, author, series, skip, take: PAGE_SIZE })}`,
       ),
     placeholderData: keepPreviousData,
   });

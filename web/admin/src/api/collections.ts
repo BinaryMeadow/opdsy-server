@@ -141,3 +141,29 @@ export function useBulkCollection(): UseMutationResult<
     onSettled: invalidate,
   });
 }
+
+export interface CollectionMatchRequest {
+  query: string;
+  libraryId: number | null;
+  author: string;
+  series: string;
+}
+
+export interface CollectionMatchResult {
+  matched: number;
+  added: number;
+  collection: CollectionDetail;
+}
+
+export function useAddMatching(): UseMutationResult<
+  CollectionMatchResult,
+  Error,
+  { id: number; request: CollectionMatchRequest }
+> {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, request }) =>
+      api.post<CollectionMatchResult>(`${BASE}/${String(id)}/items/matching`, request),
+    onSettled: invalidate,
+  });
+}

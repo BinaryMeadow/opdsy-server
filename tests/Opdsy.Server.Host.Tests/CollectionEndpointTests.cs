@@ -98,6 +98,39 @@ public sealed class CollectionEndpointTests
     }
 
     [Fact]
+    public async Task Administrators_add_every_matching_publication_to_a_collection()
+    {
+        using var books = new TestDirectory("opdsy-collections-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (dune, emma) = await WaitForPublicationsAsync(admin);
+        using var created = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = "Everything" }, Token);
+        var items = $"/api/admin/collections/{(await JsonAsync(created)).RootElement.GetProperty("id").GetInt32()}/items";
+
+        Assert.Equal([dune], await IdsAsync(admin, "/api/admin/publications?author=herbert"));
+        Assert.Equal([dune], await IdsAsync(admin, "/api/admin/publications?series=chronicles"));
+        Assert.Empty(await IdsAsync(admin, "/api/admin/publications?author=dune"));
+
+        using (var first = await JsonAsync(await admin.PostAsJsonAsync(Path(items + "/matching"), new { author = "austen" }, Token)))
+        {
+            Assert.Equal(1, first.RootElement.GetProperty("matched").GetInt32());
+            Assert.Equal(1, first.RootElement.GetProperty("added").GetInt32());
+        }
+
+        using (var all = await JsonAsync(await admin.PostAsJsonAsync(Path(items + "/matching"), new { }, Token)))
+        {
+            Assert.Equal(2, all.RootElement.GetProperty("matched").GetInt32());
+            Assert.Equal(1, all.RootElement.GetProperty("added").GetInt32());
+            Assert.Equal([emma, dune], all.RootElement.GetProperty("collection").GetProperty("items").EnumerateArray().Select(i => i.GetProperty("publicationId").GetInt32()));
+        }
+
+        using var badStatus = await admin.PostAsJsonAsync(Path(items + "/matching"), new { status = "nope" }, Token);
+        using var missing = await admin.PostAsJsonAsync(Path("/api/admin/collections/9999/items/matching"), new { }, Token);
+        Assert.Equal(HttpStatusCode.BadRequest, badStatus.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
     public async Task Collection_endpoints_require_an_administrator()
     {
         using var books = new TestDirectory("opdsy-collections-");
@@ -119,6 +152,12 @@ public sealed class CollectionEndpointTests
 
     private static Uri Path(string path) => new(path, UriKind.Relative);
 
+    private static async Task<int[]> IdsAsync(HttpClient client, string path)
+    {
+        using var body = await JsonAsync(await client.GetAsync(Path(path), Token));
+        return [.. body.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt32())];
+    }
+
     private static async Task<JsonDocument> JsonAsync(HttpResponseMessage response)
     {
         using (response)
@@ -130,8 +169,12 @@ public sealed class CollectionEndpointTests
     private static OpdsyServerFactory CreateServer(TestDirectory books)
     {
         Directory.CreateDirectory(books.Combine("library"));
-        new EpubBuilder { Title = "Dune" }.WriteTo(books.Combine("library", "dune.epub"));
-        new EpubBuilder { Title = "Emma" }.WriteTo(books.Combine("library", "emma.epub"));
+        var dune = new EpubBuilder { Title = "Dune", CalibreSeries = ("Dune Chronicles", "1") };
+        dune.Authors[0] = new EpubAuthor("Frank Herbert");
+        dune.WriteTo(books.Combine("library", "dune.epub"));
+        var emma = new EpubBuilder { Title = "Emma" };
+        emma.Authors[0] = new EpubAuthor("Jane Austen");
+        emma.WriteTo(books.Combine("library", "emma.epub"));
         return new OpdsyServerFactory(new Dictionary<string, string?>
         {
             ["Opdsy:Setup:AdminUser"] = Admin,

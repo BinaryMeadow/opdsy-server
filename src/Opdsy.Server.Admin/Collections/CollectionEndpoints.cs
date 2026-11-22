@@ -36,6 +36,8 @@ internal static class CollectionEndpoints
         });
         admin.MapPost("/collections/{id:int}/items", async (int id, CollectionItemsRequest? request, HttpContext context, CollectionAdminService service, CancellationToken ct) =>
             request is null ? BodyRequired() : ToResult(await service.AddItemsAsync(id, request, AuditActor.From(context), ct)));
+        admin.MapPost("/collections/{id:int}/items/matching", async (int id, CollectionMatchRequest? request, HttpContext context, CollectionAdminService service, CancellationToken ct) =>
+            request is null ? BodyRequired() : ToResult(await service.AddMatchingAsync(id, request, AuditActor.From(context), ct)));
         admin.MapPut("/collections/{id:int}/items", async (int id, CollectionItemsRequest? request, HttpContext context, CollectionAdminService service, CancellationToken ct) =>
             request is null ? BodyRequired() : ToResult(await service.ReorderAsync(id, request, AuditActor.From(context), ct)));
         admin.MapDelete("/collections/{id:int}/items/{publicationId:int}", async (int id, int publicationId, HttpContext context, CollectionAdminService service, CancellationToken ct) =>

@@ -29,7 +29,7 @@ public static class FileStates
     public static bool IsKnown(string? state) => state is Missing or Unindexed or Stale;
 }
 
-public sealed record PublicationListQuery(string? Query, int? LibraryId, string? Status, string? Sort, int Skip, int Take);
+public sealed record PublicationListQuery(string? Query, int? LibraryId, string? Status, string? Sort, int Skip, int Take, string? Author = null, string? Series = null);
 
 public static class PublicationListStatus
 {
