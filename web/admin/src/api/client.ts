@@ -2,13 +2,15 @@ export class ApiError extends Error {
   readonly status: number;
   readonly detail: string | undefined;
   readonly errors: readonly string[];
+  readonly title: string | undefined;
 
-  constructor(status: number, detail?: string, errors?: readonly string[]) {
+  constructor(status: number, detail?: string, errors?: readonly string[], title?: string) {
     super(detail ?? `HTTP ${String(status)}`);
     this.name = 'ApiError';
     this.status = status;
     this.detail = detail;
     this.errors = errors ?? [];
+    this.title = title;
   }
 }
 
@@ -42,7 +44,7 @@ async function fetchAntiforgery(): Promise<AntiforgeryToken> {
     cache: 'no-store',
   });
   if (!response.ok) {
-    throw new ApiError(response.status);
+    throw await toError(response);
   }
   return (await response.json()) as AntiforgeryToken;
 }
@@ -69,7 +71,7 @@ async function toError(response: Response): Promise<ApiError> {
   }
   const errors = body?.errors;
   const list = Array.isArray(errors) ? errors : Object.values(errors ?? {}).flat();
-  return new ApiError(response.status, body?.detail ?? body?.title, list);
+  return new ApiError(response.status, body?.detail ?? body?.title, list, body?.title);
 }
 
 interface RequestOptions {

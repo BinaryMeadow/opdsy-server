@@ -50,7 +50,6 @@ const ADMIN_GROUPS: readonly NavGroup[] = [
       { to: '/uploads', key: 'nav.uploads', icon: 'upload' },
       { to: '/duplicates', key: 'nav.duplicates', icon: 'duplicate' },
       { to: '/metadata', key: 'nav.metadata', icon: 'sparkle' },
-      { to: '/organisation', key: 'nav.organisation', icon: 'organisation' },
       { to: '/scans', key: 'nav.scans', icon: 'radar' },
     ],
   },

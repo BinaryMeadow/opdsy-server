@@ -153,8 +153,8 @@ public sealed class AtomFeedTests : IAsyncLifetime
             && (string?)l.Attribute("type") == Acquisition);
         Assert.Contains(links, l => (string?)l.Attribute("rel") == "http://opds-spec.org/acquisition/open-access"
             && (string?)l.Attribute("type") == "application/epub+zip" && (string?)l.Attribute("length") == "1001");
-        Assert.Contains(links, l => (string?)l.Attribute("rel") == "http://opds-spec.org/image" && ((string?)l.Attribute("href"))!.EndsWith("/images/cover", StringComparison.Ordinal));
-        Assert.Contains(links, l => (string?)l.Attribute("rel") == "http://opds-spec.org/image/thumbnail" && ((string?)l.Attribute("href"))!.EndsWith("/images/thumbnail-512", StringComparison.Ordinal));
+        Assert.Contains(links, l => (string?)l.Attribute("rel") == "http://opds-spec.org/image" && ((string?)l.Attribute("href"))!.Contains("/images/cover?v=", StringComparison.Ordinal));
+        Assert.Contains(links, l => (string?)l.Attribute("rel") == "http://opds-spec.org/image/thumbnail" && ((string?)l.Attribute("href"))!.Contains("/images/thumbnail-512?v=", StringComparison.Ordinal));
         Assert.Contains(links, l => (string?)l.Attribute("rel") == "http://opds-spec.org/progression"
             && (string?)l.Attribute("href") == "http://localhost/opds/v2/publications/1/progression"
             && (string?)l.Attribute("type") == "application/opds-progression+json");

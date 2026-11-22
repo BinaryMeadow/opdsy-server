@@ -58,7 +58,7 @@
     <link rel="alternate" href="{origin}/opds/v1.2/publications/1" type="application/atom+xml;type=entry;profile=opds-catalog" />
     <link rel="http://opds-spec.org/acquisition/open-access" href="{origin}/opds/v2/publications/1/files/1" type="application/epub+zip" length="1001" />
     <link rel="http://opds-spec.org/progression" href="{origin}/opds/v2/publications/1/progression" type="application/opds-progression+json" />
-    <link rel="http://opds-spec.org/image" href="{origin}/opds/v2/publications/1/images/cover" type="image/png" />
-    <link rel="http://opds-spec.org/image/thumbnail" href="{origin}/opds/v2/publications/1/images/thumbnail-512" type="image/png" />
+    <link rel="http://opds-spec.org/image" href="{origin}/opds/v2/publications/1/images/cover?v=1741064827000" type="image/png" />
+    <link rel="http://opds-spec.org/image/thumbnail" href="{origin}/opds/v2/publications/1/images/thumbnail-512?v=1741064827000" type="image/png" />
   </entry>
 </feed>

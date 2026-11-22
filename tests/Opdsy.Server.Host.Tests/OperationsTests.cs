@@ -94,7 +94,9 @@ public sealed class OperationsTests
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
         Assert.False(File.Exists(path));
-        Assert.Contains("backup.deleted", await audit.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        var entries = await audit.Content.ReadAsStringAsync(Token);
+        Assert.Contains("backup.deleted", entries, StringComparison.Ordinal);
+        Assert.Contains("backup.created", entries, StringComparison.Ordinal);
     }
 
     [Fact]

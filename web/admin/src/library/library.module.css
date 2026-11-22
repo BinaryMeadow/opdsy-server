@@ -275,6 +275,13 @@
   }
 }
 
+.authorPhoto {
+  inline-size: 160px;
+  block-size: auto;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
 .bio {
   max-inline-size: 760px;
   margin: 0;

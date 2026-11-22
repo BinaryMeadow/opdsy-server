@@ -34,11 +34,12 @@ public static class OperationsEndpoints
         admin.MapGet("/users/{id:int}/progress", UserProgressAsync).WithMetadata(SecureTransportMetadata.Instance);
     }
 
-    private static async Task<IResult> CreateBackupAsync(BackupService backups, CancellationToken ct)
+    private static async Task<IResult> CreateBackupAsync(HttpContext context, BackupService backups, IAuditLog audit, CancellationToken ct)
     {
         try
         {
             var backup = await backups.CreateAsync(ct);
+            await audit.WriteAsync(new AuditEntry(AuditEventTypes.BackupCreated, AuditActor.From(context), $"Created database backup {backup.Name}."), ct);
             return Results.Json(new BackupSummary(backup.Name, backup.Length, backup.CreatedAt), statusCode: StatusCodes.Status201Created);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or SqliteException)

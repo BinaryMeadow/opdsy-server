@@ -241,19 +241,19 @@
       ],
       "images": [
         {
-          "href": "{origin}/opds/v2/publications/1/images/cover",
+          "href": "{origin}/opds/v2/publications/1/images/cover?v=1741064827000",
           "type": "image/png",
           "width": 600,
           "height": 900
         },
         {
-          "href": "{origin}/opds/v2/publications/1/images/thumbnail-512",
+          "href": "{origin}/opds/v2/publications/1/images/thumbnail-512?v=1741064827000",
           "type": "image/png",
           "width": 512,
           "height": 768
         },
         {
-          "href": "{origin}/opds/v2/publications/1/images/thumbnail-256",
+          "href": "{origin}/opds/v2/publications/1/images/thumbnail-256?v=1741064827000",
           "type": "image/png",
           "width": 256,
           "height": 384

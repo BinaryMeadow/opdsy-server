@@ -97,7 +97,7 @@ function ItemRow({
           type="button"
           className={styles.ghost}
           disabled={busy}
-          aria-label={t('collections.removeFrom', { name: item.title })}
+          aria-label={t('collections.removeItem', { name: item.title })}
           onClick={() => {
             onRemove(item);
           }}

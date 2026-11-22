@@ -233,9 +233,12 @@ public sealed class AuthenticationTests
         using var wrongToken = await SendAsync(client, "/protected", "203.0.113.61", AuthTestHost.Basic(AuthTestHost.ReaderName, new string('x', appPassword.Length)));
         using var device = await SendAsync(client, "/protected", "203.0.113.61", AuthTestHost.Basic(AuthTestHost.ReaderName, appPassword));
 
+        using var afterDevice = await SendAsync(client, "/protected", "203.0.113.61", AuthTestHost.Basic(AuthTestHost.ReaderName, AuthTestHost.ReaderPassword));
+
         Assert.Equal((HttpStatusCode)429, main.StatusCode);
         Assert.Equal((HttpStatusCode)429, wrongToken.StatusCode);
         Assert.Equal(HttpStatusCode.OK, device.StatusCode);
+        Assert.Equal((HttpStatusCode)429, afterDevice.StatusCode);
     }
 
     [Fact]

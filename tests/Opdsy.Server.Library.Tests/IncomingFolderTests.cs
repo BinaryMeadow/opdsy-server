@@ -39,6 +39,11 @@ public sealed class IncomingFolderTests
         await service.CheckAllAsync(Ct);
 
         Assert.Single(service.StatusOf(libraryId)!.Waiting);
+
+        Write(Path.Combine(incoming, "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen"));
+        await service.CheckAllAsync(Ct);
+
+        Assert.Equal(1, service.StatusOf(libraryId)!.Settling);
     }
 
     [Fact]

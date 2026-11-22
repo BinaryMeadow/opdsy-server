@@ -116,7 +116,7 @@ function Settings({ collection }: { collection: CollectionDetail }): ReactNode {
             { kind: 'delete', id: collection.id },
             {
               onSuccess: () => {
-                void navigate('/collections');
+                void navigate('/collections', { state: { deleted: true } });
               },
             },
           );

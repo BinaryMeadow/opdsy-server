@@ -462,7 +462,7 @@ internal sealed class AtomWriter(OpdsUrls urls, string serverTitle, IReadOnlyDic
             return;
         }
 
-        var cover = images.FirstOrDefault(i => i.Href.EndsWith("/images/cover", StringComparison.Ordinal));
+        var cover = images.FirstOrDefault(i => i.Href.Contains("/images/cover?", StringComparison.Ordinal) || i.Href.EndsWith("/images/cover", StringComparison.Ordinal));
         var thumbnail = images.FirstOrDefault(i => !ReferenceEquals(i, cover));
         if ((cover ?? thumbnail) is { } image)
         {

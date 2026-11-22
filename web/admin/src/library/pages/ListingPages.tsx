@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
@@ -41,6 +42,13 @@ function Listing({ listing, skip = 0, onPage }: ListingProps): ReactNode {
   );
 }
 
+function listingTitle(t: TFunction, name: string | undefined, isError: boolean): string {
+  if (name !== undefined) {
+    return name;
+  }
+  return isError ? t('library.listing.unavailableTitle') : t('common.loading');
+}
+
 function BrowseLink({ to }: { to: string }): ReactNode {
   const { t } = useTranslation();
   return (
@@ -57,7 +65,7 @@ export function SeriesPage(): ReactNode {
   return (
     <LibraryPage
       eyebrow={t('library.series.eyebrow')}
-      title={query.data?.name ?? t('library.book.loading')}
+      title={listingTitle(t, query.data?.name, query.isError)}
       description={
         query.data === undefined
           ? undefined
@@ -81,12 +89,13 @@ export function AuthorPage(): ReactNode {
   return (
     <LibraryPage
       eyebrow={t('library.author.eyebrow')}
-      title={author?.name ?? t('library.book.loading')}
+      title={listingTitle(t, author?.name, query.isError)}
       description={
         author === undefined ? undefined : t('library.listing.count', { count: author.total })
       }
       actions={<BrowseLink to={`/browse?author=${String(id)}`} />}
     >
+      {author?.photo ? <img className={styles.authorPhoto} src={author.photo} alt="" /> : null}
       {author?.biography ? <p className={styles.bio}>{author.biography}</p> : null}
       <QueryState query={query} lines={6}>
         {(listing) => <Listing listing={listing} skip={skip} onPage={setSkip} />}
@@ -104,7 +113,7 @@ export function CollectionPage(): ReactNode {
   return (
     <LibraryPage
       eyebrow={t('library.collections.eyebrow')}
-      title={collection?.name ?? t('library.book.loading')}
+      title={listingTitle(t, collection?.name, query.isError)}
       description={collection?.description ?? undefined}
       actions={<BrowseLink to={`/browse?collection=${String(id)}&view=table`} />}
     >

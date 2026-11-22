@@ -46,4 +46,5 @@ public sealed record LibrarySummary(
     bool Queued,
     LibraryCounts Counts,
     LibraryScanSummary? LastScan,
-    OpdsLinks Opds);
+    OpdsLinks Opds,
+    string? OfflineReason = null);

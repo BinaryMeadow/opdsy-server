@@ -141,7 +141,7 @@ public sealed partial class IncomingFolderService(
 
         if (!settled)
         {
-            state.Settling = CountFiles(snapshot);
+            state.Settling = CountUnprocessed(snapshot, state.LastProcessed);
             return;
         }
 
@@ -198,7 +198,11 @@ public sealed partial class IncomingFolderService(
         return string.Join('\n', lines);
     }
 
-    private static int CountFiles(string snapshot) => snapshot.Length == 0 ? 0 : snapshot.Count(c => c == '\n') + 1;
+    private static int CountUnprocessed(string snapshot, string? processed)
+    {
+        var known = string.IsNullOrEmpty(processed) ? new HashSet<string>(StringComparer.Ordinal) : processed.Split('\n').ToHashSet(StringComparer.Ordinal);
+        return snapshot.Split('\n').Count(line => !known.Contains(line));
+    }
 
     private static void RemoveEmptyFolders(string root)
     {

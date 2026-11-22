@@ -18,6 +18,9 @@ function safeNext(value: string | null): string {
 }
 
 function signInError(error: unknown, t: (key: string) => string): string {
+  if (error instanceof ApiError && error.status === 403 && error.title === 'HTTPS required') {
+    return error.detail ?? t('errors.generic');
+  }
   if (error instanceof ApiError && error.status === 403) {
     return t('signIn.webLibraryOff');
   }

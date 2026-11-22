@@ -104,6 +104,20 @@ public sealed class UploadEndpointTests
             Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
             Assert.Empty(Directory.EnumerateFileSystemEntries(small.Combine("library")));
         }
+
+        using var capped = new TestDirectory("opdsy-uploads-");
+        await using (var factory = CreateServer(capped, managed: true, ("Opdsy:Uploads:MaxFileMegabytes", "1"), ("Opdsy:Uploads:MaxFiles", "1")))
+        {
+            using var admin = factory.CreateClient(Admin, AdminPassword);
+            var library = await LibraryIdAsync(admin);
+            var huge = new byte[3 * 1024 * 1024];
+            "%PDF-"u8.CopyTo(huge);
+            using var content = Upload((huge, "huge.pdf"));
+            using var response = await admin.PostAsync(Path($"/api/admin/libraries/{library}/uploads"), content, Token);
+
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+            Assert.Contains("up to 1 MB", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        }
     }
 
     [Fact]

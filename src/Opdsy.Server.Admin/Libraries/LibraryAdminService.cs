@@ -168,8 +168,17 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
             coordinator.QueuedLibraryIds.Contains(library.Id),
             counts,
             scan is null ? null : new LibraryScanSummary(scan.Id, scan.StartedAt, scan.CompletedAt, scan.FilesProcessed, scan.FilesFailed),
-            new OpdsLinks(origin + "/opds/v2/libraries/" + id, origin + "/opds/v1.2/libraries/" + id));
+            new OpdsLinks(origin + "/opds/v2/libraries/" + id, origin + "/opds/v1.2/libraries/" + id),
+            library.IsOffline ? OfflineReason(library) : null);
     }
+
+    private static string OfflineReason(Data.Entities.Library library) =>
+        new Library.Paths.LibraryRoot(library.Id, library.RootPath, [], []).Probe() switch
+        {
+            Library.Paths.RootState.Unreadable => "unreadable",
+            Library.Paths.RootState.Missing => "missing",
+            _ => "empty",
+        };
 
     private static LibraryDefinition ToDefinition(LibraryRequest request) => new()
     {

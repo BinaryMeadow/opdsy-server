@@ -14,10 +14,11 @@ import {
   spineIndex,
 } from './epubFrame';
 import { EpubControls, EpubFooter } from './EpubControls';
+import { ChapterError, useChapterLoad } from './ChapterError';
 import { DefineLayer } from './DefineLayer';
 import { EpubToc } from './EpubToc';
 import { ReadAloudBar } from './ReadAloudBar';
-import { isNavigationKeyIgnored, linkAction } from './readerEvents';
+import { isElement, isNavigationKeyIgnored, linkAction } from './readerEvents';
 import styles from './reader.module.css';
 import { ReaderShell } from './ReaderShell';
 import { oneOf, usePreference } from './usePreference';
@@ -93,7 +94,7 @@ function wireFrame({ element, publicationId, spine, target, setPoint, onKey }: F
     { passive: true },
   );
   doc.addEventListener('click', (event) => {
-    const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    const anchor = isElement(event.target) ? event.target.closest('a[href]') : null;
     const link = anchor?.getAttribute('href') ?? null;
     if (link === null) {
       return;
@@ -215,8 +216,9 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
     publicationId,
     target.fragment === null ? href : `${href}#${target.fragment}`,
   );
+  const chapter = useChapterLoad(source);
   const onLoad = (): void => {
-    if (frame.current !== null) {
+    if (frame.current !== null && chapter.loaded(frame.current)) {
       applyStyle(frame.current, theme, fontSize);
       wireFrame({
         element: frame.current,
@@ -278,9 +280,10 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
             }}
           />
         ) : null}
+        {chapter.failed ? <ChapterError onRetry={chapter.retry} /> : null}
         <iframe
           ref={frame}
-          key={source}
+          key={chapter.key}
           className={styles.epubFrame}
           src={source}
           sandbox="allow-same-origin"

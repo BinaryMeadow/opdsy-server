@@ -141,7 +141,14 @@ function BrowseResults({ results, view, selection }: ResultsProps): ReactNode {
   const { t } = useTranslation();
   const cards = results.data?.items ?? [];
   if (results.isError) {
-    return <ErrorMessage error={results.error} />;
+    return (
+      <ErrorMessage
+        error={results.error}
+        onRetry={() => {
+          void results.refetch();
+        }}
+      />
+    );
   }
   if (results.isPending) {
     return <Loading lines={6} />;

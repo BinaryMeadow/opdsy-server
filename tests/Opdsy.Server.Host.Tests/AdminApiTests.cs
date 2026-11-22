@@ -207,6 +207,8 @@ public sealed class AdminApiTests
         using var deletedAgain = await admin.DeleteAsync(new Uri($"/api/admin/libraries/{Id(id)}", UriKind.Relative), Token);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, deletedAgain.StatusCode);
+        using var feed = await admin.GetAsync(new Uri("/opds/v2/libraries", UriKind.Relative), Token);
+        Assert.DoesNotContain("Graphic novels", await feed.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
     }
 
     [Fact]

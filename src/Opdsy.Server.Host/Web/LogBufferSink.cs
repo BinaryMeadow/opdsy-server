@@ -13,7 +13,7 @@ public sealed class LogBufferSink(LogBuffer buffer) : ILogEventSink
     {
         ArgumentNullException.ThrowIfNull(logEvent);
         var category = logEvent.Properties.TryGetValue("SourceContext", out var source) && source is ScalarValue { Value: string text } ? text : null;
-        buffer.Add(logEvent.Timestamp, logEvent.Level.ToString(), category, Render(logEvent), logEvent.Exception?.GetType().FullName);
+        buffer.Add(logEvent.Timestamp.ToUniversalTime(), logEvent.Level.ToString(), category, Render(logEvent), logEvent.Exception?.GetType().FullName);
     }
 
     public static string Render(LogEvent logEvent)

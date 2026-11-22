@@ -298,7 +298,7 @@ internal static partial class PublicationMapper
         var images = publication.Images
             .Where(i => i.Width > 0 && i.Height > 0 && Array.IndexOf(ImageOrder, i.Rel) >= 0)
             .OrderBy(i => Array.IndexOf(ImageOrder, i.Rel))
-            .Select(i => new OpdsLink { Href = urls.Image(publication.Id, i.Rel), Type = i.MediaType, Width = i.Width, Height = i.Height })
+            .Select(i => new OpdsLink { Href = urls.Image(publication.Id, i.Rel, publication.Modified), Type = i.MediaType, Width = i.Width, Height = i.Height })
             .ToList();
         return images.Count == 0 ? null : images;
     }

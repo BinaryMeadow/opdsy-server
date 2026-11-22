@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { IconName } from '../components/Icon';
 import { Icon } from '../components/Icon';
-import { cx } from '../components/format';
 import ui from '../styles/ui.module.css';
 import styles from './library.module.css';
 import shelf from './shelf.module.css';
@@ -144,7 +143,6 @@ interface ShelfProps {
   to: string;
   total: number;
   cards: readonly WebCard[];
-  clearAccount?: boolean;
 }
 
 function ShelfArrows({
@@ -184,14 +182,14 @@ function ShelfArrows({
   );
 }
 
-export function Shelf({ title, to, total, cards, clearAccount = false }: ShelfProps): ReactNode {
+export function Shelf({ title, to, total, cards }: ShelfProps): ReactNode {
   const { t } = useTranslation();
   const { ref, ...arrows } = useRail(cards.length);
   return (
     <section className={styles.shelf} aria-label={title}>
       <div className={styles.shelfHeader}>
         <h2>{title}</h2>
-        <div className={cx(shelf.tools, clearAccount && shelf.clearAccount)}>
+        <div className={shelf.tools}>
           {total > cards.length ? (
             <Link to={to} className={styles.seeAll}>
               {t('library.home.seeAll', { count: total })}

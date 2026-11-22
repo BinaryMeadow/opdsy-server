@@ -208,7 +208,7 @@ export function DashboardPage(): ReactNode {
   const { t } = useTranslation();
   const session = useSession();
   const scan = useStartScan();
-  const name = session.data?.userName;
+  const name = session.data?.displayName ?? session.data?.userName;
   return (
     <Page
       title={

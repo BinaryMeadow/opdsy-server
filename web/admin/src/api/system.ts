@@ -76,7 +76,7 @@ export function useLogs(level: string): UseQueryResult<LogItem[]> {
   return useQuery({
     queryKey: keys.logs(level),
     queryFn: () =>
-      api.get<LogItem[]>(`/api/admin/logs?level=${encodeURIComponent(level)}&limit=200`),
+      api.get<LogItem[]>(`/api/admin/logs?level=${encodeURIComponent(level)}&limit=1000`),
     refetchInterval: 10_000,
   });
 }

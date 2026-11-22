@@ -36,6 +36,7 @@ export interface LibrarySummary {
   incomingPath: string | null;
   editable: boolean;
   isOffline: boolean;
+  offlineReason?: 'missing' | 'unreadable' | 'empty' | null;
   restricted: boolean;
   allowAnonymous: boolean;
   scanning: boolean;

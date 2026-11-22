@@ -12,6 +12,7 @@ import { Icon } from '../components/Icon';
 import { Card, Page } from '../components/Page';
 import { Pager } from '../components/Pager';
 import { TableWrap } from '../components/TableWrap';
+import { formatLabel } from '../library/formats';
 import styles from '../styles/ui.module.css';
 
 const KINDS: readonly DuplicateKind[] = ['exact', 'likely'];
@@ -37,6 +38,7 @@ function FileRow({ file, onDelete }: { file: DuplicateFile; onDelete: GroupProps
         )}
       </td>
       <td>{file.libraryName}</td>
+      <td>{formatLabel(file.mediaType)}</td>
       <td>{formatBytes(file.length)}</td>
       <td>
         <button
@@ -84,6 +86,7 @@ function Group({ group, onDelete }: GroupProps): ReactNode {
             <tr>
               <th scope="col">{t('duplicates.path')}</th>
               <th scope="col">{t('duplicates.library')}</th>
+              <th scope="col">{t('duplicates.format')}</th>
               <th scope="col">{t('duplicates.size')}</th>
               <th scope="col">
                 <span className={styles.visuallyHidden}>{t('duplicates.actions')}</span>

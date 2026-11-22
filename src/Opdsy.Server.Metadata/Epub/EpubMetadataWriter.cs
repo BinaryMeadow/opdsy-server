@@ -179,8 +179,9 @@ public static class EpubMetadataWriter
     {
         foreach (var creator in metadata.Elements(Dc + "creator").ToList())
         {
-            var role = (string?)creator.Attribute(Opf + "role") ?? refinements.Get(creator, "role");
-            if (role is null || string.Equals(role, "aut", StringComparison.OrdinalIgnoreCase))
+            var role = (string?)creator.Attribute(Opf + "role");
+            var roles = role is null ? refinements.All(creator, "role") : [role];
+            if (roles.Count == 0 || roles.Any(r => string.Equals(r, "aut", StringComparison.OrdinalIgnoreCase)))
             {
                 refinements.RemoveAll(creator);
                 creator.Remove();
@@ -261,6 +262,9 @@ public static class EpubMetadataWriter
 
         public string? Get(XElement element, string property) =>
             Find(element, property).Select(m => m.Value.Trim()).FirstOrDefault();
+
+        public List<string> All(XElement element, string property) =>
+            [.. Find(element, property).Select(m => m.Value.Trim())];
 
         public void Remove(XElement element, string property) => Find(element, property).Remove();
 

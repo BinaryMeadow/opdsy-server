@@ -88,6 +88,7 @@ const dynamicKeys = [
     `suggestions.apply.${target}`,
     `suggestions.bulkMessage.${target}`,
   ]),
+  ...['missing', 'unreadable', 'empty'].map((reason) => `library.offlineReasons.${reason}`),
   'users.roles.admin',
   'users.roles.reader',
 ];

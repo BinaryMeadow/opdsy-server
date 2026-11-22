@@ -50,7 +50,7 @@ public sealed record WebFacets(
 
 public sealed record WebContributor(int Id, string Name, string Role);
 
-public sealed record WebFile(int Id, string MediaType, string FileName, long Length, int LibraryId, string LibraryName, double? Duration, string? TrackTitle);
+public sealed record WebFile(int Id, string MediaType, string FileName, long Length, int LibraryId, string LibraryName, double? Duration, string? TrackTitle, string RelativePath);
 
 public sealed record WebReaders(bool Epub, bool Pages, bool Pdf, bool Audio);
 

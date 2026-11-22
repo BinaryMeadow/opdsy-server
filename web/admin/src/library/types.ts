@@ -86,6 +86,7 @@ export interface WebFile {
   libraryName: string;
   duration: number | null;
   trackTitle: string | null;
+  relativePath: string;
 }
 
 export interface WebReaders {

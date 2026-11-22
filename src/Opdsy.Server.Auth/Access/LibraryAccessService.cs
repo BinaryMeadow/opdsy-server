@@ -40,7 +40,7 @@ public interface ILibraryAccessService
         CancellationToken cancellationToken);
 }
 
-internal sealed class LibraryAccessService(OpdsyDbContext db, IAuditLog audit) : ILibraryAccessService
+internal sealed class LibraryAccessService(OpdsyDbContext db, IAuditLog audit, IConfiguredLibraries? configuredLibraries = null) : ILibraryAccessService
 {
     private static readonly IReadOnlySet<int> None = new HashSet<int>();
 
@@ -64,15 +64,18 @@ internal sealed class LibraryAccessService(OpdsyDbContext db, IAuditLog audit) :
                     || ((!l.IsRestricted || l.AllowAnonymous) && !db.Users.Any(u => u.Id == userId && u.LimitedLibraryAccess)));
             }
 
-            var ids = await query.Select(l => l.Id).ToListAsync(cancellationToken);
+            var ids = Configured(await query.Select(l => l.Id).ToListAsync(cancellationToken));
             return new LibraryAccessDecision(LibraryAccessOutcome.Allowed, ids.ToHashSet(), false);
         }
 
-        var anonymous = await db.Libraries.AsNoTracking().Where(l => l.AllowAnonymous).Select(l => l.Id).ToListAsync(cancellationToken);
+        var anonymous = Configured(await db.Libraries.AsNoTracking().Where(l => l.AllowAnonymous).Select(l => l.Id).ToListAsync(cancellationToken));
         return anonymous.Count == 0
             ? new LibraryAccessDecision(LibraryAccessOutcome.Challenge, None, true)
             : new LibraryAccessDecision(LibraryAccessOutcome.Allowed, anonymous.ToHashSet(), true);
     }
+
+    private List<int> Configured(List<int> ids) =>
+        configuredLibraries?.ConfiguredIds is { } configured ? ids.FindAll(configured.Contains) : ids;
 
     public async Task<ServiceResult<LibraryAccessSummary>> GetAsync(int libraryId, CancellationToken cancellationToken)
     {

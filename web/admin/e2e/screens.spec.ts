@@ -16,7 +16,7 @@ function screens(ids: Ids): [string, string][] {
     ['libraries', '/admin/libraries'],
     ['library', `/admin/libraries/${String(ids.libraries.Fiction)}`],
     ['library-new', '/admin/libraries/new'],
-    ['organisation', `/admin/organisation?library=${String(ids.libraries.Shelf)}`],
+    ['organisation', `/admin/libraries/${String(ids.libraries.Shelf)}`],
     ['publications', '/admin/publications'],
     ['publication', `/admin/publications/${String(ids.publication)}`],
     ['scans', '/admin/scans'],

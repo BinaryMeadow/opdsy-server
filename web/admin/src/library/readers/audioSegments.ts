@@ -40,3 +40,11 @@ export function segmentAt(book: WebAudiobook, current: number, absolute: number)
     end: start + (track?.duration ?? 0),
   };
 }
+
+export function chapterStep(book: WebAudiobook, absolute: number, delta: number): number | null {
+  if (book.chapters.length < 2) {
+    return null;
+  }
+  const index = Math.min(Math.max(chapterAt(book, absolute) + delta, 0), book.chapters.length - 1);
+  return book.chapters[index]?.start ?? null;
+}

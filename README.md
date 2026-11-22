@@ -2,15 +2,17 @@
 
 A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue server for your ebooks, comics and audiobooks. It speaks OPDS 2.0 first, with OPDS 1.2 for older readers, and works with any conformant client. [OPDSy](https://binarymeadow.com/apps/opdsy/) is the reference client.
 
-> **Status:** release candidate for 1.0. Container images are not published yet, so Docker builds the image from this repository. See the [implementation plan](docs/implementation-plan.md) for progress and the [acceptance review](docs/acceptance/acceptance-1.0.md) for what has and has not been checked.
+> **Status:** release candidate for 1.0. Container images are not published yet, so Docker builds the image from this repository. See the [implementation plan](docs/implementation-plan.md) for progress and the [acceptance review](docs/acceptance/acceptance-1.0.md) for what has and has not been checked. The [manual tests](docs/acceptance/manual-tests.md) list checks a person can run to exercise every feature of 2.0.
 
 ## Goals
 
 - Strict conformance to OPDS 2.0, the Readium Web Publication Manifest, Authentication for OPDS 1.0 and OPDS Progression, proven by an automated [conformance suite](docs/conformance.md).
 - Filesystem, managed and hybrid library organisation.
-- Curated collections, book uploads into managed libraries and duplicate detection.
-- Optional online metadata from Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, off by default, with field locks and undo.
+- Curated collections, uploads into any library, an incoming folder that files new books by template, and duplicate detection.
+- Optional online metadata from Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, off by default, with suggestions, **Fix match**, field locks and undo.
 - A web library where every user can browse and read in the browser (EPUB, comics, PDF and audiobooks), with progress shared with the OPDSy app, or turned off for an OPDS-only server.
+- Read aloud in the EPUB reader with the browser's voices or natural voices generated on the server by the same Pocket TTS models as the OPDSy app, and word look-up from an English dictionary stored on the server. An administrator downloads the voices and dictionary once, and no book text leaves the server.
+- Users with roles, per-library access, app passwords for reading apps, reader accounts without a password for the local network, and lockout after repeated failed sign-ins.
 - A single container with no external database, running as a non-root user.
 - No telemetry.
 
@@ -46,6 +48,7 @@ The [quick start](docs/quick-start.md) explains each step.
 | [Security model](docs/security.md)                            | Accounts, authentication, library access and rate limits.                     |
 | [Performance](docs/performance.md)                            | Load test method, results and memory settings.                                |
 | [Conformance](docs/conformance.md)                            | The automated OPDS conformance suite.                                         |
+| [Manual tests](docs/acceptance/manual-tests.md)               | Checks a person can run to exercise every feature, with the latest results.   |
 
 The [specification](docs/specificationV2.md) and the [architecture decision records](docs/adr/README.md) explain how and why the server is built the way it is.
 

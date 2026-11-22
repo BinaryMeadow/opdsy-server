@@ -106,7 +106,11 @@ internal sealed class BasicAuthenticationHandler(
     private async Task<AuthenticateResult> SucceedAsync(CredentialResult result, string userName, string? address)
     {
         var user = result.User!;
-        throttle.RecordSuccess(userName, address);
+        if (result.AppPasswordId is null)
+        {
+            throttle.RecordSuccess(userName, address);
+        }
+
         if (signIns.ShouldRecord(user.Id, result.AppPasswordId, address))
         {
             var detail = result.AppPasswordId is { } id ? $"App password {id}." : SignInDetail(user);

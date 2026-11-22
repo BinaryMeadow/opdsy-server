@@ -25,15 +25,13 @@ public sealed record ContributorView(
 
 public sealed record ContributorRefreshView(ContributorView Contributor, bool Updated, IReadOnlyList<ProviderOutcome> Providers);
 
-public sealed record ContributorPhoto(string Path, string MediaType);
-
 public sealed class ContributorMetadataService(
     OpdsyDbContext db,
     OnlineMetadataClient client,
     OnlineMetadataSettingsService settings,
     IOptions<LibraryOptions> options,
     TimeProvider time,
-    IAuditLog audit)
+    IAuditLog audit) : IContributorPhotos
 {
     public const string DirectoryName = "authors";
     public const int PhotoWidth = 512;

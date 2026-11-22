@@ -60,7 +60,7 @@ internal sealed class OpdsUrls(HttpRequest request)
 
     public string File(int publicationId, int fileId) => Publication(publicationId) + "/files/" + Number(fileId);
 
-    public string Image(int publicationId, string rel) => Publication(publicationId) + "/images/" + Uri.EscapeDataString(rel);
+    public string Image(int publicationId, string rel, DateTimeOffset modified) => Publication(publicationId) + "/images/" + Uri.EscapeDataString(rel) + "?v=" + modified.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
     public string Divina(int publicationId) => Publication(publicationId) + "/divina";
 

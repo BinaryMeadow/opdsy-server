@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isAdmin, useSession } from '../../api/session';
@@ -64,6 +64,18 @@ function Files({ detail }: { detail: WebPublicationDetail }): ReactNode {
               ]
                 .filter((part) => part !== null)
                 .join(' · ')}
+            </span>
+            <span className={styles.filePath} dir="ltr" translate="no">
+              {file.relativePath.split('/').map((segment, index, segments) => (
+                <Fragment key={index}>
+                  {segment}
+                  {index < segments.length - 1 ? (
+                    <>
+                      /<wbr />
+                    </>
+                  ) : null}
+                </Fragment>
+              ))}
             </span>
           </span>
           <a

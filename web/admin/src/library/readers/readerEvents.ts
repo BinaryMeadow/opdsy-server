@@ -26,3 +26,7 @@ export function linkAction(href: string, base: string, origin: string): LinkActi
   }
   return url.origin === origin ? { kind: 'follow' } : { kind: 'open', href: url.href };
 }
+
+export function isElement(target: EventTarget | null): target is Element {
+  return target !== null && 'closest' in target && 'getAttribute' in target;
+}

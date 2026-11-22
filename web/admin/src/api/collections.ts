@@ -126,8 +126,17 @@ async function runInBatches(
 }
 
 export function useCollectionAction(): UseMutationResult<unknown, Error, CollectionAction> {
+  const client = useQueryClient();
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: run, onSettled: invalidate });
+  return useMutation({
+    mutationFn: run,
+    onSuccess: (_, action) => {
+      if (action.kind === 'delete') {
+        client.removeQueries({ queryKey: [...collectionsKey, 'detail', action.id] });
+      }
+    },
+    onSettled: invalidate,
+  });
 }
 
 export function useBulkCollection(): UseMutationResult<

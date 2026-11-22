@@ -83,7 +83,7 @@ environment:
   Opdsy__Libraries__0__FallbackTemplates__1: "Unsorted/{title}"
 ```
 
-With these settings a book with an author and a series is filed under `Frank Herbert/Dune Chronicles`, a book with an author but no series under `Frank Herbert`, and a book with no author under `Unsorted`. Each fallback follows the same rules as the main template, and its last segment must contain `{title}`. In the admin interface, fallbacks are added under the folder template on the Organisation screen with **Add fallback**.
+With these settings a book with an author and a series is filed under `Frank Herbert/Dune Chronicles`, a book with an author but no series under `Frank Herbert`, and a book with no author under `Unsorted`. Each fallback follows the same rules as the main template, and its last segment must contain `{title}`. In the admin interface, fallbacks are added under the folder template in the Organisation section of the library's page with **Add fallback**.
 
 A template is checked at start-up and the server refuses to start if it is invalid. It must not be empty, must be at most 500 characters and 10 segments, must use `/` between segments, must not contain backslashes or control characters, must close every `{`, and may only use the placeholders above.
 

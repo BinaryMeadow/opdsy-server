@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- A book's Files section in the web library shows each file's path inside its library.
 - The EPUB reader can read a book aloud. Press the speaker button for a bar with play, pause, stop, playback speed and voice; it starts from the first line on screen, highlights each word as it is spoken, scrolls to follow and carries on into the next chapter. It uses the voices built into the browser and device, so nothing is downloaded and no text leaves the device. Speed and voice are saved per browser.
 - Administrators can download natural voices under **Settings** > **Natural voices**: the Pocket TTS language packs (English, German, Spanish, Italian and Portuguese) and voices used by the OPDSy app, from the BinaryMeadow `opdsy-voices` releases, each checked against a size and SHA-256 digest built into the server. Packs download in the background with progress, voices are added one at a time, and a **Default voice** can be chosen. The API gains `GET /api/admin/voices`, `POST` and `DELETE /api/admin/voices/{packId}`, `POST` and `DELETE /api/admin/voices/{packId}/{voiceId}` and `PUT /api/admin/voices/default`, and the audit log records `voice.pack-installed`, `voice.pack-removed`, `voice.installed`, `voice.removed` and `voice.default-changed`.
 - **Read aloud** in the EPUB reader can use the natural voices. They are generated on the server with the same Pocket TTS models as the OPDSy app, so they sound the same, and the administrator's default voice is used unless the reader picks another natural voice or a device voice. The next sentence is prepared while the current one plays, words are highlighted as they are spoken, and the speed can be changed without restarting. The API gains `GET` and `POST /api/library/speech`, and the interface's content security policy allows `blob:` media.
@@ -143,6 +144,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The web library's first home shelf starts below the account button on wide screens instead of beside it.
+- Organisation settings and their preview are now part of each library's page, saved with the rest of its settings, instead of a separate Organisation screen. Old `/admin/organisation` links open the library's page.
+- An offline library now says why on its page and in the log: its folder does not exist inside the server, the server cannot read it (including when a parent folder blocks access), or it is empty.
 - A run of failed sign-ins now locks the account only for the address the attempts came from, so someone elsewhere can no longer lock the owner out of the admin screen or their reading apps. App passwords keep working while an account is locked; the limit of 20 failures per address is unchanged.
 - Faster serving: the cover and page cache no longer re-sorts on every write or touches the disk on every hit, comic pages need one database query and stream from the cache, EPUB resources reuse the checked book layout, OPDS feeds no longer scan four tables on every request, recently spoken sentences are kept so replays are instant, and the web interface's scripts and styles and the OPDS 1.2 feeds are compressed with Brotli or gzip. Signed in API responses are not compressed.
 - The web interface loads each reader and admin screen only when it is opened.
@@ -200,6 +204,36 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- A successful request with an app password no longer clears a lock on the account, so password guessing cannot resume early.
+- A deleted library leaves the OPDS feeds and the web library straight away, instead of after a restart.
+- The set-up wizard and sign-in page explain that HTTPS is required, instead of showing a generic error.
+- The incoming folder card counts only new files as still being copied, not files already left in the folder with a reason.
+- The dashboard welcome uses the user's display name.
+- The Hybrid organisation mode is described correctly: it never moves files and does not use the folder template.
+- Uptime is measured from when the server starts, not from the first visit to the System page.
+- The Logs page loads the last 1,000 entries, the full size of the log buffer.
+- Log entry times are recorded in UTC.
+- Taking a backup is recorded in the audit log as `backup.created`.
+- Browse shows a Try again button when results fail to load.
+- The EPUB reader shows an error with a Try again button when a chapter fails to load, instead of a blank page.
+- The EPUB reader no longer triggers Content Security Policy errors when a book opens.
+- Series, author and collection pages that cannot be loaded no longer keep the heading "Loading book".
+- Natural voice accents no longer include stray values such as "None" or "M/A".
+- Audiobooks resume from the saved position after the page is reloaded.
+- The avatar picker fits narrow screens without overflowing.
+- The Get the app and Open the original PDF links no longer say they open in a new tab.
+- Links inside an EPUB chapter are handled by the reader when the chapter is in a frame.
+- Author pages in the web library show the author's photo and biography.
+- Library filters keep the selected library even when it has no matching books, and show readable format names instead of media types.
+- The system media controls' next and previous buttons move between chapters when an audiobook has more than one.
+- An upload that is larger than the server accepts gets a clear "too large" message instead of a server error.
+- OPDS cover links include a version, so reading apps show a replaced cover instead of a cached one.
+- Writing authors to an EPUB replaces an author whose creator entry lists more than one role, instead of adding a second author. Such a creator is now read as an author.
+- The duplicates list shows each file's format.
+- Deleting a collection from its own page shows "Collection deleted." and no longer requests the deleted collection again.
+- Metadata providers that do not take an API key show a link to their terms of use.
+- The metadata scan status says "1 suggestion" instead of "1 suggestions".
+- The remove button on a collection's books names the book being removed.
 - The EPUB reader only opens `http:`, `https:` and `mailto:` links from book content.
 - The audiobook visualiser closes its audio context when the player closes.
 - The system media controls' play and pause buttons no longer toggle, so pressing play while audio is playing keeps it playing.

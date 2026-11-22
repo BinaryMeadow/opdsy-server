@@ -71,6 +71,23 @@ public sealed class EpubMetadataWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task An_author_with_several_roles_is_replaced()
+    {
+        var builder = new EpubBuilder();
+        builder.Authors[0] = new EpubAuthor("H. G. Wells", null, "ann");
+        builder.ExtraMetadata.Add("""<meta refines="#creator0" property="role" scheme="marc:relators">aut</meta>""");
+        var path = builder.WriteTo(directory.Combine("wells.epub"));
+
+        Assert.Equal("H. G. Wells", Assert.Single((await reader.ReadAsync(path, Ct)).Metadata.GetAuthors()).Name);
+
+        await EpubMetadataWriter.WriteAsync(path, new BookMetadataUpdate { Authors = ["H.G. Wells"] }, Ct);
+
+        var metadata = (await reader.ReadAsync(path, Ct)).Metadata;
+        Assert.Equal("H.G. Wells", Assert.Single(metadata.GetAuthors()).Name);
+        Assert.DoesNotContain(metadata.Contributors, c => c.Name == "H. G. Wells");
+    }
+
+    [Fact]
     public async Task A_broken_epub_is_rejected_and_left_untouched()
     {
         var path = directory.Combine("broken.epub");

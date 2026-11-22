@@ -69,6 +69,11 @@ export function MetadataSettingsCard({ settings }: { settings: MetadataSettings 
                     update.mutate({ providers: { [provider.id]: { enabled } } });
                   }}
                 />
+                {provider.acceptsApiKey ? null : (
+                  <a href={provider.termsUrl} rel="noreferrer">
+                    {t('suggestions.settings.terms', { name: provider.name })}
+                  </a>
+                )}
                 <ProviderApiKey provider={provider} online={settings.enabled} />
               </div>
             ))}
@@ -138,6 +143,7 @@ export function SuggestionScanCard({ enabled }: { enabled: boolean }): ReactNode
                 processed: state.processed,
                 total: state.total,
                 found: state.found,
+                count: state.found,
               })}
             </p>
           </div>

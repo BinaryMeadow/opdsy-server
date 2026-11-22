@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ApiError, api } from '../api/client';
+import { formatLabel } from './formats';
 import type { ProgressionDocument } from './progression';
 import { parseDocument } from './progression';
 import type { BrowseState } from './query';
@@ -77,7 +78,13 @@ export function useFacets(state: BrowseState): UseQueryResult<WebFacets> {
   const query = apiQuery({ ...state, sort: null, order: null }, 0, 1);
   return useQuery({
     queryKey: ['library', 'facets', query],
-    queryFn: () => api.get<WebFacets>(`${ROOT}/facets?${query}`),
+    queryFn: async () => {
+      const facets = await api.get<WebFacets>(`${ROOT}/facets?${query}`);
+      return {
+        ...facets,
+        formats: facets.formats.map((item) => ({ ...item, label: formatLabel(item.value) })),
+      };
+    },
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

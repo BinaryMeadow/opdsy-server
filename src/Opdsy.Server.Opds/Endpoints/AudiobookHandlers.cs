@@ -169,7 +169,7 @@ internal static class AudiobookHandlers
         var cover = publication.Images.FirstOrDefault(i => string.Equals(i.Rel, "cover", StringComparison.Ordinal) && i.Width > 0 && i.Height > 0);
         if (cover is not null)
         {
-            links.Add(new OpdsLink { Href = urls.Image(publication.Id, cover.Rel), Rel = "cover", Type = cover.MediaType, Width = cover.Width, Height = cover.Height });
+            links.Add(new OpdsLink { Href = urls.Image(publication.Id, cover.Rel, publication.Modified), Rel = "cover", Type = cover.MediaType, Width = cover.Width, Height = cover.Height });
         }
 
         return links;

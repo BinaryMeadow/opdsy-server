@@ -28,6 +28,7 @@ public static class AdminServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<LogBuffer>();
         services.TryAddSingleton<ServerClock>();
+        services.AddHostedService(provider => provider.GetRequiredService<ServerClock>());
         services.TryAddSingleton<AdminSettingsStore>();
         services.TryAddSingleton<UpdateChecker>();
         services.TryAddSingleton<DictionaryCatalogue>();
@@ -82,6 +83,7 @@ public static class AdminServiceCollectionExtensions
         services.TryAddScoped<MetadataLookupService>();
         services.TryAddScoped<MetadataLockService>();
         services.TryAddScoped<ContributorMetadataService>();
+        services.TryAddScoped<Opdsy.Server.Data.IContributorPhotos>(provider => provider.GetRequiredService<ContributorMetadataService>());
         services.TryAddSingleton<MetadataJobRunner>();
         services.AddHostedService(sp => sp.GetRequiredService<MetadataJobRunner>());
         services.TryAddScoped<MetadataSuggestionService>();

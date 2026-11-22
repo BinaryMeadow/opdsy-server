@@ -411,6 +411,16 @@
   min-block-size: 0;
 }
 
+.epubError {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--color-bg);
+}
+
 .toc {
   position: absolute;
   inset-block: 0;

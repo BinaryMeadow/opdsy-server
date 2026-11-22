@@ -23,14 +23,32 @@ internal static class UploadEndpoints
 
     private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult NotFound() => TypedResults.Problem(NoIncoming, statusCode: StatusCodes.Status404NotFound, title: "Not found");
 
+    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult TooLarge(UploadOptions options) =>
+        TypedResults.Problem($"The upload is too large. Each file can be up to {options.MaxFileMegabytes} MB.", statusCode: StatusCodes.Status413PayloadTooLarge, title: "Too large");
+
     private static async Task<IResult> UploadAsync(int id, HttpContext context, UploadService service, IOptions<UploadOptions> options, CancellationToken ct)
     {
-        if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        var cap = (options.Value.MaxFileBytes + 1024 * 1024) * options.Value.MaxFiles;
+        if (context.Request.ContentLength > cap)
         {
-            limit.MaxRequestBodySize = (options.Value.MaxFileBytes + 1024 * 1024) * options.Value.MaxFiles;
+            return TooLarge(options.Value);
         }
 
-        var result = await service.UploadAsync(id, context.Request, AuditActor.From(context), ct);
+        if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        {
+            limit.MaxRequestBodySize = cap;
+        }
+
+        OrganisationResult<UploadResult> result;
+        try
+        {
+            result = await service.UploadAsync(id, context.Request, AuditActor.From(context), ct);
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return TooLarge(options.Value);
+        }
+
         return result.Error is { } error
             ? TypedResults.Problem(error.Message, statusCode: error.StatusCode, title: error.StatusCode switch
             {

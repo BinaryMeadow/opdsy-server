@@ -39,15 +39,47 @@ public sealed class LibraryRoot
         {
             if (!Directory.Exists(Guard.Root))
             {
-                return RootState.Missing;
+                return ParentBlocksAccess(Guard.Root) ? RootState.Unreadable : RootState.Missing;
             }
 
             return Directory.EnumerateFileSystemEntries(Guard.Root).Any() ? RootState.Populated : RootState.Empty;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (UnauthorizedAccessException)
+        {
+            return RootState.Unreadable;
+        }
+        catch (IOException)
         {
             return RootState.Missing;
         }
+    }
+
+    private static bool ParentBlocksAccess(string path)
+    {
+        var parent = Path.GetDirectoryName(path);
+        while (!string.IsNullOrEmpty(parent))
+        {
+            if (Directory.Exists(parent))
+            {
+                try
+                {
+                    _ = Directory.EnumerateFileSystemEntries(parent).Any();
+                    return false;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return true;
+                }
+                catch (IOException)
+                {
+                    return false;
+                }
+            }
+
+            parent = Path.GetDirectoryName(parent);
+        }
+
+        return false;
     }
 
     public IEnumerable<string> EnumerateFiles(Func<string, bool> isSupported)
@@ -78,6 +110,7 @@ public sealed class LibraryRoot
 public enum RootState
 {
     Missing,
+    Unreadable,
     Empty,
     Populated,
 }

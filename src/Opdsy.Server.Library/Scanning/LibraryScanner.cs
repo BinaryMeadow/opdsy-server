@@ -146,7 +146,12 @@ public sealed partial class LibraryScanner(
     {
         db.ChangeTracker.Clear();
         await db.Libraries.Where(l => l.Id == library.Id).ExecuteUpdateAsync(s => s.SetProperty(l => l.IsOffline, true), cancellationToken);
-        LogLibraryOffline(library.Name, library.RootPath);
+        LogLibraryOffline(library.Name, library.RootPath, new LibraryRoot(library.Id, library.RootPath, [], []).Probe() switch
+        {
+            RootState.Unreadable => "the server's user cannot read the folder (check its permissions or the container's user)",
+            RootState.Missing => "the folder does not exist inside the server (check the path and the volume mapping; paths are case-sensitive)",
+            _ => "the folder is empty but the library still lists books",
+        });
         return new ScanResult(library.Id, scanId, ScanOutcome.Offline, false, counters);
     }
 
@@ -156,8 +161,8 @@ public sealed partial class LibraryScanner(
     [LoggerMessage(Level = LogLevel.Information, Message = "Scan {ScanId} of library {Library} completed: {Processed} files processed, {Added} added, {Updated} updated, {Moved} moved, {Missing} marked missing, {Purged} purged, {Failed} failed")]
     private partial void LogScanCompleted(string library, int scanId, int processed, int added, int updated, int moved, int missing, int purged, int failed);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Library {Library} root {RootPath} is unreachable; marked offline and nothing was purged")]
-    private partial void LogLibraryOffline(string library, string rootPath);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Library {Library} root {RootPath} is unreachable because {Reason}; marked offline and nothing was purged")]
+    private partial void LogLibraryOffline(string library, string rootPath, string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Walking library {Library} failed: {Reason}")]
     private partial void LogWalkFailed(string library, string reason);

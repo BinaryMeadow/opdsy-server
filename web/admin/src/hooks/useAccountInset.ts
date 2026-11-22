@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-const PROPERTY = '--account-inline-size';
+const PROPERTY = '--account-block-end';
 
 export function useAccountInset(): (element: HTMLDivElement | null) => void {
   const observer = useRef<ResizeObserver | null>(null);
@@ -18,7 +18,10 @@ export function useAccountInset(): (element: HTMLDivElement | null) => void {
       }
       const root = document.documentElement;
       const next = new ResizeObserver(() => {
-        root.style.setProperty(PROPERTY, `${String(Math.ceil(element.offsetWidth))}px`);
+        root.style.setProperty(
+          PROPERTY,
+          `${String(Math.ceil(element.getBoundingClientRect().bottom))}px`,
+        );
       });
       next.observe(element);
       observer.current = next;

@@ -148,7 +148,11 @@ internal static class EpubMetadataMapper
             var result = new Refinements();
             foreach (var item in items.Where(i => !string.IsNullOrEmpty(i.Refines) && !string.IsNullOrEmpty(i.Property)))
             {
-                result.values.TryAdd((item.Refines!.TrimStart('#'), item.Property!), item.Content);
+                var key = (item.Refines!.TrimStart('#'), item.Property!);
+                if (!result.values.TryAdd(key, item.Content) && key.Item2 == "role" && string.Equals(item.Content, "aut", StringComparison.OrdinalIgnoreCase))
+                {
+                    result.values[key] = item.Content;
+                }
             }
 
             return result;

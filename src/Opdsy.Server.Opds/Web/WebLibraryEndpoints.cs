@@ -51,6 +51,7 @@ public static class WebLibraryEndpoints
         group.MapGet("/publications/{id:int}", DetailAsync);
         group.MapGet("/series/{id:int}", SeriesAsync);
         group.MapGet("/authors/{id:int}", AuthorAsync);
+        group.MapGet("/authors/{id:int}/photo", AuthorPhotoHandler.GetAsync);
         group.MapGet("/collections", CollectionsAsync);
         group.MapGet("/collections/{id:int}", CollectionAsync);
     }

@@ -343,6 +343,24 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Equal(1, get.RootElement.GetProperty("publicationCount").GetInt32());
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.Contains("contributor.metadata-refreshed", await admin.GetStringAsync(Path("/api/admin/audit"), Token), StringComparison.Ordinal);
+
+        using (var on = await admin.PutAsJsonAsync(Path("/api/admin/settings"), new { webLibrary = true }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, on.StatusCode);
+        }
+
+        using var session = factory.CreateClient();
+        using (var signIn = await session.PostAsJsonAsync(Path("/api/session"), new { userName = Admin, password = AdminPassword }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        }
+
+        using var author = await JsonAsync(await session.GetAsync(Path($"/api/library/authors/{Id(id)}"), Token));
+        Assert.Contains("philologist", author.RootElement.GetProperty("biography").GetString(), StringComparison.Ordinal);
+        using var webPhoto = await session.GetAsync(Path(author.RootElement.GetProperty("photo").GetString()!), Token);
+        using var noPhoto = await session.GetAsync(Path("/api/library/authors/99999/photo"), Token);
+        Assert.Equal(HttpStatusCode.OK, webPhoto.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, noPhoto.StatusCode);
     }
 
     [Fact]

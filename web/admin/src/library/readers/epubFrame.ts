@@ -51,7 +51,7 @@ const STYLE_ID = 'opdsy-reader-style';
 
 export function applyStyle(frame: HTMLIFrameElement, theme: EpubTheme, fontSize: number): void {
   const doc = frame.contentDocument;
-  if (doc === null) {
+  if (doc === null || doc.URL === 'about:blank') {
     return;
   }
   let style = doc.getElementById(STYLE_ID);

@@ -11,13 +11,16 @@ public sealed partial class LibraryCatalogue(
     IServiceScopeFactory scopes,
     LibraryDefinitionStore store,
     TimeProvider timeProvider,
-    ILogger<LibraryCatalogue> logger)
+    ILogger<LibraryCatalogue> logger) : IConfiguredLibraries
 {
+    private volatile IReadOnlySet<int>? configuredIds;
     private volatile IReadOnlyDictionary<int, string> configured = new Dictionary<int, string>();
     private volatile IReadOnlyDictionary<int, LibraryOrganisation> organisations = new Dictionary<int, LibraryOrganisation>();
     private volatile IReadOnlyDictionary<int, ResolvedLibrary> definitions = new Dictionary<int, ResolvedLibrary>();
 
     public IReadOnlyList<int> ConfiguredLibraryIds => [.. configured.Keys];
+
+    IReadOnlySet<int>? IConfiguredLibraries.ConfiguredIds => configuredIds;
 
     public string? RootPathOf(int libraryId) => configured.GetValueOrDefault(libraryId);
 
@@ -46,6 +49,7 @@ public sealed partial class LibraryCatalogue(
         configured = active.ToDictionary(a => a.Library.Id, a => a.Library.RootPath);
         organisations = active.ToDictionary(a => a.Library.Id, a => a.Definition.Organisation);
         definitions = active.ToDictionary(a => a.Library.Id, a => a.Definition);
+        configuredIds = configured.Keys.ToHashSet();
         return ConfiguredLibraryIds;
     }
 

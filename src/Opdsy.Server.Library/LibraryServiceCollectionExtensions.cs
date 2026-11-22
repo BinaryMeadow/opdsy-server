@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Opdsy.Server.Data;
 using Opdsy.Server.Library.Audiobooks;
 using Opdsy.Server.Library.Configuration;
 using Opdsy.Server.Library.Covers;
@@ -70,7 +71,7 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddSingleton<ScanBatchProcessor>();
         services.TryAddSingleton<ScanFinaliser>();
         services.TryAddSingleton<LibraryDefinitionStore>();
-        services.TryAddSingleton<LibraryCatalogue>();
+        AddCatalogue(services);
         services.TryAddSingleton<FolderIndexer>();
         services.TryAddSingleton(sp => new ImportStore(Path.Combine(sp.GetRequiredService<IOptions<LibraryOptions>>().Value.ConfigDirectory, OrganisationDirectoryName, "batches")));
         services.TryAddSingleton<IFileMover, FileMover>();
@@ -92,6 +93,12 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddScoped<MetadataOverrideService>();
         services.TryAddScoped<AudiobookService>();
         return services;
+    }
+
+    private static void AddCatalogue(IServiceCollection services)
+    {
+        services.TryAddSingleton<LibraryCatalogue>();
+        services.TryAddSingleton<IConfiguredLibraries>(sp => sp.GetRequiredService<LibraryCatalogue>());
     }
 
     private static void AddDiagnostics(IServiceCollection services)

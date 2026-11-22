@@ -80,9 +80,10 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
     {
         var source = filters.Apply(filter);
         var files = queries.VisibleFiles().Where(f => source.Any(p => p.Id == f.PublicationId));
+        var selected = filter.Query.Library;
         var libraries = await queries.Libraries()
             .Select(l => new { l.Id, l.Name, l.Position, Count = files.Where(f => f.LibraryId == l.Id).Select(f => f.PublicationId).Distinct().Count() })
-            .Where(r => r.Count > 0).OrderBy(r => r.Position).ThenBy(r => r.Name).ToListAsync(cancellationToken);
+            .Where(r => r.Count > 0 || r.Id == selected).OrderBy(r => r.Position).ThenBy(r => r.Name).ToListAsync(cancellationToken);
         var formats = await files.GroupBy(f => f.MediaType)
             .Select(g => new { g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count() })
             .OrderByDescending(r => r.Count).ToListAsync(cancellationToken);
@@ -192,7 +193,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
     }
 
     private static WebFile File(LibraryFile file) =>
-        new(file.Id, file.MediaType, Path.GetFileName(file.RelativePath), file.Length, file.LibraryId, file.Library?.Name ?? string.Empty, file.Duration, file.TrackTitle);
+        new(file.Id, file.MediaType, Path.GetFileName(file.RelativePath), file.Length, file.LibraryId, file.Library?.Name ?? string.Empty, file.Duration, file.TrackTitle, file.RelativePath);
 
     private async Task<IReadOnlyList<WebCard>> SeriesItemsAsync(int? seriesId, CancellationToken cancellationToken)
     {
@@ -219,7 +220,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
 
     public async Task<WebAuthor?> AuthorAsync(int id, int skip, int take, CancellationToken cancellationToken)
     {
-        var author = await queries.Contributors().Where(c => c.Id == id).Select(c => new { c.Id, c.Name, c.SortAs }).FirstOrDefaultAsync(cancellationToken);
+        var author = await queries.Contributors().Where(c => c.Id == id).Select(c => new { c.Id, c.Name, c.SortAs, c.Biography, c.PhotoMediaType }).FirstOrDefaultAsync(cancellationToken);
         if (author is null)
         {
             return null;
@@ -229,8 +230,12 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         var keyed = new KeyedQuerySource(CatalogueQueries.ByTitle(source));
         var total = await keyed.CountAsync(cancellationToken);
         var ids = await keyed.OffsetAsync(skip, take, cancellationToken);
-        return new WebAuthor(author.Id, author.Name, author.SortAs, null, null, total, await cards.CardsAsync(ids, cancellationToken));
+        var photo = author.PhotoMediaType is null ? null : $"{WebLibraryCards.Root}/authors/{author.Id}/photo";
+        return new WebAuthor(author.Id, author.Name, author.SortAs, author.Biography, photo, total, await cards.CardsAsync(ids, cancellationToken));
     }
+
+    public Task<bool> AuthorVisibleAsync(int id, CancellationToken cancellationToken) =>
+        queries.Contributors().AnyAsync(c => c.Id == id, cancellationToken);
 
     public async Task<List<WebCollectionSummary>> CollectionsAsync(CancellationToken cancellationToken)
     {

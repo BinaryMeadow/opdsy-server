@@ -252,7 +252,12 @@
     "neverScanned": "Not scanned yet",
     "settings": "Library settings",
     "configuredElsewhere": "This library is defined in the configuration file, so it can only be changed there.",
-    "organisationLink": "Change how files are organised",
+    "organisationSection": "Organisation",
+    "offlineReasons": {
+      "missing": "This library is offline because its folder does not exist inside the server. Check the path and the container's volume mapping. Paths are case sensitive, so /Books and /books are different folders.",
+      "unreadable": "This library is offline because the server cannot read its folder. Give the user the server runs as (1654 unless you set the container's user) read access to the folder, or run the container as a user that can read it.",
+      "empty": "This library is offline because its folder is empty but the catalogue still lists books from it. This usually means a network share or drive is not mounted."
+    },
     "dangerZone": "Delete",
     "delete": "Delete library",
     "deleteDescription": "Deleting a library removes it from the catalogue. Your files stay where they are.",
@@ -416,6 +421,7 @@
       "emptyTitle": "Nothing here yet",
       "emptyMessage": "There are no books to show.",
       "filter": "Show in Browse",
+      "unavailableTitle": "Not available",
       "count_one": "{{count}} book",
       "count_other": "{{count}} books"
     },
@@ -448,7 +454,7 @@
       "page": "Page",
       "ofCount": "of {{count}}",
       "markFinished": "Mark as finished",
-      "openPdf": "Open in a new tab",
+      "openPdf": "Open the original PDF",
       "pdfHint": "Your browser shows this PDF. Enter the page you reached to save your place.",
       "pdfTitle": "{{title}} (PDF)",
       "track": "Track {{number}} of {{count}}",
@@ -479,6 +485,7 @@
       "themeBlack": "Black",
       "chapterTitle": "{{title}}, chapter {{chapter}} of {{count}}",
       "chapterOf": "Chapter {{chapter}} of {{count}}",
+      "chapterFailed": "This chapter could not be loaded. Check your connection and try again.",
       "previousChapter": "Previous chapter",
       "nextChapter": "Next chapter",
       "unsupportedTitle": "This book cannot be read in the browser",
@@ -588,7 +595,7 @@
       },
       "Hybrid": {
         "title": "Hybrid",
-        "description": "Rules decide where each book goes, with the template as a fallback."
+        "description": "Your folders as they are, with rules that regroup chosen folders or books. Nothing is ever moved."
       }
     },
     "rule": {
@@ -981,6 +988,7 @@
     "saved": "Saved.",
     "dangerZone": "Delete",
     "removeFrom": "Remove from {{name}}",
+    "removeItem": "Remove {{name}} from this collection",
     "removed": "Removed from {{name}}.",
     "noMemberships": "This book is not in any collection yet.",
     "addedTo": "Added to {{name}}.",
@@ -1071,6 +1079,7 @@
     "groupSummary_other": "{{count}} files, {{size}} in total",
     "path": "File",
     "library": "Library",
+    "format": "Format",
     "size": "Size",
     "actions": "Actions",
     "publication": "Publication",
@@ -1093,6 +1102,7 @@
       "enabled": "Look up metadata online",
       "providers": "Providers",
       "needsKey": "Add an API key below to turn this on",
+      "terms": "{{name}} terms of use",
       "checkNew": "Check new books when they are added",
       "checkNewHint": "After a scan, upload or incoming folder adds books, they are looked up and any suggestions are listed below."
     },
@@ -1120,8 +1130,11 @@
       "disabled": "Turn on online metadata and at least one provider to find suggestions.",
       "progressLabel": "Scan progress",
       "states": {
+        "running_one": "Checked {{processed}} of {{total}}, {{found}} suggestion so far",
         "running": "Checked {{processed}} of {{total}}, {{found}} suggestions so far",
+        "completed_one": "Finished: checked {{processed}} of {{total}}, found {{found}} suggestion",
         "completed": "Finished: checked {{processed}} of {{total}}, found {{found}} suggestions",
+        "cancelled_one": "Stopped after {{processed}} of {{total}}, found {{found}} suggestion",
         "cancelled": "Stopped after {{processed}} of {{total}}, found {{found}} suggestions"
       }
     },
@@ -1443,9 +1456,9 @@
   "getTheApp": {
     "title": "Read on your phone with OPDSy",
     "android": "Android",
-    "androidLabel": "Get OPDSy on Google Play (opens in a new tab)",
+    "androidLabel": "Get OPDSy on Google Play",
     "apple": "iPhone",
-    "appleLabel": "Get OPDSy on the App Store (opens in a new tab)"
+    "appleLabel": "Get OPDSy on the App Store"
   },
   "dictionary": {
     "title": "Dictionary",

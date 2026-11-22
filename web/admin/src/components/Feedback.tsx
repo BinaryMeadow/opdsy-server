@@ -16,15 +16,16 @@ function errorText(error: unknown, fallback: string): string {
 
 interface ErrorMessageProps {
   error: unknown;
+  message?: string;
   onRetry?: () => void;
 }
 
-export function ErrorMessage({ error, onRetry }: ErrorMessageProps): ReactNode {
+export function ErrorMessage({ error, message, onRetry }: ErrorMessageProps): ReactNode {
   const { t } = useTranslation();
   return (
     <div className={styles.error} role="alert">
       <div className={styles.stack}>
-        <p>{errorText(error, t('errors.generic'))}</p>
+        <p>{message ?? errorText(error, t('errors.generic'))}</p>
         {onRetry === undefined ? null : (
           <div>
             <button type="button" className={styles.button} onClick={onRetry}>

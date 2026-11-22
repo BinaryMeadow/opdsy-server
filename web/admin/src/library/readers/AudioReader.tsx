@@ -9,7 +9,7 @@ import { cx } from '../../components/format';
 import styles from './audio.module.css';
 import { ReaderShell } from './ReaderShell';
 import { AudioContents } from './AudioContents';
-import { segmentAt, trackAt } from './audioSegments';
+import { chapterStep, segmentAt, trackAt } from './audioSegments';
 import { AudioStage } from './AudioStage';
 import { useMediaSession } from './useMediaSession';
 import { isRate, usePreference } from './usePreference';
@@ -81,24 +81,32 @@ function useAudioEvents(
 ): Record<'onLoadedMetadata' | 'onTimeUpdate' | 'onPause' | 'onPlay' | 'onEnded', AudioHandler> {
   const { point, setPoint, setClock, tracks, speed, resumeRef, autoplayRef, choose, setPlaying } =
     input;
+  const resume = (element: HTMLAudioElement): boolean => {
+    const time = resumeRef.current;
+    if (time === null || element.readyState === 0) {
+      return false;
+    }
+    resumeRef.current = null;
+    if (time > 0) {
+      element.currentTime = time;
+    }
+    return true;
+  };
   return {
     onLoadedMetadata: (event) => {
       const element = event.currentTarget;
       element.playbackRate = speed;
-      if (resumeRef.current !== null && resumeRef.current > 0) {
-        element.currentTime = resumeRef.current;
-      }
-      resumeRef.current = null;
+      resume(element);
       if (autoplayRef.current) {
         autoplayRef.current = false;
         void element.play().catch(() => undefined);
       }
     },
     onTimeUpdate: (event) => {
-      const time = event.currentTarget.currentTime;
-      if (resumeRef.current !== null) {
+      if (resume(event.currentTarget)) {
         return;
       }
+      const time = event.currentTarget.currentTime;
       setClock(time);
       if (Math.abs(time - point.time) >= 5) {
         setPoint({ track: point.track, time });
@@ -108,7 +116,8 @@ function useAudioEvents(
       setPlaying(false);
       setPoint({ track: point.track, time: event.currentTarget.currentTime });
     },
-    onPlay: () => {
+    onPlay: (event) => {
+      resume(event.currentTarget);
       setPlaying(true);
     },
     onEnded: () => {
@@ -231,7 +240,14 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
     onPlay: play,
     onPause: pause,
     onSeek: seek,
-    onTrack: step,
+    onTrack: (delta) => {
+      const target = chapterStep(book, (track?.start ?? 0) + model.clock, delta);
+      if (target === null) {
+        step(delta);
+      } else {
+        seekTo(target);
+      }
+    },
   });
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Admin.Settings;
@@ -14,9 +15,13 @@ using Opdsy.Server.Library.Scanning;
 
 namespace Opdsy.Server.Admin.Diagnostics;
 
-public sealed class ServerClock(TimeProvider time)
+public sealed class ServerClock(TimeProvider time) : IHostedService
 {
     public DateTimeOffset StartedAt { get; } = time.GetUtcNow();
+
+    public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 public sealed class SystemAdminService(

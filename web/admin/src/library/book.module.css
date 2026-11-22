@@ -241,6 +241,13 @@
   font-size: var(--font-caption-size);
 }
 
+.fileName .filePath {
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
 .files a {
   text-decoration: none;
 }

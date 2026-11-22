@@ -47,9 +47,3 @@
 :global([dir='rtl']) .back {
   transform: none;
 }
-
-@media (width >= 1024px) {
-  .clearAccount {
-    margin-inline-end: calc(var(--account-inline-size, 0px) + var(--space-3));
-  }
-}

@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { CollectionSummary } from '../api/collections';
 import { useAdminCollections, useCollectionAction } from '../api/collections';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -111,6 +111,8 @@ export function CollectionsAdminPage(): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [skip, setSkip] = useState(0);
+  const location = useLocation();
+  const arrivedAfterDelete = (location.state as { deleted?: boolean } | null)?.deleted === true;
   const [pending, setPending] = useState<CollectionSummary | null>(null);
   const collections = useAdminCollections(query, skip, TAKE);
   const action = useCollectionAction();
@@ -129,7 +131,10 @@ export function CollectionsAdminPage(): ReactNode {
           }}
         />
         {action.isError ? <ErrorMessage error={action.error} /> : null}
-        <Status tone="success" message={action.isSuccess ? t('collections.deleted') : null} />
+        <Status
+          tone="success"
+          message={action.isSuccess || arrivedAfterDelete ? t('collections.deleted') : null}
+        />
         <QueryState query={collections}>
           {(page) =>
             page.items.length === 0 ? (

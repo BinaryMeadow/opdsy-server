@@ -45,14 +45,13 @@ export function HomePage(): ReactNode {
               message={t('library.home.emptyMessage')}
             />
           ) : (
-            data.shelves.map((shelf, index) => (
+            data.shelves.map((shelf) => (
               <Shelf
                 key={`${shelf.key}-${String(shelf.libraryId)}`}
                 title={title(shelf)}
                 to={shelfLink(shelf)}
                 total={shelf.total}
                 cards={shelf.items}
-                clearAccount={index === 0}
               />
             ))
           )
