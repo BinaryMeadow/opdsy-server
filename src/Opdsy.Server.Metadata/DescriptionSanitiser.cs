@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Ganss.Xss;
+using Markdig;
 
 namespace Opdsy.Server.Metadata;
 
@@ -17,6 +18,7 @@ public static partial class DescriptionSanitiser
 
     private static readonly HtmlSanitizer Html = CreateHtml();
     private static readonly HtmlSanitizer Text = CreateText();
+    private static readonly MarkdownPipeline MarkdownText = new MarkdownPipelineBuilder().DisableHtml().UseSoftlineBreakAsHardlineBreak().Build();
 
     public static string? Sanitise(string? html)
     {
@@ -55,6 +57,17 @@ public static partial class DescriptionSanitiser
         }
 
         return builder.Length == 0 ? null : builder.ToString();
+    }
+
+    public static string? FromMarkdown(string? markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown))
+        {
+            return null;
+        }
+
+        var input = markdown.Length > MaxInputLength ? markdown[..MaxInputLength] : markdown;
+        return HtmlMarkup().IsMatch(input) ? FromPlainText(input) : Sanitise(Markdown.ToHtml(input, MarkdownText));
     }
 
     public static string? ToPlainText(string? html)

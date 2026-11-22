@@ -43,6 +43,14 @@ public sealed class FormatHelperTests : IDisposable
     public void Html_in_plain_text_sources_is_kept_as_formatting(string input, string expected) => Assert.Equal(expected, DescriptionSanitiser.FromPlainText(input));
 
     [Theory]
+    [InlineData("See [Jurassic Park](https://openlibrary.org/works/OL46881W) by **Crichton**.", "<p>See <a href=\"https://openlibrary.org/works/OL46881W\">Jurassic Park</a> by <strong>Crichton</strong>.</p>")]
+    [InlineData("[Bad](javascript:alert(1)) <script>x()</script>", "<p><a>Bad</a> &lt;script&gt;x()&lt;/script&gt;</p>")]
+    [InlineData("Also contained in:\r\n[Congo](https://openlibrary.org/works/OL8475707W)\r\n[World](https://openlibrary.org/works/OL14950507W)", "<p>Also contained in:<br>\n<a href=\"https://openlibrary.org/works/OL8475707W\">Congo</a><br>\n<a href=\"https://openlibrary.org/works/OL14950507W\">World</a></p>")]
+    [InlineData("<b>Already HTML</b>", "<p><b>Already HTML</b></p>")]
+    [InlineData("  ", null)]
+    public void Markdown_is_rendered_as_formatting(string input, string? expected) => Assert.Equal(expected, DescriptionSanitiser.FromMarkdown(input));
+
+    [Theory]
     [InlineData("<p>One</p><p>Two<br>Three</p><script>bad()</script>", "One Two Three")]
     [InlineData("<style>p{}</style>&amp; more", "& more")]
     [InlineData("", null)]

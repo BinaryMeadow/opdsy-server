@@ -112,7 +112,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             Provider = Info.Id,
             AuthorId = key,
             Name = root.Str("name") ?? name,
-            Biography = DescriptionSanitiser.FromPlainText(TextValue(root, "bio")),
+            Biography = DescriptionSanitiser.FromMarkdown(TextValue(root, "bio")),
             PhotoUrl = photo > 0 ? new Uri($"https://covers.openlibrary.org/a/id/{photo}-L.jpg?default=false") : null,
             SourceUrl = new Uri($"{Api}/authors/{key}"),
         };
@@ -258,7 +258,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
         };
     }
 
-    private static string? Description(JsonElement element) => DescriptionSanitiser.FromPlainText(TextValue(element, "description"));
+    private static string? Description(JsonElement element) => DescriptionSanitiser.FromMarkdown(TextValue(element, "description"));
 
     private static string? TextValue(JsonElement element, string name)
     {
