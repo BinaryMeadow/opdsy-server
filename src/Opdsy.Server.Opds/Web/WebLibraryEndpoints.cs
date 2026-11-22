@@ -47,6 +47,7 @@ public static class WebLibraryEndpoints
         group.MapGet("/libraries/{id:int}/folders", FoldersAsync);
         group.MapGet("/publications", PublicationsAsync);
         group.MapGet("/facets", FacetsAsync);
+        group.MapGet("/facets/{kind}", FacetSearchAsync);
         group.MapGet("/publications/{id:int}", DetailAsync);
         group.MapGet("/series/{id:int}", SeriesAsync);
         group.MapGet("/authors/{id:int}", AuthorAsync);
@@ -89,6 +90,16 @@ public static class WebLibraryEndpoints
         WebLibraryFilters.TryParse(query, out var filter) is { } error
             ? Problems.BadRequest(error)
             : Results.Ok(await service.FacetsAsync(filter, cancellationToken));
+
+    private static async Task<IResult> FacetSearchAsync(string kind, string? term, [AsParameters] WebQuery query, WebLibraryService service, CancellationToken cancellationToken)
+    {
+        if (WebLibraryFilters.TryParse(query, out var filter) is { } error)
+        {
+            return Problems.BadRequest(error);
+        }
+
+        return await service.FacetSearchAsync(filter, kind, term, cancellationToken) is { } values ? Results.Ok(values) : Problems.NotFound("The filter does not exist.");
+    }
 
     private static async Task<IResult> DetailAsync(int id, WebLibraryService service, CatalogueScope scope, CancellationToken cancellationToken)
     {

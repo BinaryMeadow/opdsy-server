@@ -148,9 +148,12 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
         };
     }
 
+    internal static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+
     private static IQueryable<Publication> ByLanguage(IQueryable<Publication> source, string language)
     {
-        var escaped = language.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+        var escaped = EscapeLike(language);
         var hyphen = escaped + "-%";
         var underscore = escaped + "\\_%";
         return source.Where(p => EF.Functions.Collate(p.Language!, "NOCASE") == language || EF.Functions.Like(p.Language!, hyphen, "\\") || EF.Functions.Like(p.Language!, underscore, "\\"));

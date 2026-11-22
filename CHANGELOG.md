@@ -133,7 +133,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
-- The browse page shows its filters in a bar above the results instead of a side panel, so the books use the full width. Read status is a row of chips, and each other filter is a menu that shows the chosen value.
+- The browse page shows its filters in a bar above the results instead of a side panel, so the books use the full width. Each filter, including read status, is a menu that shows the chosen value. The author, series and tag menus have a search box that looks through the whole library, not only the most common values, using the new `GET /api/library/facets/{kind}`.
 
 - Home shelves scroll with back and forward arrows beside See all, like Plex, and no longer show a scrollbar. Touch and trackpad scrolling still work.
 
@@ -182,6 +182,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Book pages in the web library show a replaced cover straight away instead of the browser's cached old one.
 - The publication edit form now shows the book's current values instead of empty fields. Only the fields you change are saved as edits.
 - Deleting a duplicate now removes it from the duplicates list straight away, and the deleted copy no longer appears under Files needing attention as missing.
 - Metadata suggestions now find the series for Open Library books whose series is only linked from the work, such as Blood of the Mantis in Shadows of the Apt. Series written with words, like "book four" or "Book Two", are split into a name and position.

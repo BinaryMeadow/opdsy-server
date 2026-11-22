@@ -1,0 +1,134 @@
+import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { cx, formatNumber } from '../components/format';
+import { Icon } from '../components/Icon';
+import { useDebounced } from '../hooks/useDebounced';
+import type { SearchableFacet } from './api';
+import { useFacetSearch } from './api';
+import styles from './filterBar.module.css';
+import browse from './browse.module.css';
+import lib from './library.module.css';
+import type { BrowseState } from './query';
+import type { WebFacetValue } from './types';
+
+const VISIBLE = 8;
+
+export interface OptionsProps {
+  values: readonly WebFacetValue[];
+  active: string | null;
+  onPick: (value: string | null) => void;
+}
+
+export function FacetOptions({ values, active, onPick }: OptionsProps): ReactNode {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? values : values.slice(0, VISIBLE);
+  return (
+    <>
+      <ul className={styles.options}>
+        {shown.map((value) => {
+          const selected = value.value === active;
+          return (
+            <li key={value.value}>
+              <button
+                type="button"
+                className={cx(styles.option, selected && styles.optionActive)}
+                aria-pressed={selected}
+                onClick={() => {
+                  onPick(selected ? null : value.value);
+                }}
+              >
+                <span className={styles.optionLabel}>{value.label}</span>
+                {value.count < 0 ? null : (
+                  <span className={lib.count}>{formatNumber(value.count)}</span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {values.length > VISIBLE ? (
+        <button
+          type="button"
+          className={browse.more}
+          onClick={() => {
+            setExpanded(!expanded);
+          }}
+        >
+          {expanded ? t('library.filters.fewer') : t('library.filters.more')}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+interface SearchProps extends OptionsProps {
+  kind: SearchableFacet;
+  title: string;
+  state: BrowseState;
+}
+
+export function FacetSearch({
+  kind,
+  title,
+  state,
+  values,
+  active,
+  onPick,
+}: SearchProps): ReactNode {
+  const { t } = useTranslation();
+  const [term, setTerm] = useState('');
+  const debounced = useDebounced(term, 250);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+  const results = useFacetSearch(kind, state, debounced);
+  const searching = term.trim() !== '';
+  const shown = searching ? (results.data ?? []) : values;
+  return (
+    <>
+      <div className={styles.search}>
+        <Icon name="search" size={16} className={styles.searchIcon} />
+        <input
+          type="search"
+          className={styles.searchInput}
+          value={term}
+          placeholder={t('library.filters.search', { name: title.toLowerCase() })}
+          aria-label={t('library.filters.search', { name: title.toLowerCase() })}
+          ref={input}
+          onChange={(event) => {
+            setTerm(event.target.value);
+          }}
+        />
+      </div>
+      <SearchStatus
+        searching={searching}
+        pending={results.isFetching || term !== debounced}
+        empty={shown.length === 0}
+      />
+      <FacetOptions values={shown} active={active} onPick={onPick} />
+    </>
+  );
+}
+
+function SearchStatus({
+  searching,
+  pending,
+  empty,
+}: {
+  searching: boolean;
+  pending: boolean;
+  empty: boolean;
+}): ReactNode {
+  const { t } = useTranslation();
+  if (!searching || !empty) {
+    return null;
+  }
+  return (
+    <p className={styles.status} role="status">
+      {pending ? t('library.filters.searching') : t('library.filters.noMatches')}
+    </p>
+  );
+}

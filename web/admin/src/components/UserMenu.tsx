@@ -1,8 +1,9 @@
-import type { ReactNode, RefObject } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useSignOut } from '../api/session';
+import { useDismiss } from '../hooks/useDismiss';
 import { Icon } from './Icon';
 import styles from './UserMenu.module.css';
 
@@ -10,36 +11,6 @@ interface UserMenuProps {
   userName: string | null | undefined;
   displayName: string | null | undefined;
   admin: boolean;
-}
-
-function useDismiss(
-  open: boolean,
-  close: () => void,
-  container: RefObject<HTMLDivElement | null>,
-  trigger: RefObject<HTMLButtonElement | null>,
-): void {
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-    const onPointer = (event: PointerEvent): void => {
-      if (!(event.target instanceof Node) || container.current?.contains(event.target) !== true) {
-        close();
-      }
-    };
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        close();
-        trigger.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open, close, container, trigger]);
 }
 
 export function UserMenu({ userName, displayName, admin }: UserMenuProps): ReactNode {
@@ -55,11 +26,13 @@ export function UserMenu({ userName, displayName, admin }: UserMenuProps): React
   const role = admin ? t('users.roles.admin') : t('users.roles.reader');
   useDismiss(
     open,
-    () => {
+    (refocus) => {
       setOpen(false);
+      if (refocus) {
+        trigger.current?.focus();
+      }
     },
     container,
-    trigger,
   );
   const leave = (switching: boolean): void => {
     setOpen(false);

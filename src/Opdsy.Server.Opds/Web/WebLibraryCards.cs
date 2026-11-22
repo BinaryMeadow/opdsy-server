@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Opds.Audiobooks;
@@ -53,7 +54,7 @@ internal sealed class WebLibraryCards(CatalogueQueries queries)
     public static string? Cover(Publication publication, string[] order)
     {
         var rel = order.FirstOrDefault(r => publication.Images.Any(i => i.Rel == r && i.Width > 0 && i.Height > 0));
-        return rel is null ? null : $"{Root}/publications/{WebLibraryFilters.Number(publication.Id)}/images/{rel}";
+        return rel is null ? null : $"{Root}/publications/{WebLibraryFilters.Number(publication.Id)}/images/{rel}?v={publication.Modified.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)}";
     }
 
     public static IReadOnlyList<WebPerson> Authors(Publication publication) =>

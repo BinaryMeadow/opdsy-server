@@ -13,6 +13,7 @@ import type {
   WebCollectionSummary,
   WebEpub,
   WebFacets,
+  WebFacetValue,
   WebFolders,
   WebLibrarySummary,
   WebListing,
@@ -77,6 +78,27 @@ export function useFacets(state: BrowseState): UseQueryResult<WebFacets> {
   return useQuery({
     queryKey: ['library', 'facets', query],
     queryFn: () => api.get<WebFacets>(`${ROOT}/facets?${query}`),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+export type SearchableFacet = 'author' | 'series' | 'tag';
+
+export function useFacetSearch(
+  kind: SearchableFacet,
+  state: BrowseState,
+  term: string,
+): UseQueryResult<WebFacetValue[]> {
+  const query = apiQuery({ ...state, sort: null, order: null }, 0, 1);
+  const trimmed = term.trim();
+  return useQuery({
+    queryKey: ['library', 'facets', kind, query, trimmed],
+    queryFn: () =>
+      api.get<WebFacetValue[]>(
+        `${ROOT}/facets/${kind}?${query}&term=${encodeURIComponent(trimmed)}`,
+      ),
+    enabled: trimmed !== '',
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

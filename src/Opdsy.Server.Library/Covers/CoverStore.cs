@@ -19,7 +19,7 @@ public enum CoverUpdateResult
     Invalid,
 }
 
-public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry readers, CustomCoverStore custom, IServiceScopeFactory scopes, ILogger<CoverStore> logger)
+public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry readers, CustomCoverStore custom, IServiceScopeFactory scopes, TimeProvider time, ILogger<CoverStore> logger)
 {
     public const string FullRel = "cover";
 
@@ -93,6 +93,7 @@ public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry read
         await custom.WriteAsync(publication.Identifier, image, cancellationToken);
         cache.RemovePrefix(Prefix(publication.Identifier));
         await StoreAsync(db, publication, image, cancellationToken);
+        publication.Modified = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         return CoverUpdateResult.Updated;
     }
@@ -109,6 +110,7 @@ public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry read
         custom.Delete(publication.Identifier);
         cache.RemovePrefix(Prefix(publication.Identifier));
         await StoreAsync(db, publication, await ReadExtractedAsync(db, publicationId, cancellationToken), cancellationToken);
+        publication.Modified = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         return CoverUpdateResult.Updated;
     }

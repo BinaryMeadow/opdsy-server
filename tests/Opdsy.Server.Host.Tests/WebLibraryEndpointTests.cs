@@ -110,6 +110,54 @@ public sealed class WebLibraryEndpointTests
     }
 
     [Fact]
+    public async Task Replacing_a_cover_gives_the_web_library_a_new_cover_url()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var dune = (await PrepareAsync(admin))["Dune"];
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+
+        async Task<string> CoverAfterUploadAsync(int width)
+        {
+            using var png = new ByteArrayContent(TestImages.Png(width, 900));
+            png.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            using var upload = await admin.PutAsync(Path($"/api/admin/publications/{dune}/cover"), png, Token);
+            Assert.Equal(HttpStatusCode.NoContent, upload.StatusCode);
+            using var detail = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{dune}"), Token));
+            return detail.RootElement.GetProperty("card").GetProperty("cover").GetString()!;
+        }
+
+        var first = await CoverAfterUploadAsync(600);
+        await Task.Delay(20, Token);
+        var second = await CoverAfterUploadAsync(500);
+
+        Assert.NotEqual(first, second);
+        using var image = await reader.GetAsync(Path(second), Token);
+        Assert.Equal(HttpStatusCode.OK, image.StatusCode);
+    }
+
+    [Fact]
+    public async Task Facet_values_can_be_searched_within_the_readers_access()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await PrepareAsync(admin);
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+
+        using var found = await JsonAsync(await reader.GetAsync(Path("/api/library/facets/author?term=WRIT"), Token));
+        var author = Assert.Single(found.RootElement.EnumerateArray());
+        Assert.Equal("Jane Writer", author.GetProperty("label").GetString());
+        Assert.Equal(2, author.GetProperty("count").GetInt32());
+
+        using var literal = await JsonAsync(await reader.GetAsync(Path("/api/library/facets/author?term=%25"), Token));
+        Assert.Empty(literal.RootElement.EnumerateArray());
+        using var unknown = await reader.GetAsync(Path("/api/library/facets/publisher?term=a"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
     public async Task Epub_resources_are_sandboxed_and_cannot_escape_the_archive()
     {
         using var books = new TestDirectory("opdsy-web-");
