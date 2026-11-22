@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LibraryRequest } from '../api/types';
 import styles from '../styles/ui.module.css';
+import local from './LibraryFields.module.css';
 import { Field } from './Field';
 import { Icon } from './Icon';
 
@@ -26,7 +27,7 @@ export function FallbackTemplates({ draft, onChange, disabled = false }: Props):
       <legend className={styles.label}>{t('organisation.fallbacks.title')}</legend>
       <p className={styles.hint}>{t('organisation.fallbacks.hint')}</p>
       {fallbacks.map((value, index) => (
-        <div key={index} className={styles.row}>
+        <div key={index} className={local.fallbackRow}>
           <Field label={t('organisation.fallbacks.label', { number: index + 1 })}>
             {({ id, describedBy }) => (
               <input
