@@ -205,6 +205,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- The Create app password button now lines up with the Name box instead of the hint text below it.
+
 - A successful request with an app password no longer clears a lock on the account, so password guessing cannot resume early.
 - A deleted library leaves the OPDS feeds and the web library straight away, instead of after a restart.
 - The set-up wizard and sign-in page explain that HTTPS is required, instead of showing a generic error.

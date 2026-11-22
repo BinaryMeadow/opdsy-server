@@ -74,7 +74,6 @@ function CreateForm({ create }: { create: ReturnType<typeof useCreateAppPassword
   const [name, setName] = useState('');
   return (
     <form
-      className={formStyles.inlineForm}
       onSubmit={(event) => {
         event.preventDefault();
         if (name.trim() !== '') {
@@ -92,25 +91,27 @@ function CreateForm({ create }: { create: ReturnType<typeof useCreateAppPassword
         info={t('info.appPassword')}
       >
         {({ id, describedBy }) => (
-          <input
-            id={id}
-            className={styles.input}
-            aria-describedby={describedBy}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
+          <div className={formStyles.inlineForm}>
+            <input
+              id={id}
+              className={styles.input}
+              aria-describedby={describedBy}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+            <button
+              type="submit"
+              className={styles.primary}
+              disabled={create.isPending || name.trim() === ''}
+            >
+              <Icon name="plus" size={18} />
+              {t('appPasswords.create')}
+            </button>
+          </div>
         )}
       </Field>
-      <button
-        type="submit"
-        className={styles.primary}
-        disabled={create.isPending || name.trim() === ''}
-      >
-        <Icon name="plus" size={18} />
-        {t('appPasswords.create')}
-      </button>
     </form>
   );
 }
