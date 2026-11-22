@@ -149,6 +149,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- Images built from `main` are versioned `major.minor.patch` (starting at `2.0.0`) instead of `1.0.0-ci.<run>`, and are also tagged with that version. The major and minor numbers come from `build/version.txt`; the patch number goes up with every commit.
 - The web library's first home shelf starts below the account button on wide screens instead of beside it.
 - Organisation settings and their preview are now part of each library's page, saved with the rest of its settings, instead of a separate Organisation screen. Old `/admin/organisation` links open the library's page.
 - An offline library now says why on its page and in the log: its folder does not exist inside the server, the server cannot read it (including when a parent folder blocks access), or it is empty.
