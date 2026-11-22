@@ -602,7 +602,7 @@
   },
   "metadata": {
     "title": "Metadata",
-    "description": "Leave a field empty to use the value read from the file. Edits are kept when the library is rescanned.",
+    "description": "Fields show the current values. Only the fields you change are saved as edits; the rest keep following the file. Clear a field to go back to the value read from the file. Edits are kept when the library is rescanned.",
     "extracted": "From the file: {{value}}",
     "noExtracted": "Nothing in the file",
     "save": "Save metadata",
@@ -994,13 +994,13 @@
     },
     "targetHelp": {
       "server": "Changes are stored by OPDSy and shown in every app. Your book files are left untouched.",
-      "file": "Changes are written into the EPUB file as well as OPDSy. Covers and other formats are stored by OPDSy only."
+      "file": "Changes are written into the book file as well as OPDSy (EPUB, CBZ, FB2, PDF, M4B, M4A and MP3). Covers and other formats are stored by OPDSy only."
     },
     "applyAll": "Apply all {{count}} at {{value}} or higher",
     "bulkTitle": "Apply all suggestions?",
     "bulkMessage": {
       "server": "This applies {{count}} suggestions with {{value}} confidence or higher to OPDSy. Book files are not changed.",
-      "file": "This writes {{count}} suggestions with {{value}} confidence or higher into the EPUB files. Other formats are skipped. Back up your library first if you are unsure."
+      "file": "This writes {{count}} suggestions with {{value}} confidence or higher into the book files. Formats that cannot be written are skipped. Back up your library first if you are unsure."
     },
     "bulkConfirm": "Apply suggestions",
     "bulkDone": "Applied {{applied}}, skipped {{skipped}}, failed {{failed}}.",
@@ -1025,7 +1025,7 @@
       "file": "Write to file"
     },
     "dismiss": "Dismiss",
-    "fileUnsupported": "Only EPUB files can be written to. Apply to OPDSy only instead.",
+    "fileUnsupported": "This format cannot be written to. Apply to OPDSy only instead.",
     "emptyTitle": "No suggestions",
     "emptyMessage": "Run a scan to look for better metadata, or lower the minimum confidence."
   }

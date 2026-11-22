@@ -17,13 +17,15 @@ public static class SecureXml
         CloseInput = false,
     };
 
-    public static XDocument Load(Stream stream)
+    public static XDocument Load(Stream stream) => Load(stream, LoadOptions.None);
+
+    public static XDocument Load(Stream stream, LoadOptions options)
     {
         ArgumentNullException.ThrowIfNull(stream);
         try
         {
             using var reader = XmlReader.Create(stream, CreateSettings());
-            return XDocument.Load(reader, LoadOptions.None);
+            return XDocument.Load(reader, options);
         }
         catch (XmlException ex)
         {

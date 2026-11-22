@@ -12,7 +12,7 @@ import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import type { DraftField, MetadataDraft } from './metadataDraft';
 import {
-  draftFromOverride,
+  draftFromPublication,
   draftProblem,
   extractedValue,
   overrideFromDraft,
@@ -70,14 +70,19 @@ interface MetadataFieldsProps {
 
 function MetadataFields({ publication, action }: MetadataFieldsProps): ReactNode {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(draftFromOverride(publication.metadata.override));
+  const [draft, setDraft] = useState(() =>
+    draftFromPublication(publication.metadata.extracted, publication.metadata.override),
+  );
   const [submitted, setSubmitted] = useState(false);
   const problem = submitted ? draftProblem(draft) : null;
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     setSubmitted(true);
     if (draftProblem(draft) === null) {
-      action.mutate({ kind: 'save', override: overrideFromDraft(draft) });
+      action.mutate({
+        kind: 'save',
+        override: overrideFromDraft(draft, publication.metadata.extracted),
+      });
     }
   };
   return (

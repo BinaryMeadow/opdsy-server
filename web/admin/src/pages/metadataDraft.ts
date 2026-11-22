@@ -53,7 +53,35 @@ function optionalList(value: string): string[] | null {
   return items.length === 0 ? null : items;
 }
 
-export function overrideFromDraft(draft: MetadataDraft): MetadataOverride {
+export function overrideFromDraft(
+  draft: MetadataDraft,
+  extracted?: BookMetadata,
+): MetadataOverride {
+  const changed = extracted === undefined ? draft : unchanged(draft, extracted);
+  return toOverride(changed);
+}
+
+function same(field: DraftField, left: string, right: string): boolean {
+  if (field === 'authors' || field === 'tags') {
+    return splitList(left).join('\n') === splitList(right).join('\n');
+  }
+  if (field === 'seriesPosition') {
+    return left.trim() === right.trim() || (left.trim() !== '' && Number(left) === Number(right));
+  }
+  return left.trim() === right.trim();
+}
+
+function unchanged(draft: MetadataDraft, extracted: BookMetadata): MetadataDraft {
+  const result = { ...draft };
+  for (const field of Object.keys(draft) as DraftField[]) {
+    if (same(field, draft[field], extractedValue(extracted, field))) {
+      result[field] = '';
+    }
+  }
+  return result;
+}
+
+function toOverride(draft: MetadataDraft): MetadataOverride {
   const position = optional(draft.seriesPosition);
   return {
     title: optional(draft.title),
@@ -102,4 +130,18 @@ function isDerived(field: DraftField): field is Exclude<DraftField, SimpleField>
 
 export function extractedValue(metadata: BookMetadata, field: DraftField): string {
   return isDerived(field) ? DERIVED[field](metadata) : (metadata[field] ?? '');
+}
+
+export function draftFromPublication(
+  extracted: BookMetadata,
+  override: MetadataOverride | null,
+): MetadataDraft {
+  const edited = draftFromOverride(override);
+  const result = { ...edited };
+  for (const field of Object.keys(edited) as DraftField[]) {
+    if (edited[field] === '') {
+      result[field] = extractedValue(extracted, field);
+    }
+  }
+  return result;
 }

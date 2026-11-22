@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BookMetadata } from '../api/types';
 import {
   draftFromOverride,
+  draftFromPublication,
   draftProblem,
   extractedValue,
   overrideFromDraft,
@@ -54,5 +55,26 @@ describe('metadata drafts', () => {
     expect(extractedValue(metadata, 'published')).toBe('2020-01-02');
     expect(extractedValue(metadata, 'title')).toBe('Original');
     expect(extractedValue(metadata, 'publisher')).toBe('');
+  });
+
+  it('prefills from the file and keeps saved edits', () => {
+    const draft = draftFromPublication(metadata, { title: 'Edited' });
+    expect(draft.title).toBe('Edited');
+    expect(draft.authors).toBe('Ada');
+    expect(draft.seriesPosition).toBe('2');
+    expect(draft.published).toBe('2020-01-02');
+  });
+
+  it('saves only the fields that differ from the file', () => {
+    const draft = {
+      ...draftFromPublication(metadata, null),
+      series: 'Other',
+      seriesPosition: '2.0',
+    };
+    const override = overrideFromDraft(draft, metadata);
+    expect(override.series).toBe('Other');
+    expect(override.title).toBeNull();
+    expect(override.authors).toBeNull();
+    expect(override.seriesPosition).toBeNull();
   });
 });

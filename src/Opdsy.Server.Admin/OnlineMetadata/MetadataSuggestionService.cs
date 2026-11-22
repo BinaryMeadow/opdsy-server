@@ -12,7 +12,6 @@ using Opdsy.Server.Library.Paths;
 using Opdsy.Server.Library.Publications;
 using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Metadata;
-using Opdsy.Server.Metadata.Epub;
 using Opdsy.Server.Metadata.Online;
 using static Opdsy.Server.Admin.OnlineMetadata.MetadataFieldValues;
 
@@ -262,37 +261,70 @@ public sealed class MetadataSuggestionService(
     {
         var files = await db.LibraryFiles.AsNoTracking().Include(f => f.Library)
             .Where(f => f.PublicationId == publicationId && !f.IsMissing).ToListAsync(cancellationToken);
-        var file = files.FirstOrDefault(f => EpubMetadataWriter.Supports(f.RelativePath));
-        if (file?.Library is null)
+        var targets = Targets(files);
+        if (targets.Count == 0)
         {
-            return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, "Only EPUB files can be updated. Apply the suggestion to OPDSy only instead.");
+            return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, MetadataFileWriter.UnsupportedReason(files.Select(f => f.RelativePath)));
         }
 
-        if (file.Library.IsOffline || !new PathGuard(file.Library.RootPath).TryResolve(file.RelativePath, out var path) || !File.Exists(path))
+        var paths = new List<(LibraryFile File, string Path)>();
+        foreach (var file in targets)
         {
-            return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, "The file is not available. Check that the library is online.");
+            if (file.Library is null || file.Library.IsOffline || !new PathGuard(file.Library.RootPath).TryResolve(file.RelativePath, out var path) || !File.Exists(path))
+            {
+                return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, "The file is not available. Check that the library is online.");
+            }
+
+            paths.Add((file, path));
         }
 
         var locks = await db.MetadataFieldLocks.AsNoTracking().Where(l => l.PublicationId == publicationId).Select(l => l.Field).ToListAsync(cancellationToken);
         var update = Update(candidate, [.. fields.Where(f => FileFields.Contains(f) && !locks.Contains(f) && !IsEmpty(f, candidate))]);
+        return await WriteFilesAsync(paths, update, actor, cancellationToken);
+    }
+
+    private static List<LibraryFile> Targets(List<LibraryFile> files)
+    {
+        var supported = files.Where(f => MetadataFileWriter.Supports(f.RelativePath)).ToList();
+        var book = supported.Find(f => !MetadataFileWriter.IsAudio(f.RelativePath));
+        return book is not null ? [book] : [.. supported.OrderBy(f => f.RelativePath, StringComparer.Ordinal)];
+    }
+
+    private async Task<AdminResult<IReadOnlyList<string>>> WriteFilesAsync(List<(LibraryFile File, string Path)> targets, BookMetadataUpdate update, AuditActor actor, CancellationToken cancellationToken)
+    {
+        var written = new List<string>();
         try
         {
-            var written = await EpubMetadataWriter.WriteAsync(path, update, cancellationToken);
-            scans.RequestScan(file.LibraryId);
-            if (written.Count > 0)
+            foreach (var (file, path) in targets)
             {
-                await audit.WriteAsync(new AuditEntry(AuditEventTypes.MetadataFileWritten, actor, $"Wrote {string.Join(", ", written)} into {file.RelativePath} in library {file.LibraryId}."), cancellationToken);
+                var fields = await MetadataFileWriter.WriteAsync(path, update, targets.Count > 1, cancellationToken);
+                written.AddRange(fields.Where(f => !written.Contains(f)));
+                if (fields.Count > 0)
+                {
+                    await audit.WriteAsync(new AuditEntry(AuditEventTypes.MetadataFileWritten, actor, $"Wrote {string.Join(", ", fields)} into {file.RelativePath} in library {file.LibraryId}."), cancellationToken);
+                }
             }
 
-            return AdminResult.Ok(written);
+            return AdminResult.Ok<IReadOnlyList<string>>(written);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidBookException)
+        catch (InvalidBookException ex)
+        {
+            return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, ex.Message);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return AdminResult.Fail<IReadOnlyList<string>>(StatusCodes.Status409Conflict, "The file could not be updated. Check that OPDSy can write to the library directory.");
         }
+        finally
+        {
+            foreach (var library in targets.Select(t => t.File.LibraryId).Distinct())
+            {
+                scans.RequestScan(library);
+            }
+        }
     }
 
-    private static EpubMetadataUpdate Update(MetadataCandidate c, IReadOnlyCollection<string> fields) => new()
+    private static BookMetadataUpdate Update(MetadataCandidate c, IReadOnlyCollection<string> fields) => new()
     {
         Title = fields.Contains(MetadataFields.Title) ? c.Title : null,
         Subtitle = fields.Contains(MetadataFields.Subtitle) ? c.Subtitle : null,
@@ -311,7 +343,7 @@ public sealed class MetadataSuggestionService(
         var files = await db.LibraryFiles.AsNoTracking()
             .Where(f => f.PublicationId != null && publicationIds.Contains(f.PublicationId.Value) && !f.IsMissing && !f.Library!.IsOffline)
             .Select(f => new { f.PublicationId, f.RelativePath }).ToListAsync(cancellationToken);
-        return [.. files.Where(f => EpubMetadataWriter.Supports(f.RelativePath)).Select(f => f.PublicationId!.Value)];
+        return [.. files.Where(f => MetadataFileWriter.Supports(f.RelativePath)).Select(f => f.PublicationId!.Value)];
     }
 
     private IQueryable<MetadataSuggestion> Filter(int? libraryId, double? minScore, string status)

@@ -12,7 +12,7 @@ All notable changes to this project are documented in this file. The format foll
 - The web library sidebar has an **All content** entry above your libraries that opens every book you can read.
 - Libraries can be put in order from the admin Libraries screen. The order is used in the web library, its navigation and home shelves, and the OPDS catalogue. The API gains `PUT /api/admin/libraries/order`.
 - The web library shows the folders of libraries that leave files alone (and hybrid libraries), with breadcrumbs and book counts, and can filter a library to a folder. The API gains `GET /api/library/libraries/{id}/folders` and a `folder` filter.
-- A new Metadata screen scans your libraries against online catalogues and suggests better metadata with a confidence level. Apply a suggestion in one click, or all of them above a chosen confidence, either to OPDSy only (files untouched) or written into the EPUB file as well. Online metadata and its providers are also turned on and off here.
+- A new Metadata screen scans your libraries against online catalogues and suggests better metadata with a confidence level. Apply a suggestion in one click, or all of them above a chosen confidence, either to OPDSy only (files untouched) or written into the book file as well (EPUB, CBZ, FB2, PDF, M4B, M4A and MP3). Online metadata and its providers are also turned on and off here.
 - Collections can be filled from their admin page with a new Add books search, and an empty collection now opens in the web library and OPDS feeds instead of reporting that it does not exist.
 - The admin Publications list keeps its page, search and library filter in the address, so going back from a publication returns to the same page. Pagers on long lists gain First and Last buttons.
 - Each library type (books, comics, audiobooks, PDFs and mixed) has its own icon, shown in the web library navigation, on the admin Libraries screen and on cover placeholders.
@@ -165,6 +165,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- The publication edit form now shows the book's current values instead of empty fields. Only the fields you change are saved as edits.
 - Deleting a duplicate now removes it from the duplicates list straight away, and the deleted copy no longer appears under Files needing attention as missing.
 - Metadata suggestions now find the series for Open Library books whose series is only linked from the work, such as Blood of the Mantis in Shadows of the Apt. Series written with words, like "book four" or "Book Two", are split into a name and position.
 - The bulk actions bar in the web library no longer floats over the results whilst scrolling. It only stays pinned while books are selected.

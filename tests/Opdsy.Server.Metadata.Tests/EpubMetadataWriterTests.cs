@@ -24,7 +24,7 @@ public sealed class EpubMetadataWriterTests : IDisposable
         builder.Subjects.Add("Old tag");
         var path = builder.WriteTo(directory.Combine("book.epub"));
 
-        var written = await EpubMetadataWriter.WriteAsync(path, new EpubMetadataUpdate
+        var written = await EpubMetadataWriter.WriteAsync(path, new BookMetadataUpdate
         {
             Title = "Frankenstein",
             Subtitle = "The Modern Prometheus",
@@ -60,7 +60,7 @@ public sealed class EpubMetadataWriterTests : IDisposable
         var builder = new EpubBuilder { Title = "Emma", Publisher = "John Murray", Description = "Matchmaking." };
         var path = builder.WriteTo(directory.Combine("emma.epub"));
 
-        var written = await EpubMetadataWriter.WriteAsync(path, new EpubMetadataUpdate { Publisher = "Penguin" }, Ct);
+        var written = await EpubMetadataWriter.WriteAsync(path, new BookMetadataUpdate { Publisher = "Penguin" }, Ct);
 
         var metadata = (await reader.ReadAsync(path, Ct)).Metadata;
         Assert.Equal(["publisher"], written);
@@ -76,7 +76,7 @@ public sealed class EpubMetadataWriterTests : IDisposable
         var path = directory.Combine("broken.epub");
         await File.WriteAllBytesAsync(path, [1, 2, 3, 4], Ct);
 
-        await Assert.ThrowsAsync<InvalidBookException>(() => EpubMetadataWriter.WriteAsync(path, new EpubMetadataUpdate { Title = "X" }, Ct));
+        await Assert.ThrowsAsync<InvalidBookException>(() => EpubMetadataWriter.WriteAsync(path, new BookMetadataUpdate { Title = "X" }, Ct));
 
         Assert.Equal([1, 2, 3, 4], await File.ReadAllBytesAsync(path, Ct));
         Assert.Single(Directory.GetFiles(directory.Path));

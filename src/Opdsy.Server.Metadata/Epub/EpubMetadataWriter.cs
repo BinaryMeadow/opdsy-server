@@ -5,20 +5,6 @@ using System.Xml.Linq;
 
 namespace Opdsy.Server.Metadata.Epub;
 
-public sealed record EpubMetadataUpdate
-{
-    public string? Title { get; init; }
-    public string? Subtitle { get; init; }
-    public IReadOnlyList<string>? Authors { get; init; }
-    public string? Description { get; init; }
-    public string? Publisher { get; init; }
-    public DateOnly? Published { get; init; }
-    public string? Language { get; init; }
-    public string? Series { get; init; }
-    public decimal? SeriesPosition { get; init; }
-    public IReadOnlyList<string>? Tags { get; init; }
-}
-
 public static class EpubMetadataWriter
 {
     private static readonly XNamespace Container = "urn:oasis:names:tc:opendocument:xmlns:container";
@@ -27,7 +13,7 @@ public static class EpubMetadataWriter
 
     public static bool Supports(string path) => string.Equals(Path.GetExtension(path), ".epub", StringComparison.OrdinalIgnoreCase);
 
-    public static async Task<IReadOnlyList<string>> WriteAsync(string path, EpubMetadataUpdate update, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<string>> WriteAsync(string path, BookMetadataUpdate update, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(update);
@@ -76,7 +62,7 @@ public static class EpubMetadataWriter
         }
     }
 
-    internal static IReadOnlyList<string> Apply(XDocument document, EpubMetadataUpdate update)
+    internal static IReadOnlyList<string> Apply(XDocument document, BookMetadataUpdate update)
     {
         var package = document.Root ?? throw new InvalidBookException("The EPUB package document is empty.");
         var metadata = package.Element(Opf + "metadata") ?? throw new InvalidBookException("The EPUB package has no metadata.");
@@ -120,7 +106,7 @@ public static class EpubMetadataWriter
         return written;
     }
 
-    private static IEnumerable<string> SetSimple(XElement metadata, EpubMetadataUpdate update)
+    private static IEnumerable<string> SetSimple(XElement metadata, BookMetadataUpdate update)
     {
         if (update.Description is { } description)
         {

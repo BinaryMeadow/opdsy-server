@@ -170,7 +170,7 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 
 ## Moving files
 
-OPDSy Server writes inside a library folder only when an administrator uploads files into it, deletes a duplicate copy from it, or chooses to write a metadata suggestion into an EPUB file. Books already in a library are never moved or renamed, so a library that never takes uploads or file writes can be mounted read-only.
+OPDSy Server writes inside a library folder only when an administrator uploads files into it, deletes a duplicate copy from it, or chooses to write a metadata suggestion into a book file. Books already in a library are never moved or renamed, so a library that never takes uploads or file writes can be mounted read-only.
 
 Uploads are moved into a library as follows:
 
@@ -191,8 +191,11 @@ Uploads are moved into a library as follows:
 ## Writing metadata into files
 
 - Suggestions are applied to OPDSy only unless an administrator picks "Also write to the file". A scan for suggestions never changes a file.
-- Only EPUB files are written. Covers and every other format are stored by OPDSy only.
-- The book is copied to a hidden temporary file in the same folder, the copy is edited, and it then replaces the original in one move, so an interrupted write leaves the original untouched. A file that cannot be read as an EPUB is rejected and not changed.
+- EPUB, CBZ (`ComicInfo.xml`), FB2, PDF and M4B, M4A and MP3 audio files are written. Covers, Kindle formats (MOBI, AZW, AZW3), CBR, CB7 and CBT archives and every other format are stored by OPDSy only.
+- The book is copied to a hidden temporary file in the same folder, the copy is edited, and it then replaces the original in one move, so an interrupted write leaves the original untouched. A file that cannot be read in its format is rejected and not changed.
+- XML (EPUB package documents, `ComicInfo.xml`, FB2 and PDF XMP) is parsed with DTDs and external entities turned off.
+- A PDF is changed only by an incremental update: the original bytes are kept and a new information dictionary, XMP packet and cross-reference section are appended. Encrypted PDFs and PDFs whose structure cannot be read strictly are refused. Subtitle and series are not written to PDF; publisher, language and date are written only when the PDF already has XMP metadata.
+- For a multi-file audiobook, every track gets the same album, authors and other book fields; track titles are left alone.
 - The path is resolved and checked to be inside the library folder, the library must be online, and locked fields are never written.
 - Each write is recorded in the audit log, and the library is rescanned so the catalogue reads the new file.
 
