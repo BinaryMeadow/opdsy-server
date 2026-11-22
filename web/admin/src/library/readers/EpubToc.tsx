@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../components/format';
 import { Icon } from '../../components/Icon';
 import type { WebEpub } from '../types';
 import { spineIndex } from './epubFrame';
 import styles from './reader.module.css';
+import { useEscape } from './useEscape';
 
 interface EpubTocProps {
   book: WebEpub;
@@ -17,18 +18,10 @@ interface EpubTocProps {
 export function EpubToc({ book, current, onChoose, onClose }: EpubTocProps): ReactNode {
   const { t } = useTranslation();
   const panel = useRef<HTMLElement>(null);
-  useEffect(() => {
+  const focusCurrent = useCallback(() => {
     panel.current?.querySelector<HTMLElement>('[aria-current="true"], button')?.focus();
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
+  }, []);
+  useEscape(onClose, focusCurrent);
   const entries =
     book.toc.length > 0
       ? book.toc

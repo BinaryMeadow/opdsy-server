@@ -12,6 +12,7 @@ import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import { AppearancePanel } from './AppearancePanel';
 import { ConnectReaderCard } from './ConnectReaderCard';
+import { DictionarySettings } from './DictionarySettings';
 import { ScanSettings, WebLibrarySettings } from './SettingsSections';
 import { Icon } from '../components/Icon';
 
@@ -122,6 +123,9 @@ export function SettingsPage(): ReactNode {
       </Card>
       <Card title={t('settings.webLibrary.title')} icon="library">
         <QueryState query={settings}>{(data) => <WebLibrarySettings settings={data} />}</QueryState>
+      </Card>
+      <Card title={t('dictionary.title')} icon="dictionary">
+        <DictionarySettings />
       </Card>
       <Card title={t('settings.scanning.title')} icon="radar">
         <QueryState query={settings}>{(data) => <ScanSettings settings={data} />}</QueryState>

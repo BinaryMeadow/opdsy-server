@@ -485,7 +485,25 @@
       "showSeeker": "Show page previews",
       "hideSeeker": "Hide page previews",
       "seekerPage": "Page {{page}}",
-      "seekerPages": "Pages {{pages}}"
+      "seekerPages": "Pages {{pages}}",
+      "define": "Define",
+      "defineWord": "Define {{word}}",
+      "definition": "Definition",
+      "closeDefinition": "Close definition",
+      "definitionLoading": "Looking up {{word}}",
+      "definitionMissing": "No definition was found for {{word}}.",
+      "definitionQueried": "Showing {{word}}, the base form of {{queried}}.",
+      "definitionExample": "“{{example}}”",
+      "definitionSynonyms": "Similar: {{words}}",
+      "definitionSource": "From {{source}}, {{licence}}",
+      "readAloud": "Read aloud",
+      "readAloudBar": "Read aloud controls",
+      "speak": "Play",
+      "stopSpeaking": "Stop",
+      "voice": "Voice",
+      "voiceDefault": "Browser default",
+      "readAloudHint": "Uses the voices built into this browser and device.",
+      "voiceName": "{{name}} ({{lang}})"
     },
     "fixMatch": {
       "open": "Fix match",
@@ -1419,5 +1437,24 @@
     "androidLabel": "Get OPDSy on Google Play (opens in a new tab)",
     "apple": "iPhone",
     "appleLabel": "Get OPDSy on the App Store (opens in a new tab)"
+  },
+  "dictionary": {
+    "title": "Dictionary",
+    "description": "Download a dictionary so readers can select a word in a book and see its meaning. Lookups run on this server; nothing is sent elsewhere once it is downloaded.",
+    "info": "The dictionary is a single download from binarymeadow.com, checked against a fixed fingerprint before it is saved in the configuration directory. Once downloaded, everyone using the web reader can select a word and choose Define. Remove it at any time to free the space.",
+    "pack": "Pack",
+    "packName": "{{name}} {{version}}",
+    "source": "Source",
+    "licence": "Licence",
+    "size": "Download size",
+    "entries": "Words",
+    "attribution": "Attribution",
+    "download": "Download",
+    "downloading": "Downloading",
+    "remove": "Remove",
+    "removeTitle": "Remove the dictionary?",
+    "removeMessage": "Readers will no longer be able to look up words with the {{name}} dictionary until it is downloaded again.",
+    "installed": "Downloaded",
+    "notInstalled": "Not downloaded"
   }
 }

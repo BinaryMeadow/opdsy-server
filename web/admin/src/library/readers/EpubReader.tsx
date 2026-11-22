@@ -5,16 +5,11 @@ import type { EpubPoint, ProgressionDocument } from '../progression';
 import { epubPoint, epubPosition } from '../progression';
 import type { WebEpub } from '../types';
 import type { EpubTheme } from './epubFrame';
-import {
-  readerCss,
-  resourceHref,
-  resourceUrl,
-  scrollFraction,
-  spineIndex,
-  themeColours,
-} from './epubFrame';
+import { applyStyle, resourceHref, resourceUrl, scrollFraction, spineIndex } from './epubFrame';
 import { EpubControls, EpubFooter } from './EpubControls';
+import { DefineLayer } from './DefineLayer';
 import { EpubToc } from './EpubToc';
+import { ReadAloudBar } from './ReadAloudBar';
 import styles from './reader.module.css';
 import { ReaderShell } from './ReaderShell';
 import { usePreference } from './usePreference';
@@ -26,8 +21,6 @@ interface EpubReaderProps {
   book: WebEpub;
   initial: ProgressionDocument | null;
 }
-
-const STYLE_ID = 'opdsy-reader-style';
 
 function defaultTheme(): EpubTheme {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
@@ -48,20 +41,6 @@ function chapterKey(event: KeyboardEvent, rtl: boolean): number {
 
 function scrollToFraction(scroller: Element, fraction: number): void {
   scroller.scrollTop = fraction * (scroller.scrollHeight - scroller.clientHeight);
-}
-
-function applyStyle(frame: HTMLIFrameElement, theme: EpubTheme, fontSize: number): void {
-  const doc = frame.contentDocument;
-  if (doc === null) {
-    return;
-  }
-  let style = doc.getElementById(STYLE_ID);
-  if (style === null) {
-    style = doc.createElement('style');
-    style.id = STYLE_ID;
-    (doc.querySelector('head') ?? doc.documentElement).append(style);
-  }
-  style.textContent = readerCss(themeColours(theme), fontSize);
 }
 
 interface Target {
@@ -152,6 +131,8 @@ function useEpubState(spine: WebEpub['spine'], initial: ProgressionDocument | nu
   const [theme, setTheme] = usePreference<EpubTheme>('epub.theme', defaultTheme());
   const [fontSize, setFontSize] = usePreference<number>('epub.fontSize', 110);
   const [tocOpen, setTocOpen] = useState(false);
+  const [speechOpen, setSpeechOpen] = useState(false);
+  const [loads, setLoads] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   return {
     point,
@@ -164,6 +145,10 @@ function useEpubState(spine: WebEpub['spine'], initial: ProgressionDocument | nu
     setFontSize,
     tocOpen,
     setTocOpen,
+    speechOpen,
+    setSpeechOpen,
+    loads,
+    setLoads,
     frame,
   };
 }
@@ -222,6 +207,7 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
         setPoint: reader.setPoint,
         onKey: reader.onKey,
       });
+      reader.setLoads((count) => count + 1);
     }
   };
 
@@ -240,11 +226,26 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
           onToggleToc={() => {
             setTocOpen(!tocOpen);
           }}
+          speechOpen={reader.speechOpen}
+          onToggleSpeech={() => {
+            reader.setSpeechOpen(!reader.speechOpen);
+          }}
         />
       }
       tone={theme}
     >
+      {reader.speechOpen ? (
+        <ReadAloudBar
+          frame={frame}
+          loads={reader.loads}
+          hasNext={point.index < spine.length - 1}
+          onNextChapter={() => {
+            reader.step(1);
+          }}
+        />
+      ) : null}
       <div className={styles.epub}>
+        <DefineLayer frame={frame} loads={reader.loads} />
         {tocOpen ? (
           <EpubToc
             book={book}

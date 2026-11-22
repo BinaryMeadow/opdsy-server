@@ -4,14 +4,17 @@ import { cx } from '../../components/format';
 import type { EpubTheme } from './epubFrame';
 import styles from './reader.module.css';
 import { ReaderButton } from './ReaderShell';
+import { speechSupported } from './speaker';
 
 interface EpubControlsProps {
   theme: EpubTheme;
   fontSize: number;
   tocOpen: boolean;
+  speechOpen: boolean;
   onTheme: (theme: EpubTheme) => void;
   onFontSize: (size: number) => void;
   onToggleToc: () => void;
+  onToggleSpeech: () => void;
 }
 
 const SWATCHES: Record<EpubTheme, string | undefined> = {
@@ -25,9 +28,11 @@ export function EpubControls({
   theme,
   fontSize,
   tocOpen,
+  speechOpen,
   onTheme,
   onFontSize,
   onToggleToc,
+  onToggleSpeech,
 }: EpubControlsProps): ReactNode {
   const { t } = useTranslation();
   const labels: Record<EpubTheme, string> = {
@@ -44,6 +49,14 @@ export function EpubControls({
         pressed={tocOpen}
         onClick={onToggleToc}
       />
+      {speechSupported() ? (
+        <ReaderButton
+          icon="speaker"
+          label={t('library.reader.readAloud')}
+          pressed={speechOpen}
+          onClick={onToggleSpeech}
+        />
+      ) : null}
       <div className={styles.fontGroup} role="group" aria-label={t('library.reader.textSize')}>
         <button
           type="button"

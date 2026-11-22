@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- The EPUB reader can read a book aloud. Press the speaker button for a bar with play, pause, stop, playback speed and voice; it starts from the first line on screen, highlights each word as it is spoken, scrolls to follow and carries on into the next chapter. It uses the voices built into the browser and device, so nothing is downloaded and no text leaves the device. Speed and voice are saved per browser.
+- Readers can look up words in EPUBs. Select a word, or a phrase of up to four words, and press **Define** for its meanings, examples and similar words. Lookups work out inflected forms such as "running" or "mice". An administrator downloads the English dictionary (Open English WordNet 2025, CC BY 4.0, 7.2 MB) once under **Settings** > **Dictionary**; it is stored in the configuration folder and every lookup is answered by this server. The API gains `GET /api/admin/dictionaries`, `POST` and `DELETE /api/admin/dictionaries/{id}`, `GET /api/library/dictionary` and `GET /api/library/dictionary/define`, and the audit log records `dictionary.installed` and `dictionary.removed`.
+
 - The web library shows a softly blurred cover behind the page that drifts as you scroll. When browsing a library a random book from the list is used, and a book's own page uses its cover. Turn it off with **Moving backgrounds** under **Settings** > **Appearance**; the choice is saved per browser.
 - The web library home shows a small panel at the bottom of the sidebar with links to the OPDSy apps for Android and iPhone.
 - The **App passwords** card on a user's page explains what app passwords are for and gives step by step instructions, with copy buttons for the OPDS 2.0 and 1.2 addresses and the user name to enter in a reading app.

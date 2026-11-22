@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Opdsy.Server.Admin.Backups;
 using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Admin.Diagnostics;
+using Opdsy.Server.Admin.Dictionaries;
 using Opdsy.Server.Admin.Duplicates;
 using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Admin.Logs;
@@ -27,6 +28,14 @@ public static class AdminServiceCollectionExtensions
         services.TryAddSingleton<ServerClock>();
         services.TryAddSingleton<AdminSettingsStore>();
         services.TryAddSingleton<UpdateChecker>();
+        services.TryAddSingleton<DictionaryCatalogue>();
+        services.TryAddSingleton<DictionaryService>();
+        services.AddHttpClient(DictionaryService.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromMinutes(2);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("OPDSy-Server");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         services.AddHttpClient(UpdateChecker.HttpClientName, client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);

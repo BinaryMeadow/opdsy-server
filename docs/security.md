@@ -161,6 +161,9 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `GET /api/admin/export`                                    | Download an export archive.                                                                                                                                                                                           |
 | `POST /api/admin/import`                                   | Import an export archive sent as the request body, up to 256 MB.                                                                                                                                                      |
 | `GET /api/admin/users/{id}/progress`                       | Download one user's reading progress as JSON.                                                                                                                                                                         |
+| `GET /api/admin/dictionaries`                              | Dictionaries that can be downloaded and whether each is installed.                                                                                                                                                    |
+| `POST /api/admin/dictionaries/{id}`                        | Download and install a dictionary from the pinned address. `409` while another install runs, `502` if it fails a check.                                                                                               |
+| `DELETE /api/admin/dictionaries/{id}`                      | Remove an installed dictionary.                                                                                                                                                                                       |
 
 ## Backups, exports and metrics
 
@@ -206,6 +209,14 @@ Uploads are moved into a library as follows:
 
 - Only administrators can delete a file, and only from a managed library. The file must be listed as a duplicate and another copy must still exist on disk; deletes run one at a time, so two requests cannot remove every copy.
 - The path is resolved and checked to be inside the library folder before anything is deleted. Each delete is written to the audit log with the path, size and content hash.
+
+## Dictionary
+
+- **Off by default.** Nothing is downloaded until an administrator presses **Download** under **Settings** > **Dictionary**.
+- **Pinned source.** The list of dictionaries is built into the server. Each entry has a fixed HTTPS address under `https://www.binarymeadow.com/dictionaries/`, a byte size and a SHA-256 digest. Redirects are followed at most three times, cookies are never sent, and the download stops past 32 MB.
+- **Checked before use.** The archive must match its size and digest. Its manifest must name the expected dictionary, and every file inside must match the size and digest the manifest gives. It is unpacked in memory, written to a temporary folder, and only moved into `dictionaries/` in the configuration folder once every check has passed.
+- **Local lookups.** Readers look words up with `GET /api/library/dictionary/define`, which needs a signed in session and is rate limited. The word is answered from the files on this server and is never sent elsewhere.
+- **Audit.** Installing and removing a dictionary are written to the audit log.
 
 ## Online metadata
 

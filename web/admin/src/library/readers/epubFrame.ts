@@ -27,13 +27,13 @@ export function spineIndex(spine: readonly { href: string }[], href: string): nu
   return spine.findIndex((item) => item.href === path);
 }
 
-export interface ReaderColours {
+interface ReaderColours {
   background: string;
   text: string;
   link: string;
 }
 
-export function readerCss(colours: ReaderColours, fontSize: number): string {
+function readerCss(colours: ReaderColours, fontSize: number): string {
   return [
     `html { background: ${colours.background} !important; }`,
     `body { color: ${colours.text} !important; background: transparent !important; font-size: ${String(fontSize)}% !important; line-height: 1.6 !important; max-width: 42em; margin: 0 auto !important; padding: 2em 1.25em 4em !important; overflow-wrap: break-word; }`,
@@ -41,13 +41,27 @@ export function readerCss(colours: ReaderColours, fontSize: number): string {
     `a, a * { color: ${colours.link} !important; }`,
     'img, svg, video { max-width: 100% !important; height: auto !important; }',
     'pre { white-space: pre-wrap; }',
+    '::highlight(opdsy-tts) { background-color: rgba(255, 196, 0, 0.45); color: inherit; }',
   ].join('\n');
 }
 
-export function themeColours(
-  theme: EpubTheme,
-  root: Element = document.documentElement,
-): ReaderColours {
+const STYLE_ID = 'opdsy-reader-style';
+
+export function applyStyle(frame: HTMLIFrameElement, theme: EpubTheme, fontSize: number): void {
+  const doc = frame.contentDocument;
+  if (doc === null) {
+    return;
+  }
+  let style = doc.getElementById(STYLE_ID);
+  if (style === null) {
+    style = doc.createElement('style');
+    style.id = STYLE_ID;
+    (doc.querySelector('head') ?? doc.documentElement).append(style);
+  }
+  style.textContent = readerCss(themeColours(theme), fontSize);
+}
+
+function themeColours(theme: EpubTheme, root: Element = document.documentElement): ReaderColours {
   const style = getComputedStyle(root);
   const read = (name: string): string => style.getPropertyValue(`--reader-${theme}-${name}`).trim();
   return { background: read('bg'), text: read('text'), link: read('link') };

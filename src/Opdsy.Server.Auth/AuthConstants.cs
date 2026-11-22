@@ -70,4 +70,6 @@ public static class AuditEventTypes
     public const string MetadataFileWritten = "metadata.file-written";
     public const string ContributorMetadataRefreshed = "contributor.metadata-refreshed";
     public const string SettingsChanged = "settings.changed";
+    public const string DictionaryInstalled = "dictionary.installed";
+    public const string DictionaryRemoved = "dictionary.removed";
 }
