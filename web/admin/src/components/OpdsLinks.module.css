@@ -25,14 +25,3 @@
   flex: 1 1 200px;
   min-inline-size: 0;
 }
-
-.qrBlock {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.qrFrame {
-  inline-size: 100%;
-  max-inline-size: 240px;
-}

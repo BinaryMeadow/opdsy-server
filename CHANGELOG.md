@@ -198,6 +198,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Removed
 
+- The QR code under **Connect a reading app** in Settings. No reading app could use it, OPDSy included; copy the address instead.
 - The **Export selected** and **Export all results** CSV buttons in the web library table view.
 - The incoming directory of managed libraries (`Opdsy:Libraries:<n>:Incoming`), the import endpoints under `/api/admin/libraries/{id}/imports` with their preview, confirm, undo and online match review, and the imports panel on the Organisation screen. Uploads replace them.
 - The temporary Development-only access to the OPDS catalogue and the `503` response in other environments.

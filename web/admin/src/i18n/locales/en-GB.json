@@ -553,13 +553,10 @@
   },
   "opds": {
     "title": "Connect a reading app",
-    "description": "Add this one address to your reading app. It lists every library the signed-in account can open, and new libraries appear automatically. The QR code holds the address only, never a password.",
+    "description": "Add this one address to your reading app. It lists every library the signed-in account can open, and new libraries appear automatically.",
     "v2": "OPDS 2.0",
     "v1": "OPDS 1.2",
-    "copy": "Copy the {{version}} address",
-    "qrVersion": "QR code format",
-    "qrLabel": "QR code for {{url}}",
-    "qrHint": "Scan with the OPDSy app to add this catalogue."
+    "copy": "Copy the {{version}} address"
   },
   "organisation": {
     "title": "Organisation",
@@ -1305,7 +1302,7 @@
       "apps": {
         "title": "Reading apps",
         "intro": "Reading apps connect with OPDS, an open standard for sharing book catalogues. You add the server to an app once, then browse, download and read from inside the app.",
-        "link": "Find the catalogue address and QR code in Settings",
+        "link": "Find the catalogue address in Settings",
         "items": {
           "v2": {
             "term": "OPDS 2.0 address",

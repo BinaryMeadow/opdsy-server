@@ -37,8 +37,8 @@ The server's feeds are checked by the automated [conformance suite](conformance.
 
 [OPDSy](https://binarymeadow.com/apps/opdsy/) reads OPDS 2.0, signs in through the authentication document, streams comics from DiViNa manifests, plays audiobooks and syncs reading progress with OPDS Progression.
 
-1. In the admin interface, open **Settings** and find **Connect a reading app**, which shows the QR code. The code holds the address only, never a user name or password.
-2. In OPDSy, add a catalogue and scan the code, or type the OPDS 2.0 address.
+1. In the admin interface, open **Settings** and find **Connect a reading app**, then copy the OPDS 2.0 address.
+2. In OPDSy, add a catalogue and paste or type the address.
 3. When OPDSy shows the sign-in screen from the server, enter your user name and an app password.
 
 Progress you save in OPDSy is stored on the server with OPDS Progression. It puts the book in the **Continue reading** group of the OPDS 2.0 catalogue, and becomes the resume page (`pse:lastRead`) for comics in OPDS 1.2 apps that support Page Streaming.

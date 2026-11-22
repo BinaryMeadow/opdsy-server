@@ -85,8 +85,6 @@
   --color-warning: #ffb454;
   --color-on-danger: #000000;
   --color-backdrop: #000000b3;
-  --color-qr-dark: #000000;
-  --color-qr-light: #ffffff;
 }
 
 [data-accent='violet'] {

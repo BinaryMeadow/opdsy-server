@@ -16,7 +16,7 @@ Supporting documents that section 11 does not name: [admin interface](../admin.m
 
 ## Client neutrality
 
-The guides describe OPDS addresses, user names and app passwords, and never require a particular app. OPDSy appears as the reference client, with its QR code shortcut, alongside the other apps; everything it uses (the address and the authentication document) works the same way for any client. No guide describes a server feature that only one app can use.
+The guides describe OPDS addresses, user names and app passwords, and never require a particular app. OPDSy appears as the reference client alongside the other apps; everything it uses (the address and the authentication document) works the same way for any client. No guide describes a server feature that only one app can use.
 
 ## Timed quick start
 
