@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isAdmin, useSession } from '../../api/session';
 import { QueryState } from '../../components/Feedback';
-import { formatBytes, formatDate, formatDuration, plainText } from '../../components/format';
+import { formatBytes, formatDate, formatDuration } from '../../components/format';
+import { BookDescription } from '../BookDescription';
 import { Icon } from '../../components/Icon';
 import ui from '../../styles/ui.module.css';
 import { AddToCollection } from '../AddToCollection';
@@ -150,18 +151,20 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
         <div className={styles.actions}>
           <ReadButtons detail={detail} />
           {admin ? (
-            <FixMatch
-              publicationId={card.id}
-              title={card.title}
-              author={card.authors[0]?.name ?? null}
-            />
+            <>
+              <a className={ui.button} href={`/admin/publications/${String(card.id)}`}>
+                <Icon name="edit" size={18} />
+                {t('library.book.edit')}
+              </a>
+              <FixMatch
+                publicationId={card.id}
+                title={card.title}
+                author={card.authors[0]?.name ?? null}
+              />
+            </>
           ) : null}
         </div>
-        {plainText(detail.description).map((paragraph, index) => (
-          <p key={index} className={styles.description}>
-            {paragraph}
-          </p>
-        ))}
+        <BookDescription html={detail.description} />
         <BookTags detail={detail} />
       </div>
     </section>

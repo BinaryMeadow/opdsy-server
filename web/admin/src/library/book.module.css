@@ -72,6 +72,38 @@
   line-height: 1.65;
 }
 
+.descriptionBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.collapsed {
+  max-block-size: 10lh;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0) 60%, transparent);
+}
+
+.readMore {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.readMore:hover {
+  text-decoration: underline;
+}
+
+.readMore:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-accent));
+  outline-offset: 2px;
+}
+
 .progressBlock {
   display: flex;
   flex-direction: column;

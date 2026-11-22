@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Administrators see an **Edit** button on a book's page in the web library that opens the book's publication screen in the admin area.
+- Long book descriptions in the web library are shortened to a few lines with a **Read more** button to show the rest.
+- Metadata suggestions show the book's current cover next to the suggested one, fetched through the server with `GET /api/admin/metadata/suggestions/{id}/cover`.
+- Applying a suggestion shows that it is still working, and warns that writing to audiobooks with many tracks can take a few minutes.
+- `Opdsy:Metadata:DefaultLanguage` (default `en`) sets the language preferred when looking up books that have no language of their own.
 - A book's Files section in the web library shows each file's path inside its library.
 - The EPUB reader can read a book aloud. Press the speaker button for a bar with play, pause, stop, playback speed and voice; it starts from the first line on screen, highlights each word as it is spoken, scrolls to follow and carries on into the next chapter. It uses the voices built into the browser and device, so nothing is downloaded and no text leaves the device. Speed and voice are saved per browser.
 - Administrators can download natural voices under **Settings** > **Natural voices**: the Pocket TTS language packs (English, German, Spanish, Italian and Portuguese) and voices used by the OPDSy app, from the BinaryMeadow `opdsy-voices` releases, each checked against a size and SHA-256 digest built into the server. Packs download in the background with progress, voices are added one at a time, and a **Default voice** can be chosen. The API gains `GET /api/admin/voices`, `POST` and `DELETE /api/admin/voices/{packId}`, `POST` and `DELETE /api/admin/voices/{packId}/{voiceId}` and `PUT /api/admin/voices/default`, and the audit log records `voice.pack-installed`, `voice.pack-removed`, `voice.installed`, `voice.removed` and `voice.default-changed`.
@@ -205,6 +210,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Online metadata results in the book's language are ranked above translations with the same title, so an English audiobook no longer matches a French or German edition first. Titles are compared without "(Unabridged)" or ": A Novel".
+- Formatting such as `<b>` in descriptions from audiobook tags, Hardcover, ComicInfo and other plain-text sources is kept as formatting instead of being shown as text, and the metadata edit form shows descriptions as plain text. Descriptions already stored are corrected by a rescan or by applying the metadata again.
 - The Create app password button now lines up with the Name box instead of the hint text below it.
 
 - A successful request with an app password no longer clears a lock on the account, so password guessing cannot resume early.
