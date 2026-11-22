@@ -33,12 +33,28 @@ function clamp(value: number): number {
   return value >= 1 ? 1 : Math.round(value * 1e6) / 1e6;
 }
 
-export function deviceId(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): string {
+type RandomSource = Pick<Crypto, 'getRandomValues'> & Partial<Pick<Crypto, 'randomUUID'>>;
+
+function uuid(random: RandomSource): string {
+  if (typeof random.randomUUID === 'function') {
+    return random.randomUUID();
+  }
+  const bytes = Array.from(random.getRandomValues(new Uint8Array(16)));
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function deviceId(
+  storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
+  random: RandomSource = crypto,
+): string {
   const stored = storage.getItem(DEVICE_KEY);
   if (stored?.startsWith('urn:opdsy:web:') === true) {
     return stored;
   }
-  const created = `urn:opdsy:web:${crypto.randomUUID()}`;
+  const created = `urn:opdsy:web:${uuid(random)}`;
   storage.setItem(DEVICE_KEY, created);
   return created;
 }

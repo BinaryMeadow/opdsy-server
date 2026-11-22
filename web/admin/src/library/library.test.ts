@@ -39,6 +39,17 @@ describe('progression mapping', () => {
     const id = deviceId(storage);
     expect(id).toMatch(/^urn:opdsy:web:[0-9a-f-]{36}$/);
     expect(deviceId(storage)).toBe(id);
+    const fresh = new Map<string, string>();
+    const insecure = deviceId(
+      {
+        getItem: (key: string) => fresh.get(key) ?? null,
+        setItem: (key: string, value: string) => fresh.set(key, value),
+      },
+      { getRandomValues: (array) => crypto.getRandomValues(array) },
+    );
+    expect(insecure).toMatch(
+      /^urn:opdsy:web:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
     const document = toDocument({ progression: 1.4 }, device, new Date('2025-01-02T03:04:05Z'));
     expect(document).toEqual({
       modified: '2025-01-02T03:04:05.000Z',
