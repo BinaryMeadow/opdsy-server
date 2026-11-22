@@ -66,6 +66,29 @@ public sealed partial class BackupService(
         }
     }
 
+    public async Task<bool> DeleteAsync(string name, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (Find(name) is not { } backup)
+            {
+                return false;
+            }
+
+            File.Delete(backup.FullPath);
+            LogDeleted(backup.Name);
+            return true;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Database backup {Name} deleted by an administrator")]
+    private partial void LogDeleted(string name);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Database backup {Name} created ({Length} bytes)")]
     private partial void LogCreated(string name, long length);
 

@@ -29,6 +29,14 @@ export function useCreateBackup(): UseMutationResult<BackupSummary, Error, void>
   });
 }
 
+export function useDeleteBackup(): UseMutationResult<unknown, Error, string> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api.delete(backupPath(name)),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.backups }),
+  });
+}
+
 export function useImport(): UseMutationResult<ImportSummary, Error, File> {
   const client = useQueryClient();
   return useMutation({

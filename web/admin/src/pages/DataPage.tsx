@@ -1,8 +1,16 @@
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { backupPath, exportPath, useBackups, useCreateBackup, useImport } from '../api/operations';
+import {
+  backupPath,
+  exportPath,
+  useBackups,
+  useCreateBackup,
+  useDeleteBackup,
+  useImport,
+} from '../api/operations';
 import type { BackupStatus, ImportSummary } from '../api/types';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
 import { formatBytes, formatDateTime, formatNumber } from '../components/format';
 import { Card, Page } from '../components/Page';
@@ -10,7 +18,15 @@ import { TableWrap } from '../components/TableWrap';
 import styles from '../styles/ui.module.css';
 import { Icon } from '../components/Icon';
 
-function BackupList({ status }: { status: BackupStatus }): ReactNode {
+function BackupList({
+  status,
+  busy,
+  onDelete,
+}: {
+  status: BackupStatus;
+  busy: boolean;
+  onDelete: (name: string) => void;
+}): ReactNode {
   const { t } = useTranslation();
   if (status.backups.length === 0) {
     return <p className={styles.muted}>{t('data.backups.empty')}</p>;
@@ -47,6 +63,18 @@ function BackupList({ status }: { status: BackupStatus }): ReactNode {
                   <Icon name="download" size={18} />
                   {t('data.backups.download')}
                 </a>
+                <button
+                  type="button"
+                  className={styles.ghost}
+                  disabled={busy}
+                  aria-label={t('data.backups.deleteNamed', { name: backup.name })}
+                  onClick={() => {
+                    onDelete(backup.name);
+                  }}
+                >
+                  <Icon name="trash" size={18} />
+                  {t('data.backups.delete')}
+                </button>
               </td>
             </tr>
           ))}
@@ -82,10 +110,14 @@ function Backups(): ReactNode {
   const { t } = useTranslation();
   const backups = useBackups();
   const create = useCreateBackup();
+  const remove = useDeleteBackup();
+  const [pending, setPending] = useState<string | null>(null);
   return (
     <div className={styles.stack}>
       <p className={styles.muted}>{t('data.backups.description')}</p>
       {create.isError ? <ErrorMessage error={create.error} /> : null}
+      {remove.isError ? <ErrorMessage error={remove.error} /> : null}
+      <Status message={remove.isSuccess ? t('data.backups.deleted') : null} />
       <div className={styles.row}>
         <button
           type="button"
@@ -108,10 +140,27 @@ function Backups(): ReactNode {
         {(status) => (
           <>
             <BackupSchedule status={status} />
-            <BackupList status={status} />
+            <BackupList status={status} busy={remove.isPending} onDelete={setPending} />
           </>
         )}
       </QueryState>
+      <ConfirmDialog
+        open={pending !== null}
+        title={t('data.backups.deleteTitle')}
+        message={t('data.backups.deleteMessage', { name: pending ?? '' })}
+        confirmLabel={t('data.backups.delete')}
+        destructive
+        busy={remove.isPending}
+        onCancel={() => {
+          setPending(null);
+        }}
+        onConfirm={() => {
+          if (pending !== null) {
+            remove.mutate(pending);
+          }
+          setPending(null);
+        }}
+      />
     </div>
   );
 }

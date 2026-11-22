@@ -28,6 +28,7 @@ public static class OperationsEndpoints
                 ? Results.File(backup.FullPath, BackupMediaType, backup.Name)
                 : TypedResults.Problem("Backup not found.", statusCode: StatusCodes.Status404NotFound, title: "Not found"))
             .WithMetadata(SecureTransportMetadata.Instance);
+        admin.MapDelete("/backups/{name}", DeleteBackupAsync);
         admin.MapGet("/export", ExportAsync).WithMetadata(SecureTransportMetadata.Instance);
         admin.MapPost("/import", ImportAsync).WithMetadata(SecureTransportMetadata.Instance);
         admin.MapGet("/users/{id:int}/progress", UserProgressAsync).WithMetadata(SecureTransportMetadata.Instance);
@@ -44,6 +45,17 @@ public static class OperationsEndpoints
         {
             return TypedResults.Problem("The backup could not be created. Check the server log for details.", statusCode: StatusCodes.Status500InternalServerError, title: "Backup failed");
         }
+    }
+
+    private static async Task<IResult> DeleteBackupAsync(string name, HttpContext context, BackupService backups, IAuditLog audit, CancellationToken ct)
+    {
+        if (!await backups.DeleteAsync(name, ct))
+        {
+            return TypedResults.Problem("Backup not found.", statusCode: StatusCodes.Status404NotFound, title: "Not found");
+        }
+
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.BackupDeleted, AuditActor.From(context), $"Deleted database backup {name}."), ct);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> ExportAsync(HttpContext context, TransferExporter exporter, IAuditLog audit, TimeProvider time, CancellationToken ct)

@@ -13,7 +13,7 @@ The server backs up its SQLite database once a day while it runs. A backup is a 
 | `Opdsy:Backup:Interval`  | `1.00:00:00`      | Time between backups, from one hour to 30 days.                                    |
 | `Opdsy:Backup:Directory` | `/config/backups` | Where backups are written. Use a different disk if you can.                        |
 
-The first scheduled backup runs one interval after the newest existing backup, or after start-up when there is none. Administrators can also take a backup at any time from **Backups and data** in the admin interface or with `POST /api/admin/backups`, and download any backup from the same screen.
+The first scheduled backup runs one interval after the newest existing backup, or after start-up when there is none. Administrators can also take a backup at any time from **Backups and data** in the admin interface or with `POST /api/admin/backups`, and download or delete any backup from the same screen (`DELETE /api/admin/backups/{name}`).
 
 A backup holds the database only. Books are never changed by the server except by library organisation, and covers and pages in `/config/cache` are regenerated when needed. Keep a copy of `libraries.json` and `organisation/` from `/config` if you use them.
 
@@ -39,7 +39,7 @@ The quality gate (`verify.sh` and `verify.ps1`) takes a backup through the admin
 
 ## Export and import
 
-An export is a versioned zip archive for moving to a new server or keeping a portable copy of your settings. Download it from **Backups and data** or with `GET /api/admin/export`. It contains:
+An export is not a backup. A backup is a complete copy of the database for recovering this server; an export is a versioned zip archive holding only what scanning cannot rebuild, for moving to a new server or merging into another one. Download it from **Backups and data** or with `GET /api/admin/export`. It contains:
 
 - `manifest.json`: the format name `opdsy-server-export`, the format version and the server version that wrote it.
 - `configuration.json`: libraries added in the admin interface, library access rules and stored settings.

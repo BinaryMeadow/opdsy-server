@@ -805,7 +805,12 @@
     "description": "Back up the database, move your configuration to another server and keep a copy of reading progress.",
     "backups": {
       "title": "Database backups",
-      "description": "Backups are consistent copies of the database taken while the server runs. Restore one with the restore command described in the operations guide.",
+      "description": "A backup is a complete copy of the database (every book record, cover reference, scan, user and setting) taken while the server runs. Use it to recover this server after a failure: restore it with the restore command in the operations guide, which replaces the current database.",
+      "delete": "Delete",
+      "deleteNamed": "Delete backup {{name}}",
+      "deleteTitle": "Delete this backup?",
+      "deleteMessage": "{{name}} will be removed from the server. This cannot be undone.",
+      "deleted": "Backup deleted",
       "create": "Back up now",
       "createdNamed": "Backup {{name}} created",
       "list": "Backups",
@@ -826,8 +831,8 @@
       "notScheduled": "Not scheduled"
     },
     "export": {
-      "title": "Export",
-      "description": "Download a versioned archive of the configuration, users, metadata edits and reading progress. Passwords are stored only as hashes. Keep the archive private.",
+      "title": "Export settings and reading data",
+      "description": "Not a backup. The export holds only what cannot be rebuilt by scanning your books: configuration, users, metadata edits and reading progress. Use it to move to a new server or merge into another one with Import below. Passwords are stored only as hashes. Keep the archive private.",
       "download": "Download export"
     },
     "import": {

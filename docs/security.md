@@ -135,6 +135,8 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `GET /api/admin/publications/{id}/collections`             | List the collections that hold a publication.                                                                                 |
 | `GET /api/admin/duplicates?kind=exact`                     | List exact (`exact`) or likely (`likely`) duplicate groups.                                                                   |
 | `DELETE /api/admin/duplicates/files/{fileId}`              | Delete one copy from a managed library while another copy still exists.                                                       |
+| `DELETE /api/admin/files/{id}`                             | Remove one missing file from the catalogue. Files still on disk are `404`.                                                    |
+| `DELETE /api/admin/files/missing?libraryId=`               | Remove every missing file from the catalogue, optionally for one library.                                                     |
 | `GET /api/admin/metadata/settings`                         | Online metadata settings and providers. API keys are never returned.                                                          |
 | `PUT /api/admin/metadata/settings`                         | Change the settings; a provider key is write-only and `""` clears it.                                                         |
 | `POST /api/admin/metadata/providers/{provider}/test`       | Send one test request to an enabled provider.                                                                                 |
@@ -152,6 +154,7 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `GET /api/admin/backups`                                   | Backup schedule and the list of backups.                                                                                      |
 | `POST /api/admin/backups`                                  | Take a backup now. Returns `201` with its name and size.                                                                      |
 | `GET /api/admin/backups/{name}`                            | Download a backup. Only names of existing backups are accepted; anything else is `404`.                                       |
+| `DELETE /api/admin/backups/{name}`                         | Delete a backup. Only names of existing backups are accepted; anything else is `404`. Audited as `backup.deleted`.            |
 | `GET /api/admin/export`                                    | Download an export archive.                                                                                                   |
 | `POST /api/admin/import`                                   | Import an export archive sent as the request body, up to 256 MB.                                                              |
 | `GET /api/admin/users/{id}/progress`                       | Download one user's reading progress as JSON.                                                                                 |

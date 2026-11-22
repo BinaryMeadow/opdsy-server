@@ -69,6 +69,35 @@ public sealed class OperationsTests
     }
 
     [Fact]
+    public async Task Administrators_can_delete_a_backup()
+    {
+        using var books = new TestDirectory("opdsy-ops-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForLibraryAsync(admin);
+        using var reader = await CreateReaderAsync(factory, admin, "reader", "reader password one");
+        using var created = await admin.PostAsync(new Uri("/api/admin/backups", UriKind.Relative), null, Token);
+        using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
+        var name = createdBody.RootElement.GetProperty("name").GetString()!;
+        var path = Path.Combine(factory.ConfigDirectory, "backups", name);
+
+        using var forbidden = await reader.DeleteAsync(new Uri($"/api/admin/backups/{name}", UriKind.Relative), Token);
+        using var traversal = await admin.DeleteAsync(new Uri("/api/admin/backups/..%2Fopdsy.db", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, traversal.StatusCode);
+        Assert.True(File.Exists(path));
+        Assert.True(File.Exists(Path.Combine(factory.ConfigDirectory, "opdsy.db")));
+
+        using var deleted = await admin.DeleteAsync(new Uri($"/api/admin/backups/{name}", UriKind.Relative), Token);
+        using var again = await admin.DeleteAsync(new Uri($"/api/admin/backups/{name}", UriKind.Relative), Token);
+        using var audit = await admin.GetAsync(new Uri("/api/admin/audit?limit=5", UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
+        Assert.False(File.Exists(path));
+        Assert.Contains("backup.deleted", await audit.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_scheduler_takes_a_backup_each_interval()
     {
         using var books = new TestDirectory("opdsy-ops-");

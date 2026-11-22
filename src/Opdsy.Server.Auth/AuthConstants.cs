@@ -60,6 +60,7 @@ public static class AuditEventTypes
     public const string UploadRejected = "upload.rejected";
     public const string DuplicateDeleted = "duplicate.deleted";
     public const string MissingFilesCleared = "files.missing-cleared";
+    public const string BackupDeleted = "backup.deleted";
     public const string MetadataSettingsChanged = "metadata.settings-changed";
     public const string MetadataApplied = "metadata.applied";
     public const string MetadataLocksChanged = "metadata.locks-changed";
