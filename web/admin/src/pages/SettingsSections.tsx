@@ -115,7 +115,7 @@ export function ScanSettings({ settings }: { settings: Settings }): ReactNode {
           </select>
         )}
       </Field>
-      <Status message={save.isSuccess ? t('settings.scanning.saved') : null} />
+      <Status tone="success" message={save.isSuccess ? t('settings.scanning.saved') : null} />
     </div>
   );
 }

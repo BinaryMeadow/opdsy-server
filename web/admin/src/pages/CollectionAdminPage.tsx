@@ -22,7 +22,7 @@ function Members({ collection }: { collection: CollectionDetail }): ReactNode {
     <Card title={t('collections.members')} icon="list">
       <p className={styles.muted}>{t('collections.reorderHint')}</p>
       {action.isError ? <ErrorMessage error={action.error} /> : null}
-      <Status message={status} />
+      <Status tone="success" message={status} />
       {collection.items.length === 0 ? (
         <EmptyState
           icon="book"

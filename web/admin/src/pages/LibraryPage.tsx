@@ -56,7 +56,10 @@ function SettingsForm({ library }: { library: LibrarySummary | null }): ReactNod
           >
             {library === null ? t('libraries.create') : t('common.save')}
           </button>
-          <Status message={save.isSuccess && library !== null ? t('common.saved') : null} />
+          <Status
+            tone="success"
+            message={save.isSuccess && library !== null ? t('common.saved') : null}
+          />
         </div>
       )}
     </form>

@@ -89,7 +89,7 @@ export function AddToCollection({
         }}
       />
       {action.isError ? <ErrorMessage error={action.error} /> : null}
-      <Status message={message} />
+      <Status tone="success" message={message} />
     </div>
   );
 }

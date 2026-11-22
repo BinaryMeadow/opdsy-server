@@ -107,7 +107,7 @@ export function CollectionAddBooks({ collection }: { collection: CollectionDetai
         }}
       />
       {action.isError ? <ErrorMessage error={action.error} /> : null}
-      <Status message={status} />
+      <Status tone="success" message={status} />
       <QueryState query={publications}>
         {(page) =>
           page.items.length === 0 ? (

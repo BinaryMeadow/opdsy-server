@@ -129,7 +129,7 @@ export function CollectionsAdminPage(): ReactNode {
           }}
         />
         {action.isError ? <ErrorMessage error={action.error} /> : null}
-        <Status message={action.isSuccess ? t('collections.deleted') : null} />
+        <Status tone="success" message={action.isSuccess ? t('collections.deleted') : null} />
         <QueryState query={collections}>
           {(page) =>
             page.items.length === 0 ? (

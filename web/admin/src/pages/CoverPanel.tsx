@@ -85,7 +85,7 @@ export function CoverPanel({ publication }: { publication: PublicationDetail }):
               {t('cover.reset')}
             </button>
           ) : null}
-          <Status message={action.isSuccess ? t('cover.saved') : null} />
+          <Status tone="success" message={action.isSuccess ? t('cover.saved') : null} />
         </div>
       </form>
     </div>

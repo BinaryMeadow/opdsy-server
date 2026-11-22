@@ -30,6 +30,13 @@ function updateMessage(status: UpdateStatus | undefined, t: TFunction): string |
     : t('updates.upToDate', { date: formatDateTime(status.checkedAt) });
 }
 
+function updateTone(status: UpdateStatus | undefined): 'neutral' | 'success' | 'danger' {
+  if (status?.checkFailed === true) {
+    return 'danger';
+  }
+  return status?.updateAvailable === true ? 'neutral' : 'success';
+}
+
 function UpdateSettings({ settings }: { settings: Settings }): ReactNode {
   const { t } = useTranslation();
   const save = useSaveSettings();
@@ -71,7 +78,10 @@ function UpdateSettings({ settings }: { settings: Settings }): ReactNode {
           <Icon name="retry" size={18} />
           {t('updates.checkNow')}
         </button>
-        <Status message={updateMessage(check.data ?? status.data, t)} />
+        <Status
+          message={updateMessage(check.data ?? status.data, t)}
+          tone={updateTone(check.data ?? status.data)}
+        />
       </div>
     </div>
   );

@@ -131,6 +131,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The web audiobook player is redesigned to use the whole page. Wide screens show large artwork beside a console with the chapter, a seek bar with time left, larger controls and the chapter list. An accent equaliser and glow show when audio is playing, and the playing chapter is marked in the list.
+- The web library sign-in explains that readers with no password leave the password blank, and that this works only on the home network.
+- Messages beside form buttons are now consistently green for success and red for failure, including the copy button and the update check.
+
 - The sign-in and set-up screens show only the central panel, without the header bar across the top of the page.
 - The web PDF reader shows server-rendered pages in the paged reader, with page turning, single or double pages and fit to width or height, instead of the browser's own viewer, which stays available through the open button and as a fallback.
 - The web paged reader, for comics and PDFs, shows a strip of page previews under the page, as in the OPDSy app. Select a preview to jump to that page; the strip follows the current page, pairs pages in double page mode and can be hidden.

@@ -148,7 +148,7 @@ function SuggestionList({ enabled }: { enabled: boolean }): ReactNode {
           }}
         />
         {actions.error === null ? null : <ErrorMessage error={actions.error} />}
-        <Status message={actions.message} />
+        <Status tone="success" message={actions.message} />
         <QueryState query={suggestions}>
           {(page) =>
             page.items.length === 0 ? (

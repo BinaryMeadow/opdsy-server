@@ -95,7 +95,7 @@ function Editor({ library }: { library: LibrarySummary }): ReactNode {
                 <Icon name="check" size={18} />
                 {t('organisation.save')}
               </button>
-              <Status message={save.isSuccess ? t('organisation.saved') : null} />
+              <Status tone="success" message={save.isSuccess ? t('organisation.saved') : null} />
             </div>
           ) : null}
         </form>

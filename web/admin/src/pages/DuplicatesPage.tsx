@@ -147,7 +147,7 @@ export function DuplicatesPage(): ReactNode {
         />
         <p className={styles.muted}>{t(`duplicates.explain.${kind}`)}</p>
         {remove.isError ? <ErrorMessage error={remove.error} /> : null}
-        <Status message={remove.isSuccess ? t('duplicates.deleted') : null} />
+        <Status tone="success" message={remove.isSuccess ? t('duplicates.deleted') : null} />
       </div>
       <QueryState query={groups}>
         {(page) =>

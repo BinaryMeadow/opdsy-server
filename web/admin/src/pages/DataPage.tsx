@@ -117,7 +117,7 @@ function Backups(): ReactNode {
       <p className={styles.muted}>{t('data.backups.description')}</p>
       {create.isError ? <ErrorMessage error={create.error} /> : null}
       {remove.isError ? <ErrorMessage error={remove.error} /> : null}
-      <Status message={remove.isSuccess ? t('data.backups.deleted') : null} />
+      <Status tone="success" message={remove.isSuccess ? t('data.backups.deleted') : null} />
       <div className={styles.row}>
         <button
           type="button"
@@ -131,6 +131,7 @@ function Backups(): ReactNode {
           {t('data.backups.create')}
         </button>
         <Status
+          tone="success"
           message={
             create.isSuccess ? t('data.backups.createdNamed', { name: create.data.name }) : null
           }
@@ -257,7 +258,7 @@ function Import(): ReactNode {
           <Icon name="upload" size={18} />
           {t('data.import.run')}
         </button>
-        <Status message={action.isSuccess ? t('data.import.done') : null} />
+        <Status tone="success" message={action.isSuccess ? t('data.import.done') : null} />
       </div>
       {action.isSuccess ? <ImportResult summary={action.data} /> : null}
     </form>

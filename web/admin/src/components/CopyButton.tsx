@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cx } from './format';
 import styles from '../styles/ui.module.css';
 import { Icon } from './Icon';
 
@@ -44,7 +45,14 @@ export function CopyButton({ value, label }: CopyButtonProps): ReactNode {
         <Icon name="copy" size={18} />
         {t('common.copy')}
       </button>
-      <span role="status" className={styles.caption}>
+      <span
+        role="status"
+        className={cx(
+          styles.caption,
+          state === 'copied' && styles.statusSuccess,
+          state === 'failed' && styles.statusDanger,
+        )}
+      >
         {state === 'copied' ? t('common.copied') : null}
         {state === 'failed' ? t('common.copyFailed') : null}
       </span>

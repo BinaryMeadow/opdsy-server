@@ -140,7 +140,7 @@ export function BulkBar({ state, selected, cards, onClear }: BulkBarProps): Reac
         </button>
       ))}
       {bulk.isError ? <ErrorMessage error={bulk.error} /> : null}
-      <Status message={message} />
+      <Status tone="success" message={message} />
     </section>
   );
 }

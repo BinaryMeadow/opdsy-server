@@ -81,7 +81,7 @@ function CreateUser(): ReactNode {
           <Icon name="user-plus" size={18} />
           {t('users.create')}
         </button>
-        <Status message={create.isSuccess ? t('users.created') : null} />
+        <Status tone="success" message={create.isSuccess ? t('users.created') : null} />
       </div>
     </form>
   );

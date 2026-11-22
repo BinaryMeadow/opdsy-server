@@ -77,7 +77,7 @@ export function CollectionForm({
           <Icon name="check" size={18} />
           {submitLabel}
         </button>
-        <Status message={status} />
+        <Status tone="success" message={status} />
       </div>
     </form>
   );

@@ -54,7 +54,7 @@ function AccountForm({ user }: { user: UserSummary }): ReactNode {
           <Icon name="check" size={18} />
           {t('common.save')}
         </button>
-        <Status message={update.isSuccess ? t('common.saved') : null} />
+        <Status tone="success" message={update.isSuccess ? t('common.saved') : null} />
       </div>
     </form>
   );
@@ -92,7 +92,10 @@ function PasswordForm({ user }: { user: UserSummary }): ReactNode {
           <Icon name="key" size={18} />
           {t('users.setPassword')}
         </button>
-        <Status message={setPassword.isSuccess ? t('users.passwordChanged') : null} />
+        <Status
+          tone="success"
+          message={setPassword.isSuccess ? t('users.passwordChanged') : null}
+        />
       </div>
     </form>
   );

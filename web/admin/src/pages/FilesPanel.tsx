@@ -24,7 +24,7 @@ function FileTable({ state }: { state: FileState }): ReactNode {
   return (
     <div className={styles.stack}>
       {clear.isError ? <ErrorMessage error={clear.error} /> : null}
-      <Status message={clear.isSuccess ? t('files.cleared') : null} />
+      <Status tone="success" message={clear.isSuccess ? t('files.cleared') : null} />
       {missing && (files.data?.total ?? 0) > 0 ? (
         <div className={styles.row}>
           <button

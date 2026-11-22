@@ -118,7 +118,7 @@ function MetadataFields({ publication, action }: MetadataFieldsProps): ReactNode
             {t('metadata.clear')}
           </button>
         )}
-        <Status message={action.isSuccess ? t('metadata.saved') : null} />
+        <Status tone="success" message={action.isSuccess ? t('metadata.saved') : null} />
       </div>
     </form>
   );

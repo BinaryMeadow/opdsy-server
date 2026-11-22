@@ -12,7 +12,7 @@ export function SaveRow({ pending, saved }: { pending: boolean; saved: boolean }
         <Icon name="check" size={18} />
         {t('access.save')}
       </button>
-      <Status message={saved ? t('common.saved') : null} />
+      <Status tone="success" message={saved ? t('common.saved') : null} />
     </div>
   );
 }
