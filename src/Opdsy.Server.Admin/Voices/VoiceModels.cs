@@ -8,6 +8,8 @@ public sealed record VoiceEntryStatus(string Id, string? Name, string Gender, st
 
 public sealed record VoicePackProgress(string PackId, string State, long Received, long Total, string? Error);
 
+public sealed record SpeechRequest(string? Text, string? Voice);
+
 public sealed record DefaultVoiceRequest(string? Voice);
 
 public enum VoicePackStartResult

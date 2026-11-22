@@ -8,6 +8,7 @@ import {
   useSetDefaultVoice,
   useVoices,
   voiceKey,
+  voiceLabel,
 } from '../api/voices';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
@@ -16,7 +17,7 @@ import { formatBytes } from '../components/format';
 import { Icon } from '../components/Icon';
 import { InfoTip } from '../components/InfoTip';
 import styles from '../styles/ui.module.css';
-import { VoiceList, voiceLabel } from './VoiceList';
+import { VoiceList } from './VoiceList';
 
 function useLanguageName(): (code: string) => string {
   const { i18n } = useTranslation();

@@ -24,6 +24,7 @@ RUN dotnet publish src/Opdsy.Server.Host/Opdsy.Server.Host.csproj \
  && test -f "/out/app/runtimes/$rid/native/libpdfium.so" \
  && test -f "/out/app/runtimes/$rid/native/libSkiaSharp.so" \
  && test -f "/out/app/runtimes/$rid/native/libe_sqlite3.so" \
+ && test -f "/out/app/runtimes/$rid/native/libonnxruntime.so" \
  && test -f /out/app/wwwroot/admin/index.html \
  && find /out/app/runtimes -mindepth 1 -maxdepth 1 ! -name "$rid" -exec rm -rf {} + \
  && mkdir -p /out/config /out/books

@@ -5,11 +5,14 @@ using Microsoft.AspNetCore.Routing;
 using Opdsy.Server.Auth;
 using Opdsy.Server.Auth.Audit;
 using Opdsy.Server.Auth.Users;
+using Opdsy.Server.Admin.Voices.Speech;
 
 namespace Opdsy.Server.Admin.Voices;
 
 public static class VoiceEndpoints
 {
+    public const string ReaderPath = "/api/library/speech";
+
     public static void Map(RouteGroupBuilder admin)
     {
         ArgumentNullException.ThrowIfNull(admin);
@@ -21,6 +24,40 @@ public static class VoiceEndpoints
         admin.MapPut("/voices/default", SetDefaultAsync);
     }
 
+    public static RouteGroupBuilder MapOpdsySpeech(this IEndpointRouteBuilder endpoints)
+    {
+        var group = endpoints.MapGroup(ReaderPath).ExcludeFromDescription();
+        group.MapGet("/", async (SpeechService speech, CancellationToken ct) => TypedResults.Ok(await speech.VoicesAsync(ct)));
+        group.MapPost("/", SpeakAsync);
+        return group;
+    }
+
+    private static async Task<IResult> SpeakAsync(SpeechRequest? request, HttpContext context, SpeechService speech, CancellationToken ct)
+    {
+        var text = request?.Text?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > SpeechService.MaxTextLength)
+        {
+            return Problem($"Send between 1 and {SpeechService.MaxTextLength} characters of text.", StatusCodes.Status400BadRequest, "Invalid text");
+        }
+
+        var audio = await speech.SpeakAsync(text, request!.Voice, ct);
+        switch (audio.Outcome)
+        {
+            case SpeechOutcome.Spoken:
+                context.Response.Headers.CacheControl = "no-store";
+                return Results.File(audio.Wav!, "audio/wav");
+            case SpeechOutcome.NoVoice:
+                return Problem("No natural voices are installed.", StatusCodes.Status404NotFound, "No voices");
+            case SpeechOutcome.UnknownVoice:
+                return Problem("That voice is not installed.", StatusCodes.Status404NotFound, "Unknown voice");
+            case SpeechOutcome.Busy:
+                context.Response.Headers.RetryAfter = "5";
+                return Problem("The server is busy reading aloud for someone else. Try again shortly.", StatusCodes.Status503ServiceUnavailable, "Busy");
+            default:
+                return Problem("The voice could not be generated.", StatusCodes.Status500InternalServerError, "Speech failed");
+        }
+    }
+
     private static IResult StartPack(string packId, HttpContext context, VoiceService voices) =>
         voices.StartPackInstall(packId, AuditActor.From(context)) switch
         {
@@ -29,8 +66,9 @@ public static class VoiceEndpoints
             _ => Problem("Voice pack not found.", StatusCodes.Status404NotFound, "Not found"),
         };
 
-    private static async Task<IResult> RemovePackAsync(string packId, HttpContext context, VoiceService voices, IAuditLog audit, CancellationToken ct)
+    private static async Task<IResult> RemovePackAsync(string packId, HttpContext context, VoiceService voices, SpeechService speech, IAuditLog audit, CancellationToken ct)
     {
+        await speech.UnloadAsync(ct);
         switch (await voices.RemovePackAsync(packId, ct))
         {
             case VoiceRemoveResult.Removed:

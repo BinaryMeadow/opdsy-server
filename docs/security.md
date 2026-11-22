@@ -89,7 +89,7 @@ Every response carries:
 The admin interface has a strict content security policy with no inline scripts or styles:
 
 ```text
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 ```
 
 The web library at `/library` uses the same policy. Everything else, including OPDS feeds, gets `default-src 'none'; img-src 'self'; style-src 'self'; sandbox; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. The API reference page at `/scalar` is the one exception: its scripts run with a fresh random nonce per response and it allows inline styles, because the reference page needs them. Turn it off with `Opdsy:ApiReference=false` if you do not use it. The interface itself never renders HTML from book metadata; descriptions are shown as plain text.
@@ -230,6 +230,7 @@ Uploads are moved into a library as follows:
 - **Pinned source.** The catalogue of packs and voices is built into the server. Packs come only from `https://github.com/BinaryMeadow/opdsy-voices/releases/download/models-v1/` and voices from `.../voices-v1/`. Redirects are followed by the server, at most four times, and only to HTTPS addresses on `github.com`, `objects.githubusercontent.com` or `release-assets.githubusercontent.com`. Every file has a byte size and SHA-256 digest in the catalogue and the download stops past that size.
 - **Checked before use.** A pack must match its size and digest. Only the expected model, tokenizer, manifest and licence files are taken from the archive, each with a size cap, and the manifest must describe a supported model. Files are unpacked to a temporary folder and only moved into `voices/` in the configuration folder once every check has passed.
 - **Audit.** Installing and removing packs and voices, and changing the default voice, are written to the audit log as `voice.pack-installed`, `voice.pack-removed`, `voice.installed`, `voice.removed` and `voice.default-changed`.
+- **Speech stays on the server.** Readers send text to `POST /api/library/speech`, which needs a signed in session and the antiforgery token and is rate limited. It is a `POST` so book text stays out of addresses and logs. The text is turned into audio by ONNX Runtime on this server and is never sent elsewhere or stored. Requests are limited to 1,000 characters and handled one at a time; a request that waits more than 30 seconds gets `503`. The reader plays the returned audio from a `blob:` address, which is why the interface's policy has `media-src 'self' blob:`.
 - **Licences.** The models are released by Kyutai under CC BY 4.0 and the voices come from the CC BY 4.0 VCTK and CML-TTS corpora. The attributions are shown on the settings card.
 
 ## Online metadata

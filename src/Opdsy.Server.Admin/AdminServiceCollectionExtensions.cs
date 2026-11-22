@@ -14,6 +14,7 @@ using Opdsy.Server.Admin.Settings;
 using Opdsy.Server.Admin.Transfer;
 using Opdsy.Server.Admin.Updates;
 using Opdsy.Server.Admin.Uploads;
+using Opdsy.Server.Admin.Voices.Speech;
 using Opdsy.Server.Metadata.Online;
 
 namespace Opdsy.Server.Admin;
@@ -39,6 +40,7 @@ public static class AdminServiceCollectionExtensions
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         services.TryAddSingleton<VoiceCatalogue>();
         services.TryAddSingleton<VoiceService>();
+        services.TryAddSingleton<SpeechService>();
         services.AddHttpClient(VoiceService.HttpClientName, client =>
             {
                 client.Timeout = TimeSpan.FromMinutes(30);

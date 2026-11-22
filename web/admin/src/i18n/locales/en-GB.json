@@ -502,7 +502,12 @@
       "stopSpeaking": "Stop",
       "voice": "Voice",
       "voiceDefault": "Browser default",
+      "voiceDefaultNatural": "Default ({{name}})",
+      "naturalVoices": "Natural voices",
+      "deviceVoices": "Device voices",
+      "naturalFailed": "The natural voice could not be generated. Try again, or choose a device voice.",
       "readAloudHint": "Uses the voices built into this browser and device.",
+      "readAloudNaturalHint": "Natural voices are generated on this server. Device voices are built into this browser.",
       "voiceName": "{{name}} ({{lang}})"
     },
     "fixMatch": {

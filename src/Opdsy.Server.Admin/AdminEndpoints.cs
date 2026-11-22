@@ -40,6 +40,7 @@ public static class AdminEndpoints
         OperationsEndpoints.MapOperations(admin);
         DictionaryEndpoints.Map(admin);
         VoiceEndpoints.Map(admin);
+        endpoints.MapOpdsySpeech().RequireAuthorization(AuthConstants.SessionPolicy).RequireRateLimiting(RateLimitPolicies.Pages);
         endpoints.MapOpdsyDictionary().RequireAuthorization(AuthConstants.SessionPolicy).RequireRateLimiting(RateLimitPolicies.Pages);
         return endpoints;
     }

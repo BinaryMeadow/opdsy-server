@@ -38,6 +38,13 @@ export interface VoiceRef {
 }
 
 const KEY = ['voices'] as const;
+
+export function voiceLabel(
+  voice: { id: string; name: string | null },
+  speaker: (id: string) => string,
+): string {
+  return voice.name ?? speaker(voice.id.replace(/^(vctk|cml-[a-z]+)-/, ''));
+}
 const ROOT = '/api/admin/voices';
 
 function segment(value: string): string {

@@ -1,11 +1,13 @@
 import type { Chunk, TextMap } from './readAloud';
 import { chunkText, collectText, firstVisible, rangeFor, wordLength } from './readAloud';
+import { createNaturalPlayer } from './naturalPlayer';
 
 const HIGHLIGHT = 'opdsy-tts';
 
 export interface SpeakerSettings {
   rate: number;
   voice: SpeechSynthesisVoice | null;
+  natural: string | null;
 }
 
 export interface Speaker {
@@ -21,6 +23,7 @@ interface SpeakerOptions {
   frame: () => HTMLIFrameElement | null;
   settings: () => SpeakerSettings;
   onFinished: () => void;
+  onFailed: () => void;
 }
 
 interface HighlightWindow {
@@ -44,8 +47,10 @@ function follow(win: Window, range: Range): void {
   }
 }
 
-export function createSpeaker({ frame, settings, onFinished }: SpeakerOptions): Speaker {
-  const synth = window.speechSynthesis;
+export function createSpeaker({ frame, settings, onFinished, onFailed }: SpeakerOptions): Speaker {
+  const synth = speechSupported() ? window.speechSynthesis : null;
+  const natural = createNaturalPlayer();
+  let naturalVoice: string | null = null;
   let generation = 0;
   let map: TextMap | null = null;
   let chunks: Chunk[] = [];
@@ -89,17 +94,17 @@ export function createSpeaker({ frame, settings, onFinished }: SpeakerOptions): 
     onFinished();
   };
 
-  const speakFrom = (at: number): void => {
-    generation += 1;
-    const current = generation;
-    synth.cancel();
-    const chunk = chunks.find((item) => item.end > at);
-    if (map === null || chunk === undefined) {
+  const silence = (): void => {
+    synth?.cancel();
+    natural.cancel();
+    naturalVoice = null;
+  };
+
+  const speakBrowser = (current: number, start: number, chunk: Chunk, text: string): void => {
+    if (synth === null) {
       finish();
       return;
     }
-    const text = map.text;
-    const start = Math.max(at, chunk.start);
     const utterance = new SpeechSynthesisUtterance(text.slice(start, chunk.end));
     const { rate, voice } = settings();
     utterance.rate = rate;
@@ -119,10 +124,63 @@ export function createSpeaker({ frame, settings, onFinished }: SpeakerOptions): 
         speakFrom(chunk.end);
       }
     };
-    offset = start;
-    highlight(start, wordLength(text, start));
     synth.speak(utterance);
   };
+
+  const speakNatural = (current: number, start: number, chunk: Chunk, voice: string): void => {
+    const text = map?.text ?? '';
+    const next = chunks[chunks.indexOf(chunk) + 1];
+    naturalVoice = voice;
+    natural.play(
+      {
+        text: text.slice(start, chunk.end),
+        next: next === undefined ? null : text.slice(next.start, next.end),
+        voice,
+        rate: settings().rate,
+      },
+      {
+        onWord: (index, length) => {
+          if (current === generation) {
+            offset = start + index;
+            highlight(offset, length);
+          }
+        },
+        onEnd: () => {
+          if (current === generation) {
+            speakFrom(chunk.end);
+          }
+        },
+        onError: () => {
+          if (current === generation) {
+            generation += 1;
+            silence();
+            clear();
+            onFailed();
+          }
+        },
+      },
+    );
+  };
+
+  function speakFrom(at: number): void {
+    generation += 1;
+    const current = generation;
+    silence();
+    const chunk = chunks.find((item) => item.end > at);
+    if (map === null || chunk === undefined) {
+      finish();
+      return;
+    }
+    const start = Math.max(at, chunk.start);
+    offset = start;
+    highlight(start, wordLength(map.text, start));
+    const voice = settings().natural;
+    if (voice === null) {
+      speakBrowser(current, start, chunk, map.text);
+    } else {
+      speakNatural(current, start, chunk, voice);
+    }
+  }
 
   return {
     start: (fromVisible) => {
@@ -133,26 +191,39 @@ export function createSpeaker({ frame, settings, onFinished }: SpeakerOptions): 
       return true;
     },
     resume: () => {
+      if (naturalVoice !== null && naturalVoice === settings().natural && natural.resume()) {
+        return;
+      }
       if (ensure()) {
         speakFrom(offset);
       }
     },
     pause: () => {
+      if (naturalVoice !== null) {
+        natural.pause();
+        return;
+      }
       generation += 1;
-      synth.cancel();
+      synth?.cancel();
     },
     stop: () => {
       generation += 1;
-      synth.cancel();
+      silence();
       clear();
       offset = 0;
     },
     reset: () => {
+      generation += 1;
+      silence();
       map = null;
       chunks = [];
       offset = 0;
     },
     restart: () => {
+      if (naturalVoice !== null && naturalVoice === settings().natural) {
+        natural.setRate(settings().rate);
+        return;
+      }
       if (ensure()) {
         speakFrom(offset);
       }

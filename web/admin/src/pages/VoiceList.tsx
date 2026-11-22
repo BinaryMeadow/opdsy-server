@@ -2,16 +2,12 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VoiceEntry, VoicePack } from '../api/voices';
-import { useInstallVoice, useRemoveVoice } from '../api/voices';
+import { useInstallVoice, useRemoveVoice, voiceLabel } from '../api/voices';
 import { Checkbox } from '../components/Field';
 import { ErrorMessage } from '../components/Feedback';
 import { formatBytes } from '../components/format';
 import { Icon } from '../components/Icon';
 import styles from '../styles/ui.module.css';
-
-export function voiceLabel(voice: VoiceEntry, speaker: (id: string) => string): string {
-  return voice.name ?? speaker(voice.id.replace(/^(vctk|cml-[a-z]+)-/, ''));
-}
 
 function VoiceRow({ packId, voice }: { packId: string; voice: VoiceEntry }): ReactNode {
   const { t } = useTranslation();

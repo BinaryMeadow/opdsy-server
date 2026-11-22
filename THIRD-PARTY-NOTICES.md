@@ -29,6 +29,9 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [Microsoft.EntityFrameworkCore.Sqlite 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.EntityFrameworkCore.Sqlite.Core 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.Extensions.DependencyModel 10.0.12](https://www.nuget.org/packages/Microsoft.Extensions.DependencyModel/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.ML.OnnxRuntime 1.32.0](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0): see LICENSE in the package. © Microsoft Corporation. All rights reserved.
+- [Microsoft.ML.OnnxRuntime.Managed 1.32.0](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Managed/1.32.0): see LICENSE.txt in the package. © Microsoft Corporation. All rights reserved.
+- [Microsoft.ML.Tokenizers 3.0.0](https://www.nuget.org/packages/Microsoft.ML.Tokenizers/3.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.OpenApi 2.12.0](https://www.nuget.org/packages/Microsoft.OpenApi/2.12.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.VisualStudio.SolutionPersistence 1.0.52](https://www.nuget.org/packages/Microsoft.VisualStudio.SolutionPersistence/1.0.52): MIT. © Microsoft Corporation. All rights reserved.
 - [Mono.TextTemplating 3.0.0](https://www.nuget.org/packages/Mono.TextTemplating/3.0.0): MIT
@@ -67,6 +70,7 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [System.Composition.Hosting 9.0.0](https://www.nuget.org/packages/System.Composition.Hosting/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition.Runtime 9.0.0](https://www.nuget.org/packages/System.Composition.Runtime/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition.TypedParts 9.0.0](https://www.nuget.org/packages/System.Composition.TypedParts/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [System.Numerics.Tensors 9.0.0](https://www.nuget.org/packages/System.Numerics.Tensors/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Ude.NetStandard 1.2.0](https://www.nuget.org/packages/Ude.NetStandard/1.2.0): see COPYING in the package
 - [VersOne.Epub 3.3.6](https://www.nuget.org/packages/VersOne.Epub/3.3.6): Unlicense. Unlicense
 - [YamlDotNet 18.1.0](https://www.nuget.org/packages/YamlDotNet/18.1.0): MIT. Copyright (c) Antoine Aubry and contributors

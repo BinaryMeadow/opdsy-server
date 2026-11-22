@@ -29,12 +29,17 @@ public sealed class VoiceEndpointTests
         fake.OnBytes(VoiceCatalogue.VoiceOrigin + "vctk-p228.wav", Wave, "audio/wav");
         await using var factory = CreateServer(fake, archive, Wave);
         using var admin = factory.CreateClient(Admin, AdminPassword);
+        using var reader = await SignInAsync(factory);
 
         using var early = await admin.PostAsync(Path("/api/admin/voices/en/vctk-p228"), null, Token);
+        using var silent = await reader.PostAsJsonAsync(Path("/api/library/speech"), new { text = "Hello there." }, Token);
         using var start = await admin.PostAsync(Path("/api/admin/voices/en"), null, Token);
         using var installed = await WaitAsync(admin, pack => pack.GetProperty("installed").GetBoolean());
         using var voice = await admin.PostAsync(Path("/api/admin/voices/en/vctk-p228"), null, Token);
         using var unknown = await admin.PostAsync(Path("/api/admin/voices/en/vctk-p999"), null, Token);
+        using var readerVoices = await JsonAsync(await reader.GetAsync(Path("/api/library/speech"), Token));
+        using var blank = await reader.PostAsJsonAsync(Path("/api/library/speech"), new { text = " " }, Token);
+        using var broken = await reader.PostAsJsonAsync(Path("/api/library/speech"), new { text = "Hello there.", voice = "en/vctk-p228" }, Token);
         using var automatic = await JsonAsync(await admin.GetAsync(Path("/api/admin/voices"), Token));
         using var chosen = await admin.PutAsJsonAsync(Path("/api/admin/voices/default"), new { voice = "en/vctk-p228" }, Token);
         using var invalid = await admin.PutAsJsonAsync(Path("/api/admin/voices/default"), new { voice = "en/vctk-p999" }, Token);
@@ -44,6 +49,11 @@ public sealed class VoiceEndpointTests
         var audit = await admin.GetStringAsync(Path("/api/admin/audit"), Token);
 
         Assert.Equal(HttpStatusCode.Conflict, early.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, silent.StatusCode);
+        Assert.Equal("en/vctk-p228", readerVoices.RootElement.GetProperty("voices")[0].GetProperty("key").GetString());
+        Assert.Equal("Anna", readerVoices.RootElement.GetProperty("voices")[0].GetProperty("name").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, broken.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, start.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, voice.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
@@ -182,6 +192,14 @@ public sealed class VoiceEndpointTests
     }
 
     private static string Hash(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
+
+    private static async Task<HttpClient> SignInAsync(OpdsyServerFactory factory)
+    {
+        var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(Path("/api/session"), new { userName = Admin, password = AdminPassword }, Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return client;
+    }
 
     private static Uri Path(string path) => new(path, UriKind.Relative);
 
