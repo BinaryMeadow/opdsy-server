@@ -8,8 +8,12 @@ export const keys = {
   appPasswords: (userId: number) => ['users', userId, 'app-passwords'] as const,
   userLibraryAccess: (userId: number) => ['users', userId, 'library-access'] as const,
   access: (libraryId: number) => ['libraries', libraryId, 'access'] as const,
-  publications: (query: string, libraryId: number | null, skip: number) =>
-    ['publications', query, libraryId, skip] as const,
+  publications: (
+    query: string,
+    libraryId: number | null,
+    skip: number,
+    filters: Readonly<Record<string, string>> = {},
+  ) => ['publications', query, libraryId, skip, filters] as const,
   publication: (id: number) => ['publication', id] as const,
   history: (id: number) => ['publication', id, 'history'] as const,
   files: (state: string, skip: number) => ['files', state, skip] as const,

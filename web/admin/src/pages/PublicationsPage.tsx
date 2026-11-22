@@ -15,6 +15,7 @@ import { useDebounced } from '../hooks/useDebounced';
 import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import { TableWrap } from '../components/TableWrap';
+import { OptionSelect, pick, SORTS, STATUS_FILTERS } from './PublicationFilters';
 
 function Results({ items }: { items: readonly PublicationListItem[] }): ReactNode {
   const { t } = useTranslation();
@@ -46,6 +47,11 @@ function Results({ items }: { items: readonly PublicationListItem[] }): ReactNod
                   {item.hasOverride ? (
                     <span className={styles.badgeAccent}>{t('publications.edited')}</span>
                   ) : null}
+                  {item.hasSuggestion ? (
+                    <Link to="/metadata" className={styles.badgeWarning}>
+                      {t('publications.suggestion')}
+                    </Link>
+                  ) : null}
                 </div>
               </td>
             </tr>
@@ -67,6 +73,8 @@ export function PublicationsPage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const libraryId = positive(params.get('library'));
+  const status = pick(STATUS_FILTERS, params.get('status'));
+  const sort = pick(SORTS, params.get('sort'));
   const skip = (positive(params.get('page')) ?? 1) * PAGE_SIZE - PAGE_SIZE;
   const update = (change: Readonly<Record<string, string | null>>): void => {
     setParams(
@@ -89,7 +97,7 @@ export function PublicationsPage(): ReactNode {
     update({ page: page <= 1 ? null : String(page) });
   };
   const debounced = useDebounced(query.trim(), 300);
-  const publications = usePublications(debounced, libraryId, skip);
+  const publications = usePublications(debounced, libraryId, skip, { status, sort });
   const total = publications.data?.total;
   const overshoot =
     total !== undefined && total > 0 && skip >= total && !publications.isPlaceholderData;
@@ -132,6 +140,24 @@ export function PublicationsPage(): ReactNode {
           value={libraryId}
           onChange={(id) => {
             update({ library: id === null ? null : String(id), page: null });
+          }}
+        />
+        <OptionSelect
+          label={t('publications.statusFilter')}
+          value={status}
+          values={STATUS_FILTERS}
+          labelKey="publications.statuses"
+          onChange={(value) => {
+            update({ status: value, page: null });
+          }}
+        />
+        <OptionSelect
+          label={t('publications.sort')}
+          value={sort}
+          values={SORTS}
+          labelKey="publications.sorts"
+          onChange={(value) => {
+            update({ sort: value, page: null });
           }}
         />
       </div>

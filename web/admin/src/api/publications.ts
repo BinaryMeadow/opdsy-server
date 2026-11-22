@@ -10,6 +10,8 @@ import type {
   Paged,
   PublicationDetail,
   PublicationListItem,
+  PublicationSort,
+  PublicationStatusFilter,
 } from './types';
 
 export const PUBLICATIONS_PAGE_SIZE = 25;
@@ -29,12 +31,13 @@ export function usePublications(
   query: string,
   libraryId: number | null,
   skip: number,
+  { status = '', sort = '' }: { status?: PublicationStatusFilter; sort?: PublicationSort } = {},
 ): UseQueryResult<Paged<PublicationListItem>> {
   return useQuery({
-    queryKey: keys.publications(query, libraryId, skip),
+    queryKey: keys.publications(query, libraryId, skip, { status, sort }),
     queryFn: () =>
       api.get<Paged<PublicationListItem>>(
-        `/api/admin/publications?${search({ q: query, libraryId, skip, take: PAGE_SIZE })}`,
+        `/api/admin/publications?${search({ q: query, libraryId, status, sort, skip, take: PAGE_SIZE })}`,
       ),
     placeholderData: keepPreviousData,
   });

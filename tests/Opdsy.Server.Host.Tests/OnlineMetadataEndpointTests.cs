@@ -385,6 +385,19 @@ public sealed class OnlineMetadataEndpointTests
         Assert.DoesNotContain("title", fields);
         Assert.Equal("HarperCollins", item.GetProperty("proposed").GetProperty("publisher").GetString());
         var id = item.GetProperty("id").GetInt32();
+        using var suggested = await JsonAsync(await admin.GetAsync(Path("/api/admin/publications?status=suggested"), Token));
+        var flagged = Assert.Single(suggested.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(hobbit, flagged.GetProperty("id").GetInt32());
+        Assert.True(flagged.GetProperty("hasSuggestion").GetBoolean());
+        using var badStatus = await admin.GetAsync(Path("/api/admin/publications?status=odd"), Token);
+        using var badSort = await admin.GetAsync(Path("/api/admin/publications?sort=odd"), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, badStatus.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badSort.StatusCode);
+        Assert.Equal((await TitlesAsync(admin, "title")).Reverse(), await TitlesAsync(admin, "title-desc"));
+        foreach (var sort in new[] { "author", "added", "modified" })
+        {
+            Assert.Equal(2, (await TitlesAsync(admin, sort)).Length);
+        }
 
         using var badTarget = await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "elsewhere" }, Token);
         Assert.Equal(HttpStatusCode.BadRequest, badTarget.StatusCode);
@@ -402,6 +415,10 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Equal(0, pending.RootElement.GetProperty("total").GetInt32());
         using var done = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?status=applied"), Token));
         Assert.Equal(1, done.RootElement.GetProperty("total").GetInt32());
+        using var noneSuggested = await JsonAsync(await admin.GetAsync(Path("/api/admin/publications?status=suggested"), Token));
+        Assert.Equal(0, noneSuggested.RootElement.GetProperty("total").GetInt32());
+        using var edited = await JsonAsync(await admin.GetAsync(Path("/api/admin/publications?status=edited"), Token));
+        Assert.Equal(hobbit, Assert.Single(edited.RootElement.GetProperty("items").EnumerateArray()).GetProperty("id").GetInt32());
     }
 
     [Fact]
@@ -495,6 +512,12 @@ public sealed class OnlineMetadataEndpointTests
         hobbit.Authors.Clear();
         hobbit.Authors.Add(new EpubAuthor("J.R.R. Tolkien"));
         return hobbit;
+    }
+
+    private static async Task<string[]> TitlesAsync(HttpClient admin, string sort)
+    {
+        using var body = await JsonAsync(await admin.GetAsync(Path($"/api/admin/publications?sort={sort}"), Token));
+        return [.. body.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()!)];
     }
 
     private static OpdsyServerFactory CreateServer(TestDirectory books, FakeHttpHandler fake, IDictionary<string, string?>? extra = null)

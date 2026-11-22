@@ -62,10 +62,17 @@ public static class AdminEndpoints
         });
     }
 
+    private static void MapPublicationList(RouteGroupBuilder admin) =>
+        admin.MapGet("/publications", async (string? q, int? libraryId, string? status, string? sort, int? skip, int? take, PublicationAdminService service, CancellationToken ct) =>
+            !PublicationListStatus.IsKnown(status)
+                ? Results.Problem("Status must be suggested, edited, not-edited or unavailable.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request")
+                : !PublicationListSort.IsKnown(sort)
+                    ? Results.Problem("Sort must be title, title-desc, author, added or modified.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request")
+                    : Results.Ok(await service.ListAsync(new PublicationListQuery(q, libraryId, status, sort, skip ?? 0, take ?? 50), ct)));
+
     private static void MapPublications(RouteGroupBuilder admin)
     {
-        admin.MapGet("/publications", async (string? q, int? libraryId, int? skip, int? take, PublicationAdminService service, CancellationToken ct) =>
-            TypedResults.Ok(await service.ListAsync(q, libraryId, skip ?? 0, take ?? 50, ct)));
+        MapPublicationList(admin);
         admin.MapGet("/files", async (string? state, int? libraryId, int? skip, int? take, PublicationAdminService service, CancellationToken ct) =>
             FileStates.IsKnown(state)
                 ? Results.Ok(await service.FilesAsync(state!, libraryId, skip ?? 0, take ?? 50, ct))

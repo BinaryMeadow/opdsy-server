@@ -92,6 +92,7 @@ export interface PublicationListItem {
   unavailable: boolean;
   hasOverride: boolean;
   files: number;
+  hasSuggestion: boolean;
 }
 
 export type FileState = 'missing' | 'unindexed' | 'stale';
@@ -303,3 +304,7 @@ export interface ImportSummary {
   pending: number;
   warnings: string[];
 }
+
+export type PublicationStatusFilter = '' | 'suggested' | 'edited' | 'not-edited' | 'unavailable';
+
+export type PublicationSort = '' | 'title-desc' | 'author' | 'added' | 'modified';

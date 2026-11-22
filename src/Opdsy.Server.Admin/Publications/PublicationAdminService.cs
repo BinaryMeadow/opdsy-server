@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Opdsy.Server.Admin.OnlineMetadata;
 using Opdsy.Server.Data;
+using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Publications;
 using Opdsy.Server.Library.Scanning;
@@ -10,9 +12,11 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
 {
     public const int MaxTake = 200;
 
-    public async Task<PagedResult<PublicationListItem>> ListAsync(string? query, int? libraryId, int skip, int take, CancellationToken cancellationToken)
+    public async Task<PagedResult<PublicationListItem>> ListAsync(PublicationListQuery request, CancellationToken cancellationToken)
     {
-        (skip, take) = Window(skip, take);
+        ArgumentNullException.ThrowIfNull(request);
+        var (skip, take) = Window(request.Skip, request.Take);
+        var query = request.Query;
         var publications = db.Publications.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query))
         {
@@ -21,13 +25,14 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
                 || p.Contributors.Any(c => EF.Functions.Like(c.Contributor!.Name, pattern, "\\")));
         }
 
-        if (libraryId is { } library)
+        if (request.LibraryId is { } library)
         {
             publications = publications.Where(p => p.Files.Any(f => f.LibraryId == library));
         }
 
+        publications = FilterByStatus(publications, request.Status);
         var total = await publications.CountAsync(cancellationToken);
-        var rows = await publications.OrderBy(p => p.SortTitle ?? p.Title).ThenBy(p => p.Id).Skip(skip).Take(take)
+        var rows = await Sort(publications, request.Sort).Skip(skip).Take(take)
             .Select(p => new
             {
                 p.Id,
@@ -37,11 +42,42 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
                 p.Modified,
                 p.UnavailableSince,
                 HasOverride = p.MetadataOverride != null,
+                HasSuggestion = db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Pending),
                 Files = p.Files.Count,
             })
             .ToListAsync(cancellationToken);
         return new PagedResult<PublicationListItem>(total, skip, take, [.. rows.Select(r =>
-            new PublicationListItem(r.Id, r.Title, r.Authors.Count == 0 ? null : string.Join(", ", r.Authors), r.Language, r.Modified, r.UnavailableSince is not null, r.HasOverride, r.Files))]);
+            new PublicationListItem(r.Id, r.Title, r.Authors.Count == 0 ? null : string.Join(", ", r.Authors), r.Language, r.Modified, r.UnavailableSince is not null, r.HasOverride, r.Files, r.HasSuggestion))]);
+    }
+
+    private IQueryable<Publication> FilterByStatus(IQueryable<Publication> publications, string? status) => status switch
+    {
+        PublicationListStatus.Suggested => publications.Where(p => db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Pending)),
+        PublicationListStatus.Edited => publications.Where(p => p.MetadataOverride != null),
+        PublicationListStatus.NotEdited => publications.Where(p => p.MetadataOverride == null),
+        PublicationListStatus.Unavailable => publications.Where(p => p.UnavailableSince != null),
+        _ => publications,
+    };
+
+    private IQueryable<Publication> Sort(IQueryable<Publication> publications, string? sort) => sort switch
+    {
+        PublicationListSort.TitleDescending => publications.OrderByDescending(p => p.SortTitle ?? p.Title).ThenByDescending(p => p.Id),
+        PublicationListSort.Author => publications
+            .OrderBy(p => p.Contributors.Where(c => c.Role == Metadata.ContributorRoles.Author).OrderBy(c => c.Position).Select(c => c.Contributor!.SortAs ?? c.Contributor.Name).FirstOrDefault() == null)
+            .ThenBy(p => p.Contributors.Where(c => c.Role == Metadata.ContributorRoles.Author).OrderBy(c => c.Position).Select(c => c.Contributor!.SortAs ?? c.Contributor.Name).FirstOrDefault())
+            .ThenBy(p => p.SortTitle ?? p.Title).ThenBy(p => p.Id),
+        PublicationListSort.Added => NewestFirst(publications, db.Database.SqlQuery<SortKey>($"SELECT Id, Added AS Key FROM Publications")),
+        PublicationListSort.Modified => NewestFirst(publications, db.Database.SqlQuery<SortKey>($"SELECT Id, Modified AS Key FROM Publications")),
+        _ => publications.OrderBy(p => p.SortTitle ?? p.Title).ThenBy(p => p.Id),
+    };
+
+    private static IQueryable<Publication> NewestFirst(IQueryable<Publication> publications, IQueryable<SortKey> keys) =>
+        publications.OrderByDescending(p => keys.Where(k => k.Id == p.Id).Select(k => k.Key).FirstOrDefault()).ThenByDescending(p => p.Id);
+
+    private sealed class SortKey
+    {
+        public int Id { get; init; }
+        public string Key { get; init; } = string.Empty;
     }
 
     public async Task<PagedResult<FileListItem>> FilesAsync(string state, int? libraryId, int skip, int take, CancellationToken cancellationToken)
