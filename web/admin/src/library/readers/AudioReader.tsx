@@ -290,6 +290,7 @@ export function AudioReader(props: AudioReaderProps): ReactNode {
           onSeekTo={player.seekTo}
           onSeek={player.seek}
           onToggle={player.toggle}
+          listed={book.chapters.length > 1 || book.tracks.length > 1}
         >
           <AudioContents
             book={book}

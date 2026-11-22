@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cx } from '../../components/format';
 import { Icon } from '../../components/Icon';
 import styles from './audio.module.css';
 import { AudioTransport, SpeedPicker } from './AudioControls';
@@ -22,6 +23,7 @@ export interface AudioStageProps {
   onSeekTo: (absolute: number) => void;
   onSeek: (delta: number) => void;
   onToggle: () => void;
+  listed: boolean;
   children?: ReactNode;
 }
 
@@ -42,12 +44,19 @@ function Artwork({ cover }: { cover: string | null }): ReactNode {
 
 export function AudioStage(props: AudioStageProps): ReactNode {
   const { t } = useTranslation();
-  const { playing } = props;
+  const { playing, listed } = props;
+  const spectrum = <Spectrum audioRef={props.audioRef} playing={playing} />;
   return (
-    <section className={styles.stage} aria-label={t('library.reader.nowPlaying')}>
-      <Artwork cover={props.cover} />
+    <section
+      className={cx(styles.stage, listed && styles.listed)}
+      aria-label={t('library.reader.nowPlaying')}
+    >
+      <div className={styles.visual}>
+        <Artwork cover={props.cover} />
+        {listed ? spectrum : null}
+      </div>
       <div className={styles.console}>
-        <Spectrum audioRef={props.audioRef} playing={playing} />
+        {listed ? null : spectrum}
         <div className={styles.details}>
           <p className={styles.status} aria-live="polite">
             {playing ? t('library.reader.nowPlaying') : t('library.reader.paused')}

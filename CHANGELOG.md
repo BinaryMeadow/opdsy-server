@@ -211,6 +211,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- On wide screens, audiobooks with chapters or several tracks show the visualiser under the cover and give the chapter list the full height of the right-hand column, instead of squeezing the visualiser above the title.
 - Online metadata results in the book's language are ranked above translations with the same title, so an English audiobook no longer matches a French or German edition first. Titles are compared without "(Unabridged)" or ": A Novel".
 - Formatting such as `<b>` in descriptions from audiobook tags, Hardcover, ComicInfo and other plain-text sources is kept as formatting instead of being shown as text, and the metadata edit form shows descriptions as plain text. Descriptions already stored are corrected by a rescan or by applying the metadata again.
 - The Create app password button now lines up with the Name box instead of the hint text below it.
