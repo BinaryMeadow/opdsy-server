@@ -6,7 +6,7 @@ using Opdsy.Server.Opds.Access;
 
 namespace Opdsy.Server.Opds.Feeds;
 
-internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope)
+internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, CatalogueModifiedCache modified)
 {
     private const string ModifiedSql =
         "SELECT MAX(v) AS Value FROM ("
@@ -52,7 +52,10 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope)
     public Task<bool> LibraryExistsAsync(int id, CancellationToken cancellationToken) =>
         db.Libraries.AnyAsync(l => l.Id == id, cancellationToken);
 
-    public async Task<DateTimeOffset> CatalogueModifiedAsync(CancellationToken cancellationToken)
+    public Task<DateTimeOffset> CatalogueModifiedAsync(CancellationToken cancellationToken) =>
+        modified.GetAsync(LoadCatalogueModifiedAsync, cancellationToken);
+
+    private async Task<DateTimeOffset> LoadCatalogueModifiedAsync(CancellationToken cancellationToken)
     {
         var values = await db.Database.SqlQueryRaw<string>(ModifiedSql).ToListAsync(cancellationToken);
         var raw = values.FirstOrDefault();

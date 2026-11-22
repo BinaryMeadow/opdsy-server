@@ -1,5 +1,6 @@
 import type { Chunk, TextMap } from './readAloud';
 import { chunkText, collectText, firstVisible, rangeFor, wordLength } from './readAloud';
+import type { NaturalHandlers, NaturalPlayer } from './naturalPlayer';
 import { createNaturalPlayer } from './naturalPlayer';
 
 const HIGHLIGHT = 'opdsy-tts';
@@ -43,190 +44,241 @@ function follow(win: Window, range: Range): void {
   const rect = range.getBoundingClientRect();
   const height = win.innerHeight;
   if (rect.top < height * 0.1 || rect.bottom > height * 0.85) {
-    win.scrollBy({ top: rect.top - height * 0.3, behavior: 'smooth' });
+    win.scrollBy({
+      top: rect.top - height * 0.3,
+      behavior: win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   }
 }
 
-export function createSpeaker({ frame, settings, onFinished, onFailed }: SpeakerOptions): Speaker {
-  const synth = speechSupported() ? window.speechSynthesis : null;
-  const natural = createNaturalPlayer();
-  let naturalVoice: string | null = null;
-  let generation = 0;
-  let map: TextMap | null = null;
-  let chunks: Chunk[] = [];
-  let offset = 0;
+interface SpeakerState {
+  options: SpeakerOptions;
+  synth: SpeechSynthesis | null;
+  natural: NaturalPlayer;
+  naturalVoice: string | null;
+  generation: number;
+  map: TextMap | null;
+  chunks: Chunk[];
+  offset: number;
+}
 
-  const view = (): (Window & HighlightWindow) | null =>
-    (frame()?.contentWindow as (Window & HighlightWindow) | null | undefined) ?? null;
+function view(state: SpeakerState): (Window & HighlightWindow) | null {
+  return (
+    (state.options.frame()?.contentWindow as (Window & HighlightWindow) | null | undefined) ?? null
+  );
+}
 
-  const clear = (): void => {
-    view()?.CSS?.highlights?.delete(HIGHLIGHT);
-  };
+function clear(state: SpeakerState): void {
+  view(state)?.CSS?.highlights?.delete(HIGHLIGHT);
+}
 
-  const highlight = (start: number, length: number): void => {
-    const win = view();
-    if (win === null || map === null) {
+function highlight(state: SpeakerState, start: number, length: number): void {
+  const win = view(state);
+  if (win === null || state.map === null) {
+    return;
+  }
+  const range = rangeFor(state.map, start, start + length);
+  if (range === null) {
+    return;
+  }
+  if (win.CSS?.highlights !== undefined && win.Highlight !== undefined) {
+    win.CSS.highlights.set(HIGHLIGHT, new win.Highlight(range));
+  }
+  follow(win, range);
+}
+
+function ensure(state: SpeakerState): boolean {
+  const body = state.options.frame()?.contentDocument?.body ?? null;
+  if (state.map === null && body !== null) {
+    state.map = collectText(body);
+    state.chunks = chunkText(state.map.text);
+  }
+  return state.map !== null && state.chunks.length > 0;
+}
+
+function finish(state: SpeakerState): void {
+  state.generation += 1;
+  clear(state);
+  state.offset = 0;
+  state.options.onFinished();
+}
+
+function silence(state: SpeakerState): void {
+  state.synth?.cancel();
+  state.natural.cancel();
+  state.naturalVoice = null;
+}
+
+function fail(state: SpeakerState): void {
+  state.generation += 1;
+  silence(state);
+  clear(state);
+  state.options.onFailed();
+}
+
+function createUtterance(text: string, { rate, voice }: SpeakerSettings): SpeechSynthesisUtterance {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = rate;
+  if (voice !== null) {
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+  }
+  return utterance;
+}
+
+interface Turn {
+  current: number;
+  start: number;
+  chunk: Chunk;
+}
+
+function speakBrowser(state: SpeakerState, { current, start, chunk }: Turn, text: string): void {
+  if (state.synth === null) {
+    finish(state);
+    return;
+  }
+  const utterance = createUtterance(text.slice(start, chunk.end), state.options.settings());
+  utterance.onboundary = (event) => {
+    if (current !== state.generation || (event.name !== '' && event.name !== 'word')) {
       return;
     }
-    const range = rangeFor(map, start, start + length);
-    if (range === null) {
-      return;
-    }
-    if (win.CSS?.highlights !== undefined && win.Highlight !== undefined) {
-      win.CSS.highlights.set(HIGHLIGHT, new win.Highlight(range));
-    }
-    follow(win, range);
-  };
-
-  const ensure = (): boolean => {
-    const body = frame()?.contentDocument?.body ?? null;
-    if (map === null && body !== null) {
-      map = collectText(body);
-      chunks = chunkText(map.text);
-    }
-    return map !== null && chunks.length > 0;
-  };
-
-  const finish = (): void => {
-    generation += 1;
-    clear();
-    offset = 0;
-    onFinished();
-  };
-
-  const silence = (): void => {
-    synth?.cancel();
-    natural.cancel();
-    naturalVoice = null;
-  };
-
-  const speakBrowser = (current: number, start: number, chunk: Chunk, text: string): void => {
-    if (synth === null) {
-      finish();
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text.slice(start, chunk.end));
-    const { rate, voice } = settings();
-    utterance.rate = rate;
-    if (voice !== null) {
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-    }
-    utterance.onboundary = (event) => {
-      if (current !== generation || (event.name !== '' && event.name !== 'word')) {
-        return;
-      }
-      offset = start + event.charIndex;
-      highlight(offset, event.charLength > 0 ? event.charLength : wordLength(text, offset));
-    };
-    utterance.onend = () => {
-      if (current === generation) {
-        speakFrom(chunk.end);
-      }
-    };
-    synth.speak(utterance);
-  };
-
-  const speakNatural = (current: number, start: number, chunk: Chunk, voice: string): void => {
-    const text = map?.text ?? '';
-    const next = chunks[chunks.indexOf(chunk) + 1];
-    naturalVoice = voice;
-    natural.play(
-      {
-        text: text.slice(start, chunk.end),
-        next: next === undefined ? null : text.slice(next.start, next.end),
-        voice,
-        rate: settings().rate,
-      },
-      {
-        onWord: (index, length) => {
-          if (current === generation) {
-            offset = start + index;
-            highlight(offset, length);
-          }
-        },
-        onEnd: () => {
-          if (current === generation) {
-            speakFrom(chunk.end);
-          }
-        },
-        onError: () => {
-          if (current === generation) {
-            generation += 1;
-            silence();
-            clear();
-            onFailed();
-          }
-        },
-      },
+    state.offset = start + event.charIndex;
+    highlight(
+      state,
+      state.offset,
+      event.charLength > 0 ? event.charLength : wordLength(text, state.offset),
     );
   };
+  utterance.onend = () => {
+    if (current === state.generation) {
+      speakFrom(state, chunk.end);
+    }
+  };
+  state.synth.speak(utterance);
+}
 
-  function speakFrom(at: number): void {
-    generation += 1;
-    const current = generation;
-    silence();
-    const chunk = chunks.find((item) => item.end > at);
-    if (map === null || chunk === undefined) {
-      finish();
-      return;
-    }
-    const start = Math.max(at, chunk.start);
-    offset = start;
-    highlight(start, wordLength(map.text, start));
-    const voice = settings().natural;
-    if (voice === null) {
-      speakBrowser(current, start, chunk, map.text);
-    } else {
-      speakNatural(current, start, chunk, voice);
-    }
+function naturalHandlers(state: SpeakerState, { current, start, chunk }: Turn): NaturalHandlers {
+  return {
+    onWord: (index, length) => {
+      if (current === state.generation) {
+        state.offset = start + index;
+        highlight(state, state.offset, length);
+      }
+    },
+    onEnd: () => {
+      if (current === state.generation) {
+        speakFrom(state, chunk.end);
+      }
+    },
+    onError: () => {
+      if (current === state.generation) {
+        fail(state);
+      }
+    },
+  };
+}
+
+function speakNatural(state: SpeakerState, turn: Turn, voice: string): void {
+  const { start, chunk } = turn;
+  const text = state.map?.text ?? '';
+  const next = state.chunks[state.chunks.indexOf(chunk) + 1];
+  state.naturalVoice = voice;
+  state.natural.play(
+    {
+      text: text.slice(start, chunk.end),
+      next: next === undefined ? null : text.slice(next.start, next.end),
+      voice,
+      rate: state.options.settings().rate,
+    },
+    naturalHandlers(state, turn),
+  );
+}
+
+function speakFrom(state: SpeakerState, at: number): void {
+  state.generation += 1;
+  const current = state.generation;
+  silence(state);
+  const chunk = state.chunks.find((item) => item.end > at);
+  if (state.map === null || chunk === undefined) {
+    finish(state);
+    return;
   }
+  const start = Math.max(at, chunk.start);
+  state.offset = start;
+  highlight(state, start, wordLength(state.map.text, start));
+  const voice = state.options.settings().natural;
+  if (voice === null) {
+    speakBrowser(state, { current, start, chunk }, state.map.text);
+  } else {
+    speakNatural(state, { current, start, chunk }, voice);
+  }
+}
 
+function naturalActive(state: SpeakerState): boolean {
+  return state.naturalVoice !== null && state.naturalVoice === state.options.settings().natural;
+}
+
+function continueSpeaking(state: SpeakerState): void {
+  if (ensure(state)) {
+    speakFrom(state, state.offset);
+  }
+}
+
+export function createSpeaker(options: SpeakerOptions): Speaker {
+  const state: SpeakerState = {
+    options,
+    synth: speechSupported() ? window.speechSynthesis : null,
+    natural: createNaturalPlayer(),
+    naturalVoice: null,
+    generation: 0,
+    map: null,
+    chunks: [],
+    offset: 0,
+  };
   return {
     start: (fromVisible) => {
-      if (!ensure() || map === null) {
+      if (!ensure(state) || state.map === null) {
         return false;
       }
-      speakFrom(fromVisible ? firstVisible(map, view()?.innerHeight ?? 0) : offset);
+      speakFrom(
+        state,
+        fromVisible ? firstVisible(state.map, view(state)?.innerHeight ?? 0) : state.offset,
+      );
       return true;
     },
     resume: () => {
-      if (naturalVoice !== null && naturalVoice === settings().natural && natural.resume()) {
+      if (naturalActive(state) && state.natural.resume()) {
         return;
       }
-      if (ensure()) {
-        speakFrom(offset);
-      }
+      continueSpeaking(state);
     },
     pause: () => {
-      if (naturalVoice !== null) {
-        natural.pause();
+      if (state.naturalVoice !== null) {
+        state.natural.pause();
         return;
       }
-      generation += 1;
-      synth?.cancel();
+      state.generation += 1;
+      state.synth?.cancel();
     },
     stop: () => {
-      generation += 1;
-      silence();
-      clear();
-      offset = 0;
+      state.generation += 1;
+      silence(state);
+      clear(state);
+      state.offset = 0;
     },
     reset: () => {
-      generation += 1;
-      silence();
-      map = null;
-      chunks = [];
-      offset = 0;
+      state.generation += 1;
+      silence(state);
+      state.map = null;
+      state.chunks = [];
+      state.offset = 0;
     },
     restart: () => {
-      if (naturalVoice !== null && naturalVoice === settings().natural) {
-        natural.setRate(settings().rate);
+      if (naturalActive(state)) {
+        state.natural.setRate(state.options.settings().rate);
         return;
       }
-      if (ensure()) {
-        speakFrom(offset);
-      }
+      continueSpeaking(state);
     },
   };
 }

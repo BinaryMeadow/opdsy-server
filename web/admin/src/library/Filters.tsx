@@ -1,9 +1,9 @@
 import type { ReactNode, RefObject } from 'react';
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../components/format';
 import { Icon } from '../components/Icon';
-import { useDismiss } from '../hooks/useDismiss';
+import { useDisclosure } from '../hooks/useDisclosure';
 import type { SearchableFacet } from './api';
 import type { OptionsProps } from './FacetOptions';
 import { FacetOptions, FacetSearch } from './FacetOptions';
@@ -36,6 +36,39 @@ interface GroupProps {
   onChange: (key: FilterKey, value: string | null) => void;
 }
 
+interface TriggerProps {
+  trigger: RefObject<HTMLButtonElement | null>;
+  title: string;
+  current: string | undefined;
+  open: boolean;
+  panelId: string;
+  onToggle: () => void;
+}
+
+function FacetTrigger({
+  trigger,
+  title,
+  current,
+  open,
+  panelId,
+  onToggle,
+}: TriggerProps): ReactNode {
+  return (
+    <button
+      ref={trigger}
+      type="button"
+      className={cx(styles.trigger, current !== undefined && styles.triggerActive)}
+      aria-expanded={open}
+      aria-controls={panelId}
+      onClick={onToggle}
+    >
+      <span>{title}</span>
+      {current === undefined ? null : <span className={styles.triggerValue}>{current}</span>}
+      <Icon name="chevron-down" size={16} className={styles.chevron} />
+    </button>
+  );
+}
+
 function FacetMenu({
   title,
   name,
@@ -45,38 +78,23 @@ function FacetMenu({
   searchable,
   onChange,
 }: GroupProps): ReactNode {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
-  const close = useCallback((refocus: boolean) => {
-    setOpen(false);
-    if (refocus) {
-      trigger.current?.focus();
-    }
-  }, []);
-  useDismiss(open, close, root);
+  const { open, setOpen, root, trigger, id: panelId, close } = useDisclosure<HTMLDivElement>();
   const [panel, alignEnd] = usePanelAlignment(open);
   if (values.length === 0) {
     return null;
   }
-  const current = values.find((value) => value.value === active)?.label;
   return (
     <div ref={root} className={styles.facet}>
-      <button
-        ref={trigger}
-        type="button"
-        className={cx(styles.trigger, current !== undefined && styles.triggerActive)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => {
+      <FacetTrigger
+        trigger={trigger}
+        title={title}
+        current={values.find((value) => value.value === active)?.label}
+        open={open}
+        panelId={panelId}
+        onToggle={() => {
           setOpen(!open);
         }}
-      >
-        <span>{title}</span>
-        {current === undefined ? null : <span className={styles.triggerValue}>{current}</span>}
-        <Icon name="chevron-down" size={16} className={styles.chevron} />
-      </button>
+      />
       {open ? (
         <div
           ref={panel}
@@ -86,7 +104,6 @@ function FacetMenu({
           aria-label={title}
         >
           <FacetPanelBody
-            title={title}
             values={values}
             active={active}
             state={state}
@@ -103,31 +120,16 @@ function FacetMenu({
 }
 
 interface BodyProps extends OptionsProps {
-  title: string;
   state: BrowseState;
   searchable: SearchableFacet | undefined;
 }
 
-function FacetPanelBody({
-  title,
-  values,
-  active,
-  state,
-  searchable,
-  onPick,
-}: BodyProps): ReactNode {
+function FacetPanelBody({ values, active, state, searchable, onPick }: BodyProps): ReactNode {
   if (searchable === undefined) {
     return <FacetOptions values={values} active={active} onPick={onPick} />;
   }
   return (
-    <FacetSearch
-      kind={searchable}
-      title={title}
-      state={state}
-      values={values}
-      active={active}
-      onPick={onPick}
-    />
+    <FacetSearch kind={searchable} state={state} values={values} active={active} onPick={onPick} />
   );
 }
 

@@ -7,6 +7,7 @@ import { Checkbox } from '../components/Field';
 import { ErrorMessage } from '../components/Feedback';
 import { formatBytes } from '../components/format';
 import { Icon } from '../components/Icon';
+import { TableWrap } from '../components/TableWrap';
 import styles from '../styles/ui.module.css';
 
 function VoiceRow({ packId, voice }: { packId: string; voice: VoiceEntry }): ReactNode {
@@ -72,8 +73,9 @@ export function VoiceList({ pack }: { pack: VoicePack }): ReactNode {
         onChange={setShowAll}
         hint={t('voices.showAllHint')}
       />
-      <div className={styles.tableWrap}>
+      <TableWrap label={t('voices.title')}>
         <table className={styles.table}>
+          <caption className={styles.visuallyHidden}>{t('voices.title')}</caption>
           <thead>
             <tr>
               <th scope="col">{t('voices.voice')}</th>
@@ -91,7 +93,7 @@ export function VoiceList({ pack }: { pack: VoicePack }): ReactNode {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
     </div>
   );
 }

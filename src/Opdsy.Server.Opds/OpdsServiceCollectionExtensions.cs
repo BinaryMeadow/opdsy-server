@@ -24,6 +24,7 @@ public static class OpdsServiceCollectionExtensions
         services.TryAddScoped<NavigationFeeds>();
         services.TryAddScoped<PublicationFeeds>();
         services.TryAddSingleton<FeedSummaryCache>();
+        services.TryAddSingleton<CatalogueModifiedCache>();
         services.TryAddScoped<FolderFeeds>();
         services.TryAddScoped<Progress.ProgressionStore>();
         services.TryAddScoped<PseCatalogue>();

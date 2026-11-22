@@ -14,6 +14,7 @@ internal sealed class PocketEngine : IDisposable
     private const int LatentSize = 32;
     private const int EmbeddingSize = 1024;
     private const int SentencePauseSamples = SampleRate / 4;
+    private static readonly float[] SentencePause = new float[SentencePauseSamples];
     private const float EosThreshold = -4f;
     private const int CachedVoices = 3;
 
@@ -60,7 +61,7 @@ internal sealed class PocketEngine : IDisposable
         _steps = manifest.LsdSteps;
     }
 
-    public float[] Synthesise(string text, string voiceKey, string voicePath, CancellationToken cancellationToken)
+    public List<float> Synthesise(string text, string voiceKey, string voicePath, CancellationToken cancellationToken)
     {
         var voice = VoiceState(voiceKey, voicePath);
         var samples = new List<float>(SampleRate * 4);
@@ -78,11 +79,11 @@ internal sealed class PocketEngine : IDisposable
             Generate(ids, voice, frames, eosExtra, samples, cancellationToken);
             if (chunk.SentenceEnd)
             {
-                samples.AddRange(new float[SentencePauseSamples]);
+                samples.AddRange(SentencePause);
             }
         }
 
-        return [.. samples];
+        return samples;
     }
 
     public void Dispose()

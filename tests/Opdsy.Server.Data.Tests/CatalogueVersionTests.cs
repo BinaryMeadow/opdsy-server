@@ -60,6 +60,24 @@ public sealed class CatalogueVersionTests : IDisposable
         Assert.True(version.Progress > progress);
     }
 
+    [Fact]
+    public async Task Scan_writes_bump_the_scan_version_only()
+    {
+        await InitialiseAsync();
+        await WriteAsync(db => db.Libraries.Add(new Library { Name = "Fiction", RootPath = "fiction", CreatedAt = DateTimeOffset.UnixEpoch }));
+        var version = services.GetRequiredService<CatalogueVersion>();
+        var (catalogue, progress, scans) = (version.Catalogue, version.Progress, version.Scans);
+
+        await WriteAsync(async db =>
+        {
+            var library = await db.Libraries.SingleAsync(Token);
+            db.LibraryScans.Add(new LibraryScan { LibraryId = library.Id, StartedAt = DateTimeOffset.UnixEpoch, CompletedAt = DateTimeOffset.UnixEpoch });
+        });
+
+        Assert.Equal((catalogue, progress), (version.Catalogue, version.Progress));
+        Assert.True(version.Scans > scans);
+    }
+
     public void Dispose()
     {
         services.Dispose();

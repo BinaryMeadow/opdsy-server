@@ -5,5 +5,37 @@
   },
   "rules": {
     "complexity-crap": "off"
+  },
+  "boundaries": {
+    "zones": [
+      { "name": "api", "patterns": ["src/api/**"] },
+      { "name": "hooks", "patterns": ["src/hooks/**"] },
+      { "name": "i18n", "patterns": ["src/i18n/**"] },
+      { "name": "styles", "patterns": ["src/styles/**"] },
+      { "name": "theme", "patterns": ["src/theme/**"] },
+      { "name": "qr", "patterns": ["src/qr/**"] },
+      { "name": "store", "patterns": ["src/store/**"] },
+      { "name": "components", "patterns": ["src/components/**"] },
+      { "name": "library", "patterns": ["src/library/**"] },
+      { "name": "pages", "patterns": ["src/pages/**"] }
+    ],
+    "rules": [
+      { "from": "api", "allow": ["i18n"] },
+      { "from": "hooks", "allow": [] },
+      { "from": "i18n", "allow": [] },
+      { "from": "styles", "allow": [] },
+      { "from": "theme", "allow": ["styles"] },
+      { "from": "qr", "allow": [] },
+      { "from": "store", "allow": ["i18n", "theme"] },
+      { "from": "components", "allow": ["api", "hooks", "i18n", "styles", "qr"] },
+      {
+        "from": "library",
+        "allow": ["api", "hooks", "i18n", "styles", "theme", "store", "components", "pages"]
+      },
+      {
+        "from": "pages",
+        "allow": ["api", "hooks", "i18n", "styles", "theme", "store", "components", "library"]
+      }
+    ]
   }
 }

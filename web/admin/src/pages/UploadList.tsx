@@ -25,8 +25,9 @@ function Row({ item }: { item: QueueItem }): ReactNode {
       <span className={local.fileText}>
         <span className={local.fileName}>{item.file.name}</span>
         <span className={styles.caption}>
-          {formatBytes(item.file.size)}
-          {detail === null || detail === undefined ? null : ` · ${detail}`}
+          {detail === null || detail === undefined
+            ? formatBytes(item.file.size)
+            : t('uploads.fileDetail', { size: formatBytes(item.file.size), detail })}
         </span>
       </span>
       {item.state === 'uploading' ? (

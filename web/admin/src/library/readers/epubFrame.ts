@@ -1,6 +1,8 @@
 import { publicationPath } from '../api';
 
-export type EpubTheme = 'light' | 'dark' | 'sepia' | 'black';
+export const EPUB_THEMES = ['light', 'sepia', 'dark', 'black'] as const;
+
+export type EpubTheme = (typeof EPUB_THEMES)[number];
 
 export function resourceUrl(publicationId: number, href: string): string {
   const [path = '', fragment] = href.split('#', 2);

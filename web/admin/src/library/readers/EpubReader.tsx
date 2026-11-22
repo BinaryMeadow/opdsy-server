@@ -5,14 +5,22 @@ import type { EpubPoint, ProgressionDocument } from '../progression';
 import { epubPoint, epubPosition } from '../progression';
 import type { WebEpub } from '../types';
 import type { EpubTheme } from './epubFrame';
-import { applyStyle, resourceHref, resourceUrl, scrollFraction, spineIndex } from './epubFrame';
+import {
+  EPUB_THEMES,
+  applyStyle,
+  resourceHref,
+  resourceUrl,
+  scrollFraction,
+  spineIndex,
+} from './epubFrame';
 import { EpubControls, EpubFooter } from './EpubControls';
 import { DefineLayer } from './DefineLayer';
 import { EpubToc } from './EpubToc';
 import { ReadAloudBar } from './ReadAloudBar';
+import { isNavigationKeyIgnored, linkAction } from './readerEvents';
 import styles from './reader.module.css';
 import { ReaderShell } from './ReaderShell';
-import { usePreference } from './usePreference';
+import { oneOf, usePreference } from './usePreference';
 import { useProgressionSaver } from './useProgressionSaver';
 
 interface EpubReaderProps {
@@ -26,8 +34,12 @@ function defaultTheme(): EpubTheme {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
+function isFontSize(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 70 && value <= 220;
+}
+
 function chapterKey(event: KeyboardEvent, rtl: boolean): number {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement) {
+  if (isNavigationKeyIgnored(event)) {
     return 0;
   }
   if (event.key === 'ArrowRight') {
@@ -86,10 +98,13 @@ function wireFrame({ element, publicationId, spine, target, setPoint, onKey }: F
     if (link === null) {
       return;
     }
-    const url = new URL(link, win.location.href);
-    if (url.origin !== window.location.origin) {
-      event.preventDefault();
-      window.open(url.href, '_blank', 'noopener,noreferrer');
+    const action = linkAction(link, win.location.href, window.location.origin);
+    if (action.kind === 'follow') {
+      return;
+    }
+    event.preventDefault();
+    if (action.kind === 'open') {
+      window.open(action.href, '_blank', 'noopener,noreferrer');
     }
   });
   doc.addEventListener('keydown', onKey);
@@ -128,8 +143,12 @@ function useEpubState(spine: WebEpub['spine'], initial: ProgressionDocument | nu
     fragment: null,
     fraction: point.fraction,
   }));
-  const [theme, setTheme] = usePreference<EpubTheme>('epub.theme', defaultTheme());
-  const [fontSize, setFontSize] = usePreference<number>('epub.fontSize', 110);
+  const [theme, setTheme] = usePreference<EpubTheme>(
+    'epub.theme',
+    defaultTheme(),
+    oneOf(EPUB_THEMES),
+  );
+  const [fontSize, setFontSize] = usePreference<number>('epub.fontSize', 110, isFontSize);
   const [tocOpen, setTocOpen] = useState(false);
   const [speechOpen, setSpeechOpen] = useState(false);
   const [loads, setLoads] = useState(0);

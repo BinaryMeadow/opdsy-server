@@ -16,7 +16,10 @@ public interface ICoverImageSource
 
 public sealed record PageDescriptor(string MediaType, int? Width, int? Height);
 
-public sealed record PageImage(byte[] Data, string MediaType, int? Width, int? Height);
+public sealed record PageImage(byte[] Data, string MediaType, int? Width, int? Height)
+{
+    public Stream? Content { get; init; }
+}
 
 public interface IPublicationPageSource
 {

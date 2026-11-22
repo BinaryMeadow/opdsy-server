@@ -22,30 +22,31 @@ function levelClass(level: string): string | undefined {
   return value === 'warning' ? styles.badgeWarning : styles.badge;
 }
 
-function LogTable({ items }: { items: readonly LogItem[] }): ReactNode {
-  const { t } = useTranslation();
+interface EntryListProps<T> {
+  items: readonly T[];
+  label: string;
+  testId: string;
+  emptyMessage: string;
+  renderEntry: (item: T) => ReactNode;
+}
+
+function EntryList<T extends { id: number | string }>({
+  items,
+  label,
+  testId,
+  emptyMessage,
+  renderEntry,
+}: EntryListProps<T>): ReactNode {
   if (items.length === 0) {
-    return <p className={styles.muted}>{t('logs.none')}</p>;
+    return <p className={styles.muted}>{emptyMessage}</p>;
   }
   return (
     <Paged items={items} take={25}>
       {(visible) => (
-        <ol className={logStyles.entries} aria-label={t('logs.server')} data-testid="log-table">
+        <ol className={logStyles.entries} aria-label={label} data-testid={testId}>
           {visible.map((item) => (
             <li key={item.id} className={logStyles.entry}>
-              <div className={logStyles.entryHeader}>
-                <time dateTime={item.timestamp} className={styles.caption}>
-                  {formatDateTime(item.timestamp)}
-                </time>
-                <span className={levelClass(item.level)}>{item.level}</span>
-              </div>
-              <p className={logStyles.message}>{item.message}</p>
-              {item.category === null ? null : (
-                <span className={styles.caption}>{item.category}</span>
-              )}
-              {item.exception === null ? null : (
-                <pre className={logStyles.exception}>{item.exception}</pre>
-              )}
+              {renderEntry(item)}
             </li>
           ))}
         </ol>
@@ -54,35 +55,70 @@ function LogTable({ items }: { items: readonly LogItem[] }): ReactNode {
   );
 }
 
+function EntryHeader({
+  timestamp,
+  children,
+}: {
+  timestamp: string;
+  children: ReactNode;
+}): ReactNode {
+  return (
+    <div className={logStyles.entryHeader}>
+      <time dateTime={timestamp} className={styles.caption}>
+        {formatDateTime(timestamp)}
+      </time>
+      {children}
+    </div>
+  );
+}
+
+function LogTable({ items }: { items: readonly LogItem[] }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <EntryList
+      items={items}
+      label={t('logs.server')}
+      testId="log-table"
+      emptyMessage={t('logs.none')}
+      renderEntry={(item) => (
+        <>
+          <EntryHeader timestamp={item.timestamp}>
+            <span className={levelClass(item.level)}>{item.level}</span>
+          </EntryHeader>
+          <p className={logStyles.message}>{item.message}</p>
+          {item.category === null ? null : <span className={styles.caption}>{item.category}</span>}
+          {item.exception === null ? null : (
+            <pre className={logStyles.exception}>{item.exception}</pre>
+          )}
+        </>
+      )}
+    />
+  );
+}
+
 function AuditTable({ items }: { items: readonly AuditItem[] }): ReactNode {
   const { t } = useTranslation();
-  if (items.length === 0) {
-    return <p className={styles.muted}>{t('audit.none')}</p>;
-  }
   return (
-    <Paged items={items} take={25}>
-      {(visible) => (
-        <ol className={logStyles.entries} aria-label={t('audit.title')} data-testid="audit-table">
-          {visible.map((item) => (
-            <li key={item.id} className={logStyles.entry}>
-              <div className={logStyles.entryHeader}>
-                <time dateTime={item.occurredAt} className={styles.caption}>
-                  {formatDateTime(item.occurredAt)}
-                </time>
-                <span className={styles.badge}>{item.type}</span>
-              </div>
-              <dl className={styles.definitions}>
-                <dt>{t('audit.user')}</dt>
-                <dd>{item.userName ?? ''}</dd>
-                <dt>{t('audit.address')}</dt>
-                <dd>{item.remoteAddress ?? ''}</dd>
-              </dl>
-              {item.detail === null ? null : <p className={logStyles.message}>{item.detail}</p>}
-            </li>
-          ))}
-        </ol>
+    <EntryList
+      items={items}
+      label={t('audit.title')}
+      testId="audit-table"
+      emptyMessage={t('audit.none')}
+      renderEntry={(item) => (
+        <>
+          <EntryHeader timestamp={item.occurredAt}>
+            <span className={styles.badge}>{item.type}</span>
+          </EntryHeader>
+          <dl className={styles.definitions}>
+            <dt>{t('audit.user')}</dt>
+            <dd>{item.userName ?? ''}</dd>
+            <dt>{t('audit.address')}</dt>
+            <dd>{item.remoteAddress ?? ''}</dd>
+          </dl>
+          {item.detail === null ? null : <p className={logStyles.message}>{item.detail}</p>}
+        </>
       )}
-    </Paged>
+    />
   );
 }
 

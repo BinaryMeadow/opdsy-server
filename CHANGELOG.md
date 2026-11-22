@@ -143,6 +143,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- A run of failed sign-ins now locks the account only for the address the attempts came from, so someone elsewhere can no longer lock the owner out of the admin screen or their reading apps. App passwords keep working while an account is locked; the limit of 20 failures per address is unchanged.
+- Faster serving: the cover and page cache no longer re-sorts on every write or touches the disk on every hit, comic pages need one database query and stream from the cache, EPUB resources reuse the checked book layout, OPDS feeds no longer scan four tables on every request, recently spoken sentences are kept so replays are instant, and the web interface's scripts and styles and the OPDS 1.2 feeds are compressed with Brotli or gzip. Signed in API responses are not compressed.
+- The web interface loads each reader and admin screen only when it is opened.
+- Only complete translations are picked from the browser language or offered in the language menu, so readers no longer get a mostly English page laid out for another language.
+- Accessibility: the reader's light and sepia themes have their own accent and error colours, faint and violet text in the dark theme has more contrast, arrow keys in the reader's drop down menus change the option rather than the page, the contents and definition panels move focus in and give it back when closed, reduced motion is respected everywhere, focus moves to the page heading after navigation, and the book table's select all box shows a part selected state.
 - Buttons, dropdowns, search boxes and chips have slightly rounded corners that match the icon boxes, instead of fully round ends.
 - On a book's page in the web library, the top of the cover now lines up with the title on wide screens, however long the description is.
 - The About page also covers reading apps and their addresses, users and access, how books are found, online metadata and your data, and shows how long the server has been running.
@@ -195,6 +200,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- The EPUB reader only opens `http:`, `https:` and `mailto:` links from book content.
+- The audiobook visualiser closes its audio context when the player closes.
+- The system media controls' play and pause buttons no longer toggle, so pressing play while audio is playing keeps it playing.
+- Saved reader settings are checked before use, and the app still starts in English if a translation file fails to load.
 - Book pages in the web library show a replaced cover straight away instead of the browser's cached old one.
 - The publication edit form now shows the book's current values instead of empty fields. Only the fields you change are saved as edits.
 - Deleting a duplicate now removes it from the duplicates list straight away, and the deleted copy no longer appears under Files needing attention as missing.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import english from './locales/en-GB.json';
+import { COMPLETE_LANGUAGES } from './languages';
 
 interface Catalogue {
   [key: string]: string | Catalogue;
@@ -118,6 +119,16 @@ describe('translation catalogues', () => {
           expect(variables(text), `${path} ${key}`).toEqual(variables(english));
         }
       }
+    }
+  });
+
+  it('only treats well covered catalogues as complete', () => {
+    for (const code of COMPLETE_LANGUAGES) {
+      const catalogue = locales[`./locales/${code}.json`];
+      expect(catalogue, code).toBeDefined();
+      const keys = flatten(catalogue ?? {});
+      const covered = [...source.keys()].filter((key) => keys.has(key)).length;
+      expect(covered / source.size, code).toBeGreaterThanOrEqual(0.95);
     }
   });
 });

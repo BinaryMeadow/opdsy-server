@@ -7,6 +7,31 @@ public sealed class SpeechTextTests
     private static int Words(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
     [Fact]
+    public void Speech_cache_keeps_recent_clips_within_its_entry_and_byte_limits()
+    {
+        var cache = new SpeechCache(2, 100);
+        cache.Add("pack", "pack/a", "Hello.", new byte[40]);
+        cache.Add("pack", "pack/b", "Hello.", new byte[40]);
+        Assert.NotNull(cache.Get("pack", "pack/a", "Hello."));
+
+        cache.Add("pack", "pack/a", "Again.", new byte[40]);
+        cache.Add("other", "other/a", "Hello.", new byte[200]);
+
+        Assert.Equal(2, cache.Count);
+        Assert.NotNull(cache.Get("pack", "pack/a", "Hello."));
+        Assert.Null(cache.Get("pack", "pack/b", "Hello."));
+        Assert.NotNull(cache.Get("pack", "pack/a", "Again."));
+        Assert.Null(cache.Get("other", "other/a", "Hello."));
+
+        cache.Add("pack", "pack/c", "Big.", new byte[90]);
+        Assert.Equal(1, cache.Count);
+
+        cache.Clear();
+        Assert.Equal(0, cache.Count);
+        Assert.Null(cache.Get("pack", "pack/c", "Big."));
+    }
+
+    [Fact]
     public void Sentences_split_on_endings_but_not_abbreviations_or_ellipses()
     {
         var sentences = PocketText.SplitSentences("Mr. Smith waited... Then he left! Did she follow? Yes.");

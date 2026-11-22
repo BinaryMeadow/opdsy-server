@@ -12,6 +12,7 @@ const GAP = 3;
 
 interface Graph {
   context: AudioContext;
+  source: MediaElementAudioSourceNode;
   analyser: AnalyserNode;
 }
 
@@ -45,7 +46,7 @@ function connect(element: HTMLMediaElement): void {
   void context
     .resume()
     .then(() => {
-      if (context.state !== 'running') {
+      if (context.state !== 'running' || !pending.has(element)) {
         pending.delete(element);
         void context.close();
         return;
@@ -55,13 +56,26 @@ function connect(element: HTMLMediaElement): void {
       analyser.smoothingTimeConstant = 0.7;
       analyser.minDecibels = -85;
       analyser.maxDecibels = -30;
-      context.createMediaElementSource(element).connect(analyser);
+      const source = context.createMediaElementSource(element);
+      source.connect(analyser);
       analyser.connect(context.destination);
-      graphs.set(element, { context, analyser });
+      graphs.set(element, { context, source, analyser });
     })
     .catch(() => {
       pending.delete(element);
     });
+}
+
+function release(element: HTMLMediaElement): void {
+  pending.delete(element);
+  const graph = graphs.get(element);
+  if (graph === undefined) {
+    return;
+  }
+  graphs.delete(element);
+  graph.source.disconnect();
+  graph.analyser.disconnect();
+  void graph.context.close().catch(() => undefined);
 }
 
 function readPalette(element: HTMLElement): Palette {
@@ -187,6 +201,9 @@ function useConnectOnGesture(audioRef: RefObject<HTMLAudioElement | null>): void
       window.removeEventListener('pointerdown', prime, true);
       window.removeEventListener('keydown', prime, true);
       element?.removeEventListener('play', prime);
+      if (element !== null && !element.isConnected) {
+        release(element);
+      }
     };
   }, [audioRef]);
 }

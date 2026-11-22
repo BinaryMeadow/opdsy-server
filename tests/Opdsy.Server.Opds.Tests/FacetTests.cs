@@ -152,6 +152,40 @@ public sealed class FacetTests
     }
 
     [Fact]
+    public async Task Catalogue_modified_time_is_reused_until_a_catalogue_progress_or_scan_write()
+    {
+        await using var host = await OpdsTestHost.StartAsync();
+        var cache = host.Services.GetRequiredService<Feeds.CatalogueModifiedCache>();
+        var loads = 0;
+        Task<DateTimeOffset> Load(CancellationToken _)
+        {
+            loads++;
+            return Task.FromResult(DateTimeOffset.UnixEpoch);
+        }
+
+        await cache.GetAsync(Load, Token);
+        await cache.GetAsync(Load, Token);
+        Assert.Equal(1, loads);
+
+        await host.SeedAsync(db =>
+        {
+            db.Libraries.Add(new Library { Name = "Scanned", RootPath = "scanned", CreatedAt = Seed.Time });
+            return Task.CompletedTask;
+        });
+        await cache.GetAsync(Load, Token);
+        Assert.Equal(2, loads);
+
+        await host.SeedAsync(async db =>
+        {
+            var library = await db.Libraries.FirstAsync(Token);
+            db.LibraryScans.Add(new LibraryScan { LibraryId = library.Id, StartedAt = Seed.Time, CompletedAt = Seed.Time });
+        });
+        await cache.GetAsync(Load, Token);
+        await cache.GetAsync(Load, Token);
+        Assert.Equal(3, loads);
+    }
+
+    [Fact]
     public async Task Cached_feed_summaries_follow_catalogue_and_progress_writes()
     {
         await using var host = await StartAsync();

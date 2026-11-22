@@ -5,6 +5,7 @@ import { Navigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api/client';
 import { isAdmin, useSession, useSignIn } from '../api/session';
 import type { Session } from '../api/types';
+import { ExternalRedirect } from '../components/ExternalRedirect';
 import { Loading } from '../components/Feedback';
 import { Field } from '../components/Field';
 import { AuthPage } from '../components/AuthPage';
@@ -36,8 +37,7 @@ interface SignInPageProps {
 function ReaderNotice({ webLibrary }: { webLibrary: boolean }): ReactNode {
   const { t } = useTranslation();
   if (webLibrary) {
-    window.location.assign('/library/');
-    return <Loading />;
+    return <ExternalRedirect to="/library/" />;
   }
   return (
     <AuthPage title={t('signIn.readerTitle')} description={t('signIn.readerNoAdmin')}>
@@ -57,8 +57,7 @@ function sessionGate(
   }
   if (data?.setupRequired === true) {
     if (area === 'library') {
-      window.location.assign('/admin/setup');
-      return <Loading />;
+      return <ExternalRedirect to="/admin/setup" />;
     }
     return <Navigate to="/setup" replace />;
   }

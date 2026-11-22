@@ -69,6 +69,91 @@ function AppPasswordRow({
   );
 }
 
+function CreateForm({ create }: { create: ReturnType<typeof useCreateAppPassword> }): ReactNode {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  return (
+    <form
+      className={formStyles.inlineForm}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim() !== '') {
+          create.mutate(name.trim(), {
+            onSuccess: () => {
+              setName('');
+            },
+          });
+        }
+      }}
+    >
+      <Field
+        label={t('appPasswords.name')}
+        hint={t('appPasswords.nameHint')}
+        info={t('info.appPassword')}
+      >
+        {({ id, describedBy }) => (
+          <input
+            id={id}
+            className={styles.input}
+            aria-describedby={describedBy}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+      <button
+        type="submit"
+        className={styles.primary}
+        disabled={create.isPending || name.trim() === ''}
+      >
+        <Icon name="plus" size={18} />
+        {t('appPasswords.create')}
+      </button>
+    </form>
+  );
+}
+
+function AppPasswordTable({
+  items,
+  onRevoke,
+}: {
+  items: readonly AppPasswordSummary[];
+  onRevoke: (item: AppPasswordSummary) => void;
+}): ReactNode {
+  const { t } = useTranslation();
+  if (items.length === 0) {
+    return <p className={styles.muted}>{t('appPasswords.none')}</p>;
+  }
+  return (
+    <TableWrap label={t('appPasswords.title')}>
+      <table className={styles.table}>
+        <caption className={styles.visuallyHidden}>{t('appPasswords.title')}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('appPasswords.name')}</th>
+            <th scope="col">{t('appPasswords.createdAt')}</th>
+            <th scope="col">{t('appPasswords.lastUsed')}</th>
+            <th scope="col">{t('appPasswords.status')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <AppPasswordRow
+              key={item.id}
+              item={item}
+              onRevoke={() => {
+                onRevoke(item);
+              }}
+            />
+          ))}
+        </tbody>
+      </table>
+    </TableWrap>
+  );
+}
+
 export function AppPasswordsPanel({
   userId,
   userName,
@@ -80,7 +165,6 @@ export function AppPasswordsPanel({
   const list = useAppPasswords(userId);
   const create = useCreateAppPassword(userId);
   const revoke = useRevokeAppPassword(userId);
-  const [name, setName] = useState('');
   const [target, setTarget] = useState<AppPasswordSummary | null>(null);
   return (
     <div className={styles.stack}>
@@ -88,76 +172,9 @@ export function AppPasswordsPanel({
       {create.isSuccess ? <CreatedNotice created={create.data} userName={userName} /> : null}
       {create.isError ? <ErrorMessage error={create.error} /> : null}
       {revoke.isError ? <ErrorMessage error={revoke.error} /> : null}
-      <form
-        className={formStyles.inlineForm}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (name.trim() !== '') {
-            create.mutate(name.trim(), {
-              onSuccess: () => {
-                setName('');
-              },
-            });
-          }
-        }}
-      >
-        <Field
-          label={t('appPasswords.name')}
-          hint={t('appPasswords.nameHint')}
-          info={t('info.appPassword')}
-        >
-          {({ id, describedBy }) => (
-            <input
-              id={id}
-              className={styles.input}
-              aria-describedby={describedBy}
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <button
-          type="submit"
-          className={styles.primary}
-          disabled={create.isPending || name.trim() === ''}
-        >
-          <Icon name="plus" size={18} />
-          {t('appPasswords.create')}
-        </button>
-      </form>
+      <CreateForm create={create} />
       <QueryState query={list}>
-        {(items) =>
-          items.length === 0 ? (
-            <p className={styles.muted}>{t('appPasswords.none')}</p>
-          ) : (
-            <TableWrap label={t('appPasswords.title')}>
-              <table className={styles.table}>
-                <caption className={styles.visuallyHidden}>{t('appPasswords.title')}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('appPasswords.name')}</th>
-                    <th scope="col">{t('appPasswords.createdAt')}</th>
-                    <th scope="col">{t('appPasswords.lastUsed')}</th>
-                    <th scope="col">{t('appPasswords.status')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <AppPasswordRow
-                      key={item.id}
-                      item={item}
-                      onRevoke={() => {
-                        setTarget(item);
-                      }}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
-          )
-        }
+        {(items) => <AppPasswordTable items={items} onRevoke={setTarget} />}
       </QueryState>
       <ConfirmDialog
         open={target !== null}

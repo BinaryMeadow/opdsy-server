@@ -17,6 +17,17 @@
   --color-hover: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
+.light,
+.sepia {
+  --color-accent: var(--reader-paper-accent);
+  --color-accent-text: var(--reader-paper-accent);
+  --color-on-accent: var(--reader-paper-on-accent);
+  --color-danger: var(--reader-paper-danger);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
+  --color-accent-tint: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  --color-accent-tint-strong: color-mix(in srgb, var(--color-accent) 26%, transparent);
+}
+
 .light {
   --color-bg: var(--reader-light-bg);
   --color-text: var(--reader-light-text);
@@ -307,7 +318,7 @@
 }
 
 .seekerActive {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 800;
 }
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useLibraries } from '../api/libraries';
 import { PUBLICATIONS_PAGE_SIZE as PAGE_SIZE, usePublications } from '../api/publications';
-import type { PublicationListItem } from '../api/types';
+import type { PublicationListItem, PublicationSort, PublicationStatusFilter } from '../api/types';
 import { Field } from '../components/Field';
 import { QueryState } from '../components/Feedback';
 import { formatDateTime, formatNumber } from '../components/format';
@@ -67,16 +67,19 @@ function positive(value: string | null): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-export function PublicationsPage(): ReactNode {
-  const { t } = useTranslation();
-  const libraries = useLibraries();
+type ParamChange = Readonly<Record<string, string | null>>;
+
+function usePublicationParams(): {
+  query: string;
+  libraryId: number | null;
+  status: PublicationStatusFilter;
+  sort: PublicationSort;
+  skip: number;
+  update: (change: ParamChange) => void;
+  setParams: ReturnType<typeof useSearchParams>[1];
+} {
   const [params, setParams] = useSearchParams();
-  const query = params.get('q') ?? '';
-  const libraryId = positive(params.get('library'));
-  const status = pick(STATUS_FILTERS, params.get('status'));
-  const sort = pick(SORTS, params.get('sort'));
-  const skip = (positive(params.get('page')) ?? 1) * PAGE_SIZE - PAGE_SIZE;
-  const update = (change: Readonly<Record<string, string | null>>): void => {
+  const update = (change: ParamChange): void => {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -92,6 +95,77 @@ export function PublicationsPage(): ReactNode {
       { replace: true },
     );
   };
+  return {
+    query: params.get('q') ?? '',
+    libraryId: positive(params.get('library')),
+    status: pick(STATUS_FILTERS, params.get('status')),
+    sort: pick(SORTS, params.get('sort')),
+    skip: (positive(params.get('page')) ?? 1) * PAGE_SIZE - PAGE_SIZE,
+    update,
+    setParams,
+  };
+}
+
+interface SearchBarProps {
+  query: string;
+  libraryId: number | null;
+  status: PublicationStatusFilter;
+  sort: PublicationSort;
+  update: (change: ParamChange) => void;
+}
+
+function SearchBar({ query, libraryId, status, sort, update }: SearchBarProps): ReactNode {
+  const { t } = useTranslation();
+  const libraries = useLibraries();
+  return (
+    <div role="search" className={formStyles.formGrid}>
+      <Field label={t('publications.search')}>
+        {({ id, describedBy }) => (
+          <input
+            id={id}
+            type="search"
+            className={styles.input}
+            aria-describedby={describedBy}
+            value={query}
+            onChange={(event) => {
+              update({ q: event.target.value, page: null });
+            }}
+          />
+        )}
+      </Field>
+      <LibraryPicker
+        allowAll
+        libraries={libraries.data ?? []}
+        value={libraryId}
+        onChange={(id) => {
+          update({ library: id === null ? null : String(id), page: null });
+        }}
+      />
+      <OptionSelect
+        label={t('publications.statusFilter')}
+        value={status}
+        values={STATUS_FILTERS}
+        labelKey="publications.statuses"
+        onChange={(value) => {
+          update({ status: value, page: null });
+        }}
+      />
+      <OptionSelect
+        label={t('publications.sort')}
+        value={sort}
+        values={SORTS}
+        labelKey="publications.sorts"
+        onChange={(value) => {
+          update({ sort: value, page: null });
+        }}
+      />
+    </div>
+  );
+}
+
+export function PublicationsPage(): ReactNode {
+  const { t } = useTranslation();
+  const { query, libraryId, status, sort, skip, update, setParams } = usePublicationParams();
   const setSkip = (value: number): void => {
     const page = Math.floor(value / PAGE_SIZE) + 1;
     update({ page: page <= 1 ? null : String(page) });
@@ -119,48 +193,7 @@ export function PublicationsPage(): ReactNode {
       title={t('publications.title')}
       description={t('publications.description')}
     >
-      <div role="search" className={formStyles.formGrid}>
-        <Field label={t('publications.search')}>
-          {({ id, describedBy }) => (
-            <input
-              id={id}
-              type="search"
-              className={styles.input}
-              aria-describedby={describedBy}
-              value={query}
-              onChange={(event) => {
-                update({ q: event.target.value, page: null });
-              }}
-            />
-          )}
-        </Field>
-        <LibraryPicker
-          allowAll
-          libraries={libraries.data ?? []}
-          value={libraryId}
-          onChange={(id) => {
-            update({ library: id === null ? null : String(id), page: null });
-          }}
-        />
-        <OptionSelect
-          label={t('publications.statusFilter')}
-          value={status}
-          values={STATUS_FILTERS}
-          labelKey="publications.statuses"
-          onChange={(value) => {
-            update({ status: value, page: null });
-          }}
-        />
-        <OptionSelect
-          label={t('publications.sort')}
-          value={sort}
-          values={SORTS}
-          labelKey="publications.sorts"
-          onChange={(value) => {
-            update({ sort: value, page: null });
-          }}
-        />
-      </div>
+      <SearchBar query={query} libraryId={libraryId} status={status} sort={sort} update={update} />
       <QueryState query={publications}>
         {(page) => (
           <div className={styles.stack}>

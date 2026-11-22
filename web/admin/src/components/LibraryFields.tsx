@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { splitList } from '../api/libraries';
 import type { HybridRule, LibraryKind, LibraryRequest, OrganisationMode } from '../api/types';
 import styles from '../styles/ui.module.css';
-import { Checkbox, Field } from './Field';
+import { Checkbox, Field, NullableTextField } from './Field';
 import fieldStyles from './LibraryFields.module.css';
 import { FallbackTemplates } from './FallbackTemplates';
 import { Icon } from './Icon';
@@ -56,21 +56,16 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
           />
         )}
       </Field>
-      <Field label={t('library.path')} hint={t('library.pathHint')} info={t('info.libraryPath')}>
-        {({ id, describedBy }) => (
-          <input
-            id={id}
-            className={styles.input}
-            aria-describedby={describedBy}
-            disabled={disabled}
-            spellCheck={false}
-            value={draft.path ?? ''}
-            onChange={(event) => {
-              onChange({ ...draft, path: event.target.value === '' ? null : event.target.value });
-            }}
-          />
-        )}
-      </Field>
+      <NullableTextField
+        label={t('library.path')}
+        hint={t('library.pathHint')}
+        info={t('info.libraryPath')}
+        disabled={disabled}
+        value={draft.path}
+        onChange={(path) => {
+          onChange({ ...draft, path });
+        }}
+      />
       <IncomingField draft={draft} onChange={onChange} disabled={disabled} />
       <Field label={t('library.kind')} hint={t('library.kindHint')} info={t('info.libraryKind')}>
         {({ id, describedBy }) => (
@@ -143,21 +138,14 @@ function RuleEditor({
 }): ReactNode {
   const { t } = useTranslation();
   const text = (key: 'directory' | 'field' | 'value' | 'groupBy'): ReactNode => (
-    <Field label={t(`organisation.rule.${key}`)}>
-      {({ id, describedBy }) => (
-        <input
-          id={id}
-          className={styles.input}
-          aria-describedby={describedBy}
-          disabled={disabled}
-          spellCheck={false}
-          value={rule[key] ?? ''}
-          onChange={(event) => {
-            onChange({ ...rule, [key]: event.target.value === '' ? null : event.target.value });
-          }}
-        />
-      )}
-    </Field>
+    <NullableTextField
+      label={t(`organisation.rule.${key}`)}
+      disabled={disabled}
+      value={rule[key]}
+      onChange={(value) => {
+        onChange({ ...rule, [key]: value });
+      }}
+    />
   );
   return (
     <fieldset className={fieldStyles.rule}>
@@ -185,105 +173,113 @@ function RuleEditor({
   );
 }
 
-export function OrganisationFields({ draft, onChange, disabled = false }: DraftProps): ReactNode {
+function ModePicker({ draft, onChange, disabled = false }: DraftProps): ReactNode {
   const { t } = useTranslation();
   const name = useId();
+  return (
+    <fieldset className={fieldStyles.modes}>
+      <legend className={styles.label}>{t('organisation.mode')}</legend>
+      {MODES.map((mode) => (
+        <label key={mode} className={fieldStyles.mode}>
+          <input
+            type="radio"
+            name={name}
+            value={mode}
+            checked={draft.mode === mode}
+            disabled={disabled}
+            onChange={() => {
+              onChange({
+                ...draft,
+                mode,
+                template:
+                  mode === 'Filesystem' ? draft.template : (draft.template ?? DEFAULT_TEMPLATE),
+              });
+            }}
+          />
+          <span className={styles.stack}>
+            <span className={styles.label}>{t(`organisation.modes.${mode}.title`)}</span>
+            <span className={styles.hint}>{t(`organisation.modes.${mode}.description`)}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function TemplateFields({ draft, onChange, disabled = false }: DraftProps): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <>
+      <NullableTextField
+        label={t('organisation.template')}
+        hint={t('organisation.templateHint')}
+        info={t('info.template')}
+        disabled={disabled}
+        value={draft.template}
+        onChange={(template) => {
+          onChange({ ...draft, template });
+        }}
+      />
+      {draft.mode === 'Managed' ? (
+        <FallbackTemplates draft={draft} onChange={onChange} disabled={disabled} />
+      ) : null}
+    </>
+  );
+}
+
+function HybridRules({ draft, onChange, disabled = false }: DraftProps): ReactNode {
+  const { t } = useTranslation();
   const updateRule = (index: number, rule: HybridRule): void => {
     onChange({ ...draft, rules: draft.rules.map((item, i) => (i === index ? rule : item)) });
   };
   return (
     <div className={styles.stack}>
-      <fieldset className={fieldStyles.modes}>
-        <legend className={styles.label}>{t('organisation.mode')}</legend>
-        {MODES.map((mode) => (
-          <label key={mode} className={fieldStyles.mode}>
-            <input
-              type="radio"
-              name={name}
-              value={mode}
-              checked={draft.mode === mode}
-              disabled={disabled}
-              onChange={() => {
-                onChange({
-                  ...draft,
-                  mode,
-                  template:
-                    mode === 'Filesystem' ? draft.template : (draft.template ?? DEFAULT_TEMPLATE),
-                });
-              }}
-            />
-            <span className={styles.stack}>
-              <span className={styles.label}>{t(`organisation.modes.${mode}.title`)}</span>
-              <span className={styles.hint}>{t(`organisation.modes.${mode}.description`)}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      {draft.rules.map((rule, index) => (
+        <RuleEditor
+          key={index}
+          rule={rule}
+          index={index}
+          disabled={disabled}
+          onChange={(next) => {
+            updateRule(index, next);
+          }}
+          onRemove={() => {
+            onChange({ ...draft, rules: draft.rules.filter((_rule, i) => i !== index) });
+          }}
+        />
+      ))}
+      <div>
+        <button
+          type="button"
+          className={styles.button}
+          disabled={disabled}
+          onClick={() => {
+            onChange({
+              ...draft,
+              rules: [
+                ...draft.rules,
+                { directory: null, field: null, value: null, groupBy: null, flatten: false },
+              ],
+            });
+          }}
+        >
+          <Icon name="plus" size={18} />
+          {t('organisation.rule.add')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function OrganisationFields({ draft, onChange, disabled = false }: DraftProps): ReactNode {
+  return (
+    <div className={styles.stack}>
+      <ModePicker draft={draft} onChange={onChange} disabled={disabled} />
       {draft.mode === 'Filesystem' ? null : (
-        <>
-          <Field
-            label={t('organisation.template')}
-            hint={t('organisation.templateHint')}
-            info={t('info.template')}
-          >
-            {({ id, describedBy }) => (
-              <input
-                id={id}
-                className={styles.input}
-                aria-describedby={describedBy}
-                disabled={disabled}
-                spellCheck={false}
-                value={draft.template ?? ''}
-                onChange={(event) => {
-                  onChange({
-                    ...draft,
-                    template: event.target.value === '' ? null : event.target.value,
-                  });
-                }}
-              />
-            )}
-          </Field>
-          {draft.mode === 'Managed' ? (
-            <FallbackTemplates draft={draft} onChange={onChange} disabled={disabled} />
-          ) : null}
-        </>
+        <TemplateFields draft={draft} onChange={onChange} disabled={disabled} />
       )}
       {draft.mode === 'Hybrid' ? (
-        <div className={styles.stack}>
-          {draft.rules.map((rule, index) => (
-            <RuleEditor
-              key={index}
-              rule={rule}
-              index={index}
-              disabled={disabled}
-              onChange={(next) => {
-                updateRule(index, next);
-              }}
-              onRemove={() => {
-                onChange({ ...draft, rules: draft.rules.filter((_rule, i) => i !== index) });
-              }}
-            />
-          ))}
-          <div>
-            <button
-              type="button"
-              className={styles.button}
-              disabled={disabled}
-              onClick={() => {
-                onChange({
-                  ...draft,
-                  rules: [
-                    ...draft.rules,
-                    { directory: null, field: null, value: null, groupBy: null, flatten: false },
-                  ],
-                });
-              }}
-            >
-              <Icon name="plus" size={18} />
-              {t('organisation.rule.add')}
-            </button>
-          </div>
-        </div>
+        <HybridRules draft={draft} onChange={onChange} disabled={disabled} />
       ) : null}
     </div>
   );

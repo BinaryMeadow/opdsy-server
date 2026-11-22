@@ -19,6 +19,7 @@ public static class AdminUi
     public static WebApplication UseOpdsyStaticContent(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        app.UseOpdsyCompression();
         var branding = Path.Combine(AppContext.BaseDirectory, "wwwroot", "branding");
         if (Directory.Exists(branding))
         {

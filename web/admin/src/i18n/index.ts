@@ -1,7 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import source from './locales/en-GB.json';
-import { SOURCE_LANGUAGE, findLanguage, isRtlLanguage, resolveLanguage } from './languages';
+import { SOURCE_LANGUAGE, chooseLanguage, isRtlLanguage } from './languages';
 
 type Catalogue = Record<string, unknown>;
 
@@ -24,10 +24,7 @@ async function loadCatalogue(code: string): Promise<void> {
 }
 
 export function effectiveLanguage(chosen: string | null): string {
-  if (chosen !== null && findLanguage(chosen) !== undefined) {
-    return findLanguage(chosen)?.code ?? SOURCE_LANGUAGE;
-  }
-  return resolveLanguage(navigator.languages) ?? SOURCE_LANGUAGE;
+  return chooseLanguage(chosen, navigator.languages);
 }
 
 export function applyDocumentLanguage(code: string): void {
@@ -36,9 +33,13 @@ export function applyDocumentLanguage(code: string): void {
 }
 
 export async function changeLanguage(code: string): Promise<void> {
-  await loadCatalogue(code);
-  await i18n.changeLanguage(code);
-  applyDocumentLanguage(code);
+  const loaded = await loadCatalogue(code).then(
+    () => true,
+    () => false,
+  );
+  const active = loaded ? code : SOURCE_LANGUAGE;
+  await i18n.changeLanguage(active);
+  applyDocumentLanguage(active);
 }
 
 export async function initialiseI18n(chosen: string | null): Promise<void> {

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -65,18 +66,21 @@ export function FacetOptions({ values, active, onPick }: OptionsProps): ReactNod
 
 interface SearchProps extends OptionsProps {
   kind: SearchableFacet;
-  title: string;
   state: BrowseState;
 }
 
-export function FacetSearch({
-  kind,
-  title,
-  state,
-  values,
-  active,
-  onPick,
-}: SearchProps): ReactNode {
+function searchLabel(kind: SearchableFacet, t: TFunction): string {
+  switch (kind) {
+    case 'author':
+      return t('library.filters.searchAuthors');
+    case 'series':
+      return t('library.filters.searchSeries');
+    case 'tag':
+      return t('library.filters.searchTags');
+  }
+}
+
+export function FacetSearch({ kind, state, values, active, onPick }: SearchProps): ReactNode {
   const { t } = useTranslation();
   const [term, setTerm] = useState('');
   const debounced = useDebounced(term, 250);
@@ -87,6 +91,7 @@ export function FacetSearch({
   const results = useFacetSearch(kind, state, debounced);
   const searching = term.trim() !== '';
   const shown = searching ? (results.data ?? []) : values;
+  const label = searchLabel(kind, t);
   return (
     <>
       <div className={styles.search}>
@@ -95,8 +100,8 @@ export function FacetSearch({
           type="search"
           className={styles.searchInput}
           value={term}
-          placeholder={t('library.filters.search', { name: title.toLowerCase() })}
-          aria-label={t('library.filters.search', { name: title.toLowerCase() })}
+          placeholder={label}
+          aria-label={label}
           ref={input}
           onChange={(event) => {
             setTerm(event.target.value);

@@ -77,6 +77,47 @@ public sealed class PageServiceTests
     }
 
     [Fact]
+    public async Task Cached_pages_can_be_streamed_from_disk()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        var builder = new ComicBuilder();
+        builder.Entries.Add(("1.png", TestImages.Png(1000, 1500)));
+        builder.WriteTo(harness.Book("big.cbz"));
+        await harness.ScanAsync();
+        var file = Assert.Single(await harness.FilesAsync());
+        var service = harness.Services.GetRequiredService<PageService>();
+
+        var buffered = await service.GetPageAsync(file.Id, 0, 700, Ct);
+        var streamed = await service.GetPageAsync(file.Id, 0, 700, compatible: false, preferStream: true, Ct);
+        var uncached = await service.GetPageAsync(file.Id, 0, null, compatible: false, preferStream: true, Ct);
+
+        await using var content = streamed!.Content!;
+        using var copy = new MemoryStream();
+        await content.CopyToAsync(copy, Ct);
+        Assert.Equal(buffered!.Data, copy.ToArray());
+        Assert.Equal((buffered.MediaType, 640, 960), (streamed.MediaType, streamed.Width!.Value, streamed.Height!.Value));
+        Assert.Null(uncached!.Content);
+        Assert.Equal(builder.Entries[0].Data, uncached.Data);
+    }
+
+    [Fact]
+    public async Task Page_listings_are_remembered_between_requests()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        ComicBuilder.WithPages(ComicFormat.Zip, "1.png", "2.png").WriteTo(harness.Book("c.cbz"));
+        await harness.ScanAsync();
+        var file = Assert.Single(await harness.FilesAsync());
+        var service = harness.Services.GetRequiredService<PageService>();
+        Assert.Equal(2, (await service.GetPagesAsync(file.Id, Ct))!.Count);
+
+        await harness.QueryAsync(db => db.PageEntries.Where(e => e.LibraryFileId == file.Id).ExecuteDeleteAsync(Ct));
+
+        Assert.Equal(2, (await service.GetPagesAsync(file.Id, Ct))!.Count);
+        Assert.NotNull(await service.GetPageAsync(file.Id, 1, null, Ct));
+        Assert.Equal(0, await harness.QueryAsync(db => db.PageEntries.CountAsync(e => e.LibraryFileId == file.Id, Ct)));
+    }
+
+    [Fact]
     public async Task Compatible_pages_are_transcoded_once_and_cached()
     {
         await using var harness = await LibraryHarness.CreateAsync();

@@ -74,13 +74,25 @@ internal static class PageHandlers
             return Problems.NotFound("The page does not exist.");
         }
 
+        return await RespondAsync(context, image, compatible, tag, lastModified);
+    }
+
+    private static async Task<IResult> RespondAsync(HttpContext context, PageImage image, bool compatible, EntityTagHeaderValue tag, DateTimeOffset lastModified)
+    {
         if ((compatible && !IsStreamType(image.MediaType)) || !ContentNegotiation.Accepts(context.Request.Headers.Accept, image.MediaType))
         {
+            if (image.Content is not null)
+            {
+                await image.Content.DisposeAsync();
+            }
+
             return Problems.NotAcceptable(image.MediaType);
         }
 
         context.Response.Headers.CacheControl = PageCacheControl;
-        return TypedResults.File(image.Data, image.MediaType, lastModified: lastModified, entityTag: tag, enableRangeProcessing: true);
+        return image.Content is { } content
+            ? TypedResults.File(content, image.MediaType, lastModified: lastModified, entityTag: tag, enableRangeProcessing: true)
+            : TypedResults.File(image.Data, image.MediaType, lastModified: lastModified, entityTag: tag, enableRangeProcessing: true);
     }
 
     internal static EntityTagHeaderValue PageTag(LibraryFile file, int index, int? width, bool compatible = false)

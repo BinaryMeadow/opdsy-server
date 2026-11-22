@@ -11,7 +11,7 @@ import {
   useUpdateUser,
   useUsers,
 } from '../api/users';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DeleteSection } from '../components/DeleteSection';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { DisplayNameField } from '../components/DisplayNameField';
 import { Checkbox } from '../components/Field';
@@ -142,46 +142,18 @@ function DeleteUser({ user }: { user: UserSummary }): ReactNode {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const remove = useDeleteUser();
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      {remove.isError ? <ErrorMessage error={remove.error} /> : null}
-      <p className={styles.muted}>{t('users.deleteDescription')}</p>
-      <div>
-        <button
-          type="button"
-          className={styles.danger}
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          <Icon name="trash" size={18} />
-          {t('users.delete')}
-        </button>
-      </div>
-      <ConfirmDialog
-        open={open}
-        destructive
-        busy={remove.isPending}
-        title={t('users.deleteTitle', { name: user.userName })}
-        message={t('users.deleteMessage')}
-        confirmLabel={t('users.delete')}
-        onCancel={() => {
-          setOpen(false);
-        }}
-        onConfirm={() => {
-          remove.mutate(user.id, {
-            onSuccess: () => {
-              setOpen(false);
-              void navigate('/users', { replace: true });
-            },
-            onError: () => {
-              setOpen(false);
-            },
-          });
-        }}
-      />
-    </>
+    <DeleteSection
+      mutation={remove}
+      target={user.id}
+      description={t('users.deleteDescription')}
+      label={t('users.delete')}
+      title={t('users.deleteTitle', { name: user.userName })}
+      message={t('users.deleteMessage')}
+      onDeleted={() => {
+        void navigate('/users', { replace: true });
+      }}
+    />
   );
 }
 

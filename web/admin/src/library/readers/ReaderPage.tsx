@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Suspense } from 'react';
+import { lazyNamed } from '../../components/lazyNamed';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
@@ -14,12 +16,13 @@ import {
 import { authorNames } from '../Cards';
 import type { ProgressionDocument } from '../progression';
 import type { WebPublicationDetail, WebReaders } from '../types';
-import { AudioReader } from './AudioReader';
-import { ComicReader } from './ComicReader';
-import { EpubReader } from './EpubReader';
-import { PdfReader } from './PdfReader';
 import styles from './reader.module.css';
 import { ReaderShell } from './ReaderShell';
+
+const AudioReader = lazyNamed(async () => (await import('./AudioReader')).AudioReader);
+const ComicReader = lazyNamed(async () => (await import('./ComicReader')).ComicReader);
+const EpubReader = lazyNamed(async () => (await import('./EpubReader')).EpubReader);
+const PdfReader = lazyNamed(async () => (await import('./PdfReader')).PdfReader);
 
 type Kind = keyof WebReaders;
 const ORDER: Kind[] = ['epub', 'pages', 'audio', 'pdf'];
@@ -154,5 +157,17 @@ export function ReaderPage(): ReactNode {
       </ReaderShell>
     );
   }
-  return <Reader detail={detail.data} kind={kind} initial={progression.data ?? null} />;
+  return (
+    <Suspense
+      fallback={
+        <ReaderLoading
+          id={id}
+          title={detail.data.card.title}
+          query={{ isError: false, error: null }}
+        />
+      }
+    >
+      <Reader detail={detail.data} kind={kind} initial={progression.data ?? null} />
+    </Suspense>
+  );
 }

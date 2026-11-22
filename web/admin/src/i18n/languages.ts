@@ -5,7 +5,7 @@ export interface Language {
   rtl?: boolean;
 }
 
-export const LANGUAGES: readonly Language[] = [
+const LANGUAGES: readonly Language[] = [
   { code: 'af', englishName: 'Afrikaans', nativeName: 'Afrikaans' },
   { code: 'am', englishName: 'Amharic', nativeName: 'አማርኛ' },
   { code: 'ar', englishName: 'Arabic', nativeName: 'العربية', rtl: true },
@@ -61,6 +61,12 @@ export const LANGUAGES: readonly Language[] = [
 
 export const SOURCE_LANGUAGE = 'en-GB';
 
+export const COMPLETE_LANGUAGES: ReadonlySet<string> = new Set([SOURCE_LANGUAGE]);
+
+export const SELECTABLE_LANGUAGES: readonly Language[] = LANGUAGES.filter((language) =>
+  COMPLETE_LANGUAGES.has(language.code),
+);
+
 const BY_CODE = new Map(LANGUAGES.map((language) => [language.code.toLowerCase(), language]));
 
 const REGION_PREFERENCES: Readonly<Record<string, string>> = {
@@ -79,7 +85,7 @@ const REGION_PREFERENCES: Readonly<Record<string, string>> = {
   tl: 'fil',
 };
 
-export function findLanguage(code: string): Language | undefined {
+function findLanguage(code: string): Language | undefined {
   return BY_CODE.get(code.toLowerCase());
 }
 
@@ -108,12 +114,18 @@ function resolveOne(raw: string): string | null {
 
 export function resolveLanguage(locales: readonly string[]): string | null {
   for (const raw of locales) {
-    if (raw) {
-      const resolved = resolveOne(raw);
-      if (resolved) {
-        return resolved;
-      }
+    const resolved = raw ? resolveOne(raw) : null;
+    if (resolved !== null && COMPLETE_LANGUAGES.has(resolved)) {
+      return resolved;
     }
   }
   return null;
+}
+
+export function chooseLanguage(chosen: string | null, locales: readonly string[]): string {
+  const picked = chosen === null ? undefined : findLanguage(chosen)?.code;
+  if (picked !== undefined && COMPLETE_LANGUAGES.has(picked)) {
+    return picked;
+  }
+  return resolveLanguage(locales) ?? SOURCE_LANGUAGE;
 }

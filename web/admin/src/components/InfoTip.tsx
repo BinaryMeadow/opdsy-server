@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDismiss } from '../hooks/useDismiss';
+import { useDisclosure } from '../hooks/useDisclosure';
 import { Icon } from './Icon';
 import styles from './InfoTip.module.css';
 
@@ -30,17 +30,7 @@ interface InfoTipProps {
 
 export function InfoTip({ label, children }: InfoTipProps): ReactNode {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLSpanElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const id = useId();
-  const close = useCallback((refocus: boolean) => {
-    setOpen(false);
-    if (refocus) {
-      trigger.current?.focus();
-    }
-  }, []);
-  useDismiss(open, close, root);
+  const { open, setOpen, root, trigger, id } = useDisclosure<HTMLSpanElement>();
   const panel = useKeepOnScreen(open);
   return (
     <span ref={root} className={styles.root}>

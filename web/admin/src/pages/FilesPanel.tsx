@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useClearMissing, useFiles } from '../api/publications';
-import type { FileState } from '../api/types';
+import type { FileListItem, FileState } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
 import { Icon } from '../components/Icon';
@@ -13,6 +13,91 @@ import styles from '../styles/ui.module.css';
 import { TableWrap } from '../components/TableWrap';
 
 const STATES: readonly FileState[] = ['missing', 'unindexed', 'stale'];
+
+interface FileRowProps {
+  file: FileListItem;
+  missing: boolean;
+  busy: boolean;
+  onClear: (id: number) => void;
+}
+
+function FileRow({ file, missing, busy, onClear }: FileRowProps): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <tr>
+      <td>
+        {file.publicationId === null ? (
+          <code>{file.relativePath}</code>
+        ) : (
+          <Link to={`/publications/${String(file.publicationId)}`}>
+            <code>{file.relativePath}</code>
+          </Link>
+        )}
+      </td>
+      <td>{file.libraryName}</td>
+      <td>{formatBytes(file.length)}</td>
+      <td>
+        {file.missingSince === null
+          ? null
+          : t('files.missingSince', { date: formatDateTime(file.missingSince) })}
+        {file.scanError ?? null}
+      </td>
+      {missing ? (
+        <td>
+          <button
+            type="button"
+            className={styles.ghost}
+            disabled={busy}
+            aria-label={t('files.clearNamed', { path: file.relativePath })}
+            onClick={() => {
+              onClear(file.id);
+            }}
+          >
+            <Icon name="trash" size={16} />
+            {t('files.clear')}
+          </button>
+        </td>
+      ) : null}
+    </tr>
+  );
+}
+
+interface FileListProps {
+  state: FileState;
+  items: readonly FileListItem[];
+  busy: boolean;
+  onClear: (id: number) => void;
+}
+
+function FileList({ state, items, busy, onClear }: FileListProps): ReactNode {
+  const { t } = useTranslation();
+  const missing = state === 'missing';
+  return (
+    <TableWrap label={t(`files.states.${state}`)}>
+      <table className={styles.table} data-testid={`files-${state}`}>
+        <caption className={styles.visuallyHidden}>{t(`files.states.${state}`)}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('files.path')}</th>
+            <th scope="col">{t('files.library')}</th>
+            <th scope="col">{t('files.size')}</th>
+            <th scope="col">{t('files.detail')}</th>
+            {missing ? (
+              <th scope="col">
+                <span className={styles.visuallyHidden}>{t('files.actions')}</span>
+              </th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((file) => (
+            <FileRow key={file.id} file={file} missing={missing} busy={busy} onClear={onClear} />
+          ))}
+        </tbody>
+      </table>
+    </TableWrap>
+  );
+}
 
 function FileTable({ state }: { state: FileState }): ReactNode {
   const { t } = useTranslation();
@@ -48,63 +133,14 @@ function FileTable({ state }: { state: FileState }): ReactNode {
             </p>
           ) : (
             <div className={styles.stack}>
-              <TableWrap label={t(`files.states.${state}`)}>
-                <table className={styles.table} data-testid={`files-${state}`}>
-                  <caption className={styles.visuallyHidden}>{t(`files.states.${state}`)}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('files.path')}</th>
-                      <th scope="col">{t('files.library')}</th>
-                      <th scope="col">{t('files.size')}</th>
-                      <th scope="col">{t('files.detail')}</th>
-                      {missing ? (
-                        <th scope="col">
-                          <span className={styles.visuallyHidden}>{t('files.actions')}</span>
-                        </th>
-                      ) : null}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {page.items.map((file) => (
-                      <tr key={file.id}>
-                        <td>
-                          {file.publicationId === null ? (
-                            <code>{file.relativePath}</code>
-                          ) : (
-                            <Link to={`/publications/${String(file.publicationId)}`}>
-                              <code>{file.relativePath}</code>
-                            </Link>
-                          )}
-                        </td>
-                        <td>{file.libraryName}</td>
-                        <td>{formatBytes(file.length)}</td>
-                        <td>
-                          {file.missingSince === null
-                            ? null
-                            : t('files.missingSince', { date: formatDateTime(file.missingSince) })}
-                          {file.scanError ?? null}
-                        </td>
-                        {missing ? (
-                          <td>
-                            <button
-                              type="button"
-                              className={styles.ghost}
-                              disabled={clear.isPending}
-                              aria-label={t('files.clearNamed', { path: file.relativePath })}
-                              onClick={() => {
-                                clear.mutate(file.id);
-                              }}
-                            >
-                              <Icon name="trash" size={16} />
-                              {t('files.clear')}
-                            </button>
-                          </td>
-                        ) : null}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableWrap>
+              <FileList
+                state={state}
+                items={page.items}
+                busy={clear.isPending}
+                onClear={(id) => {
+                  clear.mutate(id);
+                }}
+              />
               <Pager total={page.total} skip={page.skip} take={page.take} onChange={setSkip} />
             </div>
           )

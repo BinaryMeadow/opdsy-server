@@ -70,7 +70,7 @@ export function UserMenu({ account, admin }: UserMenuProps): ReactNode {
           <span className={styles.identityText}>
             <span className={styles.identityName}>{name}</span>
             <span className={styles.identityRole}>
-              {name === signInName ? role : `${signInName} · ${role}`}
+              {name === signInName ? role : t('shell.identityRole', { name: signInName, role })}
             </span>
           </span>
         </div>

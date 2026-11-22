@@ -8,7 +8,7 @@ import type { DefinitionRequest, InstalledDictionary } from './dictionary';
 import { useDefinition, useInstalledDictionary } from './dictionary';
 import styles from './reader.module.css';
 import tools from './tools.module.css';
-import { useEscape } from './useEscape';
+import { useEscape, useReturnFocus } from './useEscape';
 import type { Anchored } from './useSelectionDefine';
 import { useSelectionDefine } from './useSelectionDefine';
 
@@ -93,15 +93,17 @@ function Senses({ request }: { request: DefinitionRequest }): ReactNode {
 interface PanelProps {
   request: DefinitionRequest;
   dictionary: InstalledDictionary;
+  frame: RefObject<HTMLIFrameElement | null>;
   onClose: () => void;
 }
 
-function DefinitionPanel({ request, dictionary, onClose }: PanelProps): ReactNode {
+function DefinitionPanel({ request, dictionary, frame, onClose }: PanelProps): ReactNode {
   const { t } = useTranslation();
   const close = useRef<HTMLButtonElement>(null);
   const focusClose = useCallback(() => {
     close.current?.focus();
   }, []);
+  useReturnFocus(frame);
   useEscape(onClose, focusClose);
   return (
     <aside
@@ -160,7 +162,12 @@ export function DefineLayer({
         />
       )}
       {request === null ? null : (
-        <DefinitionPanel request={request} dictionary={installed} onClose={closePanel} />
+        <DefinitionPanel
+          request={request}
+          dictionary={installed}
+          frame={frame}
+          onClose={closePanel}
+        />
       )}
     </>
   );

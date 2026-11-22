@@ -1,34 +1,71 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { Suspense } from 'react';
+import { lazyNamed } from './components/lazyNamed';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
 import { ApiError, onUnauthorised } from './api/client';
 import { isAdmin, sessionKey, useSession } from './api/session';
 import { Loading } from './components/Feedback';
 import { Shell } from './components/Shell';
-import { AboutPage } from './pages/AboutPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { DataPage } from './pages/DataPage';
 import { ErrorPage, NotFoundPage } from './pages/ErrorPage';
-import { HealthPage } from './pages/HealthPage';
-import { LibrariesPage } from './pages/LibrariesPage';
-import { LibraryPage } from './pages/LibraryPage';
-import { LogsPage } from './pages/LogsPage';
-import { OrganisationPage } from './pages/OrganisationPage';
-import { PublicationPage } from './pages/PublicationPage';
-import { PublicationsPage } from './pages/PublicationsPage';
-import { ScansPage } from './pages/ScansPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { SetupPage } from './pages/SetupPage';
 import { SignInPage } from './pages/SignInPage';
-import { UserPage } from './pages/UserPage';
-import { UsersPage } from './pages/UsersPage';
-import { CollectionAdminPage } from './pages/CollectionAdminPage';
-import { CollectionsAdminPage } from './pages/CollectionsAdminPage';
-import { DuplicatesPage } from './pages/DuplicatesPage';
-import { MetadataSuggestionsPage } from './pages/MetadataSuggestionsPage';
-import { UploadsPage } from './pages/UploadsPage';
 import { libraryRouter } from './library/routes';
+import { useRouteFocus } from './hooks/useRouteFocus';
 import { useAppearance } from './store/appearance';
+
+const AboutPage = lazyNamed(async () => (await import('./pages/AboutPage')).AboutPage);
+
+const DashboardPage = lazyNamed(async () => (await import('./pages/DashboardPage')).DashboardPage);
+
+const DataPage = lazyNamed(async () => (await import('./pages/DataPage')).DataPage);
+
+const HealthPage = lazyNamed(async () => (await import('./pages/HealthPage')).HealthPage);
+
+const LibrariesPage = lazyNamed(async () => (await import('./pages/LibrariesPage')).LibrariesPage);
+
+const LibraryPage = lazyNamed(async () => (await import('./pages/LibraryPage')).LibraryPage);
+
+const LogsPage = lazyNamed(async () => (await import('./pages/LogsPage')).LogsPage);
+
+const OrganisationPage = lazyNamed(
+  async () => (await import('./pages/OrganisationPage')).OrganisationPage,
+);
+
+const PublicationPage = lazyNamed(
+  async () => (await import('./pages/PublicationPage')).PublicationPage,
+);
+
+const PublicationsPage = lazyNamed(
+  async () => (await import('./pages/PublicationsPage')).PublicationsPage,
+);
+
+const ScansPage = lazyNamed(async () => (await import('./pages/ScansPage')).ScansPage);
+
+const SettingsPage = lazyNamed(async () => (await import('./pages/SettingsPage')).SettingsPage);
+
+const SetupPage = lazyNamed(async () => (await import('./pages/SetupPage')).SetupPage);
+
+const UserPage = lazyNamed(async () => (await import('./pages/UserPage')).UserPage);
+
+const UsersPage = lazyNamed(async () => (await import('./pages/UsersPage')).UsersPage);
+
+const CollectionAdminPage = lazyNamed(
+  async () => (await import('./pages/CollectionAdminPage')).CollectionAdminPage,
+);
+
+const CollectionsAdminPage = lazyNamed(
+  async () => (await import('./pages/CollectionsAdminPage')).CollectionsAdminPage,
+);
+
+const DuplicatesPage = lazyNamed(
+  async () => (await import('./pages/DuplicatesPage')).DuplicatesPage,
+);
+
+const MetadataSuggestionsPage = lazyNamed(
+  async () => (await import('./pages/MetadataSuggestionsPage')).MetadataSuggestionsPage,
+);
+
+const UploadsPage = lazyNamed(async () => (await import('./pages/UploadsPage')).UploadsPage);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,9 +83,12 @@ onUnauthorised(() => {
 
 function Root(): ReactNode {
   useAppearance();
+  useRouteFocus();
   return (
     <Shell>
-      <Outlet />
+      <Suspense fallback={<Loading />}>
+        <Outlet />
+      </Suspense>
     </Shell>
   );
 }

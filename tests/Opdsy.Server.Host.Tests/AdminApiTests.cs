@@ -66,6 +66,31 @@ public sealed class AdminApiTests
     }
 
     [Fact]
+    public async Task Static_assets_and_atom_feeds_are_compressed_but_api_responses_are_not()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        using var ui = new TestDirectory("opdsy-admin-ui-");
+        Directory.CreateDirectory(ui.Combine("assets"));
+        await File.WriteAllTextAsync(ui.Combine("assets", "app.js"), string.Concat(Enumerable.Repeat("console.log('opdsy');", 200)), Token);
+        await using var factory = CreateServer(books, new Dictionary<string, string?> { ["Opdsy:AdminUiDirectory"] = ui.Path });
+        using var client = factory.CreateClient(Admin, AdminPassword);
+        client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("br, gzip");
+
+        using var asset = await client.GetAsync(new Uri("/admin/assets/app.js", UriKind.Relative), Token);
+        using var atom = await client.GetAsync(new Uri("/opds/v1.2", UriKind.Relative), Token);
+        using var api = await client.GetAsync(new Uri("/api/admin/users", UriKind.Relative), Token);
+        using var feed = await client.GetAsync(new Uri("/opds/v2", UriKind.Relative), Token);
+
+        Assert.Equal("br", Assert.Single(asset.Content.Headers.ContentEncoding));
+        Assert.Equal(HttpStatusCode.OK, atom.StatusCode);
+        Assert.Equal("br", Assert.Single(atom.Content.Headers.ContentEncoding));
+        Assert.Equal(HttpStatusCode.OK, api.StatusCode);
+        Assert.Empty(api.Content.Headers.ContentEncoding);
+        Assert.Equal(HttpStatusCode.OK, feed.StatusCode);
+        Assert.Empty(feed.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
     public async Task The_root_redirects_to_the_web_library_and_branding_is_served()
     {
         using var books = new TestDirectory("opdsy-admin-");

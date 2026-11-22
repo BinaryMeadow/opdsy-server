@@ -148,21 +148,36 @@ public sealed class RulesAndOptionsTests
     }
 
     [Fact]
-    public void Throttle_locks_an_account_after_the_limit_and_expires_with_time()
+    public void Throttle_locks_an_account_from_one_address_after_the_limit_and_expires_with_time()
     {
         var time = new ManualTimeProvider();
         var throttle = new LoginThrottle(time, Options.Create(new SecurityOptions { AccountFailureLimit = 3, LockoutMinutes = 10 }));
 
         Assert.False(throttle.RecordFailure("Alice", "203.0.113.1"));
-        Assert.False(throttle.RecordFailure("alice", "203.0.113.2"));
-        Assert.Null(throttle.RetryAfter("alice", null));
-        Assert.True(throttle.RecordFailure("ALICE", "203.0.113.3"));
+        Assert.False(throttle.RecordFailure("alice", "203.0.113.1"));
+        Assert.Null(throttle.RetryAfter("alice", "203.0.113.1"));
+        Assert.True(throttle.RecordFailure("ALICE", "203.0.113.1"));
 
-        Assert.Equal(TimeSpan.FromMinutes(10), throttle.RetryAfter("alice", null));
-        time.Advance(TimeSpan.FromMinutes(4));
-        Assert.Equal(TimeSpan.FromMinutes(6), throttle.RetryAfter("Alice", "198.51.100.1"));
-        time.Advance(TimeSpan.FromMinutes(6));
+        Assert.Equal(TimeSpan.FromMinutes(10), throttle.AccountRetryAfter("alice", "203.0.113.1"));
+        Assert.Null(throttle.RetryAfter("alice", "198.51.100.1"));
         Assert.Null(throttle.RetryAfter("alice", null));
+        time.Advance(TimeSpan.FromMinutes(4));
+        Assert.Equal(TimeSpan.FromMinutes(6), throttle.RetryAfter("Alice", "203.0.113.1"));
+        time.Advance(TimeSpan.FromMinutes(6));
+        Assert.Null(throttle.RetryAfter("alice", "203.0.113.1"));
+    }
+
+    [Fact]
+    public void Throttle_failures_for_an_account_from_other_addresses_do_not_add_up()
+    {
+        var time = new ManualTimeProvider();
+        var throttle = new LoginThrottle(time, Options.Create(new SecurityOptions { AccountFailureLimit = 2, AddressFailureLimit = 100 }));
+
+        Assert.False(throttle.RecordFailure("alice", "203.0.113.1"));
+        Assert.False(throttle.RecordFailure("alice", "203.0.113.2"));
+        Assert.False(throttle.RecordFailure("alice", "203.0.113.3"));
+
+        Assert.Null(throttle.AccountRetryAfter("alice", "198.51.100.1"));
     }
 
     [Fact]
@@ -174,7 +189,7 @@ public sealed class RulesAndOptionsTests
         Assert.False(throttle.RecordFailure("bob", null));
         time.Advance(TimeSpan.FromMinutes(6));
         Assert.False(throttle.RecordFailure("bob", null));
-        throttle.RecordSuccess("bob");
+        throttle.RecordSuccess("bob", null);
         Assert.False(throttle.RecordFailure("bob", null));
         Assert.True(throttle.RecordFailure("bob", null));
     }

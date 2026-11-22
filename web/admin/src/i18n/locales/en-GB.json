@@ -11,7 +11,8 @@
     "account": "Account menu for {{name}}",
     "menu": "Menu",
     "navigation": "Main",
-    "badge": "Admin"
+    "badge": "Admin",
+    "identityRole": "{{name}} · {{role}}"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -315,7 +316,9 @@
       "title": "Filters",
       "fewer": "Show fewer",
       "more": "Show more",
-      "search": "Search {{name}}",
+      "searchAuthors": "Search authors",
+      "searchSeries": "Search series",
+      "searchTags": "Search tags",
       "searching": "Searching…",
       "noMatches": "No matches",
       "library": "Library",
@@ -1027,6 +1030,7 @@
     "dropHintAny": "Drop several files at once, or choose them. Any supported format is accepted.",
     "noLibrariesTitle": "No libraries yet",
     "noLibrariesMessage": "Add a library first, then upload content into it.",
+    "fileDetail": "{{size}} · {{detail}}",
     "addLibrary": "Add a library"
   },
   "incoming": {

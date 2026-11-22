@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DictionaryPack } from '../api/dictionaries';
 import { useDictionaries, useInstallDictionary, useRemoveDictionary } from '../api/dictionaries';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorMessage, QueryState, Status } from '../components/Feedback';
+import { ErrorMessage, QueryState } from '../components/Feedback';
 import { formatBytes, formatNumber } from '../components/format';
-import { Icon } from '../components/Icon';
 import { InfoTip } from '../components/InfoTip';
+import { PackControls } from '../components/PackControls';
 import styles from '../styles/ui.module.css';
 
 function Attribution({ text }: { text: string }): ReactNode {
@@ -32,7 +30,6 @@ function PackRow({ pack }: { pack: DictionaryPack }): ReactNode {
   const { t } = useTranslation();
   const install = useInstallDictionary();
   const remove = useRemoveDictionary();
-  const [confirming, setConfirming] = useState(false);
   const busy = install.isPending || remove.isPending;
   return (
     <div className={styles.stack} data-testid={`dictionary-${pack.id}`}>
@@ -55,53 +52,22 @@ function PackRow({ pack }: { pack: DictionaryPack }): ReactNode {
         )}
       </dl>
       {pack.attribution === null ? null : <Attribution text={pack.attribution} />}
-      <div className={styles.row}>
-        {pack.installed ? (
-          <button
-            type="button"
-            className={styles.danger}
-            disabled={busy}
-            onClick={() => {
-              setConfirming(true);
-            }}
-          >
-            <Icon name="trash" size={18} />
-            {t('dictionary.remove')}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={busy}
-            onClick={() => {
-              install.mutate(pack.id);
-            }}
-          >
-            <Icon name="download" size={18} />
-            {install.isPending ? t('dictionary.downloading') : t('dictionary.download')}
-          </button>
-        )}
-        <Status
-          message={pack.installed ? t('dictionary.installed') : t('dictionary.notInstalled')}
-          tone={pack.installed ? 'success' : 'neutral'}
-        />
-      </div>
-      <ConfirmDialog
-        open={confirming}
-        title={t('dictionary.removeTitle')}
-        message={t('dictionary.removeMessage', { name: pack.name })}
-        confirmLabel={t('dictionary.remove')}
-        destructive
-        busy={remove.isPending}
-        onCancel={() => {
-          setConfirming(false);
+      <PackControls
+        packId={pack.id}
+        installed={pack.installed}
+        remove={remove}
+        removeDisabled={busy}
+        installDisabled={busy}
+        onInstall={() => {
+          install.mutate(pack.id);
         }}
-        onConfirm={() => {
-          remove.mutate(pack.id, {
-            onSettled: () => {
-              setConfirming(false);
-            },
-          });
+        labels={{
+          install: install.isPending ? t('dictionary.downloading') : t('dictionary.download'),
+          remove: t('dictionary.remove'),
+          removeTitle: t('dictionary.removeTitle'),
+          removeMessage: t('dictionary.removeMessage', { name: pack.name }),
+          installed: t('dictionary.installed'),
+          notInstalled: t('dictionary.notInstalled'),
         }}
       />
     </div>

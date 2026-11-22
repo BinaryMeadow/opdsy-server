@@ -7,15 +7,37 @@
     "color-named": "never",
     "selector-class-pattern": [
       "^[a-z][a-zA-Z0-9]*$",
-      { "message": "Use camelCase class names for CSS Modules." }
+      {
+        "message": "Use camelCase class names for CSS Modules."
+      }
     ],
-    "selector-pseudo-class-no-unknown": [true, { "ignorePseudoClasses": ["global"] }],
-    "property-no-unknown": [true, { "ignoreProperties": ["composes"] }]
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "ignorePseudoClasses": ["global"]
+      }
+    ],
+    "property-no-unknown": [
+      true,
+      {
+        "ignoreProperties": ["composes"]
+      }
+    ]
   },
   "overrides": [
     {
       "files": ["src/styles/tokens.css"],
-      "rules": { "color-no-hex": null, "color-named": null, "color-hex-length": null }
+      "rules": {
+        "color-no-hex": null,
+        "color-named": null,
+        "color-hex-length": null
+      }
+    },
+    {
+      "files": ["src/styles/global.css"],
+      "rules": {
+        "declaration-no-important": null
+      }
     }
   ]
 }

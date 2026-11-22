@@ -180,6 +180,63 @@ function stepClass(position: number, current: number): string | undefined {
   return position < current ? formStyles.stepDone : formStyles.step;
 }
 
+function SetupSteps({ index }: { index: number }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <ol className={formStyles.steps} aria-label={t('setup.progress')}>
+      {STEPS.map((item, position) => (
+        <li
+          key={item}
+          className={stepClass(position, index)}
+          aria-current={position === index ? 'step' : undefined}
+        >
+          {t('setup.stepLabel', { number: position + 1, name: t(`setup.${item}.short`) })}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+interface CurrentStepProps {
+  current: Step;
+  libraryId: number | null;
+  onStep: (step: Step) => void;
+  onLibrary: (id: number) => void;
+}
+
+function CurrentStep({ current, libraryId, onStep, onLibrary }: CurrentStepProps): ReactNode {
+  if (current === 'account') {
+    return <AccountStep />;
+  }
+  if (current === 'scan') {
+    return (
+      <ScanStep
+        libraryId={libraryId}
+        onBack={() => {
+          onStep('organisation');
+        }}
+      />
+    );
+  }
+  return (
+    <LibraryStep
+      key={current}
+      step={current}
+      onBack={
+        current === 'organisation'
+          ? () => {
+              onStep('library');
+            }
+          : undefined
+      }
+      onDone={(id) => {
+        onLibrary(id);
+        onStep(current === 'library' ? 'organisation' : 'scan');
+      }}
+    />
+  );
+}
+
 export function SetupPage(): ReactNode {
   const { t } = useTranslation();
   const session = useSession();
@@ -193,46 +250,15 @@ export function SetupPage(): ReactNode {
     return <Navigate to="/sign-in" replace />;
   }
   const current: Step = step ?? (admin ? 'library' : 'account');
-  const index = STEPS.indexOf(current);
   return (
     <AuthPage wide title={t('setup.title')} description={t('setup.description')}>
-      <ol className={formStyles.steps} aria-label={t('setup.progress')}>
-        {STEPS.map((item, position) => (
-          <li
-            key={item}
-            className={stepClass(position, index)}
-            aria-current={position === index ? 'step' : undefined}
-          >
-            {t('setup.stepLabel', { number: position + 1, name: t(`setup.${item}.short`) })}
-          </li>
-        ))}
-      </ol>
-      {current === 'account' ? <AccountStep /> : null}
-      {current === 'library' || current === 'organisation' ? (
-        <LibraryStep
-          key={current}
-          step={current}
-          onBack={
-            current === 'organisation'
-              ? () => {
-                  setStep('library');
-                }
-              : undefined
-          }
-          onDone={(id) => {
-            setLibraryId(id);
-            setStep(current === 'library' ? 'organisation' : 'scan');
-          }}
-        />
-      ) : null}
-      {current === 'scan' ? (
-        <ScanStep
-          libraryId={libraryId}
-          onBack={() => {
-            setStep('organisation');
-          }}
-        />
-      ) : null}
+      <SetupSteps index={STEPS.indexOf(current)} />
+      <CurrentStep
+        current={current}
+        libraryId={libraryId}
+        onStep={setStep}
+        onLibrary={setLibraryId}
+      />
     </AuthPage>
   );
 }

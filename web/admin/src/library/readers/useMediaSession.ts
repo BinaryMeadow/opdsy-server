@@ -5,7 +5,8 @@ interface MediaSessionOptions {
   author: string;
   cover: string | null;
   playing: boolean;
-  onToggle: () => void;
+  onPlay: () => void;
+  onPause: () => void;
   onSeek: (delta: number) => void;
   onTrack: (delta: number) => void;
 }
@@ -31,13 +32,13 @@ export function useMediaSession(options: MediaSessionOptions): void {
       [
         'play',
         () => {
-          latest.current.onToggle();
+          latest.current.onPlay();
         },
       ],
       [
         'pause',
         () => {
-          latest.current.onToggle();
+          latest.current.onPause();
         },
       ],
       [

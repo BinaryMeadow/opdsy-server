@@ -189,6 +189,56 @@ public sealed class AuthenticationTests
     }
 
     [Fact]
+    public async Task Failures_from_another_address_cannot_lock_the_account_out()
+    {
+        await using var host = await AuthTestHost.StartAsync(new Dictionary<string, string?>
+        {
+            ["Opdsy:Security:AccountFailureLimit"] = "3",
+        });
+        using var client = host.CreateClient();
+
+        for (var i = 0; i < 3; i++)
+        {
+            using var failed = await SendAsync(client, "/protected", "203.0.113.60", AuthTestHost.Basic(AuthTestHost.ReaderName, "not the password"));
+            Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
+        }
+
+        using var attacker = await SendAsync(client, "/protected", "203.0.113.60", AuthTestHost.Basic(AuthTestHost.ReaderName, AuthTestHost.ReaderPassword));
+        using var owner = await SendAsync(client, "/protected", "198.51.100.7", AuthTestHost.Basic(AuthTestHost.ReaderName, AuthTestHost.ReaderPassword));
+
+        Assert.Equal((HttpStatusCode)429, attacker.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, owner.StatusCode);
+    }
+
+    [Fact]
+    public async Task App_passwords_still_authenticate_while_the_account_is_locked_from_that_address()
+    {
+        await using var host = await AuthTestHost.StartAsync(new Dictionary<string, string?>
+        {
+            ["Opdsy:Security:AccountFailureLimit"] = "2",
+        });
+        var readerId = await host.WithDbAsync(db => db.Users.Where(u => u.UserName == AuthTestHost.ReaderName).Select(u => u.Id).SingleAsync());
+        var created = await host.WithServiceAsync<Users.IAppPasswordService, Users.ServiceResult<Users.CreatedAppPassword>>(service =>
+            service.CreateAsync(readerId, "Kobo", Users.AuditActor.System, Token));
+        var appPassword = created.Value!.Password;
+        using var client = host.CreateClient();
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var failed = await SendAsync(client, "/protected", "203.0.113.61", AuthTestHost.Basic(AuthTestHost.ReaderName, "not the password"));
+            Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
+        }
+
+        using var main = await SendAsync(client, "/protected", "203.0.113.61", AuthTestHost.Basic(AuthTestHost.ReaderName, AuthTestHost.ReaderPassword));
+        using var wrongToken = await SendAsync(client, "/protected", "203.0.113.61", AuthTestHost.Basic(AuthTestHost.ReaderName, new string('x', appPassword.Length)));
+        using var device = await SendAsync(client, "/protected", "203.0.113.61", AuthTestHost.Basic(AuthTestHost.ReaderName, appPassword));
+
+        Assert.Equal((HttpStatusCode)429, main.StatusCode);
+        Assert.Equal((HttpStatusCode)429, wrongToken.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, device.StatusCode);
+    }
+
+    [Fact]
     public async Task Credentials_in_the_query_string_path_or_userinfo_never_authenticate()
     {
         await using var host = await AuthTestHost.StartAsync();

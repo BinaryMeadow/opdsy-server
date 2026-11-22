@@ -12,9 +12,10 @@ import { keyMove, move, preloadIndices, spreadIndex, spreads, swipeMove } from '
 import styles from './reader.module.css';
 import { ComicControls, ComicFooter } from './ComicControls';
 import { PageSeeker } from './PageSeeker';
+import { isNavigationKeyIgnored } from './readerEvents';
 import { ReaderButton, ReaderShell } from './ReaderShell';
 import { useProgressionSaver } from './useProgressionSaver';
-import { usePreference } from './usePreference';
+import { oneOf, usePreference } from './usePreference';
 
 interface ComicReaderProps {
   publicationId: number;
@@ -66,12 +67,7 @@ function useSwipe(
 function useArrowKeys(go: (direction: Move | null) => void, rtl: boolean): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (
-        event.target instanceof HTMLInputElement ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey
-      ) {
+      if (isNavigationKeyIgnored(event)) {
         return;
       }
       const direction = keyMove(event.key, rtl);
@@ -107,7 +103,11 @@ function useComicState(
   const prefix = manifest.mediaType === PDF ? 'pdf' : 'comic';
   const [page, setPage] = useState(() => comicIndex(initial, publicationId, count));
   const [double, setDouble] = usePreference<boolean>(`${prefix}.double`, false);
-  const [fit, setFit] = usePreference<'width' | 'height'>(`${prefix}.fit`, 'height');
+  const [fit, setFit] = usePreference<'width' | 'height'>(
+    `${prefix}.fit`,
+    'height',
+    oneOf(['width', 'height']),
+  );
   const [seeker, setSeeker] = usePreference<boolean>(`${prefix}.seeker`, true);
   const [rtl, setRtl] = useState(manifest.readingProgression === 'rtl');
   const stage = useRef<HTMLDivElement>(null);

@@ -3,10 +3,12 @@ namespace Opdsy.Server.Library.Covers;
 public sealed class ImageCache
 {
     private static readonly TimeSpan StaleTemporaryAge = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PersistInterval = TimeSpan.FromHours(1);
 
     private readonly Lock gate = new();
     private readonly TimeProvider timeProvider;
     private readonly string[] excludedPrefixes;
+    private readonly LinkedList<string> lru = new();
     private Dictionary<string, Entry>? index;
     private long totalBytes;
 
@@ -75,11 +77,25 @@ public sealed class ImageCache
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            lock (gate)
-            {
-                Forget(key);
-            }
+            Forget(key, null);
+            return null;
+        }
+    }
 
+    public FileStream? Open(string key)
+    {
+        if (!TryGetPath(key, out var path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            Forget(key, null);
             return null;
         }
     }
@@ -87,18 +103,35 @@ public sealed class ImageCache
     public bool TryGetPath(string key, out string path)
     {
         path = PathFor(key);
+        Entry? entry;
+        DateTime? persist = null;
         lock (gate)
         {
             EnsureIndex();
-            if (!index!.TryGetValue(key, out var entry) || !File.Exists(path))
+            if (!index!.TryGetValue(key, out entry))
             {
-                Forget(key);
                 return false;
             }
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
-            index[key] = entry with { LastAccess = now };
-            File.SetLastWriteTimeUtc(path, now);
+            lru.Remove(entry.Node);
+            lru.AddFirst(entry.Node);
+            if (now - entry.PersistedAccess >= PersistInterval)
+            {
+                entry.PersistedAccess = now;
+                persist = now;
+            }
+        }
+
+        if (!File.Exists(path))
+        {
+            Forget(key, entry);
+            return false;
+        }
+
+        if (persist is { } stamp)
+        {
+            TrySetLastWrite(path, stamp);
         }
 
         return true;
@@ -115,79 +148,116 @@ public sealed class ImageCache
 
     public void RemovePrefix(string prefix)
     {
+        List<string> victims;
         lock (gate)
         {
             EnsureIndex();
-            foreach (var key in index!.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+            victims = [.. index!.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal))];
+            foreach (var key in victims)
             {
-                Delete(key);
+                Untrack(key);
             }
         }
+
+        DeleteFiles(victims);
     }
 
     private static string TemporaryPath(string path) => path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 
-    private void Commit(string key, string path, string temporary, long length)
-    {
-        File.Move(temporary, path, overwrite: true);
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        File.SetLastWriteTimeUtc(path, now);
-
-        lock (gate)
-        {
-            EnsureIndex();
-            Track(key, length, now);
-            Evict(key);
-        }
-    }
-
-    private void Evict(string keep)
-    {
-        if (totalBytes <= SizeLimitBytes)
-        {
-            return;
-        }
-
-        foreach (var key in index!.OrderBy(e => e.Value.LastAccess).Select(e => e.Key).ToList())
-        {
-            if (totalBytes <= SizeLimitBytes)
-            {
-                return;
-            }
-
-            if (key != keep)
-            {
-                Delete(key);
-            }
-        }
-    }
-
-    private void Delete(string key)
+    private static void TrySetLastWrite(string path, DateTime stamp)
     {
         try
         {
-            File.Delete(PathFor(key));
+            File.SetLastWriteTimeUtc(path, stamp);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return;
         }
-
-        Forget(key);
     }
 
-    private void Forget(string key)
+    private void Commit(string key, string path, string temporary, long length)
+    {
+        File.Move(temporary, path, overwrite: true);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        TrySetLastWrite(path, now);
+
+        List<string> victims;
+        lock (gate)
+        {
+            EnsureIndex();
+            Track(key, length, now);
+            victims = Evict(key);
+        }
+
+        DeleteFiles(victims);
+    }
+
+    private List<string> Evict(string keep)
+    {
+        List<string> victims = [];
+        if (totalBytes <= SizeLimitBytes)
+        {
+            return victims;
+        }
+
+        var target = SizeLimitBytes / 10 * 9;
+        var node = lru.Last;
+        while (totalBytes > target && node is not null)
+        {
+            var previous = node.Previous;
+            if (node.Value != keep)
+            {
+                victims.Add(node.Value);
+                Untrack(node.Value);
+            }
+
+            node = previous;
+        }
+
+        return victims;
+    }
+
+    private void DeleteFiles(List<string> keys)
+    {
+        foreach (var key in keys)
+        {
+            try
+            {
+                File.Delete(PathFor(key));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+        }
+    }
+
+    private void Forget(string key, Entry? expected)
+    {
+        lock (gate)
+        {
+            if (index is not null && index.TryGetValue(key, out var current) && (expected is null || ReferenceEquals(current, expected)))
+            {
+                Untrack(key);
+            }
+        }
+    }
+
+    private void Untrack(string key)
     {
         if (index!.Remove(key, out var entry))
         {
             totalBytes -= entry.Length;
+            lru.Remove(entry.Node);
         }
     }
 
     private void Track(string key, long length, DateTime lastAccess)
     {
-        Forget(key);
-        index![key] = new Entry(length, lastAccess);
+        Untrack(key);
+        var entry = new Entry(length, lastAccess, lru.AddFirst(key));
+        index![key] = entry;
         totalBytes += length;
     }
 
@@ -199,12 +269,14 @@ public sealed class ImageCache
         }
 
         index = new Dictionary<string, Entry>(StringComparer.Ordinal);
+        lru.Clear();
         totalBytes = 0;
         if (!System.IO.Directory.Exists(Directory))
         {
             return;
         }
 
+        List<(string Key, long Length, DateTime LastAccess)> found = [];
         foreach (var file in new DirectoryInfo(Directory).EnumerateFiles("*", SearchOption.AllDirectories))
         {
             var key = Path.GetRelativePath(Directory, file.FullName).Replace('\\', '/');
@@ -219,7 +291,12 @@ public sealed class ImageCache
                 continue;
             }
 
-            Track(key, file.Length, file.LastWriteTimeUtc);
+            found.Add((key, file.Length, file.LastWriteTimeUtc));
+        }
+
+        foreach (var (key, length, lastAccess) in found.OrderBy(f => f.LastAccess))
+        {
+            Track(key, length, lastAccess);
         }
     }
 
@@ -241,5 +318,12 @@ public sealed class ImageCache
         return Path.Combine(Directory, key);
     }
 
-    private readonly record struct Entry(long Length, DateTime LastAccess);
+    private sealed class Entry(long length, DateTime lastAccess, LinkedListNode<string> node)
+    {
+        public long Length { get; } = length;
+
+        public LinkedListNode<string> Node { get; } = node;
+
+        public DateTime PersistedAccess { get; set; } = lastAccess;
+    }
 }

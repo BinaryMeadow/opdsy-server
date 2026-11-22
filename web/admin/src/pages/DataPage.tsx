@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   backupPath,
@@ -12,6 +12,7 @@ import {
 import type { BackupStatus, ImportSummary } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
+import { FileUploadForm } from '../components/FileUploadForm';
 import { formatBytes, formatDateTime, formatNumber } from '../components/format';
 import { Card, Page } from '../components/Page';
 import { TableWrap } from '../components/TableWrap';
@@ -216,52 +217,24 @@ function ImportResult({ summary }: { summary: ImportSummary }): ReactNode {
 
 function Import(): ReactNode {
   const { t } = useTranslation();
-  const inputId = useId();
   const action = useImport();
-  const [file, setFile] = useState<File | null>(null);
   return (
-    <form
-      className={styles.stack}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (file !== null) {
-          action.mutate(file);
-        }
+    <FileUploadForm
+      accept=".zip,application/zip"
+      icon="folder"
+      chooseLabel={t('data.import.choose')}
+      hint={t('data.import.hint')}
+      submitLabel={t('data.import.run')}
+      busy={action.isPending}
+      error={action.error}
+      onSubmit={(file) => {
+        action.mutate(file);
       }}
+      intro={<p className={styles.muted}>{t('data.import.description')}</p>}
+      actions={<Status tone="success" message={action.isSuccess ? t('data.import.done') : null} />}
     >
-      <p className={styles.muted}>{t('data.import.description')}</p>
-      {action.isError ? <ErrorMessage error={action.error} /> : null}
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={inputId}>
-          <Icon name="folder" size={18} />
-          {t('data.import.choose')}
-        </label>
-        <input
-          id={inputId}
-          type="file"
-          accept=".zip,application/zip"
-          aria-describedby={`${inputId}-hint`}
-          onChange={(event) => {
-            setFile(event.target.files?.[0] ?? null);
-          }}
-        />
-        <span id={`${inputId}-hint`} className={styles.hint}>
-          {t('data.import.hint')}
-        </span>
-      </div>
-      <div className={styles.row}>
-        <button
-          type="submit"
-          className={styles.primary}
-          disabled={file === null || action.isPending}
-        >
-          <Icon name="upload" size={18} />
-          {t('data.import.run')}
-        </button>
-        <Status tone="success" message={action.isSuccess ? t('data.import.done') : null} />
-      </div>
       {action.isSuccess ? <ImportResult summary={action.data} /> : null}
-    </form>
+    </FileUploadForm>
   );
 }
 

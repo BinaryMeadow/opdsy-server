@@ -61,3 +61,17 @@ export function formatDuration(seconds: number | null | undefined): string {
     ? `${String(hours)}:${String(minutes).padStart(2, '0')}:${rest}`
     : `${String(minutes)}:${rest}`;
 }
+
+export function plainText(value: string | null): string[] {
+  if (value === null || value.trim() === '') {
+    return [];
+  }
+  const html = new DOMParser().parseFromString(
+    value.replace(/<(br|\/p|\/div|\/li)\b[^>]*>/gi, '$&\n'),
+    'text/html',
+  );
+  return html.body.textContent
+    .split(/\n\s*\n|\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line !== '');
+}

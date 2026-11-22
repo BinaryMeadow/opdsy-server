@@ -94,3 +94,39 @@ export function Checkbox({
     </div>
   );
 }
+
+interface NullableTextFieldProps {
+  label: string;
+  hint?: string | undefined;
+  info?: string | undefined;
+  value: string | null;
+  disabled?: boolean;
+  onChange: (value: string | null) => void;
+}
+
+export function NullableTextField({
+  label,
+  hint,
+  info,
+  value,
+  disabled,
+  onChange,
+}: NullableTextFieldProps): ReactNode {
+  return (
+    <Field label={label} hint={hint} info={info}>
+      {({ id, describedBy }) => (
+        <input
+          id={id}
+          className={styles.input}
+          aria-describedby={describedBy}
+          disabled={disabled}
+          spellCheck={false}
+          value={value ?? ''}
+          onChange={(event) => {
+            onChange(event.target.value === '' ? null : event.target.value);
+          }}
+        />
+      )}
+    </Field>
+  );
+}

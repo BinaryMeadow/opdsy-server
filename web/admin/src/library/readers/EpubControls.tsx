@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../components/format';
 import type { EpubTheme } from './epubFrame';
+import { EPUB_THEMES } from './epubFrame';
 import styles from './reader.module.css';
 import { ReaderButton } from './ReaderShell';
 import { speechSupported } from './speaker';
@@ -87,7 +88,7 @@ export function EpubControls({
         </button>
       </div>
       <div className={styles.themes} role="group" aria-label={t('library.reader.theme')}>
-        {(['light', 'sepia', 'dark', 'black'] as const).map((value) => (
+        {EPUB_THEMES.map((value) => (
           <button
             key={value}
             type="button"

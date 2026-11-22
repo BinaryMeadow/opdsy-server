@@ -19,7 +19,7 @@
 
 .zoneIcon {
   display: inline-flex;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .zoneTitle {

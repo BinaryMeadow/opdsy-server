@@ -13,13 +13,16 @@ internal sealed class LoginThrottle(TimeProvider time, IOptions<SecurityOptions>
 
     private TimeSpan Lockout => TimeSpan.FromMinutes(options.Value.LockoutMinutes);
 
-    public static string AccountKey(string userName) => userName.ToUpperInvariant();
+    public static string AccountKey(string userName, string? address) => userName.ToUpperInvariant() + "|" + address;
+
+    public TimeSpan? AddressRetryAfter(string? address) => address is null ? null : Remaining(addresses, address, time.GetUtcNow());
+
+    public TimeSpan? AccountRetryAfter(string userName, string? address) => Remaining(accounts, AccountKey(userName, address), time.GetUtcNow());
 
     public TimeSpan? RetryAfter(string userName, string? address)
     {
-        var now = time.GetUtcNow();
-        var account = Remaining(accounts, AccountKey(userName), now);
-        var remote = address is null ? null : Remaining(addresses, address, now);
+        var account = AccountRetryAfter(userName, address);
+        var remote = AddressRetryAfter(address);
         return (account, remote) switch
         {
             (null, null) => null,
@@ -32,7 +35,7 @@ internal sealed class LoginThrottle(TimeProvider time, IOptions<SecurityOptions>
     public bool RecordFailure(string userName, string? address)
     {
         var now = time.GetUtcNow();
-        var locked = Record(accounts, AccountKey(userName), options.Value.AccountFailureLimit, now);
+        var locked = Record(accounts, AccountKey(userName, address), options.Value.AccountFailureLimit, now);
         if (address is not null)
         {
             locked |= Record(addresses, address, options.Value.AddressFailureLimit, now);
@@ -41,7 +44,7 @@ internal sealed class LoginThrottle(TimeProvider time, IOptions<SecurityOptions>
         return locked;
     }
 
-    public void RecordSuccess(string userName) => accounts.TryRemove(AccountKey(userName), out _);
+    public void RecordSuccess(string userName, string? address) => accounts.TryRemove(AccountKey(userName, address), out _);
 
     private static TimeSpan? Remaining(ConcurrentDictionary<string, FailureState> states, string key, DateTimeOffset now)
     {

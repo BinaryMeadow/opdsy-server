@@ -11,7 +11,7 @@ import {
 } from '../api/libraries';
 import type { LibraryRequest, LibrarySummary } from '../api/types';
 import { AccessEditor } from '../components/AccessEditor';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DeleteSection } from '../components/DeleteSection';
 import { ErrorMessage, Loading, Status } from '../components/Feedback';
 import { emptyLibrary, LibraryBasics } from '../components/LibraryFields';
 import { LibraryStatus } from '../components/LibraryStatus';
@@ -20,6 +20,26 @@ import styles from '../styles/ui.module.css';
 import formStyles from './forms.module.css';
 import { NotFoundPage } from './ErrorPage';
 import { Icon } from '../components/Icon';
+
+function SettingsActions({
+  creating,
+  busy,
+  saved,
+}: {
+  creating: boolean;
+  busy: boolean;
+  saved: boolean;
+}): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.row}>
+      <button type="submit" className={styles.primary} disabled={busy}>
+        {creating ? t('libraries.create') : t('common.save')}
+      </button>
+      <Status tone="success" message={saved ? t('common.saved') : null} />
+    </div>
+  );
+}
 
 function SettingsForm({ library }: { library: LibrarySummary | null }): ReactNode {
   const { t } = useTranslation();
@@ -48,19 +68,11 @@ function SettingsForm({ library }: { library: LibrarySummary | null }): ReactNod
       {save.isError ? <ErrorMessage error={save.error} /> : null}
       <LibraryBasics draft={draft} onChange={setDraft} disabled={readOnly} />
       {readOnly ? null : (
-        <div className={styles.row}>
-          <button
-            type="submit"
-            className={styles.primary}
-            disabled={save.isPending || draft.name.trim() === ''}
-          >
-            {library === null ? t('libraries.create') : t('common.save')}
-          </button>
-          <Status
-            tone="success"
-            message={save.isSuccess && library !== null ? t('common.saved') : null}
-          />
-        </div>
+        <SettingsActions
+          creating={library === null}
+          busy={save.isPending || draft.name.trim() === ''}
+          saved={save.isSuccess && library !== null}
+        />
       )}
     </form>
   );
@@ -70,46 +82,18 @@ function DeleteLibrary({ library }: { library: LibrarySummary }): ReactNode {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const remove = useDeleteLibrary();
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      {remove.isError ? <ErrorMessage error={remove.error} /> : null}
-      <p className={styles.muted}>{t('library.deleteDescription')}</p>
-      <div>
-        <button
-          type="button"
-          className={styles.danger}
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          <Icon name="trash" size={18} />
-          {t('library.delete')}
-        </button>
-      </div>
-      <ConfirmDialog
-        open={open}
-        destructive
-        busy={remove.isPending}
-        title={t('library.deleteTitle', { name: library.name })}
-        message={t('library.deleteMessage')}
-        confirmLabel={t('library.delete')}
-        onCancel={() => {
-          setOpen(false);
-        }}
-        onConfirm={() => {
-          remove.mutate(library.id, {
-            onSuccess: () => {
-              setOpen(false);
-              void navigate('/libraries', { replace: true });
-            },
-            onError: () => {
-              setOpen(false);
-            },
-          });
-        }}
-      />
-    </>
+    <DeleteSection
+      mutation={remove}
+      target={library.id}
+      description={t('library.deleteDescription')}
+      label={t('library.delete')}
+      title={t('library.deleteTitle', { name: library.name })}
+      message={t('library.deleteMessage')}
+      onDeleted={() => {
+        void navigate('/libraries', { replace: true });
+      }}
+    />
   );
 }
 

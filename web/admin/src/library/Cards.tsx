@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -82,7 +83,7 @@ interface BookCardProps {
 
 function BookCard({ card, select, eager = false }: BookCardProps): ReactNode {
   const { t } = useTranslation();
-  const meta = card.series === null ? authorNames(card) : seriesLabel(card);
+  const meta = card.series === null ? authorNames(card) : seriesLabel(card, t);
   return (
     <article className={styles.card}>
       {select === undefined ? null : (
@@ -105,9 +106,11 @@ function BookCard({ card, select, eager = false }: BookCardProps): ReactNode {
   );
 }
 
-function seriesLabel(card: WebCard): string {
+function seriesLabel(card: WebCard, t: TFunction): string {
   const name = card.series?.name ?? '';
-  return card.seriesPosition === null ? name : `${name} #${String(card.seriesPosition)}`;
+  return card.seriesPosition === null
+    ? name
+    : t('library.seriesPosition', { name, position: card.seriesPosition });
 }
 
 interface BookGridProps {

@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
 import { useSession } from '../api/session';
+import { ExternalRedirect } from '../components/ExternalRedirect';
 import { Loading } from '../components/Feedback';
 import { Shell } from '../components/Shell';
 import { ErrorPage, NotFoundPage } from '../pages/ErrorPage';
 import { SignInPage } from '../pages/SignInPage';
+import { useRouteFocus } from '../hooks/useRouteFocus';
 import { useAppearance } from '../store/appearance';
 import { useWebLibraries } from './api';
 import { BookPage } from './pages/BookPage';
@@ -15,6 +17,7 @@ import { ReaderPage } from './readers/ReaderPage';
 
 function Root(): ReactNode {
   useAppearance();
+  useRouteFocus();
   const session = useSession();
   const libraries = useWebLibraries(session.data?.authenticated === true);
   return (
@@ -26,6 +29,7 @@ function Root(): ReactNode {
 
 function Immersive(): ReactNode {
   useAppearance();
+  useRouteFocus();
   return <Outlet />;
 }
 
@@ -36,8 +40,7 @@ function RequireUser(): ReactNode {
     return <Loading />;
   }
   if (session.data?.setupRequired === true) {
-    window.location.assign('/admin/setup');
-    return <Loading />;
+    return <ExternalRedirect to="/admin/setup" />;
   }
   if (session.data?.authenticated !== true) {
     const next = `${location.pathname}${location.search}`;

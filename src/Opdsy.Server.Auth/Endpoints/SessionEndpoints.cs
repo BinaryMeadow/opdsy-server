@@ -86,7 +86,7 @@ internal static class SessionEndpoints
             return TypedResults.Problem(SignInRefused, statusCode: StatusCodes.Status401Unauthorized, title: "Sign-in failed");
         }
 
-        throttle.RecordSuccess(userName);
+        throttle.RecordSuccess(userName, address);
         return await StartAsync(context, result.User, address, audit, webLibrary, ct);
     }
 

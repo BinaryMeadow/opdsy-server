@@ -5,6 +5,8 @@ import { contrastRatio, onAccent } from './contrast';
 
 const DARK_BACKGROUND = '#0B0B0F';
 const DARK_SURFACE = '#15151D';
+const DARK_SURFACE_ALT = '#1E1E2A';
+const SEPIA_BACKGROUND = '#F4ECD8';
 const LIGHT_BACKGROUND = '#F6F6FA';
 const LIGHT_SURFACE_ALT = '#EEEEF4';
 
@@ -54,6 +56,21 @@ describe('accent presets', () => {
     expect(contrastRatio('#14141C', soft!)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(ACCENT_PRESETS)('$id has a reader paper accent readable on light and sepia', (preset) => {
+    const colour = declaration(`[data-accent='${preset.id}']`, '--reader-paper-accent');
+    expect(colour).toBeDefined();
+    for (const background of ['#FFFFFF', SEPIA_BACKGROUND]) {
+      expect(contrastRatio(colour ?? '', background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(ACCENT_PRESETS)('$id text colour is readable on dark surfaces', (preset) => {
+    const declared = declaration(`[data-accent='${preset.id}']`, '--color-accent-text');
+    const colour = declared ?? preset.colour;
+    expect(contrastRatio(colour, DARK_SURFACE)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colour, DARK_SURFACE_ALT)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('picks white on a dark accent', () => {
     expect(onAccent('#202020')).toBe('#FFFFFF');
   });
@@ -63,6 +80,8 @@ describe('theme text', () => {
   it.each([
     ['dark', '#F5F5FA', DARK_BACKGROUND],
     ['dark muted', '#9A9AB0', DARK_SURFACE],
+    ['dark faint', '#8A8AA3', DARK_SURFACE_ALT],
+    ['reader paper danger', '#B3133A', SEPIA_BACKGROUND],
     ['dark danger', '#FF5C7C', DARK_SURFACE],
     ['dark success', '#46D39A', DARK_SURFACE],
     ['dark warning', '#FFB454', DARK_SURFACE],

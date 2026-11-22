@@ -9,6 +9,7 @@ public sealed partial class CatalogueVersion
 {
     private const int CatalogueFlag = 1;
     private const int ProgressFlag = 2;
+    private const int ScansFlag = 4;
 
     private static readonly HashSet<string> UnrelatedTables = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -18,10 +19,13 @@ public sealed partial class CatalogueVersion
     private readonly ConditionalWeakTable<DbTransaction, StrongBox<int>> pending = [];
     private long catalogue;
     private long progress;
+    private long scans;
 
     public long Catalogue => Interlocked.Read(ref catalogue);
 
     public long Progress => Interlocked.Read(ref progress);
+
+    public long Scans => Interlocked.Read(ref scans);
 
     internal void Executed(DbCommand command)
     {
@@ -64,6 +68,10 @@ public sealed partial class CatalogueVersion
             {
                 flags |= ProgressFlag;
             }
+            else if (string.Equals(table, "LibraryScans", StringComparison.OrdinalIgnoreCase))
+            {
+                flags |= ScansFlag;
+            }
             else if (!UnrelatedTables.Contains(table))
             {
                 flags |= CatalogueFlag;
@@ -83,6 +91,11 @@ public sealed partial class CatalogueVersion
         if ((flags & ProgressFlag) != 0)
         {
             Interlocked.Increment(ref progress);
+        }
+
+        if ((flags & ScansFlag) != 0)
+        {
+            Interlocked.Increment(ref scans);
         }
     }
 

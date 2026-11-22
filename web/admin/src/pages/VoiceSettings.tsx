@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VoicePack, VoiceProgress, VoiceStatus } from '../api/voices';
 import {
@@ -10,12 +9,11 @@ import {
   voiceKey,
   voiceLabel,
 } from '../api/voices';
-import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
 import { Field } from '../components/Field';
 import { formatBytes } from '../components/format';
-import { Icon } from '../components/Icon';
 import { InfoTip } from '../components/InfoTip';
+import { PackControls } from '../components/PackControls';
 import styles from '../styles/ui.module.css';
 import { VoiceList } from './VoiceList';
 
@@ -51,59 +49,27 @@ function PackActions({ pack, busy }: { pack: VoicePack; busy: boolean }): ReactN
   const { t } = useTranslation();
   const install = useInstallVoicePack();
   const remove = useRemoveVoicePack();
-  const [confirming, setConfirming] = useState(false);
   const language = useLanguageName()(pack.id);
   return (
     <>
       {install.isError ? <ErrorMessage error={install.error} /> : null}
       {remove.isError ? <ErrorMessage error={remove.error} /> : null}
-      <div className={styles.row}>
-        {pack.installed ? (
-          <button
-            type="button"
-            className={styles.danger}
-            disabled={busy || remove.isPending}
-            onClick={() => {
-              setConfirming(true);
-            }}
-          >
-            <Icon name="trash" size={18} />
-            {t('voices.removePack')}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={busy || install.isPending}
-            onClick={() => {
-              install.mutate(pack.id);
-            }}
-          >
-            <Icon name="download" size={18} />
-            {t('voices.downloadPack', { size: formatBytes(pack.bytes) })}
-          </button>
-        )}
-        <Status
-          message={pack.installed ? t('voices.installed') : t('voices.notInstalled')}
-          tone={pack.installed ? 'success' : 'neutral'}
-        />
-      </div>
-      <ConfirmDialog
-        open={confirming}
-        title={t('voices.removeTitle', { language })}
-        message={t('voices.removeMessage', { language })}
-        confirmLabel={t('voices.removePack')}
-        destructive
-        busy={remove.isPending}
-        onCancel={() => {
-          setConfirming(false);
+      <PackControls
+        packId={pack.id}
+        installed={pack.installed}
+        remove={remove}
+        removeDisabled={busy || remove.isPending}
+        installDisabled={busy || install.isPending}
+        onInstall={() => {
+          install.mutate(pack.id);
         }}
-        onConfirm={() => {
-          remove.mutate(pack.id, {
-            onSettled: () => {
-              setConfirming(false);
-            },
-          });
+        labels={{
+          install: t('voices.downloadPack', { size: formatBytes(pack.bytes) }),
+          remove: t('voices.removePack'),
+          removeTitle: t('voices.removeTitle', { language }),
+          removeMessage: t('voices.removeMessage', { language }),
+          installed: t('voices.installed'),
+          notInstalled: t('voices.notInstalled'),
         }}
       />
     </>

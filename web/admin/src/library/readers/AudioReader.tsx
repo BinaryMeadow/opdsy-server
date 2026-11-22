@@ -12,7 +12,7 @@ import { AudioContents } from './AudioContents';
 import { segmentAt, trackAt } from './audioSegments';
 import { AudioStage } from './AudioStage';
 import { useMediaSession } from './useMediaSession';
-import { usePreference } from './usePreference';
+import { isRate, usePreference } from './usePreference';
 import { useProgressionSaver } from './useProgressionSaver';
 
 interface AudioReaderProps {
@@ -31,6 +31,8 @@ function trackHref(publicationId: number, fileId: number): string {
 function useAudioControls(audioRef: RefObject<HTMLAudioElement | null>): {
   seek: (delta: number) => void;
   toggle: () => void;
+  play: () => void;
+  pause: () => void;
 } {
   const seek = useCallback(
     (delta: number) => {
@@ -44,18 +46,20 @@ function useAudioControls(audioRef: RefObject<HTMLAudioElement | null>): {
     },
     [audioRef],
   );
-  const toggle = useCallback(() => {
-    const element = audioRef.current;
-    if (element === null) {
-      return;
-    }
-    if (element.paused) {
-      void element.play().catch(() => undefined);
-    } else {
-      element.pause();
-    }
+  const play = useCallback(() => {
+    void audioRef.current?.play().catch(() => undefined);
   }, [audioRef]);
-  return { seek, toggle };
+  const pause = useCallback(() => {
+    audioRef.current?.pause();
+  }, [audioRef]);
+  const toggle = useCallback(() => {
+    if (audioRef.current?.paused === true) {
+      play();
+    } else {
+      pause();
+    }
+  }, [audioRef, play, pause]);
+  return { seek, toggle, play, pause };
 }
 
 interface AudioEventsInput {
@@ -173,7 +177,7 @@ function useAudioModel(
     setClock(next.time);
   }, []);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = usePreference<number>('audio.speed', 1);
+  const [speed, setSpeed] = usePreference<number>('audio.speed', 1, isRate);
   const audioRef = useRef<HTMLAudioElement>(null);
   const resumeRef = useRef<number | null>(point.time);
   const autoplayRef = useRef(false);
@@ -202,7 +206,7 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
     track === undefined
       ? undefined
       : publicationPath(publicationId, `/files/${String(track.fileId)}/inline`);
-  const { seek, toggle } = useAudioControls(audioRef);
+  const { seek, toggle, play, pause } = useAudioControls(audioRef);
   const { choose, step } = useTrackChooser({
     audioRef,
     current: point.track,
@@ -219,7 +223,16 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
     },
     [book, choose, playing, tracks],
   );
-  useMediaSession({ title, author, cover, playing, onToggle: toggle, onSeek: seek, onTrack: step });
+  useMediaSession({
+    title,
+    author,
+    cover,
+    playing,
+    onPlay: play,
+    onPause: pause,
+    onSeek: seek,
+    onTrack: step,
+  });
 
   useEffect(() => {
     if (audioRef.current !== null) {

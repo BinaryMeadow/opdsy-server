@@ -29,7 +29,12 @@ export function PageSeeker({
   const { t } = useTranslation();
   const active = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    active.current?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    active.current?.scrollIntoView({
+      block: 'nearest',
+      inline: 'center',
+      behavior: still ? 'auto' : 'smooth',
+    });
   }, [current, groups]);
   if (groups.length < 2) {
     return null;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { formatDate } from '../components/format';
@@ -16,20 +17,28 @@ interface BookTableProps {
   onToggleAll?: ((ids: number[], select: boolean) => void) | undefined;
 }
 
-function progressText(card: WebCard, finished: string): string {
+function progressText(card: WebCard, finished: string, language: string): string {
   if (card.progress === null) {
     return '';
   }
   return card.progress.finished
     ? finished
-    : `${String(Math.round(card.progress.progression * 100))}%`;
+    : new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 }).format(
+        card.progress.progression,
+      );
 }
 
 export function BookTable({ cards, selected, onToggle, onToggleAll }: BookTableProps): ReactNode {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const selectable = selected !== undefined && onToggle !== undefined && onToggleAll !== undefined;
-  const allSelected =
-    selectable && cards.length > 0 && cards.every((card) => selected.has(card.id));
+  const chosen = selectable ? cards.filter((card) => selected.has(card.id)).length : 0;
+  const allSelected = cards.length > 0 && chosen === cards.length;
+  const all = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (all.current !== null) {
+      all.current.indeterminate = chosen > 0 && chosen < cards.length;
+    }
+  }, [chosen, cards.length, selectable]);
   return (
     <TableWrap label={t('library.table.label')}>
       <table className={ui.table}>
@@ -38,6 +47,7 @@ export function BookTable({ cards, selected, onToggle, onToggleAll }: BookTableP
             {selectable ? (
               <th scope="col" className={styles.selectCell}>
                 <input
+                  ref={all}
                   type="checkbox"
                   checked={allSelected}
                   aria-label={t('library.bulk.selectPage')}
@@ -61,7 +71,7 @@ export function BookTable({ cards, selected, onToggle, onToggleAll }: BookTableP
         </thead>
         <tbody>
           {cards.map((card) => (
-            <tr key={card.id} aria-selected={selectable ? selected.has(card.id) : undefined}>
+            <tr key={card.id}>
               {selectable ? (
                 <td className={styles.selectCell}>
                   <input
@@ -99,7 +109,7 @@ export function BookTable({ cards, selected, onToggle, onToggleAll }: BookTableP
               <td className={styles.nowrap}>{card.published ?? ''}</td>
               <td className={styles.nowrap}>{formatDate(card.added)}</td>
               <td className={styles.nowrap}>
-                {progressText(card, t('library.progress.finished'))}
+                {progressText(card, t('library.progress.finished'), i18n.language)}
               </td>
             </tr>
           ))}

@@ -21,7 +21,7 @@ internal sealed class PublicationPageSource(PageService pages) : IPublicationPag
 
     private async Task<PageImage?> ReadAsync(int libraryFileId, int index, int? maxWidth, bool compatible, CancellationToken cancellationToken)
     {
-        var page = await pages.GetPageAsync(libraryFileId, index, maxWidth, compatible, cancellationToken);
-        return page is null ? null : new PageImage(page.Data, page.MediaType, page.Width, page.Height);
+        var page = await pages.GetPageAsync(libraryFileId, index, maxWidth, compatible, preferStream: true, cancellationToken);
+        return page is null ? null : new PageImage(page.Data, page.MediaType, page.Width, page.Height) { Content = page.Content };
     }
 }

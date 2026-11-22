@@ -1,6 +1,8 @@
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,7 +16,10 @@ using Opdsy.Server.Metadata.Pages;
 
 namespace Opdsy.Server.Library.Pages;
 
-public sealed record PageContent(byte[] Data, string MediaType, int? Width, int? Height);
+public sealed record PageContent(byte[] Data, string MediaType, int? Width, int? Height)
+{
+    public Stream? Content { get; init; }
+}
 
 public sealed class PageCache(ImageCache cache)
 {
@@ -30,12 +35,14 @@ public sealed partial class PageService(
     IServiceScopeFactory scopes,
     IOptions<LibraryOptions> options,
     TimeProvider timeProvider,
-    ILogger<PageService> logger)
+    ILogger<PageService> logger) : IDisposable
 {
     private const int LockStripes = 64;
+    private const long ListingCacheLimit = 50_000;
     private const string CompatibleSuffix = "-c";
 
     private readonly SemaphoreSlim[] locks = [.. Enumerable.Range(0, LockStripes).Select(_ => new SemaphoreSlim(1, 1))];
+    private readonly MemoryCache listings = new(new MemoryCacheOptions { SizeLimit = ListingCacheLimit });
 
     public static IReadOnlyList<int> Widths { get; } = [160, 320, 480, 640, 800, 1080, 1280, 1600, 1920, 2560];
 
@@ -48,7 +55,21 @@ public sealed partial class PageService(
     public static string Fingerprint(LibraryFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        var identity = file.ContentHash ?? file.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + file.LastModified.UtcTicks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Fingerprint(file.ContentHash, file.Length, file.LastModified);
+    }
+
+    public void Dispose()
+    {
+        listings.Dispose();
+        foreach (var gate in locks)
+        {
+            gate.Dispose();
+        }
+    }
+
+    private static string Fingerprint(string? contentHash, long length, DateTimeOffset lastModified)
+    {
+        var identity = contentHash ?? length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + lastModified.UtcTicks.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..32];
     }
 
@@ -67,7 +88,10 @@ public sealed partial class PageService(
     public Task<PageContent?> GetPageAsync(int libraryFileId, int index, int? maxWidth, CancellationToken cancellationToken) =>
         GetPageAsync(libraryFileId, index, maxWidth, compatible: false, cancellationToken);
 
-    public async Task<PageContent?> GetPageAsync(int libraryFileId, int index, int? maxWidth, bool compatible, CancellationToken cancellationToken)
+    public Task<PageContent?> GetPageAsync(int libraryFileId, int index, int? maxWidth, bool compatible, CancellationToken cancellationToken) =>
+        GetPageAsync(libraryFileId, index, maxWidth, compatible, preferStream: false, cancellationToken);
+
+    public async Task<PageContent?> GetPageAsync(int libraryFileId, int index, int? maxWidth, bool compatible, bool preferStream, CancellationToken cancellationToken)
     {
         var source = await ResolveAsync(libraryFileId, cancellationToken);
         if (source is null)
@@ -84,18 +108,25 @@ public sealed partial class PageService(
             }
 
             var page = listing.Pages[index];
-            var resized = maxWidth is { } requested && !(page.Width <= NormaliseWidth(requested))
-                ? await ResizedAsync(source, listing, page, NormaliseWidth(requested), cancellationToken)
-                : null;
-            if (resized is not null && (!compatible || PageImageProcessor.IsCompatible(resized.MediaType)))
-            {
-                return resized;
-            }
-
-            return compatible && !PageImageProcessor.IsCompatible(resized?.MediaType ?? page.MediaType)
-                ? await CompatibleAsync(source, listing, page, cancellationToken)
-                : resized ?? await OriginalAsync(source, listing, page, cancellationToken);
+            return preferStream && await OpenCachedAsync(source, listing, page, maxWidth, compatible, cancellationToken) is { } streamed
+                ? streamed
+                : await SelectAsync(source, listing, page, maxWidth, compatible, cancellationToken);
         });
+    }
+
+    private async Task<PageContent> SelectAsync(PageSource source, PageListing listing, PageInfo page, int? maxWidth, bool compatible, CancellationToken cancellationToken)
+    {
+        var resized = maxWidth is { } requested && !(page.Width <= NormaliseWidth(requested))
+            ? await ResizedAsync(source, listing, page, NormaliseWidth(requested), cancellationToken)
+            : null;
+        if (resized is not null && (!compatible || PageImageProcessor.IsCompatible(resized.MediaType)))
+        {
+            return resized;
+        }
+
+        return compatible && !PageImageProcessor.IsCompatible(resized?.MediaType ?? page.MediaType)
+            ? await CompatibleAsync(source, listing, page, cancellationToken)
+            : resized ?? await OriginalAsync(source, listing, page, cancellationToken);
     }
 
     private async Task<T?> GuardAsync<T>(PageSource source, Func<Task<T?>> work)
@@ -125,18 +156,37 @@ public sealed partial class PageService(
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
-        var file = await db.LibraryFiles.AsNoTracking().Include(f => f.Library).FirstOrDefaultAsync(f => f.Id == libraryFileId, cancellationToken);
-        if (file?.Library is null || file.IsMissing || file.Library.IsOffline || !IsPaged(file.MediaType)
-            || !Directory.Exists(file.Library.RootPath) || !new PathGuard(file.Library.RootPath).TryResolve(file.RelativePath, out var fullPath)
+        var file = await db.LibraryFiles.AsNoTracking()
+            .Where(f => f.Id == libraryFileId && !f.IsMissing && f.Library != null && !f.Library.IsOffline)
+            .Select(f => new { f.Id, f.MediaType, f.RelativePath, f.ContentHash, f.Length, f.LastModified, f.Library!.RootPath })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (file is null || !IsPaged(file.MediaType)
+            || !Directory.Exists(file.RootPath) || !new PathGuard(file.RootPath).TryResolve(file.RelativePath, out var fullPath)
             || !File.Exists(fullPath))
         {
             return null;
         }
 
-        return new PageSource(file.Id, fullPath, file.MediaType, Fingerprint(file));
+        return new PageSource(file.Id, fullPath, file.MediaType, Fingerprint(file.ContentHash, file.Length, file.LastModified));
     }
 
     private async Task<PageListing> IndexAsync(PageSource source, CancellationToken cancellationToken)
+    {
+        if (listings.TryGetValue(source.Id, out CachedListing? remembered) && string.Equals(remembered!.Signature, source.Signature, StringComparison.Ordinal))
+        {
+            return remembered.Listing;
+        }
+
+        return Remember(source, await LoadOrBuildIndexAsync(source, cancellationToken));
+    }
+
+    private PageListing Remember(PageSource source, PageListing listing)
+    {
+        listings.Set(source.Id, new CachedListing(source.Signature, listing), new MemoryCacheEntryOptions { Size = Math.Max(1, listing.Pages.Count) });
+        return listing;
+    }
+
+    private async Task<PageListing> LoadOrBuildIndexAsync(PageSource source, CancellationToken cancellationToken)
     {
         if (await LoadIndexAsync(source, cancellationToken) is { } stored)
         {
@@ -308,6 +358,63 @@ public sealed partial class PageService(
         return new PageContent(converted.Data, converted.MediaType, converted.Width, converted.Height);
     }
 
+    private async Task<PageContent?> OpenCachedAsync(PageSource source, PageListing listing, PageInfo page, int? maxWidth, bool compatible, CancellationToken cancellationToken)
+    {
+        var compatibleKey = Key(source, page.Index, null, CompatibleSuffix);
+        if (maxWidth is { } requested && !(page.Width <= NormaliseWidth(requested)))
+        {
+            var resized = await OpenAsync(Key(source, page.Index, NormaliseWidth(requested)), page, cancellationToken);
+            if (resized is null || !compatible || PageImageProcessor.IsCompatible(resized.MediaType))
+            {
+                return resized;
+            }
+
+            await resized.Content!.DisposeAsync();
+            return await OpenAsync(compatibleKey, page, cancellationToken);
+        }
+
+        if (compatible && !PageImageProcessor.IsCompatible(page.MediaType))
+        {
+            return await OpenAsync(compatibleKey, page, cancellationToken);
+        }
+
+        return source.MediaType == MediaTypes.Pdf || listing.IsSolid
+            ? await OpenAsync(Key(source, page.Index, null), page, cancellationToken)
+            : null;
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The open stream is handed to the caller, which disposes it.")]
+    private async Task<PageContent?> OpenAsync(string key, PageInfo page, CancellationToken cancellationToken)
+    {
+        var probe = ArrayPool<byte>.Shared.Rent(ImageHeader.ProbeBytes);
+        FileStream? stream = null;
+        try
+        {
+            stream = Cache.Open(key);
+            if (stream is null)
+            {
+                return null;
+            }
+
+            var read = await stream.ReadAtLeastAsync(probe.AsMemory(0, ImageHeader.ProbeBytes), ImageHeader.ProbeBytes, throwOnEndOfStream: false, cancellationToken);
+            stream.Position = 0;
+            var header = ImageHeader.Read(probe.AsSpan(0, read));
+            var content = Streamed(stream, header?.MediaType ?? page.MediaType, header?.Width ?? page.Width, header?.Height ?? page.Height);
+            stream = null;
+            return content;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(probe);
+            if (stream is not null)
+            {
+                await stream.DisposeAsync();
+            }
+        }
+    }
+
+    private static PageContent Streamed(Stream stream, string mediaType, int? width, int? height) => new([], mediaType, width, height) { Content = stream };
+
     private static PageContent Describe(byte[] data, PageInfo page)
     {
         var header = ImageHeader.Read(data.AsSpan(0, Math.Min(data.Length, ImageHeader.ProbeBytes)));
@@ -339,4 +446,6 @@ public sealed partial class PageService(
     private partial void LogSolidExtraction(int libraryFileId, int index);
 
     private sealed record PageSource(int Id, string Path, string MediaType, string Signature);
+
+    private sealed record CachedListing(string Signature, PageListing Listing);
 }

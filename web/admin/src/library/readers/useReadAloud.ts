@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Speaker, SpeakerSettings } from './speaker';
 import { createSpeaker, speechSupported } from './speaker';
-import { usePreference } from './usePreference';
+import { isRate, usePreference } from './usePreference';
 import type { ReaderVoice, ReaderVoices } from './speech';
 import { NATURAL_PREFIX, useReaderVoices } from './speech';
 
@@ -134,7 +134,7 @@ export function useReadAloud({
   onNextChapter,
 }: ReadAloudOptions): ReadAloud {
   const [status, setStatus] = useState<SpeechStatus>('idle');
-  const [rate, setRate] = usePreference<number>('tts.rate', 1);
+  const [rate, setRate] = usePreference<number>('tts.rate', 1, isRate);
   const [failed, setFailed] = useState(false);
   const { device, natural: naturalVoice, ...choice } = useVoiceChoice();
   const live = useRef<Live>({ rate, voice: null, natural: null, hasNext, onNextChapter, status });

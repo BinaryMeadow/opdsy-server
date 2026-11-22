@@ -43,6 +43,7 @@ public static class ServerComposition
         });
 
         builder.Services.AddProblemDetails();
+        builder.Services.AddOpdsyCompression();
         builder.AddOpdsyOperations();
         builder.Services.AddOpdsyData(sp => sp.GetRequiredService<IOptions<ServerOptions>>().Value.ConfigDirectory);
         builder.Services.AddHostedService<DatabaseStartupService>();

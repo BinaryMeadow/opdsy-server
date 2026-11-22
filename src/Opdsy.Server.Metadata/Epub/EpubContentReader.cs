@@ -14,6 +14,7 @@ public sealed record EpubResource(byte[] Content, string MediaType);
 public sealed class EpubContentReader(FormatLimits limits)
 {
     private const int MaxTocEntries = 5000;
+    private const int MaxPackages = 64;
     private static readonly XNamespace Opf = "http://www.idpf.org/2007/opf";
     private static readonly XNamespace Dc = "http://purl.org/dc/elements/1.1/";
     private static readonly XNamespace Ncx = "http://www.daisy.org/z3986/2005/ncx/";
@@ -67,6 +68,10 @@ public sealed class EpubContentReader(FormatLimits limits)
         "audio/mp4",
         "video/mp4",
     };
+
+    private readonly Lock packagesGate = new();
+    private readonly Dictionary<PackageKey, Dictionary<string, string?>> packages = [];
+    private readonly Queue<PackageKey> packageOrder = new();
 
     public EpubContentReader()
         : this(FormatLimits.Default)
@@ -131,7 +136,13 @@ public sealed class EpubContentReader(FormatLimits limits)
         }
 
         using var stream = BookFiles.OpenSync(path);
-        EpubBookReader.Validate(stream, limits);
+        var key = new PackageKey(Path.GetFullPath(path), stream.Length, File.GetLastWriteTimeUtc(path));
+        var types = KnownPackage(key);
+        if (types is null)
+        {
+            EpubBookReader.Validate(stream, limits);
+        }
+
         using var zip = Open(stream);
         var entry = zip.GetEntry(entryPath);
         if (entry is null || entry.FullName.EndsWith('/'))
@@ -139,8 +150,8 @@ public sealed class EpubContentReader(FormatLimits limits)
             return null;
         }
 
-        var opfPath = RootFile(zip);
-        var type = ManifestType(zip, opfPath, entryPath) ?? TypeOf(entryPath);
+        types ??= Remember(key, ManifestTypes(zip));
+        var type = types.GetValueOrDefault(entryPath) ?? TypeOf(entryPath);
         if (!SafeTypes.Contains(type))
         {
             return null;
@@ -196,14 +207,48 @@ public sealed class EpubContentReader(FormatLimits limits)
         }
     }
 
-    private static string? ManifestType(ZipArchive zip, string opfPath, string entryPath)
+    private static Dictionary<string, string?> ManifestTypes(ZipArchive zip)
     {
+        var opfPath = RootFile(zip);
         var opf = Load(zip, opfPath);
-        return opf.Root?.Element(Opf + "manifest")?.Elements(Opf + "item")
-            .Where(i => string.Equals(Resolve(opfPath, (string?)i.Attribute("href")), entryPath, StringComparison.Ordinal))
-            .Select(i => (string?)i.Attribute("media-type"))
-            .FirstOrDefault();
+        var types = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var item in opf.Root?.Element(Opf + "manifest")?.Elements(Opf + "item") ?? [])
+        {
+            if (Resolve(opfPath, (string?)item.Attribute("href")) is { } href)
+            {
+                types.TryAdd(href, (string?)item.Attribute("media-type"));
+            }
+        }
+
+        return types;
     }
+
+    private Dictionary<string, string?>? KnownPackage(PackageKey key)
+    {
+        lock (packagesGate)
+        {
+            return packages.GetValueOrDefault(key);
+        }
+    }
+
+    private Dictionary<string, string?> Remember(PackageKey key, Dictionary<string, string?> types)
+    {
+        lock (packagesGate)
+        {
+            if (packages.TryAdd(key, types))
+            {
+                packageOrder.Enqueue(key);
+                while (packageOrder.Count > MaxPackages)
+                {
+                    packages.Remove(packageOrder.Dequeue());
+                }
+            }
+        }
+
+        return types;
+    }
+
+    private readonly record struct PackageKey(string Path, long Length, DateTime LastWrite);
 
     private static List<EpubTocEntry> NavToc(ZipArchive zip, string navPath)
     {

@@ -70,22 +70,43 @@ internal sealed class BasicAuthenticationHandler(
         }
 
         var address = Context.Connection.RemoteIpAddress?.ToString();
-        if (throttle.RetryAfter(userName, address) is { } retryAfter)
+        if (throttle.AddressRetryAfter(address) is { } addressRetry)
         {
-            Context.Features.Set(new LockoutFeature(retryAfter));
-            return AuthenticateResult.Fail("Too many failed attempts.");
+            return Locked(addressRetry);
+        }
+
+        var accountRetry = throttle.AccountRetryAfter(userName, address);
+        if (accountRetry is { } blocked && !AppPasswordService.LooksLikeAppPassword(password))
+        {
+            return Locked(blocked);
         }
 
         var result = await verifier.VerifyAsync(userName, password, transport.AllowsPasswordless(Context), Context.RequestAborted);
+        if (accountRetry is { } retry && (!result.Succeeded || result.AppPasswordId is null))
+        {
+            if (!result.Succeeded)
+            {
+                await FailAsync(result, userName, address);
+            }
+
+            return Locked(retry);
+        }
+
         return result.Succeeded
             ? await SucceedAsync(result, userName, address)
             : await FailAsync(result, userName, address);
     }
 
+    private AuthenticateResult Locked(TimeSpan retryAfter)
+    {
+        Context.Features.Set(new LockoutFeature(retryAfter));
+        return AuthenticateResult.Fail("Too many failed attempts.");
+    }
+
     private async Task<AuthenticateResult> SucceedAsync(CredentialResult result, string userName, string? address)
     {
         var user = result.User!;
-        throttle.RecordSuccess(userName);
+        throttle.RecordSuccess(userName, address);
         if (signIns.ShouldRecord(user.Id, result.AppPasswordId, address))
         {
             var detail = result.AppPasswordId is { } id ? $"App password {id}." : SignInDetail(user);

@@ -6,7 +6,7 @@ import { Icon } from '../../components/Icon';
 import type { WebEpub } from '../types';
 import { spineIndex } from './epubFrame';
 import styles from './reader.module.css';
-import { useEscape } from './useEscape';
+import { useEscape, useReturnFocus } from './useEscape';
 
 interface EpubTocProps {
   book: WebEpub;
@@ -19,8 +19,12 @@ export function EpubToc({ book, current, onChoose, onClose }: EpubTocProps): Rea
   const { t } = useTranslation();
   const panel = useRef<HTMLElement>(null);
   const focusCurrent = useCallback(() => {
-    panel.current?.querySelector<HTMLElement>('[aria-current="true"], button')?.focus();
+    const current =
+      panel.current?.querySelector<HTMLElement>('[aria-current="true"]') ??
+      panel.current?.querySelector<HTMLElement>('button');
+    current?.focus();
   }, []);
+  useReturnFocus();
   useEscape(onClose, focusCurrent);
   const entries =
     book.toc.length > 0

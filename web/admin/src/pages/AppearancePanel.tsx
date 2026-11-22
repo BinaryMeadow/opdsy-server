@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LANGUAGES } from '../i18n/languages';
+import { SELECTABLE_LANGUAGES } from '../i18n/languages';
 import { usePreferences } from '../store/preferences';
 import styles from '../styles/ui.module.css';
 import { ACCENT_PRESETS } from '../theme/accents';
@@ -52,7 +52,7 @@ function LanguageChoice(): ReactNode {
             setLocale(event.target.value);
           }}
         >
-          {LANGUAGES.map((language) => (
+          {SELECTABLE_LANGUAGES.map((language) => (
             <option key={language.code} value={language.code} lang={language.code}>
               {language.nativeName}
             </option>

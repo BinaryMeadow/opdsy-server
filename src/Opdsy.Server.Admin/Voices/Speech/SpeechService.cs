@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.ML.OnnxRuntime;
 
@@ -23,8 +24,11 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
     public const int MaxTextLength = 1000;
     private static readonly TimeSpan QueueWait = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan IdleUnload = TimeSpan.FromMinutes(10);
+    private const int CachedClips = 32;
+    private const long CachedBytes = 16 * 1024 * 1024;
 
     private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly SpeechCache cache = new(CachedClips, CachedBytes);
     private PocketEngine? engine;
     private string? enginePack;
     private Timer? idle;
@@ -52,6 +56,11 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
             return new SpeechAudio(SpeechOutcome.UnknownVoice);
         }
 
+        if (cache.Get(chosen.Pack.Id, key, text) is { } remembered)
+        {
+            return new SpeechAudio(SpeechOutcome.Spoken, remembered);
+        }
+
         if (!await gate.WaitAsync(QueueWait, cancellationToken))
         {
             return new SpeechAudio(SpeechOutcome.Busy);
@@ -61,12 +70,14 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
         {
             var path = voices.VoicePath(chosen.Pack.Id, chosen.Voice.Id);
             var samples = await Task.Run(() => EngineFor(chosen.Pack.Id).Synthesise(text, key, path, cancellationToken), cancellationToken);
-            return new SpeechAudio(SpeechOutcome.Spoken, WaveFile.WritePcm16(samples, PocketEngine.SampleRate));
+            var wav = WaveFile.WritePcm16(CollectionsMarshal.AsSpan(samples), PocketEngine.SampleRate);
+            cache.Add(chosen.Pack.Id, key, text, wav);
+            return new SpeechAudio(SpeechOutcome.Spoken, wav);
         }
         catch (Exception ex) when (ex is OnnxRuntimeException or IOException or InvalidDataException)
         {
             LogSpeechFailed(logger, ex, chosen.Pack.Id);
-            Unload();
+            Release();
             return new SpeechAudio(SpeechOutcome.Failed);
         }
         finally
@@ -81,7 +92,7 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
         await gate.WaitAsync(cancellationToken);
         try
         {
-            Unload();
+            Release();
         }
         finally
         {
@@ -92,8 +103,14 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
     public void Dispose()
     {
         idle?.Dispose();
-        Unload();
+        Release();
         gate.Dispose();
+    }
+
+    private void Release()
+    {
+        Unload();
+        cache.Clear();
     }
 
     private PocketEngine EngineFor(string packId)
@@ -128,7 +145,7 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
             {
                 try
                 {
-                    Unload();
+                    Release();
                 }
                 finally
                 {

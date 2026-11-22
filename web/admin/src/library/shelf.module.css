@@ -37,7 +37,7 @@
 
 .arrow:hover:not(:disabled) {
   background: var(--color-accent-tint);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .back {
