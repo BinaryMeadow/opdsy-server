@@ -7,11 +7,13 @@ public sealed class PathTemplate
 {
     public const int MaxLength = 500;
     public const int MaxSegments = 10;
+    public const int MaxFallbacks = 10;
 
     public static readonly IReadOnlyList<string> Placeholders = ["author", "series", "title", "year", "language", "format"];
 
     private readonly IReadOnlyList<IReadOnlyList<Token>> segments;
     private readonly bool isFileTemplate;
+    private IReadOnlyList<PathTemplate> fallbacks = [];
 
     private PathTemplate(string text, IReadOnlyList<IReadOnlyList<Token>> segments, bool isFileTemplate)
     {
@@ -21,6 +23,23 @@ public sealed class PathTemplate
     }
 
     public string Text { get; }
+
+    public IReadOnlyList<PathTemplate> Fallbacks => fallbacks;
+
+    public PathTemplate WithFallbacks(IEnumerable<PathTemplate> alternatives)
+    {
+        ArgumentNullException.ThrowIfNull(alternatives);
+        return new PathTemplate(Text, segments, isFileTemplate) { fallbacks = [.. alternatives.Select(a => a.WithFallbacks([]))] };
+    }
+
+    public bool IsComplete(OrganisationFields fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        return segments.SelectMany(s => s).Where(t => t.IsPlaceholder).All(t => fields.HasValue(t.Text) && SafePathSegment.Sanitise(fields.Value(t.Text) ?? "", "").Length > 0);
+    }
+
+    public PathTemplate Choose(OrganisationFields fields) =>
+        fallbacks.Count == 0 || IsComplete(fields) ? this : fallbacks.FirstOrDefault(f => f.IsComplete(fields)) ?? fallbacks[^1];
 
     public static PathTemplate Parse(string? template, bool isFileTemplate = true) =>
         TryParse(template, isFileTemplate, out var parsed, out var error) ? parsed : throw new ArgumentException(error, nameof(template));
@@ -60,6 +79,12 @@ public sealed class PathTemplate
     public IReadOnlyList<string> Expand(OrganisationFields fields)
     {
         ArgumentNullException.ThrowIfNull(fields);
+        var chosen = Choose(fields);
+        return ReferenceEquals(chosen, this) ? ExpandOwn(fields) : chosen.ExpandOwn(fields);
+    }
+
+    private List<string> ExpandOwn(OrganisationFields fields)
+    {
         var expanded = new List<string>(segments.Count);
         for (var i = 0; i < segments.Count; i++)
         {

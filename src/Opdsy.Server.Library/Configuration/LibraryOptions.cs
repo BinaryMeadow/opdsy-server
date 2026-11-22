@@ -57,17 +57,30 @@ public sealed class LibraryDefinition
 
     public string? Template { get; set; }
 
+    public List<string> FallbackTemplates { get; set; } = [];
+
     public List<HybridRuleDefinition> Rules { get; set; } = [];
 
     public LibraryOrganisation ResolveOrganisation() => Mode switch
     {
         OrganisationMode.Managed => new LibraryOrganisation(
             Mode,
-            PathTemplate.TryParse(Template, isFileTemplate: true, out var template, out _) ? template : null,
+            PathTemplate.TryParse(Template, isFileTemplate: true, out var template, out _) ? template.WithFallbacks(ParsedFallbacks()) : null,
             []),
         OrganisationMode.Hybrid => new LibraryOrganisation(Mode, null, [.. Rules.Where(r => r.Validate() is null).Select(r => r.ToRule())]),
         _ => LibraryOrganisation.Filesystem,
     };
+
+    private IEnumerable<PathTemplate> ParsedFallbacks()
+    {
+        foreach (var text in FallbackTemplates)
+        {
+            if (PathTemplate.TryParse(text, isFileTemplate: true, out var parsed, out _))
+            {
+                yield return parsed;
+            }
+        }
+    }
 }
 
 public sealed class ScanningOptions

@@ -40,6 +40,13 @@ public sealed record OrganisationFields(string? Title, string? Author, string? S
         _ => null,
     };
 
+    public bool HasValue(string field) => field switch
+    {
+        "title" => Blank(Title) is not null,
+        "author" => Blank(Author) is not null,
+        _ => Value(field) is not null,
+    };
+
     public bool Matches(string field, string value)
     {
         ArgumentNullException.ThrowIfNull(field);

@@ -6,6 +6,7 @@ import type { HybridRule, LibraryKind, LibraryRequest, OrganisationMode } from '
 import styles from '../styles/ui.module.css';
 import { Checkbox, Field } from './Field';
 import fieldStyles from './LibraryFields.module.css';
+import { FallbackTemplates } from './FallbackTemplates';
 import { Icon } from './Icon';
 
 interface DraftProps {
@@ -29,6 +30,7 @@ export function emptyLibrary(): LibraryRequest {
     kind: 'Mixed',
     mode: 'Filesystem',
     template: null,
+    fallbackTemplates: [],
     rules: [],
   };
 }
@@ -234,6 +236,9 @@ export function OrganisationFields({ draft, onChange, disabled = false }: DraftP
               />
             )}
           </Field>
+          {draft.mode === 'Managed' ? (
+            <FallbackTemplates draft={draft} onChange={onChange} disabled={disabled} />
+          ) : null}
         </>
       )}
       {draft.mode === 'Hybrid' ? (

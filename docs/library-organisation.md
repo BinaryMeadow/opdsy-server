@@ -72,6 +72,19 @@ environment:
 
 Placeholders can be mixed with text in one segment, for example `{author}/{year} {title}`. A segment that comes out empty is dropped, so a book with no series is filed under `Frank Herbert` rather than an empty folder. Manual metadata edits count, so correcting an author moves the book to the right folder straight away.
 
+### Fallback templates
+
+A managed library can have up to 10 fallback templates, tried in order when the main template cannot be filled completely. A template is complete when every placeholder in it has a value for the book. The first complete one is used; if none is complete, the last fallback is used. Without fallbacks, empty segments are simply dropped as described above.
+
+```yaml
+environment:
+  Opdsy__Libraries__0__Template: "{author}/{series}/{title}"
+  Opdsy__Libraries__0__FallbackTemplates__0: "{author}/{title}"
+  Opdsy__Libraries__0__FallbackTemplates__1: "Unsorted/{title}"
+```
+
+With these settings a book with an author and a series is filed under `Frank Herbert/Dune Chronicles`, a book with an author but no series under `Frank Herbert`, and a book with no author under `Unsorted`. Each fallback follows the same rules as the main template, and its last segment must contain `{title}`. In the admin interface, fallbacks are added under the folder template on the Organisation screen with **Add fallback**.
+
 A template is checked at start-up and the server refuses to start if it is invalid. It must not be empty, must be at most 500 characters and 10 segments, must use `/` between segments, must not contain backslashes or control characters, must close every `{`, and may only use the placeholders above.
 
 ### Safe folder and file names

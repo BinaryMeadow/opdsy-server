@@ -69,11 +69,13 @@ public sealed class LibraryOptionsTests
         options.Libraries.Add(new LibraryDefinition { Name = "", Path = "a" });
         options.Libraries.Add(new LibraryDefinition { Name = "Dup", Path = "b", Include = ["../escape/**"] });
         options.Libraries.Add(new LibraryDefinition { Name = "dup", Path = "b/inner", Exclude = ["/abs"] });
+        options.Libraries.Add(new LibraryDefinition { Name = "Managed", Path = "m", Mode = OrganisationMode.Managed, Template = "{author}/{title}", FallbackTemplates = ["{author}"] });
+        options.Libraries.Add(new LibraryDefinition { Name = "Plain", Path = "p", FallbackTemplates = ["{title}"] });
 
         var result = new LibraryOptionsValidator().Validate(null, options);
 
         Assert.True(result.Failed);
-        foreach (var expected in new[] { "BatchSize", "ReconciliationInterval", "must not be negative", "SizeLimitMegabytes", "needs a Name", "invalid glob", "must be unique", "must not be the same as, or inside", "CacheSizeLimitMegabytes", "PdfDpi", "PdfMaxWidth", "MaxPageMegabytes" })
+        foreach (var expected in new[] { "BatchSize", "ReconciliationInterval", "must not be negative", "SizeLimitMegabytes", "needs a Name", "invalid glob", "must be unique", "must not be the same as, or inside", "CacheSizeLimitMegabytes", "PdfDpi", "PdfMaxWidth", "MaxPageMegabytes", "fallback template 1 is not valid", "FallbackTemplates, which apply only in Managed mode" })
         {
             Assert.Contains(expected, result.FailureMessage, StringComparison.Ordinal);
         }

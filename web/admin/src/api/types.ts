@@ -29,6 +29,7 @@ export interface LibrarySummary {
   kind: LibraryKind;
   mode: OrganisationMode;
   template: string | null;
+  fallbackTemplates: string[];
   rules: HybridRule[];
   editable: boolean;
   isOffline: boolean;
@@ -49,6 +50,7 @@ export interface LibraryRequest {
   kind: LibraryKind;
   mode: OrganisationMode;
   template: string | null;
+  fallbackTemplates: string[];
   rules: HybridRule[];
 }
 

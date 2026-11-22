@@ -91,16 +91,17 @@ The choices are stored in the `Settings` table (`scanning.watcher-enabled` and `
 
 With no libraries configured, the whole books directory is one library called `Books`. To split it, list the libraries under `Opdsy:Libraries`, numbered from 0:
 
-| Key                                   | Environment variable                       | Notes                                                                                                                                           |
-| ------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Opdsy:Libraries:0:Name`              | `Opdsy__Libraries__0__Name`                | Required and unique, up to 200 characters.                                                                                                      |
-| `Opdsy:Libraries:0:Path`              | `Opdsy__Libraries__0__Path`                | Folder relative to the books directory, or an absolute path. Defaults to the books directory.                                                   |
-| `Opdsy:Libraries:0:Include:0`         | `Opdsy__Libraries__0__Include__0`          | Glob of files to include, relative to the library folder, for example `**/*.epub`. Defaults to every file.                                      |
-| `Opdsy:Libraries:0:Exclude:0`         | `Opdsy__Libraries__0__Exclude__0`          | Glob of files to leave out, for example `Archive/**`.                                                                                           |
-| `Opdsy:Libraries:0:Kind`              | `Opdsy__Libraries__0__Kind`                | `Mixed` (default), `Books`, `Comics`, `Audiobooks` or `Pdfs`. A typed library imports only matching formats unless `Include` is set.            |
-| `Opdsy:Libraries:0:Mode`              | `Opdsy__Libraries__0__Mode`                | `Filesystem` (default), `Managed` or `Hybrid`. See [library organisation](library-organisation.md).                                             |
-| `Opdsy:Libraries:0:Template`          | `Opdsy__Libraries__0__Template`            | Managed mode only, and required there: the path template, for example `{author}/{series}/{title}`.                                              |
-| `Opdsy:Libraries:0:Rules:0:Directory` | `Opdsy__Libraries__0__Rules__0__Directory` | Hybrid mode only: a rule's directory, relative to the library folder. Each rule also takes `Field`, `Value`, `GroupBy` and `Flatten`.           |
+| Key                                     | Environment variable                        | Notes                                                                                                                                                               |
+| --------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Opdsy:Libraries:0:Name`                | `Opdsy__Libraries__0__Name`                 | Required and unique, up to 200 characters.                                                                                                                          |
+| `Opdsy:Libraries:0:Path`                | `Opdsy__Libraries__0__Path`                 | Folder relative to the books directory, or an absolute path. Defaults to the books directory.                                                                       |
+| `Opdsy:Libraries:0:Include:0`           | `Opdsy__Libraries__0__Include__0`           | Glob of files to include, relative to the library folder, for example `**/*.epub`. Defaults to every file.                                                          |
+| `Opdsy:Libraries:0:Exclude:0`           | `Opdsy__Libraries__0__Exclude__0`           | Glob of files to leave out, for example `Archive/**`.                                                                                                               |
+| `Opdsy:Libraries:0:Kind`                | `Opdsy__Libraries__0__Kind`                 | `Mixed` (default), `Books`, `Comics`, `Audiobooks` or `Pdfs`. A typed library imports only matching formats unless `Include` is set.                                |
+| `Opdsy:Libraries:0:Mode`                | `Opdsy__Libraries__0__Mode`                 | `Filesystem` (default), `Managed` or `Hybrid`. See [library organisation](library-organisation.md).                                                                 |
+| `Opdsy:Libraries:0:Template`            | `Opdsy__Libraries__0__Template`             | Managed mode only, and required there: the path template, for example `{author}/{series}/{title}`.                                                                  |
+| `Opdsy:Libraries:0:FallbackTemplates:0` | `Opdsy__Libraries__0__FallbackTemplates__0` | Managed mode only: up to 10 templates tried in order when the main template cannot be filled. See [fallback templates](library-organisation.md#fallback-templates). |
+| `Opdsy:Libraries:0:Rules:0:Directory`   | `Opdsy__Libraries__0__Rules__0__Directory`  | Hybrid mode only: a rule's directory, relative to the library folder. Each rule also takes `Field`, `Value`, `GroupBy` and `Flatten`.                               |
 
 Library folders must not overlap, and globs must be relative without `..`. Templates and rules are checked at start-up, and the server does not start if one is invalid. Libraries are matched to existing records by name, then by folder, so renaming one keeps its books. A library removed from the settings is marked offline and its books are kept.
 
@@ -191,18 +192,18 @@ The container image runs the .NET runtime with workstation garbage collection (`
 
 ## Data in the config directory
 
-| File                                       | Purpose                                                                                                                                                         |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `opdsy.db`, `opdsy.db-wal`, `opdsy.db-shm` | SQLite database in write-ahead logging mode. Back up all three together, or stop the server first.                                                              |
-| `cache/`                                   | Generated covers and thumbnails. Safe to delete; images are regenerated from the books when needed.                                                             |
-| `cache/pages/`                             | Cached comic and PDF pages: resized pages, rendered PDF pages and pages from solid archives. Safe to delete; pages are produced again when requested.           |
-| `opdsy.db.pre-<migration>-<timestamp>.bak` | Copy taken automatically before a database upgrade. Safe to delete once the upgrade is confirmed.                                                               |
-| `libraries.json`                           | Libraries added or changed in the admin interface. Libraries set in configuration are not written here.                                                         |
-| `backups/`                                 | Database backups, the newest `Opdsy:Backup:Retention` kept. Copy them off the host as well.                                                                     |
-| `opdsy.db.before-restore-<timestamp>`      | The database as it was before the last `restore`. Safe to delete once the restored server works.                                                                |
-| `transfer/pending.json`                    | Imported edits and reading positions waiting for a scan to find their books.                                                                                    |
-| `authors/`                                 | Author photos fetched from online metadata providers. Deleting them removes the photos until the authors are refreshed again.                                   |
-| `organisation/batches/`                    | Plans and journals of uploads that are running or were interrupted, one folder per batch. Finished uploads are removed.                                         |
+| File                                       | Purpose                                                                                                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `opdsy.db`, `opdsy.db-wal`, `opdsy.db-shm` | SQLite database in write-ahead logging mode. Back up all three together, or stop the server first.                                                    |
+| `cache/`                                   | Generated covers and thumbnails. Safe to delete; images are regenerated from the books when needed.                                                   |
+| `cache/pages/`                             | Cached comic and PDF pages: resized pages, rendered PDF pages and pages from solid archives. Safe to delete; pages are produced again when requested. |
+| `opdsy.db.pre-<migration>-<timestamp>.bak` | Copy taken automatically before a database upgrade. Safe to delete once the upgrade is confirmed.                                                     |
+| `libraries.json`                           | Libraries added or changed in the admin interface. Libraries set in configuration are not written here.                                               |
+| `backups/`                                 | Database backups, the newest `Opdsy:Backup:Retention` kept. Copy them off the host as well.                                                           |
+| `opdsy.db.before-restore-<timestamp>`      | The database as it was before the last `restore`. Safe to delete once the restored server works.                                                      |
+| `transfer/pending.json`                    | Imported edits and reading positions waiting for a scan to find their books.                                                                          |
+| `authors/`                                 | Author photos fetched from online metadata providers. Deleting them removes the photos until the authors are refreshed again.                         |
+| `organisation/batches/`                    | Plans and journals of uploads that are running or were interrupted, one folder per batch. Finished uploads are removed.                               |
 
 ## Health checks
 

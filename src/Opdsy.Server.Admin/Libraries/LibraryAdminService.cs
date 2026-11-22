@@ -156,6 +156,7 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
             library.OrganisationMode,
             definition.Kind,
             definition.Template,
+            definition.FallbackTemplates,
             definition.Rules,
             entry?.Source == LibrarySource.Managed,
             library.IsOffline,
@@ -177,6 +178,7 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
         Mode = request.Mode ?? OrganisationMode.Filesystem,
         Kind = request.Kind ?? LibraryKind.Mixed,
         Template = string.IsNullOrWhiteSpace(request.Template) ? null : request.Template.Trim(),
+        FallbackTemplates = request.Mode != OrganisationMode.Managed ? [] : [.. (request.FallbackTemplates ?? []).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim())],
         Rules = [.. request.Rules ?? []],
     };
 }

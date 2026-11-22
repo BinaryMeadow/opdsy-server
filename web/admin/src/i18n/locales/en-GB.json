@@ -496,6 +496,13 @@
     "mode": "Organisation mode",
     "template": "Folder template",
     "templateHint": "Use {author}, {series}, {title}, {year}, {language} and {format}. The last part must contain {title}.",
+    "fallbacks": {
+      "title": "Fallback templates",
+      "hint": "Used in order when a book is missing a value the folder template needs, such as a series. The first template whose placeholders all have values is used; if none fit, the last one is used and empty folders are skipped.",
+      "label": "Fallback {{number}}",
+      "add": "Add fallback",
+      "remove": "Remove fallback {{number}}"
+    },
     "save": "Save organisation",
     "saved": "Organisation saved and applied",
     "preview": "Preview",

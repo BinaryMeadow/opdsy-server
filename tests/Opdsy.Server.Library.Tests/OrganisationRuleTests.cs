@@ -86,6 +86,28 @@ public sealed class OrganisationRuleTests
     }
 
     [Fact]
+    public void Fallback_templates_apply_in_order_when_fields_are_missing()
+    {
+        var template = PathTemplate.Parse("{author}/{series}/{title}").WithFallbacks([PathTemplate.Parse("{author}/{title}"), PathTemplate.Parse("Unsorted/{title}")]);
+        var standalone = Tolkien with { Series = null };
+        var anonymous = Tolkien with { Series = null, Author = null };
+
+        Assert.Equal(["J. R. R. Tolkien", "Middle-earth", "The Hobbit"], template.Expand(Tolkien));
+        Assert.Equal(["J. R. R. Tolkien", "The Hobbit"], template.Expand(standalone));
+        Assert.Equal(["Unsorted", "The Hobbit"], template.Expand(anonymous));
+        Assert.Equal(["Unsorted"], template.ExpandFolders(anonymous));
+    }
+
+    [Fact]
+    public void The_last_fallback_applies_when_no_template_is_complete()
+    {
+        var template = PathTemplate.Parse("{series}/{title}").WithFallbacks([PathTemplate.Parse("{language}/{year}/{title}")]);
+        var bare = new OrganisationFields("Dune", null, null, null, null, null, []);
+
+        Assert.Equal(["Dune"], template.Expand(bare));
+    }
+
+    [Fact]
     public void Templates_expand_fields_and_drop_empty_folders()
     {
         var template = PathTemplate.Parse("{language}/{author}/{series}/{year} - {title} [{format}]");

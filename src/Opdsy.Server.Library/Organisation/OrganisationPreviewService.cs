@@ -15,6 +15,8 @@ public sealed class OrganisationPreviewRequest
 
     public string? Template { get; set; }
 
+    public List<string> FallbackTemplates { get; set; } = [];
+
     public List<HybridRuleDefinition> Rules { get; set; } = [];
 }
 
@@ -38,7 +40,7 @@ public sealed class OrganisationPreviewService(LibraryCatalogue catalogue, IServ
             return new(null, OrganisationError.NotFound("The library was not found."));
         }
 
-        var candidate = new LibraryDefinition { Name = definition.Name, Mode = request.Mode, Template = request.Template, Rules = request.Rules ?? [] };
+        var candidate = new LibraryDefinition { Name = definition.Name, Mode = request.Mode, Template = request.Template, FallbackTemplates = [.. (request.FallbackTemplates ?? []).Where(t => !string.IsNullOrWhiteSpace(t))], Rules = request.Rules ?? [] };
         var failures = new List<string>();
         LibraryOrganisationValidator.Validate(candidate, failures);
         if (failures.Count > 0)
