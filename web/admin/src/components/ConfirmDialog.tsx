@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from '../styles/ui.module.css';
+import { useModal } from '../hooks/useModal';
 import dialogStyles from './ConfirmDialog.module.css';
 
 interface ConfirmDialogProps {
@@ -28,19 +29,8 @@ export function ConfirmDialog({
   children,
 }: ConfirmDialogProps): ReactNode {
   const { t } = useTranslation();
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useModal(open);
   const id = useId();
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog === null) {
-      return;
-    }
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
   return (
     <dialog
       ref={ref}

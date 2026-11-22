@@ -41,6 +41,7 @@ public sealed class OnlineMetadataEndpointTests
 
         Assert.False(settings.RootElement.GetProperty("enabled").GetBoolean());
         Assert.False(settings.RootElement.GetProperty("autoFillEnabled").GetBoolean());
+        Assert.True(settings.RootElement.GetProperty("checkNewEnabled").GetBoolean());
         Assert.Equal(6, settings.RootElement.GetProperty("providers").GetArrayLength());
         Assert.All(settings.RootElement.GetProperty("providers").EnumerateArray(), p => Assert.False(p.GetProperty("enabled").GetBoolean()));
         Assert.Equal(HttpStatusCode.Conflict, search.StatusCode);
@@ -236,6 +237,30 @@ public sealed class OnlineMetadataEndpointTests
     }
 
     [Fact]
+    public async Task Candidate_covers_are_served_only_for_remembered_candidates()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, "openlibrary");
+        var path = $"/api/admin/publications/{Id(hobbit)}/metadata";
+
+        using var search = await JsonAsync(await admin.PostAsJsonAsync(Path(path + "/search"), new { }, Token));
+        var candidate = search.RootElement.GetProperty("candidates").EnumerateArray()
+            .First(c => c.GetProperty("values").GetProperty("coverUrl").ValueKind == JsonValueKind.String);
+        var id = Uri.EscapeDataString(candidate.GetProperty("candidateId").GetString()!);
+
+        using var cover = await admin.GetAsync(Path($"{path}/cover?provider=openlibrary&candidate={id}"), Token);
+        Assert.Equal(HttpStatusCode.OK, cover.StatusCode);
+        Assert.Equal("image/png", cover.Content.Headers.ContentType?.MediaType);
+
+        using var unknown = await admin.GetAsync(Path($"{path}/cover?provider=openlibrary&candidate=unknown"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
     public async Task Fill_empty_jobs_only_fill_empty_unlocked_fields()
     {
         using var books = new TestDirectory("opdsy-online-");
@@ -340,6 +365,7 @@ public sealed class OnlineMetadataEndpointTests
             (HttpMethod.Delete, "/api/admin/metadata/cache"),
             (HttpMethod.Post, $"/api/admin/publications/{Id(hobbit)}/metadata/search"),
             (HttpMethod.Post, $"/api/admin/publications/{Id(hobbit)}/metadata/apply"),
+            (HttpMethod.Get, $"/api/admin/publications/{Id(hobbit)}/metadata/cover?provider=openlibrary&candidate=x"),
             (HttpMethod.Get, $"/api/admin/publications/{Id(hobbit)}/metadata/locks"),
             (HttpMethod.Put, $"/api/admin/publications/{Id(hobbit)}/metadata/locks"),
             (HttpMethod.Get, "/api/admin/metadata/jobs"),
@@ -458,6 +484,38 @@ public sealed class OnlineMetadataEndpointTests
 
         using var detail = await JsonAsync(await admin.GetAsync(Path($"/api/admin/publications/{Id(hobbit)}"), Token));
         Assert.Equal("HarperCollins", detail.RootElement.GetProperty("metadata").GetProperty("effective").GetProperty("publisher").GetString());
+    }
+
+    [Fact]
+    public async Task New_books_are_checked_for_suggestions_after_the_scan_that_adds_them()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, MetadataProviderIds.OpenLibrary);
+
+        new EpubBuilder { Title = "hobbit draft", Isbn = MetadataFixtures.HobbitIsbn13 }.WriteTo(books.Combine("library", "hobbit-draft.epub"));
+        using (var scan = await admin.PostAsync(Path("/api/admin/scans"), null, Token))
+        {
+            Assert.True(scan.IsSuccessStatusCode);
+        }
+
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            using var list = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions"), Token));
+            var titles = list.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()).ToList();
+            if (titles.Contains("hobbit draft"))
+            {
+                Assert.Single(titles);
+                return;
+            }
+
+            await Task.Delay(100, Token);
+        }
+
+        throw new TimeoutException("New books were not checked for suggestions.");
     }
 
     private static async Task RunSuggestionScanAsync(HttpClient admin)

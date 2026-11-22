@@ -40,6 +40,17 @@ export function MetadataSettingsCard({ settings }: { settings: MetadataSettings 
           }}
         />
         {settings.enabled ? (
+          <Checkbox
+            label={t('suggestions.settings.checkNew')}
+            hint={t('suggestions.settings.checkNewHint')}
+            checked={settings.checkNewEnabled}
+            disabled={update.isPending}
+            onChange={(checkNewEnabled) => {
+              update.mutate({ checkNewEnabled });
+            }}
+          />
+        ) : null}
+        {settings.enabled ? (
           <fieldset className={styles.fieldset}>
             <legend className={styles.label}>{t('suggestions.settings.providers')}</legend>
             {settings.providers.map((provider) => (

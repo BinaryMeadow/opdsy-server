@@ -29,11 +29,13 @@ export interface ProviderTestResult {
 export interface MetadataSettings {
   enabled: boolean;
   allowedByConfiguration: boolean;
+  checkNewEnabled: boolean;
   providers: MetadataProviderSettings[];
 }
 
 export interface MetadataSettingsUpdate {
   enabled?: boolean;
+  checkNewEnabled?: boolean;
   providers?: Record<string, { enabled?: boolean; apiKey?: string }>;
 }
 
@@ -223,4 +225,80 @@ export function useApplyAllSuggestions(): UseMutationResult<
   return useSuggestionMutation((request: SuggestionFilter & { target: SuggestionTarget }) =>
     api.post<BulkApplyResult>('/api/admin/metadata/suggestions/apply', request),
   );
+}
+
+export interface MatchField {
+  field: string;
+  locked: boolean;
+  changed: boolean;
+  candidateEmpty: boolean;
+}
+
+export interface MatchCandidate {
+  provider: string;
+  providerName: string;
+  candidateId: string;
+  score: number;
+  sourceUrl: string | null;
+  values: MetadataValues;
+  fields: MatchField[];
+}
+
+export interface MatchSearch {
+  publicationId: number;
+  candidates: MatchCandidate[];
+}
+
+export interface MatchApply {
+  provider: string;
+  candidateId: string;
+  fields: string[];
+  includeCover: boolean;
+}
+
+export function matchChanges(candidate: MatchCandidate): MatchApply {
+  const usable = candidate.fields.filter((f) => f.changed && !f.locked && !f.candidateEmpty);
+  return {
+    provider: candidate.provider,
+    candidateId: candidate.candidateId,
+    fields: usable.filter((f) => f.field !== 'cover').map((f) => f.field),
+    includeCover: usable.some((f) => f.field === 'cover'),
+  };
+}
+
+export function useMatchSearch(
+  publicationId: number,
+): UseMutationResult<MatchSearch, Error, string> {
+  return useMutation({
+    mutationFn: (query: string) =>
+      api.post<MatchSearch>(
+        `/api/admin/publications/${String(publicationId)}/metadata/search`,
+        query.trim() === '' ? { limit: 12 } : { query: query.trim(), limit: 12 },
+      ),
+  });
+}
+
+export function useApplyMatch(
+  publicationId: number,
+): UseMutationResult<unknown, Error, MatchApply> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (apply: MatchApply) =>
+      api.post(`/api/admin/publications/${String(publicationId)}/metadata/apply`, apply),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['library'] });
+      await client.invalidateQueries({ queryKey: ['metadata', 'suggestions'] });
+    },
+  });
+}
+
+export function candidateCover(publicationId: number, candidate: MatchCandidate): string | null {
+  if (candidate.values.coverUrl === null) {
+    return null;
+  }
+  const query = new URLSearchParams({
+    provider: candidate.provider,
+    candidate: candidate.candidateId,
+  });
+  return `/api/admin/publications/${String(publicationId)}/metadata/cover?${query.toString()}`;
 }

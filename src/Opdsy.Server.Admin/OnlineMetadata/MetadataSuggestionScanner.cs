@@ -31,6 +31,8 @@ public sealed partial class MetadataSuggestionScanner(
     ILogger<MetadataSuggestionScanner> logger) : BackgroundService
 {
     private readonly Channel<Run> queue = Channel.CreateUnbounded<Run>(new UnboundedChannelOptions { SingleReader = true });
+    public const string ImportActor = "import";
+
     private readonly Lock gate = new();
     private Run? current;
 
@@ -77,6 +79,16 @@ public sealed partial class MetadataSuggestionScanner(
         return AdminResult.Ok(run.View());
     }
 
+    public void QueueNew(int libraryId, IReadOnlyList<int> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (ids.Count > 0)
+        {
+            queue.Writer.TryWrite(new Run(libraryId, ids, ImportActor));
+            LogNewQueued(ids.Count, libraryId);
+        }
+    }
+
     private static async Task<List<int>?> LoadIdsAsync(OpdsyDbContext db, int? libraryId, CancellationToken cancellationToken)
     {
         if (libraryId is { } id && !await db.Libraries.AnyAsync(l => l.Id == id, cancellationToken))
@@ -119,6 +131,11 @@ public sealed partial class MetadataSuggestionScanner(
 
     private async Task RunAsync(Run run, CancellationToken stoppingToken)
     {
+        lock (gate)
+        {
+            current = run;
+        }
+
         run.Start(time.GetUtcNow());
         foreach (var id in run.Ids)
         {
@@ -147,6 +164,9 @@ public sealed partial class MetadataSuggestionScanner(
         run.Finish(SuggestionScanStatus.Completed, time.GetUtcNow());
         LogScanCompleted(run.Ids.Count, run.Found);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Queued a metadata suggestion check of {Count} new publications in library {LibraryId}")]
+    private partial void LogNewQueued(int count, int libraryId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Metadata suggestions could not be checked for publication {PublicationId}")]
     private partial void LogItemFailed(Exception exception, int publicationId);

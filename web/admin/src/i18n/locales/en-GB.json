@@ -55,7 +55,8 @@
     "save": "Save changes",
     "saved": "Changes saved",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "close": "Close"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -278,8 +279,6 @@
       "label": "Bulk actions",
       "selected_one": "{{count}} selected",
       "selected_other": "{{count}} selected",
-      "exported_one": "Exported {{count}} book.",
-      "exported_other": "Exported {{count}} books.",
       "added_one": "Added {{count}} book.",
       "added_other": "Added {{count}} books.",
       "removed_one": "Removed {{count}} book.",
@@ -291,9 +290,7 @@
       "noMatchingCollections": "No matching collections",
       "moreCollections": "Showing {{shown}} of {{total}} collections. Type to narrow the list.",
       "addToCollection": "Add to collection",
-      "removeFromCollection": "Remove from collection",
-      "exportSelected": "Export selected",
-      "exportAll": "Export all results"
+      "removeFromCollection": "Remove from collection"
     },
     "filters": {
       "title": "Filters",
@@ -319,12 +316,6 @@
       "format": "Format",
       "published": "Published",
       "added": "Added",
-      "progress": "Progress"
-    },
-    "csv": {
-      "id": "ID",
-      "seriesPosition": "Series position",
-      "language": "Language",
       "progress": "Progress"
     },
     "sort": {
@@ -473,6 +464,21 @@
       "hideSeeker": "Hide page previews",
       "seekerPage": "Page {{page}}",
       "seekerPages": "Pages {{pages}}"
+    },
+    "fixMatch": {
+      "open": "Fix match",
+      "title": "Fix match",
+      "description": "Search the online catalogues and choose the right book. Its details and cover replace the current ones, except fields you have locked.",
+      "query": "Title, author or ISBN",
+      "search": "Search",
+      "searching": "Searching the online catalogues…",
+      "none": "No matches found. Try a different title, the author, or the ISBN.",
+      "untitled": "Untitled",
+      "score": "{{percent}}% match",
+      "use": "Use this match",
+      "matches": "Already matches",
+      "applied": "Match applied",
+      "settings": "Open the metadata settings"
     }
   },
   "libraries": {
@@ -1035,7 +1041,9 @@
       "blocked": "Online metadata is turned off in the server configuration.",
       "enabled": "Look up metadata online",
       "providers": "Providers",
-      "needsKey": "Add an API key below to turn this on"
+      "needsKey": "Add an API key below to turn this on",
+      "checkNew": "Check new books when they are added",
+      "checkNewHint": "After a scan, upload or incoming folder adds books, they are looked up and any suggestions are listed below."
     },
     "keys": {
       "label": "{{name}} API key",

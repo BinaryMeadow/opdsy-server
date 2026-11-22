@@ -61,6 +61,21 @@ internal static class OnlineMetadataEndpoints
             ToResult(await service.SearchAsync(id, request, ct)));
         admin.MapPost("/publications/{id:int}/metadata/apply", async (int id, MetadataApplyRequest? request, HttpContext context, MetadataLookupService service, CancellationToken ct) =>
             request is null ? BodyRequired() : ToResult(await service.ApplyAsync(id, request, AuditActor.From(context), ct)));
+        admin.MapGet("/publications/{id:int}/metadata/cover", async (int id, string? provider, string? candidate, HttpContext context, MetadataLookupService service, CancellationToken ct) =>
+        {
+            if (string.IsNullOrEmpty(provider) || string.IsNullOrEmpty(candidate))
+            {
+                return NotFound("The candidate has no cover.");
+            }
+
+            if (await service.CandidateCoverAsync(id, provider, candidate, ct) is not { } image)
+            {
+                return NotFound("The candidate has no cover.");
+            }
+
+            context.Response.Headers.CacheControl = "private, max-age=1800";
+            return Results.File(image.Data, image.MediaType);
+        });
         admin.MapGet("/publications/{id:int}/metadata/locks", async (int id, MetadataLockService service, CancellationToken ct) =>
             ToResult(await service.GetLocksAsync(id, ct)));
         admin.MapPut("/publications/{id:int}/metadata/locks", async (int id, FieldLocksRequest? request, HttpContext context, MetadataLockService service, TimeProvider time, CancellationToken ct) =>

@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon';
 import ui from '../../styles/ui.module.css';
 import { AddToCollection } from '../AddToCollection';
 import { Backdrop } from '../Backdrop';
+import { FixMatch } from '../FixMatch';
 import { publicationPath, usePublication } from '../api';
 import styles from '../book.module.css';
 import { Cover, Shelf } from '../Cards';
@@ -99,7 +100,7 @@ function Progress({ detail }: { detail: WebPublicationDetail }): ReactNode {
   );
 }
 
-function Hero({ detail }: { detail: WebPublicationDetail }): ReactNode {
+function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean }): ReactNode {
   const { t } = useTranslation();
   const card = detail.card;
   return (
@@ -136,6 +137,13 @@ function Hero({ detail }: { detail: WebPublicationDetail }): ReactNode {
         {card.unavailable ? <p className={ui.notice}>{t('library.book.unavailable')}</p> : null}
         <div className={styles.actions}>
           <ReadButtons detail={detail} />
+          {admin ? (
+            <FixMatch
+              publicationId={card.id}
+              title={card.title}
+              author={card.authors[0]?.name ?? null}
+            />
+          ) : null}
         </div>
         {plainText(detail.description).map((paragraph, index) => (
           <p key={index} className={styles.description}>
@@ -155,7 +163,7 @@ function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
   return (
     <>
       <Backdrop src={detail.card.cover} />
-      <Hero detail={detail} />
+      <Hero detail={detail} admin={admin} />
       <div className={styles.columns}>
         <section className={styles.panel} aria-labelledby="book-details">
           <h2 id="book-details">{t('library.book.details')}</h2>

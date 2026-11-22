@@ -22,7 +22,8 @@ public sealed record OnlineMetadataSnapshot(
     IReadOnlyDictionary<string, ProviderSnapshot> Providers,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Preferences,
     bool AutoFillEnabled,
-    double AutoFillThreshold)
+    double AutoFillThreshold,
+    bool CheckNewEnabled = true)
 {
     public bool IsActive => AllowedByConfiguration && Enabled;
 
@@ -58,6 +59,7 @@ public sealed record OnlineMetadataSettingsView(
     bool AllowedByConfiguration,
     bool AutoFillEnabled,
     double AutoFillThreshold,
+    bool CheckNewEnabled,
     IReadOnlyList<ProviderSettingsView> Providers,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Preferences,
     IReadOnlyList<string> Fields);
@@ -69,7 +71,8 @@ public sealed record OnlineMetadataSettingsRequest(
     bool? AutoFillEnabled,
     double? AutoFillThreshold,
     IReadOnlyDictionary<string, ProviderSettingsRequest>? Providers,
-    IReadOnlyDictionary<string, IReadOnlyList<string>>? Preferences);
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? Preferences,
+    bool? CheckNewEnabled = null);
 
 public static class MetadataPreferences
 {
@@ -104,6 +107,7 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
     public const string PreferencesKey = "metadata.preferences";
     public const string AutoFillKey = "metadata.autofill.enabled";
     public const string ThresholdKey = "metadata.autofill.threshold";
+    public const string CheckNewKey = "metadata.suggestions.check-new";
     public const double DefaultThreshold = 0.85;
     public const double MinThreshold = 0.5;
     public const int MaxApiKeyLength = 512;
@@ -211,6 +215,11 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
             set(AutoFillKey, Bool(autoFill), $"autofill={Bool(autoFill)}");
         }
 
+        if (request.CheckNewEnabled is { } checkNew)
+        {
+            set(CheckNewKey, Bool(checkNew), $"check-new={Bool(checkNew)}");
+        }
+
         if (request.AutoFillThreshold is { } threshold)
         {
             var text = Math.Round(threshold, 3).ToString(CultureInfo.InvariantCulture);
@@ -302,7 +311,7 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
         }
 
         var threshold = double.TryParse(rows.GetValueOrDefault(ThresholdKey), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && parsed is >= MinThreshold and <= 1 ? parsed : DefaultThreshold;
-        return new OnlineMetadataSnapshot(configured.AllowOnline, ReadBool(rows, EnabledKey) ?? false, providers, ReadPreferences(rows.GetValueOrDefault(PreferencesKey)), ReadBool(rows, AutoFillKey) ?? false, threshold);
+        return new OnlineMetadataSnapshot(configured.AllowOnline, ReadBool(rows, EnabledKey) ?? false, providers, ReadPreferences(rows.GetValueOrDefault(PreferencesKey)), ReadBool(rows, AutoFillKey) ?? false, threshold, ReadBool(rows, CheckNewKey) ?? true);
     }
 
     private Dictionary<string, IReadOnlyList<string>> ReadPreferences(string? json)
@@ -331,6 +340,7 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
         value.AllowedByConfiguration,
         value.AutoFillEnabled,
         value.AutoFillThreshold,
+        value.CheckNewEnabled,
         [.. registry.All.Select(p =>
         {
             var provider = value.Providers[p.Info.Id];

@@ -396,6 +396,19 @@ public sealed class MetadataLookupService(
         }
     }
 
+    private static readonly HashSet<string> PreviewTypes = new(StringComparer.Ordinal) { "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif" };
+
+    public async Task<FetchedImage?> CandidateCoverAsync(int publicationId, string provider, string candidateId, CancellationToken cancellationToken)
+    {
+        if (candidates.Find(publicationId, provider, candidateId)?.CoverUrl is not { } url || !(await settings.GetAsync(cancellationToken)).IsActive)
+        {
+            return null;
+        }
+
+        var image = await client.FetchImageAsync(provider, url, cancellationToken);
+        return image is not null && PreviewTypes.Contains(image.MediaType) ? image : null;
+    }
+
     private async Task<bool> SetCoverAsync(int publicationId, MetadataCandidate candidate, CancellationToken cancellationToken)
     {
         if (candidate.CoverUrl is null)
