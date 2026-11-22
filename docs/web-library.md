@@ -24,7 +24,7 @@ Opening `/` takes you to `/library` when the web library is on, and to `/admin` 
 | Author      | `/library/authors/{id}`    | An author's books, and their biography and photo when the server has them.                                                                                                                                                                                                                      |
 | Collections | `/library/collections`     | The collections that hold at least one book you can read, and each collection in its curated order.                                                                                                                                                                                             |
 
-Filters, sorting, search and the view are kept in the address, so a filtered list can be bookmarked or shared with someone who has the same access. Every page works with a keyboard, on a phone, in right-to-left languages and with the light and dark themes.
+The filters sit in a bar above the results: the read status as chips, and a menu for each of the other filters that shows the chosen value and closes when you pick one. On a phone, **Filters** shows or hides the bar. Filters, sorting, search and the view are kept in the address, so a filtered list can be bookmarked or shared with someone who has the same access. Every page works with a keyboard, on a phone, in right-to-left languages and with the light and dark themes.
 
 ### Folders
 

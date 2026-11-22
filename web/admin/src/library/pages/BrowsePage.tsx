@@ -5,7 +5,6 @@ import { useSearchParams } from 'react-router';
 import { isAdmin, useSession } from '../../api/session';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage, Loading } from '../../components/Feedback';
-import { cx } from '../../components/format';
 import { Icon } from '../../components/Icon';
 import { Pager } from '../../components/Pager';
 import ui from '../../styles/ui.module.css';
@@ -199,39 +198,33 @@ export function BrowsePage(): ReactNode {
           setFiltersOpen(!filtersOpen);
         }}
       />
+      <Filters
+        id={filtersId}
+        open={filtersOpen}
+        state={state}
+        facets={facets.data}
+        onChange={(key, value) => {
+          update(withFilter(state, key, value));
+        }}
+      />
       <ActiveFilters state={state} facets={facets.data} onChange={update} />
-      <div className={styles.layout}>
-        <aside
-          id={filtersId}
-          className={cx(styles.aside, filtersOpen && styles.asideOpen)}
-          aria-label={t('library.filters.title')}
-        >
-          <Filters
-            state={state}
-            facets={facets.data}
-            onChange={(key, value) => {
-              update(withFilter(state, key, value));
-            }}
-          />
-        </aside>
-        <div className={styles.results} aria-busy={results.isFetching}>
-          <FolderBar state={state} />
-          {selectable ? <BulkBar state={state} selected={selected} onClear={clear} /> : null}
-          <BrowseResults
-            results={results}
-            view={state.view}
-            selection={selectable ? { selected, toggle, toggleAll } : undefined}
-          />
-          <Pager
-            total={results.data?.total ?? 0}
-            skip={skip}
-            take={PAGE_SIZE}
-            onChange={(next) => {
-              update({ ...state, page: Math.floor(next / PAGE_SIZE) + 1 });
-              window.scrollTo({ top: 0 });
-            }}
-          />
-        </div>
+      <div className={styles.results} aria-busy={results.isFetching}>
+        <FolderBar state={state} />
+        {selectable ? <BulkBar state={state} selected={selected} onClear={clear} /> : null}
+        <BrowseResults
+          results={results}
+          view={state.view}
+          selection={selectable ? { selected, toggle, toggleAll } : undefined}
+        />
+        <Pager
+          total={results.data?.total ?? 0}
+          skip={skip}
+          take={PAGE_SIZE}
+          onChange={(next) => {
+            update({ ...state, page: Math.floor(next / PAGE_SIZE) + 1 });
+            window.scrollTo({ top: 0 });
+          }}
+        />
       </div>
     </LibraryPage>
   );

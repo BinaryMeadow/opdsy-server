@@ -133,6 +133,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The browse page shows its filters in a bar above the results instead of a side panel, so the books use the full width. Read status is a row of chips, and each other filter is a menu that shows the chosen value.
+
 - Home shelves scroll with back and forward arrows beside See all, like Plex, and no longer show a scrollbar. Touch and trackpad scrolling still work.
 
 - The web audiobook player is redesigned to use the whole page. Wide screens show large artwork beside a console with the chapter, a seek bar with time left, larger controls and the chapter list. A 90s-style spectrum analyser spans the console, with LED bars that rise and fall with the audio from accent to amber to red, and peak caps that hold and fall. It stays still when reduced motion is requested. The playing chapter is marked in the list.
