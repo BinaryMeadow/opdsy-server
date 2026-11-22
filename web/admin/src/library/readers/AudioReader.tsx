@@ -247,6 +247,7 @@ export function AudioReader(props: AudioReaderProps): ReactNode {
     <ReaderShell publicationId={publicationId} title={title} progress={progress}>
       <div className={cx(styles.player, playing && styles.playing)}>
         <AudioStage
+          audioRef={audioRef}
           cover={cover}
           title={title}
           author={author}

@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/Icon';
 import styles from './audio.module.css';
 import { AudioTransport, SpeedPicker } from './AudioControls';
 import { AudioSeekBar } from './AudioSeekBar';
 import type { AudioSegment } from './audioSegments';
-import { Equaliser } from './Equaliser';
+import { Spectrum } from './Spectrum';
 
 export interface AudioStageProps {
+  audioRef: RefObject<HTMLAudioElement | null>;
   cover: string | null;
   title: string;
   author: string;
@@ -46,9 +47,9 @@ export function AudioStage(props: AudioStageProps): ReactNode {
     <section className={styles.stage} aria-label={t('library.reader.nowPlaying')}>
       <Artwork cover={props.cover} />
       <div className={styles.console}>
+        <Spectrum audioRef={props.audioRef} playing={playing} />
         <div className={styles.details}>
           <p className={styles.status} aria-live="polite">
-            <Equaliser active={playing} large />
             {playing ? t('library.reader.nowPlaying') : t('library.reader.paused')}
           </p>
           <p className={styles.heading}>{props.heading}</p>
