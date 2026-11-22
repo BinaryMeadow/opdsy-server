@@ -5,6 +5,7 @@ import { ApiError, onUnauthorised } from './api/client';
 import { isAdmin, sessionKey, useSession } from './api/session';
 import { Loading } from './components/Feedback';
 import { Shell } from './components/Shell';
+import { AboutPage } from './pages/AboutPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DataPage } from './pages/DataPage';
 import { ErrorPage, NotFoundPage } from './pages/ErrorPage';
@@ -99,6 +100,7 @@ function adminRoutes(): ReturnType<typeof createBrowserRouter> {
               { path: 'uploads', element: <UploadsPage /> },
               { path: 'duplicates', element: <DuplicatesPage /> },
               { path: 'metadata', element: <MetadataSuggestionsPage /> },
+              { path: 'about', element: <AboutPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

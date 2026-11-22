@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toRequest, useLibraries, useSaveLibrary } from '../api/libraries';
 import { useOrganisationPreview } from '../api/organisation';
 import type { LibraryRequest, LibrarySummary } from '../api/types';
@@ -127,6 +127,9 @@ export function OrganisationPage(): ReactNode {
           }
           return (
             <>
+              <p className={styles.hint}>
+                <Link to="/about">{t('organisation.aboutLink')}</Link>
+              </p>
               <LibraryPicker
                 libraries={items}
                 value={library.id}

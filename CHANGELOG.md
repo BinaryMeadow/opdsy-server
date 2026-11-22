@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- A new **About** screen in the admin console explains the organisation modes side by side, which one to choose, the three ways to add books, folder templates with fallbacks, and hybrid rule examples. The Organisation screen links to it.
 - Libraries can have an incoming folder again, now in every mode and with no review step. Copy books into it and they are filed into the library by the folder template (or `{author}/{title}`) once the copy has finished, then added to the catalogue. Files that cannot be filed stay in the folder and are listed with the reason on **Upload content**, which also has **Check now**. Set it on the library page or with `Opdsy:Libraries:<n>:Incoming`; `Opdsy:Scanning:IncomingInterval` sets how often it is checked. The API gains `GET /api/admin/libraries/{id}/incoming` and `POST /api/admin/libraries/{id}/incoming/check`.
 - Managed libraries can have up to 10 fallback folder templates, tried in order when a book is missing a value the main template needs, for example `{author}/{title}` when there is no series. Add them on the Organisation screen or with `Opdsy:Libraries:<n>:FallbackTemplates`.
 - API keys for ComicVine, Hardcover and Google Books can be entered, replaced, removed and tested on the Metadata screen, instead of only through server configuration.

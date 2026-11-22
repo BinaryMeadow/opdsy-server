@@ -40,7 +40,8 @@
     "allContent": "All content",
     "webLibrary": "Web library",
     "admin": "Administration",
-    "metadata": "Metadata"
+    "metadata": "Metadata",
+    "about": "About"
   },
   "common": {
     "retry": "Try again",
@@ -537,7 +538,8 @@
       "title": "Rule {{number}}",
       "remove": "Remove rule {{number}}",
       "add": "Add rule"
-    }
+    },
+    "aboutLink": "Not sure which mode to choose? Read about the organisation modes."
   },
   "scans": {
     "title": "Scans",
@@ -1071,5 +1073,122 @@
     "fileUnsupported": "This format cannot be written to. Apply to OPDSy only instead.",
     "emptyTitle": "No suggestions",
     "emptyMessage": "Run a scan to look for better metadata, or lower the minimum confidence."
+  },
+  "about": {
+    "title": "About",
+    "description": "How OPDSy Server organises your libraries and the ways to add books.",
+    "server": {
+      "title": "OPDSy Server",
+      "intro": "OPDSy Server shares your books, comics, PDFs and audiobooks with reading apps over OPDS, and in a browser through the web library. It never changes the contents of your files."
+    },
+    "modes": {
+      "title": "Organisation modes",
+      "intro": "Every library has one organisation mode. The mode decides which folders readers see when they browse, and whether the server may ever move files.",
+      "mode": "Mode",
+      "folders": "Folders readers see",
+      "moves": "Files the server moves",
+      "duplicates": "Delete duplicates",
+      "bestFor": "Best for",
+      "same": "Scanning, metadata, search, reading progress and downloads work the same in every mode. Only the folders change. You can change mode at any time; books keep their metadata edits and reading progress.",
+      "filesystem": {
+        "name": "Filesystem",
+        "folders": "Your folders, exactly as they are on disk.",
+        "moves": "None. The library folder can be on a read-only drive or share.",
+        "duplicates": "No, copies are listed only.",
+        "bestFor": "A library you already keep in order, or one you do not want the server to touch."
+      },
+      "managed": {
+        "name": "Managed",
+        "folders": "Folders built from each book's metadata with a folder template, such as {author}/{title}.",
+        "moves": "Only books you upload or drop in the incoming folder. Books already in the folder are never moved.",
+        "duplicates": "Yes.",
+        "bestFor": "A new library, or one you want kept tidy for you."
+      },
+      "hybrid": {
+        "name": "Hybrid",
+        "folders": "Your folders, with rules that regroup chosen folders or books.",
+        "moves": "None. The library folder can be read-only.",
+        "duplicates": "No, copies are listed only.",
+        "bestFor": "A mostly tidy library with a few untidy folders."
+      }
+    },
+    "choose": {
+      "title": "Which mode should I choose?",
+      "filesystem": "Choose Filesystem if your folders already look the way you want readers to see them, or the books are on a read-only drive.",
+      "managed": "Choose Managed if you want every book filed the same way, by author, series or title, and you add books by upload or through the incoming folder.",
+      "hybrid": "Choose Hybrid if most of your folders are fine but a few need regrouping, such as comics grouped by series or a downloads folder flattened.",
+      "change": "If you are not sure, start with Filesystem. Nothing is moved, and you can preview any other mode on the Organisation screen before you save it."
+    },
+    "adding": {
+      "title": "Adding books",
+      "intro": "There are three ways to add books, and they work in every mode.",
+      "separator": ": ",
+      "upload": {
+        "title": "Upload content",
+        "text": "drag files from this device into any library. Each file is checked and filed by the folder template, or by author and title."
+      },
+      "incoming": {
+        "title": "Incoming folder",
+        "text": "set a folder on the library page, then copy books into it on the server or over a network share. Books are filed within a minute of the copy finishing, and anything that cannot be filed is listed on Upload content."
+      },
+      "copy": {
+        "title": "Copy into the library folder",
+        "text": "books are found at the next scan. They are not renamed or moved, but a managed library still shows them under their template folders."
+      }
+    },
+    "templates": {
+      "title": "Folder templates and fallbacks",
+      "intro": "A managed library files books with a folder template. The parts are separated by /, and the last part names the book and must contain {title}. You can use {author}, {series}, {title}, {year}, {language} and {format}.",
+      "fallbacks": "Fallback templates are tried in order when the main template cannot be filled, for example when a book has no series. The first template whose placeholders all have values is used. If none does, the last fallback is used.",
+      "template": "Template",
+      "fallbackList": "Fallbacks",
+      "example": "Where books are filed",
+      "book": "Book",
+      "filed": "Filed as",
+      "books": {
+        "series": {
+          "book": "Dune by Frank Herbert, in the series Dune Chronicles",
+          "filed": "Frank Herbert/Dune Chronicles/Dune"
+        },
+        "author": {
+          "book": "Emma by Jane Austen, with no series",
+          "filed": "Jane Austen/Emma"
+        },
+        "none": {
+          "book": "A book with no author",
+          "filed": "Unsorted/Notes"
+        }
+      },
+      "where": "Set the template and add up to 10 fallbacks on the Organisation screen, with Managed chosen.",
+      "templateValue": "{author}/{series}/{title}",
+      "listSeparator": ", ",
+      "fallbackOne": "{author}/{title}",
+      "fallbackTwo": "Unsorted/{title}"
+    },
+    "hybrid": {
+      "title": "Hybrid rule examples",
+      "intro": "A rule applies to a folder, to books with a field value such as a tag, or both. It either groups the matching books by a template or flattens them into one folder.",
+      "rule": "Rule",
+      "onDisk": "Book on disk",
+      "shown": "Folder shown",
+      "rules": {
+        "group": {
+          "rule": "Folder Comics, group by {series}",
+          "disk": "Comics/Marvel/x-men-001.cbz",
+          "shown": "Comics/X-Men"
+        },
+        "flatten": {
+          "rule": "Folder Imports, flatten",
+          "disk": "Imports/2024/05/dune.epub",
+          "shown": "Imports"
+        },
+        "tag": {
+          "rule": "Tag Science Fiction, group by Science Fiction/{author}",
+          "disk": "Novels/hyperion.epub",
+          "shown": "Science Fiction/Dan Simmons"
+        }
+      },
+      "order": "Rules are tried in order and the first that applies wins. A book that no rule matches stays in its own folder."
+    }
   }
 }

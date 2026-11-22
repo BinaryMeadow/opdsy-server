@@ -65,6 +65,7 @@ const ADMIN_GROUPS: readonly NavGroup[] = [
       { to: '/logs', key: 'nav.logs', icon: 'logs' },
       { to: '/data', key: 'nav.data', icon: 'database' },
       { to: '/settings', key: 'nav.settings', icon: 'settings' },
+      { to: '/about', key: 'nav.about', icon: 'info' },
     ],
   },
 ];
