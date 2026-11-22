@@ -102,3 +102,19 @@ export function useCoverAction(id: number): UseMutationResult<unknown, Error, Fi
     onSuccess: () => client.invalidateQueries({ queryKey: keys.publication(id) }),
   });
 }
+
+export function useClearMissing(): UseMutationResult<unknown, Error, number | null> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (fileId: number | null) =>
+      api.delete(
+        fileId === null ? '/api/admin/files/missing' : `/api/admin/files/${String(fileId)}`,
+      ),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['files'] }),
+        client.invalidateQueries({ queryKey: ['publications'] }),
+        client.invalidateQueries({ queryKey: ['duplicates'] }),
+      ]),
+  });
+}

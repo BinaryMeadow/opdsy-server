@@ -2,9 +2,11 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useFiles } from '../api/publications';
+import { useClearMissing, useFiles } from '../api/publications';
 import type { FileState } from '../api/types';
-import { QueryState } from '../components/Feedback';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ErrorMessage, QueryState, Status } from '../components/Feedback';
+import { Icon } from '../components/Icon';
 import { formatBytes, formatDateTime } from '../components/format';
 import { Pager } from '../components/Pager';
 import styles from '../styles/ui.module.css';
@@ -16,56 +18,114 @@ function FileTable({ state }: { state: FileState }): ReactNode {
   const { t } = useTranslation();
   const [skip, setSkip] = useState(0);
   const files = useFiles(state, skip);
+  const clear = useClearMissing();
+  const [confirming, setConfirming] = useState(false);
+  const missing = state === 'missing';
   return (
-    <QueryState query={files}>
-      {(page) =>
-        page.items.length === 0 ? (
-          <p className={styles.muted} data-testid={`files-${state}-empty`}>
-            {t(`files.empty.${state}`)}
-          </p>
-        ) : (
-          <div className={styles.stack}>
-            <TableWrap label={t(`files.states.${state}`)}>
-              <table className={styles.table} data-testid={`files-${state}`}>
-                <caption className={styles.visuallyHidden}>{t(`files.states.${state}`)}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('files.path')}</th>
-                    <th scope="col">{t('files.library')}</th>
-                    <th scope="col">{t('files.size')}</th>
-                    <th scope="col">{t('files.detail')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.items.map((file) => (
-                    <tr key={file.id}>
-                      <td>
-                        {file.publicationId === null ? (
-                          <code>{file.relativePath}</code>
-                        ) : (
-                          <Link to={`/publications/${String(file.publicationId)}`}>
-                            <code>{file.relativePath}</code>
-                          </Link>
-                        )}
-                      </td>
-                      <td>{file.libraryName}</td>
-                      <td>{formatBytes(file.length)}</td>
-                      <td>
-                        {file.missingSince === null
-                          ? null
-                          : t('files.missingSince', { date: formatDateTime(file.missingSince) })}
-                        {file.scanError ?? null}
-                      </td>
+    <div className={styles.stack}>
+      {clear.isError ? <ErrorMessage error={clear.error} /> : null}
+      <Status message={clear.isSuccess ? t('files.cleared') : null} />
+      {missing && (files.data?.total ?? 0) > 0 ? (
+        <div className={styles.row}>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={clear.isPending}
+            onClick={() => {
+              setConfirming(true);
+            }}
+          >
+            <Icon name="trash" size={16} />
+            {t('files.clearAll')}
+          </button>
+        </div>
+      ) : null}
+      <QueryState query={files}>
+        {(page) =>
+          page.items.length === 0 ? (
+            <p className={styles.muted} data-testid={`files-${state}-empty`}>
+              {t(`files.empty.${state}`)}
+            </p>
+          ) : (
+            <div className={styles.stack}>
+              <TableWrap label={t(`files.states.${state}`)}>
+                <table className={styles.table} data-testid={`files-${state}`}>
+                  <caption className={styles.visuallyHidden}>{t(`files.states.${state}`)}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('files.path')}</th>
+                      <th scope="col">{t('files.library')}</th>
+                      <th scope="col">{t('files.size')}</th>
+                      <th scope="col">{t('files.detail')}</th>
+                      {missing ? (
+                        <th scope="col">
+                          <span className={styles.visuallyHidden}>{t('files.actions')}</span>
+                        </th>
+                      ) : null}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
-            <Pager total={page.total} skip={page.skip} take={page.take} onChange={setSkip} />
-          </div>
-        )
-      }
-    </QueryState>
+                  </thead>
+                  <tbody>
+                    {page.items.map((file) => (
+                      <tr key={file.id}>
+                        <td>
+                          {file.publicationId === null ? (
+                            <code>{file.relativePath}</code>
+                          ) : (
+                            <Link to={`/publications/${String(file.publicationId)}`}>
+                              <code>{file.relativePath}</code>
+                            </Link>
+                          )}
+                        </td>
+                        <td>{file.libraryName}</td>
+                        <td>{formatBytes(file.length)}</td>
+                        <td>
+                          {file.missingSince === null
+                            ? null
+                            : t('files.missingSince', { date: formatDateTime(file.missingSince) })}
+                          {file.scanError ?? null}
+                        </td>
+                        {missing ? (
+                          <td>
+                            <button
+                              type="button"
+                              className={styles.ghost}
+                              disabled={clear.isPending}
+                              aria-label={t('files.clearNamed', { path: file.relativePath })}
+                              onClick={() => {
+                                clear.mutate(file.id);
+                              }}
+                            >
+                              <Icon name="trash" size={16} />
+                              {t('files.clear')}
+                            </button>
+                          </td>
+                        ) : null}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableWrap>
+              <Pager total={page.total} skip={page.skip} take={page.take} onChange={setSkip} />
+            </div>
+          )
+        }
+      </QueryState>
+      <ConfirmDialog
+        open={confirming}
+        title={t('files.clearAllTitle')}
+        message={t('files.clearAllMessage')}
+        confirmLabel={t('files.clearAll')}
+        destructive
+        busy={clear.isPending}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onConfirm={() => {
+          clear.mutate(null);
+          setConfirming(false);
+        }}
+      />
+    </div>
   );
 }
 

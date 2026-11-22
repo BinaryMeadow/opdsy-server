@@ -89,6 +89,47 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
                 publication.HasCover, covers.HasCustom(publication.Identifier), publication.Files, view);
     }
 
+    public async Task<int> ClearMissingAsync(int? fileId, int? libraryId, CancellationToken cancellationToken)
+    {
+        var missing = db.LibraryFiles.Where(f => f.IsMissing);
+        if (fileId is { } id)
+        {
+            missing = missing.Where(f => f.Id == id);
+        }
+
+        if (libraryId is { } library)
+        {
+            missing = missing.Where(f => f.LibraryId == library);
+        }
+
+        var ids = await missing.Select(f => f.Id).ToListAsync(cancellationToken);
+        return ids.Count == 0 ? 0 : await RemoveFileRecordsAsync(ids, cancellationToken);
+    }
+
+    public async Task<int> RemoveFileRecordsAsync(IReadOnlyCollection<int> fileIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fileIds);
+        var publicationIds = await db.LibraryFiles.Where(f => fileIds.Contains(f.Id) && f.PublicationId != null)
+            .Select(f => f.PublicationId!.Value).Distinct().ToListAsync(cancellationToken);
+        List<string> orphans;
+        int removed;
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            removed = await db.LibraryFiles.Where(f => fileIds.Contains(f.Id)).ExecuteDeleteAsync(cancellationToken);
+            var empty = db.Publications.Where(p => publicationIds.Contains(p.Id) && !p.Files.Any());
+            orphans = await empty.Select(p => p.Identifier).ToListAsync(cancellationToken);
+            await empty.ExecuteDeleteAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        foreach (var identifier in orphans)
+        {
+            covers.Remove(identifier);
+        }
+
+        return removed;
+    }
+
     public Task<CoverUpdateResult> SetCoverAsync(int id, byte[] image, CancellationToken cancellationToken) => covers.SetCustomAsync(db, id, image, cancellationToken);
 
     public Task<CoverUpdateResult> ResetCoverAsync(int id, CancellationToken cancellationToken) => covers.ResetAsync(db, id, cancellationToken);

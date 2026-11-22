@@ -558,13 +558,20 @@
     "size": "Size",
     "detail": "Detail",
     "missingSince": "Missing since {{date}}",
+    "actions": "Actions",
+    "clear": "Remove",
+    "clearNamed": "Remove {{path}} from the catalogue",
+    "clearAll": "Clear all missing",
+    "clearAllTitle": "Clear all missing files?",
+    "clearAllMessage": "This removes every missing file from the catalogue. Publications left with no files are removed too, along with their reading progress and collection entries. Files on disk are not touched.",
+    "cleared": "Missing files removed from the catalogue",
     "states": {
       "missing": "Missing",
       "unindexed": "Not indexed",
       "stale": "Out of date"
     },
     "descriptions": {
-      "missing": "Files the catalogue knows about that are no longer on disk.",
+      "missing": "Files the catalogue knows about that are no longer on disk. They are removed automatically after the grace period, or you can remove them now.",
       "unindexed": "Files that could not be read, or that have no publication yet.",
       "stale": "Files read by an older version of the scanner. A rescan will refresh them."
     },

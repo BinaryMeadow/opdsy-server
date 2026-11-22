@@ -21,6 +21,7 @@ public sealed partial class DuplicateService(
     LibraryCatalogue catalogue,
     ILibraryScanScheduler scheduler,
     IAuditLog audit,
+    PublicationAdminService publications,
     ILogger<DuplicateService> logger)
 {
     public const string ReadOnlyLibrary = "Files can only be deleted from managed libraries. The server never writes to filesystem or hybrid libraries.";
@@ -59,6 +60,7 @@ public sealed partial class DuplicateService(
             }
 
             File.Delete(fullPath);
+            await publications.RemoveFileRecordsAsync([file.Id], cancellationToken);
             LogDeleted(file.Id, file.LibraryId);
             await audit.WriteAsync(new AuditEntry(AuditEventTypes.DuplicateDeleted, actor, $"Library {file.LibraryId}: deleted duplicate '{file.RelativePath}' ({file.Length} bytes, SHA-256 {file.ContentHash})."), cancellationToken);
             scheduler.RequestScan(file.LibraryId);

@@ -12,6 +12,8 @@ using Opdsy.Server.Admin.OnlineMetadata;
 using Opdsy.Server.Admin.Publications;
 using Opdsy.Server.Admin.Updates;
 using Opdsy.Server.Admin.Uploads;
+using Opdsy.Server.Auth;
+using Opdsy.Server.Auth.Audit;
 using Opdsy.Server.Auth.Users;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Publications;
@@ -68,6 +70,20 @@ public static class AdminEndpoints
             FileStates.IsKnown(state)
                 ? Results.Ok(await service.FilesAsync(state!, libraryId, skip ?? 0, take ?? 50, ct))
                 : TypedResults.Problem("State must be missing, unindexed or stale.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request"));
+        admin.MapDelete("/files/missing", async (int? libraryId, HttpContext context, PublicationAdminService service, IAuditLog audit, CancellationToken ct) =>
+        {
+            var removed = await service.ClearMissingAsync(null, libraryId, ct);
+            await AuditClearedAsync(audit, context, removed, libraryId is { } id ? $"library {id}" : "all libraries", ct);
+            return TypedResults.Ok(new { removed });
+        });
+        admin.MapDelete("/files/{id:int}", async (int id, HttpContext context, PublicationAdminService service, IAuditLog audit, CancellationToken ct) =>
+        {
+            var removed = await service.ClearMissingAsync(id, null, ct);
+            await AuditClearedAsync(audit, context, removed, $"file {id}", ct);
+            return removed == 0
+                ? Results.Problem("The file was not found, or it is not missing.", statusCode: StatusCodes.Status404NotFound, title: "Not found")
+                : Results.NoContent();
+        });
         admin.MapGet("/publications/{id:int}", async (int id, PublicationAdminService service, CancellationToken ct) =>
             await service.GetAsync(id, ct) is { } detail ? Results.Ok(detail) : PublicationNotFound());
         admin.MapPut("/publications/{id:int}/metadata", async (int id, MetadataOverride? request, HttpContext context, MetadataOverrideService service, CancellationToken ct) =>
@@ -97,6 +113,14 @@ public static class AdminEndpoints
             TypedResults.Ok(logs.Read(level, Math.Clamp(limit ?? 200, 1, LogBuffer.Capacity))));
         admin.MapGet("/update", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(false, ct)));
         admin.MapPost("/update/check", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(true, ct)));
+    }
+
+    private static async Task AuditClearedAsync(IAuditLog audit, HttpContext context, int removed, string scope, CancellationToken ct)
+    {
+        if (removed > 0)
+        {
+            await audit.WriteAsync(new AuditEntry(AuditEventTypes.MissingFilesCleared, AuditActor.From(context), $"Cleared {removed} missing file record(s) from {scope}."), ct);
+        }
     }
 
     private static async Task<IResult> SetCoverAsync(int id, HttpRequest request, PublicationAdminService service, CancellationToken ct)

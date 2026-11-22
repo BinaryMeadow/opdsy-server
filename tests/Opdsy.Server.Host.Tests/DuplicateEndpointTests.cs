@@ -30,6 +30,8 @@ public sealed class DuplicateEndpointTests
 
         using var readOnly = await admin.DeleteAsync(Path($"/api/admin/duplicates/files/{files[2].GetProperty("id").GetInt32()}"), Token);
         using var deleted = await admin.DeleteAsync(Path($"/api/admin/duplicates/files/{files[0].GetProperty("id").GetInt32()}"), Token);
+        var afterDelete = await admin.GetStringAsync(Path("/api/admin/duplicates?kind=exact"), Token);
+        Assert.DoesNotContain("Dune copy.epub", afterDelete, StringComparison.Ordinal);
         using var missing = await admin.DeleteAsync(Path("/api/admin/duplicates/files/9999"), Token);
         using var bogus = await admin.GetAsync(Path("/api/admin/duplicates?kind=similar"), Token);
 

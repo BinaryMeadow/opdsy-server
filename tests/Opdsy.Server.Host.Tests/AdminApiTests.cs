@@ -296,6 +296,53 @@ public sealed class AdminApiTests
     }
 
     [Fact]
+    public async Task Missing_file_records_can_be_cleared()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var id = await WaitForLibraryAsync(admin);
+        var broken = books.Combine("library", "broken.epub");
+        await File.WriteAllTextAsync(broken, "not a zip", Token);
+        Assert.True(await ScanUntilListedAsync(admin, id, "unindexed"));
+        File.Delete(broken);
+        Assert.True(await ScanUntilListedAsync(admin, id, "missing"));
+
+        using var listed = JsonDocument.Parse(await admin.GetStringAsync(new Uri("/api/admin/files?state=missing", UriKind.Relative), Token));
+        var fileId = listed.RootElement.GetProperty("items").EnumerateArray().First(f => f.GetProperty("relativePath").GetString() == "broken.epub").GetProperty("id").GetInt32();
+        using var cleared = await admin.DeleteAsync(new Uri($"/api/admin/files/{Id(fileId)}", UriKind.Relative), Token);
+        using var again = await admin.DeleteAsync(new Uri($"/api/admin/files/{Id(fileId)}", UriKind.Relative), Token);
+        using var all = await admin.DeleteAsync(new Uri($"/api/admin/files/missing?libraryId={Id(id)}", UriKind.Relative), Token);
+
+        Assert.Equal(HttpStatusCode.NoContent, cleared.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, all.StatusCode);
+        Assert.DoesNotContain("broken.epub", await admin.GetStringAsync(new Uri("/api/admin/files?state=missing", UriKind.Relative), Token), StringComparison.Ordinal);
+        Assert.Contains("files.missing-cleared", await admin.GetStringAsync(new Uri("/api/admin/audit", UriKind.Relative), Token), StringComparison.Ordinal);
+    }
+
+    private static async Task<bool> ScanUntilListedAsync(HttpClient admin, int libraryId, string state)
+    {
+        using (var scan = await admin.PostAsync(new Uri($"/api/admin/libraries/{Id(libraryId)}/scan", UriKind.Relative), null, Token))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, scan.StatusCode);
+        }
+
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            var body = await admin.GetStringAsync(new Uri($"/api/admin/files?state={state}", UriKind.Relative), Token);
+            if (body.Contains("broken.epub", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            await Task.Delay(100, Token);
+        }
+
+        return false;
+    }
+
+    [Fact]
     public async Task Health_settings_and_logs_are_reported()
     {
         using var books = new TestDirectory("opdsy-admin-");
