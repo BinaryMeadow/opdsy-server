@@ -267,7 +267,9 @@
       "recent": "Recently added",
       "seeAll": "See all {{count}}",
       "emptyTitle": "No books yet",
-      "emptyMessage": "Books appear here once a library you can access has been scanned."
+      "emptyMessage": "Books appear here once a library you can access has been scanned.",
+      "back": "Scroll back",
+      "forward": "Scroll forward"
     },
     "progress": {
       "finished": "Finished",

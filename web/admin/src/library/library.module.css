@@ -43,7 +43,7 @@
 
 .shelfHeader {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
@@ -79,7 +79,11 @@
   overflow-x: auto;
   scroll-padding-inline: var(--space-4);
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar {
+  display: none;
 }
 
 .rail > * {

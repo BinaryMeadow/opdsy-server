@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { isAdmin, useSession } from '../api/session';
 import { useHealth } from '../api/system';
+import { useAccountInset } from '../hooks/useAccountInset';
 import { cx } from './format';
 import { Icon } from './Icon';
 import type { Area, NavItem, NavLibrary } from './navigation';
@@ -155,6 +156,7 @@ function ShellHeader({
   onMenu,
 }: ShellHeaderProps): ReactNode {
   const { t } = useTranslation();
+  const actions = useAccountInset();
   return (
     <header className={styles.header}>
       <div className={styles.headerInner}>
@@ -171,7 +173,7 @@ function ShellHeader({
           {admin && !library ? <span className={styles.brandBadge}>{t('shell.badge')}</span> : null}
         </span>
         {navigable ? (
-          <div className={styles.headerActions}>
+          <div ref={actions} className={styles.headerActions}>
             {library ? null : <HealthChip />}
             <UserMenu userName={userName} displayName={displayName} admin={admin} />
             <button

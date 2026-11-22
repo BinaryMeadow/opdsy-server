@@ -133,6 +133,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- Home shelves scroll with back and forward arrows beside See all, like Plex, and no longer show a scrollbar. Touch and trackpad scrolling still work.
+
 - The web audiobook player is redesigned to use the whole page. Wide screens show large artwork beside a console with the chapter, a seek bar with time left, larger controls and the chapter list. A 90s-style spectrum analyser spans the console, with LED bars that rise and fall with the audio from accent to amber to red, and peak caps that hold and fall. It stays still when reduced motion is requested. The playing chapter is marked in the list.
 - The web library sign-in explains that readers with no password leave the password blank, and that this works only on the home network.
 - Messages beside form buttons are now consistently green for success and red for failure, including the copy button and the update check.

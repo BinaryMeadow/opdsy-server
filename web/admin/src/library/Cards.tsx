@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { IconName } from '../components/Icon';
 import { Icon } from '../components/Icon';
+import { cx } from '../components/format';
 import ui from '../styles/ui.module.css';
 import styles from './library.module.css';
+import shelf from './shelf.module.css';
 import type { WebCard } from './types';
+import { useRail } from './useRail';
 
 const KIND_ICONS: Record<string, IconName> = {
   audiobook: 'kind-audiobooks',
@@ -138,22 +141,64 @@ interface ShelfProps {
   to: string;
   total: number;
   cards: readonly WebCard[];
+  clearAccount?: boolean;
 }
 
-export function Shelf({ title, to, total, cards }: ShelfProps): ReactNode {
+function ShelfArrows({
+  canBack,
+  canForward,
+  scroll,
+}: Omit<ReturnType<typeof useRail>, 'ref'>): ReactNode {
   const { t } = useTranslation();
+  if (!canBack && !canForward) {
+    return null;
+  }
+  return (
+    <div className={shelf.arrows}>
+      <button
+        type="button"
+        className={shelf.arrow}
+        aria-label={t('library.home.back')}
+        disabled={!canBack}
+        onClick={() => {
+          scroll(-1);
+        }}
+      >
+        <Icon name="chevron" size={18} className={shelf.back} />
+      </button>
+      <button
+        type="button"
+        className={shelf.arrow}
+        aria-label={t('library.home.forward')}
+        disabled={!canForward}
+        onClick={() => {
+          scroll(1);
+        }}
+      >
+        <Icon name="chevron" size={18} className={ui.flip} />
+      </button>
+    </div>
+  );
+}
+
+export function Shelf({ title, to, total, cards, clearAccount = false }: ShelfProps): ReactNode {
+  const { t } = useTranslation();
+  const { ref, ...arrows } = useRail(cards.length);
   return (
     <section className={styles.shelf} aria-label={title}>
       <div className={styles.shelfHeader}>
         <h2>{title}</h2>
-        {total > cards.length ? (
-          <Link to={to} className={styles.seeAll}>
-            {t('library.home.seeAll', { count: total })}
-            <Icon name="chevron" size={16} className={ui.flip} />
-          </Link>
-        ) : null}
+        <div className={cx(shelf.tools, clearAccount && shelf.clearAccount)}>
+          {total > cards.length ? (
+            <Link to={to} className={styles.seeAll}>
+              {t('library.home.seeAll', { count: total })}
+              <Icon name="chevron" size={16} className={ui.flip} />
+            </Link>
+          ) : null}
+          <ShelfArrows {...arrows} />
+        </div>
       </div>
-      <div className={styles.rail}>
+      <div ref={ref} className={styles.rail}>
         {cards.map((card, index) => (
           <BookCard key={card.id} card={card} eager={index < 6} />
         ))}
