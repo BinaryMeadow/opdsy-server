@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-11-22
+
 ### Added
 
 - Audiobooks split into several `.m4b` files are now one book. `.m4b` files in one folder that share an album tag and each have a different track or disc number are joined in part order, both when scanning and when importing. Existing `.m4b` files are read again on the next scan so books already in a library are joined too.
