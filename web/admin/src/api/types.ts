@@ -31,6 +31,8 @@ export interface LibrarySummary {
   template: string | null;
   fallbackTemplates: string[];
   rules: HybridRule[];
+  incoming: string | null;
+  incomingPath: string | null;
   editable: boolean;
   isOffline: boolean;
   restricted: boolean;
@@ -52,6 +54,7 @@ export interface LibraryRequest {
   template: string | null;
   fallbackTemplates: string[];
   rules: HybridRule[];
+  incoming: string | null;
 }
 
 export interface ScanSummary {

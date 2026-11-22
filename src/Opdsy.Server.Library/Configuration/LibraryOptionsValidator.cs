@@ -40,6 +40,11 @@ public sealed class LibraryOptionsValidator : IValidateOptions<LibraryOptions>
             failures.Add("Opdsy:Scanning:ReconciliationInterval must be at least one second.");
         }
 
+        if (scanning.IncomingInterval < TimeSpan.FromSeconds(1))
+        {
+            failures.Add("Opdsy:Scanning:IncomingInterval must be at least one second.");
+        }
+
         if (scanning.MissingGracePeriod < TimeSpan.Zero || scanning.ThrottleDelay < TimeSpan.Zero || scanning.WatcherDebounce < TimeSpan.Zero)
         {
             failures.Add("Opdsy:Scanning:MissingGracePeriod, ThrottleDelay and WatcherDebounce must not be negative.");
@@ -109,6 +114,25 @@ public sealed class LibraryOptionsValidator : IValidateOptions<LibraryOptions>
         if (HasOverlappingRoots(resolved))
         {
             failures.Add("Opdsy:Libraries paths must not be the same as, or inside, another library's path.");
+        }
+
+        ValidateIncoming(resolved, failures);
+    }
+
+    private static void ValidateIncoming(IReadOnlyList<ResolvedLibrary> libraries, List<string> failures)
+    {
+        foreach (var library in libraries.Where(l => l.IncomingPath is not null))
+        {
+            var incoming = library.IncomingPath!;
+            if (libraries.Any(other => Overlaps(incoming, other.RootPath)))
+            {
+                failures.Add($"Opdsy:Libraries '{library.Name}' Incoming must be outside every library folder, not the same as, inside or around one.");
+            }
+
+            if (libraries.Any(other => other != library && other.IncomingPath is { } second && Overlaps(incoming, second)))
+            {
+                failures.Add($"Opdsy:Libraries '{library.Name}' Incoming must not overlap another library's Incoming folder.");
+            }
         }
     }
 

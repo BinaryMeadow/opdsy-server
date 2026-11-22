@@ -3,6 +3,7 @@
 - Status: Proposed
 - Plan tasks: 14.2
 - Amended: uploads now go to any library and are staged in a hidden `.opdsy-uploads` folder inside it; the incoming directory, import review and undo were removed. See [library organisation](../library-organisation.md#uploads).
+- Amended: an optional incoming folder per library was reintroduced, in every mode. Its contents are filed automatically, with no review or undo, once they stop changing. See [incoming folder](../library-organisation.md#incoming-folder).
 
 ## Context
 

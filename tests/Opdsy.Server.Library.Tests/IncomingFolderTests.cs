@@ -1,0 +1,100 @@
+using Microsoft.Extensions.DependencyInjection;
+using Opdsy.Server.Library.Configuration;
+using Opdsy.Server.Library.Organisation.Import;
+using Opdsy.Server.Testing;
+
+namespace Opdsy.Server.Library.Tests;
+
+public sealed class IncomingFolderTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Books_are_filed_once_the_folder_stops_changing_and_unsupported_files_wait_with_a_reason()
+    {
+        await using var harness = await CreateAsync();
+        var libraryId = await harness.SynchroniseAsync();
+        var service = harness.Services.GetRequiredService<IncomingFolderService>();
+        var incoming = Path.Combine(harness.Scratch, "incoming");
+        Write(Path.Combine(incoming, "new", "dune.epub"), OrganisationFolderTests.Book("Dune", "Frank Herbert", series: "Dune Chronicles"));
+        Directory.CreateDirectory(incoming);
+        await File.WriteAllTextAsync(Path.Combine(incoming, "notes.xyz"), "not a book", Ct);
+
+        await service.CheckAllAsync(Ct);
+
+        var settling = service.StatusOf(libraryId)!;
+        Assert.Equal(2, settling.Settling);
+        Assert.False(File.Exists(harness.Book("Frank Herbert/Dune Chronicles/Dune.epub")));
+
+        await service.CheckAllAsync(Ct);
+
+        var status = service.StatusOf(libraryId)!;
+        Assert.True(File.Exists(harness.Book("Frank Herbert/Dune Chronicles/Dune.epub")));
+        Assert.False(Directory.Exists(Path.Combine(incoming, "new")));
+        Assert.Equal(1, status.Filed);
+        Assert.Equal(0, status.Settling);
+        Assert.Equal("notes.xyz", Assert.Single(status.Waiting).Path);
+        Assert.True(File.Exists(Path.Combine(incoming, "notes.xyz")));
+
+        await service.CheckAllAsync(Ct);
+
+        Assert.Single(service.StatusOf(libraryId)!.Waiting);
+    }
+
+    [Fact]
+    public async Task Check_now_files_straight_away_and_creates_a_missing_folder()
+    {
+        await using var harness = await CreateAsync();
+        var libraryId = await harness.SynchroniseAsync();
+        var service = harness.Services.GetRequiredService<IncomingFolderService>();
+        var incoming = Path.Combine(harness.Scratch, "incoming");
+
+        var empty = await service.CheckNowAsync(libraryId, Ct);
+
+        Assert.True(Directory.Exists(incoming));
+        Assert.True(empty!.Exists);
+        Write(Path.Combine(incoming, "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen"));
+
+        var status = await service.CheckNowAsync(libraryId, Ct);
+
+        Assert.Equal(1, status!.Filed);
+        Assert.True(File.Exists(harness.Book("Jane Austen/Emma.epub")));
+        Assert.Null(await service.CheckNowAsync(libraryId + 100, Ct));
+    }
+
+    [Fact]
+    public void An_incoming_folder_inside_a_library_or_shared_by_two_libraries_is_refused()
+    {
+        var options = new LibraryOptions
+        {
+            BooksDirectory = "/data/books",
+            Libraries =
+            [
+                new LibraryDefinition { Name = "One", Path = "one", Incoming = "one/incoming" },
+                new LibraryDefinition { Name = "Two", Path = "two", Incoming = "/data/drop" },
+                new LibraryDefinition { Name = "Three", Path = "three", Incoming = "/data/drop/three" },
+            ],
+        };
+
+        var failures = new LibraryOptionsValidator().Validate(null, options).Failures!.ToList();
+
+        Assert.Contains("Opdsy:Libraries 'One' Incoming must be outside every library folder, not the same as, inside or around one.", failures);
+        Assert.Contains("Opdsy:Libraries 'Two' Incoming must not overlap another library's Incoming folder.", failures);
+        Assert.Contains("Opdsy:Libraries 'Three' Incoming must not overlap another library's Incoming folder.", failures);
+    }
+
+    private static Task<LibraryHarness> CreateAsync() =>
+        LibraryHarness.CreateAsync(s =>
+        {
+            s["Opdsy:Libraries:0:Name"] = "Managed";
+            s["Opdsy:Libraries:0:Mode"] = "Managed";
+            s["Opdsy:Libraries:0:Template"] = "{author}/{series}/{title}";
+            s["Opdsy:Libraries:0:Incoming"] = "../incoming";
+        });
+
+    private static void Write(string path, EpubBuilder builder)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        builder.WriteTo(path);
+    }
+}

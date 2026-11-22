@@ -13,7 +13,8 @@ public sealed record LibraryRequest(
     string? Template,
     IReadOnlyList<HybridRuleDefinition>? Rules,
     [property: JsonConverter(typeof(JsonStringEnumConverter<LibraryKind>))] LibraryKind? Kind = null,
-    IReadOnlyList<string>? FallbackTemplates = null);
+    IReadOnlyList<string>? FallbackTemplates = null,
+    string? Incoming = null);
 
 public sealed record LibraryOrderRequest(IReadOnlyList<int>? Ids);
 
@@ -35,6 +36,8 @@ public sealed record LibrarySummary(
     string? Template,
     IReadOnlyList<string> FallbackTemplates,
     IReadOnlyList<HybridRuleDefinition> Rules,
+    string? Incoming,
+    string? IncomingPath,
     bool Editable,
     bool IsOffline,
     bool Restricted,

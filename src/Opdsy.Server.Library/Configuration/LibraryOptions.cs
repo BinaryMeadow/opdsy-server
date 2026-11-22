@@ -37,7 +37,8 @@ public sealed class LibraryOptions
             LibraryKinds.Include(l.Kind, [.. l.Include.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim())]),
             [.. l.Exclude.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim())],
             l.ResolveOrganisation(),
-            l.Kind))];
+            l.Kind,
+            string.IsNullOrWhiteSpace(l.Incoming) ? null : Path.GetFullPath(l.Incoming.Trim(), books)))];
     }
 }
 
@@ -58,6 +59,8 @@ public sealed class LibraryDefinition
     public string? Template { get; set; }
 
     public List<string> FallbackTemplates { get; set; } = [];
+
+    public string? Incoming { get; set; }
 
     public List<HybridRuleDefinition> Rules { get; set; } = [];
 
@@ -88,6 +91,8 @@ public sealed class ScanningOptions
     public bool WatcherEnabled { get; set; } = true;
 
     public TimeSpan WatcherDebounce { get; set; } = TimeSpan.FromSeconds(2);
+
+    public TimeSpan IncomingInterval { get; set; } = TimeSpan.FromSeconds(30);
 
     public TimeSpan ReconciliationInterval { get; set; } = TimeSpan.FromHours(6);
 
@@ -145,4 +150,4 @@ public sealed class PageOptions
     public int PdfMaxWidth { get; set; } = 2048;
 }
 
-public sealed record ResolvedLibrary(string Name, string RootPath, IReadOnlyList<string> Include, IReadOnlyList<string> Exclude, LibraryOrganisation Organisation, LibraryKind Kind);
+public sealed record ResolvedLibrary(string Name, string RootPath, IReadOnlyList<string> Include, IReadOnlyList<string> Exclude, LibraryOrganisation Organisation, LibraryKind Kind, string? IncomingPath = null);

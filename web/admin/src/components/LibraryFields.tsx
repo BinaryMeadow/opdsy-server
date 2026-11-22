@@ -8,6 +8,7 @@ import { Checkbox, Field } from './Field';
 import fieldStyles from './LibraryFields.module.css';
 import { FallbackTemplates } from './FallbackTemplates';
 import { Icon } from './Icon';
+import { IncomingField } from './IncomingField';
 
 interface DraftProps {
   draft: LibraryRequest;
@@ -32,6 +33,7 @@ export function emptyLibrary(): LibraryRequest {
     template: null,
     fallbackTemplates: [],
     rules: [],
+    incoming: null,
   };
 }
 
@@ -69,6 +71,7 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
           />
         )}
       </Field>
+      <IncomingField draft={draft} onChange={onChange} disabled={disabled} />
       <Field label={t('library.kind')} hint={t('library.kindHint')}>
         {({ id, describedBy }) => (
           <select

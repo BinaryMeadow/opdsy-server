@@ -37,10 +37,18 @@ public sealed partial class ImportService(
         catalogue.DefinitionOf(libraryId) is { } definition
         && new LibraryRoot(libraryId, definition.RootPath, definition.Include, definition.Exclude).Matches(fileName);
 
-    public async Task<OrganisationResult<ImportBatchView>> ImportAsync(int libraryId, string sourceDirectory, IReadOnlySet<string> sources, OrganisationActor actor, CancellationToken cancellationToken)
+    public Task<OrganisationResult<ImportBatchView>> ImportAsync(int libraryId, string sourceDirectory, IReadOnlySet<string> sources, OrganisationActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        return RunAsync(libraryId, sourceDirectory, sources, actor, "uploaded", cancellationToken);
+    }
+
+    public Task<OrganisationResult<ImportBatchView>> ImportFolderAsync(int libraryId, string sourceDirectory, OrganisationActor actor, CancellationToken cancellationToken) =>
+        RunAsync(libraryId, sourceDirectory, null, actor, "incoming", cancellationToken);
+
+    private async Task<OrganisationResult<ImportBatchView>> RunAsync(int libraryId, string sourceDirectory, IReadOnlySet<string>? sources, OrganisationActor actor, string origin, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
-        ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(actor);
         if (catalogue.DefinitionOf(libraryId) is not { } definition)
         {
@@ -65,7 +73,7 @@ public sealed partial class ImportService(
 
             scheduler.RequestScan(libraryId);
             LogImported(plan.BatchId, libraryId, view.Moved, view.Skipped, view.Failed);
-            await AuditAsync(actor, $"Library {libraryId}, batch {plan.BatchId}: {view.Moved} uploaded files moved, {view.Skipped} skipped, {view.Failed} failed.", cancellationToken);
+            await AuditAsync(actor, $"Library {libraryId}, batch {plan.BatchId}: {view.Moved} {origin} files moved, {view.Skipped} skipped, {view.Failed} failed.", cancellationToken);
             return new OrganisationResult<ImportBatchView>(view, null);
         }
         finally

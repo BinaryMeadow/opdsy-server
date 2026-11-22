@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Libraries can have an incoming folder again, now in every mode and with no review step. Copy books into it and they are filed into the library by the folder template (or `{author}/{title}`) once the copy has finished, then added to the catalogue. Files that cannot be filed stay in the folder and are listed with the reason on **Upload content**, which also has **Check now**. Set it on the library page or with `Opdsy:Libraries:<n>:Incoming`; `Opdsy:Scanning:IncomingInterval` sets how often it is checked. The API gains `GET /api/admin/libraries/{id}/incoming` and `POST /api/admin/libraries/{id}/incoming/check`.
 - Managed libraries can have up to 10 fallback folder templates, tried in order when a book is missing a value the main template needs, for example `{author}/{title}` when there is no series. Add them on the Organisation screen or with `Opdsy:Libraries:<n>:FallbackTemplates`.
 - API keys for ComicVine, Hardcover and Google Books can be entered, replaced, removed and tested on the Metadata screen, instead of only through server configuration.
 - Reader accounts can have no password, for example for a child. They sign in from the local network with an empty password, in the web library or an OPDS client. Administrators can remove a reader's password from the user's page or set one again. The API gains `DELETE /api/admin/users/{id}/password`.

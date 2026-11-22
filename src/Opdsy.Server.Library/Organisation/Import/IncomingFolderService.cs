@@ -1,0 +1,249 @@
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Opdsy.Server.Library.Configuration;
+using Opdsy.Server.Library.Scanning;
+
+namespace Opdsy.Server.Library.Organisation.Import;
+
+public sealed record IncomingWaitingFile(string Path, string Reason);
+
+public sealed record IncomingFolderStatus(
+    string Path,
+    bool Exists,
+    DateTimeOffset? CheckedAt,
+    DateTimeOffset? FiledAt,
+    int Filed,
+    int Settling,
+    IReadOnlyList<IncomingWaitingFile> Waiting);
+
+public sealed partial class IncomingFolderService(
+    LibraryCatalogue catalogue,
+    ImportService imports,
+    IOptions<LibraryOptions> options,
+    TimeProvider timeProvider,
+    ILogger<IncomingFolderService> logger) : BackgroundService
+{
+    public const string ActorName = "incoming-folder";
+    public const int MaxWaitingListed = 200;
+
+    private static readonly EnumerationOptions WalkOptions = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint,
+        ReturnSpecialDirectories = false,
+    };
+
+    private readonly ConcurrentDictionary<int, FolderState> states = new();
+    private readonly SemaphoreSlim gate = new(1, 1);
+
+    public IncomingFolderStatus? StatusOf(int libraryId)
+    {
+        if (catalogue.DefinitionOf(libraryId)?.IncomingPath is not { } path)
+        {
+            return null;
+        }
+
+        var state = states.GetValueOrDefault(libraryId);
+        return state is null || state.Path != path
+            ? new IncomingFolderStatus(path, Directory.Exists(path), null, null, 0, 0, [])
+            : state.ToStatus();
+    }
+
+    public async Task<IncomingFolderStatus?> CheckNowAsync(int libraryId, CancellationToken cancellationToken)
+    {
+        if (catalogue.DefinitionOf(libraryId)?.IncomingPath is not { } path)
+        {
+            return null;
+        }
+
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            await CheckAsync(libraryId, path, force: true, cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        return StatusOf(libraryId);
+    }
+
+    public async Task CheckAllAsync(CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            foreach (var libraryId in catalogue.ConfiguredLibraryIds)
+            {
+                if (catalogue.DefinitionOf(libraryId)?.IncomingPath is { } path)
+                {
+                    await CheckAsync(libraryId, path, force: false, cancellationToken);
+                }
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(options.Value.Scanning.IncomingInterval, timeProvider);
+        try
+        {
+            do
+            {
+                try
+                {
+                    await CheckAllAsync(stoppingToken);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+                {
+                    LogCheckFailed(ex.Message);
+                }
+            }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task CheckAsync(int libraryId, string path, bool force, CancellationToken cancellationToken)
+    {
+        var state = states.AddOrUpdate(libraryId, _ => new FolderState(path), (_, existing) => existing.Path == path ? existing : new FolderState(path));
+        state.CheckedAt = timeProvider.GetUtcNow();
+        if (!EnsureExists(path))
+        {
+            state.Exists = false;
+            return;
+        }
+
+        state.Exists = true;
+        var snapshot = Snapshot(path);
+        var settled = force || snapshot == state.LastSeen;
+        state.LastSeen = snapshot;
+        if (snapshot.Length == 0 || snapshot == state.LastProcessed)
+        {
+            state.Settling = 0;
+            if (snapshot.Length == 0)
+            {
+                state.Waiting = [];
+            }
+
+            return;
+        }
+
+        if (!settled)
+        {
+            state.Settling = CountFiles(snapshot);
+            return;
+        }
+
+        var result = await imports.ImportFolderAsync(libraryId, path, new OrganisationActor(ActorName, null), cancellationToken);
+        RemoveEmptyFolders(path);
+        state.Settling = 0;
+        state.LastProcessed = Snapshot(path);
+        state.LastSeen = state.LastProcessed;
+        if (result.Value is not { } view)
+        {
+            state.Waiting = [new IncomingWaitingFile("", result.Error?.Message ?? "The incoming folder could not be filed.")];
+            return;
+        }
+
+        var moved = view.Items.Count(i => i.State == ImportItemState.Moved);
+        if (moved > 0)
+        {
+            state.Filed = moved;
+            state.FiledAt = timeProvider.GetUtcNow();
+            LogFiled(libraryId, moved);
+        }
+
+        state.Waiting = [.. view.Items
+            .Where(i => i.State != ImportItemState.Moved)
+            .Take(MaxWaitingListed)
+            .Select(i => new IncomingWaitingFile(i.Source, i.Detail ?? "The file was not filed."))];
+    }
+
+    private bool EnsureExists(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogMissing(path, ex.Message);
+            return false;
+        }
+    }
+
+    private static string Snapshot(string root)
+    {
+        var lines = Directory.EnumerateFiles(root, "*", WalkOptions)
+            .Select(f => (File: f, Relative: Path.GetRelativePath(root, f)))
+            .Where(f => !f.Relative.Split(Path.DirectorySeparatorChar).Any(s => s.StartsWith('.')))
+            .Select(f =>
+            {
+                var info = new FileInfo(f.File);
+                return $"{f.Relative}\t{info.Length}\t{info.LastWriteTimeUtc.Ticks}";
+            })
+            .Order(StringComparer.Ordinal);
+        return string.Join('\n', lines);
+    }
+
+    private static int CountFiles(string snapshot) => snapshot.Length == 0 ? 0 : snapshot.Count(c => c == '\n') + 1;
+
+    private static void RemoveEmptyFolders(string root)
+    {
+        foreach (var directory in Directory.EnumerateDirectories(root, "*", WalkOptions).OrderByDescending(d => d.Length))
+        {
+            try
+            {
+                if (!Directory.EnumerateFileSystemEntries(directory).Any())
+                {
+                    Directory.Delete(directory);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    public override void Dispose()
+    {
+        gate.Dispose();
+        base.Dispose();
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Incoming folder of library {LibraryId}: {Count} filed")]
+    private partial void LogFiled(int libraryId, int count);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The incoming folder {Path} is not available: {Reason}")]
+    private partial void LogMissing(string path, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Checking the incoming folders failed: {Reason}")]
+    private partial void LogCheckFailed(string reason);
+
+    private sealed class FolderState(string path)
+    {
+        public string Path { get; } = path;
+        public bool Exists { get; set; }
+        public DateTimeOffset? CheckedAt { get; set; }
+        public DateTimeOffset? FiledAt { get; set; }
+        public int Filed { get; set; }
+        public int Settling { get; set; }
+        public string? LastSeen { get; set; }
+        public string? LastProcessed { get; set; }
+        public IReadOnlyList<IncomingWaitingFile> Waiting { get; set; } = [];
+
+        public IncomingFolderStatus ToStatus() => new(Path, Exists, CheckedAt, FiledAt, Filed, Settling, Waiting);
+    }
+}

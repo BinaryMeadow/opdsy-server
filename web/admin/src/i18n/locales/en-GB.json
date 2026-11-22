@@ -208,6 +208,8 @@
     "name": "Name",
     "path": "Folder",
     "pathHint": "Relative to the books folder, for example fiction. Leave empty to use the books folder itself.",
+    "incoming": "Incoming folder (optional)",
+    "incomingHint": "A folder outside the library where you copy new books. Every 30 seconds OPDSy Server moves finished files from it into the library, filed by the folder template (or by author and title), and adds them to the catalogue. Relative to the books folder, or an absolute path. Leave empty to add books only by uploading.",
     "include": "Include patterns",
     "exclude": "Exclude patterns",
     "kind": "Library type",
@@ -934,6 +936,24 @@
     "noLibrariesTitle": "No libraries yet",
     "noLibrariesMessage": "Add a library first, then upload content into it.",
     "addLibrary": "Add a library"
+  },
+  "incoming": {
+    "title": "Incoming folder",
+    "explain": "Copy books into this folder on the server and they are moved into the library once they stop changing, usually within a minute:",
+    "none": "This library has no incoming folder. Set one to add books by copying them into a folder instead of uploading them here.",
+    "setUp": "Set up an incoming folder",
+    "setUpConfig": "It is set with Opdsy:Libraries:<n>:Incoming in the server configuration.",
+    "check": "Check now",
+    "missing": "The incoming folder could not be created or read. Check that the server can write to it.",
+    "nothingFiled": "No books have been filed from it since the server started.",
+    "filed_one": "{{count}} book was filed at {{when}}.",
+    "filed_other": "{{count}} books were filed at {{when}}.",
+    "settling_one": "{{count}} file is still being copied. It will be filed once it stops changing.",
+    "settling_other": "{{count}} files are still being copied. They will be filed once they stop changing.",
+    "waiting_one": "{{count}} file could not be filed and is still in the folder. Fix or remove it:",
+    "waiting_other": "{{count}} files could not be filed and are still in the folder. Fix or remove them:",
+    "file": "File",
+    "reason": "Reason"
   },
   "duplicates": {
     "title": "Duplicates",

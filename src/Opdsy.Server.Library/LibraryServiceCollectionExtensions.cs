@@ -78,6 +78,7 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddSingleton<ImportExecutor>();
         services.TryAddSingleton<ImportService>();
         services.TryAddSingleton<ImportRecoveryService>();
+        services.TryAddSingleton<IncomingFolderService>();
         services.TryAddSingleton<OrganisationPreviewService>();
         services.TryAddSingleton<LibraryScanner>();
         services.TryAddSingleton<ScanSchedule>();
@@ -85,6 +86,7 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddSingleton<ILibraryScanScheduler>(sp => sp.GetRequiredService<ScanCoordinator>());
         services.AddHostedService(sp => sp.GetRequiredService<ImportRecoveryService>());
         services.AddHostedService(sp => sp.GetRequiredService<ScanCoordinator>());
+        services.AddHostedService(sp => sp.GetRequiredService<IncomingFolderService>());
         services.AddHostedService<CacheIndexWarmer>();
         AddDiagnostics(services);
         services.TryAddScoped<MetadataOverrideService>();

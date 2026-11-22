@@ -106,6 +106,7 @@ export function toRequest(library: LibrarySummary): LibraryRequest {
     template: library.template,
     fallbackTemplates: library.fallbackTemplates,
     rules: library.rules,
+    incoming: library.incoming,
   };
 }
 

@@ -2,11 +2,11 @@
 
 Every library has one organisation mode. The mode decides how the catalogue's **Folders** navigation is arranged, and whether OPDSy Server may ever move files. Set it per library with `Opdsy:Libraries:<n>:Mode`; the default is `Filesystem`.
 
-| Mode         | Folders shown to readers                                                 | Files moved by the server                                         |
-| ------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `Filesystem` | The directory tree under the library folder, as it is on disk.           | Never. The library can be mounted read-only.                      |
-| `Managed`    | A hierarchy built from each book's metadata with a path template.        | Only books uploaded in the admin interface.                       |
-| `Hybrid`     | The directory tree, with rules that regroup chosen directories or books. | Never. The library can be mounted read-only.                      |
+| Mode         | Folders shown to readers                                                 | Files moved by the server                    |
+| ------------ | ------------------------------------------------------------------------ | -------------------------------------------- |
+| `Filesystem` | The directory tree under the library folder, as it is on disk.           | Never. The library can be mounted read-only. |
+| `Managed`    | A hierarchy built from each book's metadata with a path template.        | Only books uploaded in the admin interface.  |
+| `Hybrid`     | The directory tree, with rules that regroup chosen directories or books. | Never. The library can be mounted read-only. |
 
 Whatever the mode, books are found, read and identified the same way: scanning, metadata extraction, search, facets, the author, series, tag and language feeds, reading progress and downloads all behave identically. Only the folder feeds change. A book belongs to exactly one folder, and every file of a book, such as the tracks of an audiobook, shares it.
 
@@ -100,6 +100,30 @@ Metadata comes from untrusted files, so every value is made safe before it becom
 ### Existing books
 
 Books already in a managed library are never moved or renamed. They appear under their template folders as soon as they are scanned, wherever they are on disk.
+
+### Incoming folder
+
+An incoming folder is the easiest way to add many books at once, or to add them from another machine over a network share. It is an ordinary folder outside the library: you copy books into it, and OPDSy Server moves them into the library for you. You do not need to name or arrange the files yourself.
+
+Set it per library with `Opdsy:Libraries:<n>:Incoming`, or in the admin interface under **Libraries**, **Incoming folder**. The path is relative to the books directory, or absolute. It works in every mode, and the folder is created if it does not exist.
+
+```yaml
+environment:
+  Opdsy__Libraries__0__Incoming: /incoming
+volumes:
+  - ./incoming:/incoming
+```
+
+How it works:
+
+1. Every 30 seconds (`Opdsy:Scanning:IncomingInterval`) the server looks at the folder, including its subfolders.
+2. It waits until nothing in the folder has changed between two checks, so a large copy is never moved half way through.
+3. Each book is then filed exactly like an upload: by the folder template and its fallbacks in a managed library, or by `{author}/{title}` in any other library. A folder of audio tracks moves as one audiobook. Existing files are never overwritten.
+4. Emptied subfolders are removed and the library is rescanned, so the books appear within a minute.
+
+Files that cannot be filed, such as unsupported formats or files the library does not hold, stay in the folder. **Upload content** lists them with the reason, and **Check now** files the folder straight away without waiting. Hidden files and folders, whose names start with `.`, are ignored, so a copy tool's temporary files are left alone.
+
+The incoming folder must be outside every library folder and must not overlap another library's incoming folder; the server refuses to start otherwise. Moves are journalled in the same way as uploads, described below.
 
 ### Uploads
 

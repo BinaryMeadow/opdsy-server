@@ -10,6 +10,7 @@ import { LibraryPicker } from '../components/LibraryPicker';
 import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import { DropZone } from './DropZone';
+import { IncomingCard } from './IncomingCard';
 import { UploadList } from './UploadList';
 import type { LibrarySummary } from '../api/types';
 import type { QueueItem } from './uploadQueue';
@@ -122,7 +123,12 @@ export function UploadsPage(): ReactNode {
                 <p className={styles.muted}>{t('uploads.targetHint')}</p>
                 <LibraryPicker libraries={all} value={library?.id ?? null} onChange={setSelected} />
               </Card>
-              {library === undefined ? null : <Uploader key={library.id} library={library} />}
+              {library === undefined ? null : (
+                <>
+                  <Uploader key={library.id} library={library} />
+                  <IncomingCard key={`incoming-${String(library.id)}`} library={library} />
+                </>
+              )}
             </>
           );
         }}
