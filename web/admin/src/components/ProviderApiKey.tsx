@@ -96,6 +96,13 @@ function testMessage(
     : (result.message ?? t('suggestions.keys.testFailed'));
 }
 
+function testTone(result: ProviderTestResult | undefined): 'neutral' | 'success' | 'danger' {
+  if (result === undefined) {
+    return 'neutral';
+  }
+  return result.ok ? 'success' : 'danger';
+}
+
 function SavedKey({ provider, online, onReplace }: Props & { onReplace: () => void }): ReactNode {
   const { t } = useTranslation();
   const update = useUpdateMetadataSettings();
@@ -146,7 +153,7 @@ function SavedKey({ provider, online, onReplace }: Props & { onReplace: () => vo
         >
           {t('suggestions.keys.test')}
         </button>
-        <Status message={testMessage(result, provider.name, t)} />
+        <Status message={testMessage(result, provider.name, t)} tone={testTone(result)} />
       </div>
       {test.isError ? <ErrorMessage error={test.error} /> : null}
       {update.isError ? <ErrorMessage error={update.error} /> : null}

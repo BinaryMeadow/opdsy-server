@@ -80,9 +80,21 @@ export function QueryState<T>({ query, lines, children }: QueryStateProps<T>): R
   );
 }
 
-export function Status({ message }: { message: string | null }): ReactNode {
+const TONES = {
+  neutral: styles.muted,
+  success: styles.statusSuccess,
+  danger: styles.statusDanger,
+};
+
+export function Status({
+  message,
+  tone = 'neutral',
+}: {
+  message: string | null;
+  tone?: keyof typeof TONES;
+}): ReactNode {
   return (
-    <p role="status" className={styles.muted}>
+    <p role="status" className={TONES[tone]}>
       {message}
     </p>
   );

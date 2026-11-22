@@ -419,6 +419,16 @@ textarea.input {
   background: currentcolor;
 }
 
+.statusSuccess {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.statusDanger {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
 .badgeSuccess {
   composes: badge;
   background: color-mix(in srgb, var(--color-success) 14%, transparent);
