@@ -1,5 +1,6 @@
 import { splitList } from '../api/libraries';
 import type { BookMetadata, MetadataOverride } from '../api/types';
+import { plainText } from '../components/format';
 
 export const TEXT_FIELDS = [
   'title',
@@ -22,6 +23,28 @@ function text(value: string | null | undefined): string {
   return value ?? '';
 }
 
+function descriptionText(html: string | null | undefined): string {
+  return plainText(html ?? null).join('\n\n');
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function descriptionHtml(text: string): string | null {
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter((paragraph) => paragraph !== '');
+  return paragraphs.length === 0
+    ? null
+    : paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('');
+}
+
 function joined(values: readonly string[] | null | undefined): string {
   return (values ?? []).join(', ');
 }
@@ -39,7 +62,7 @@ export function draftFromOverride(override: MetadataOverride | null): MetadataDr
     publisher: text(source.publisher),
     published: text(source.published).slice(0, 10),
     tags: joined(source.tags),
-    description: text(source.description),
+    description: descriptionText(source.description),
   };
 }
 
@@ -56,9 +79,19 @@ function optionalList(value: string): string[] | null {
 export function overrideFromDraft(
   draft: MetadataDraft,
   extracted?: BookMetadata,
+  previous?: MetadataOverride | null,
 ): MetadataOverride {
   const changed = extracted === undefined ? draft : unchanged(draft, extracted);
-  return toOverride(changed);
+  const override = toOverride(changed);
+  const kept = previous?.description;
+  if (
+    typeof override.description === 'string' &&
+    typeof kept === 'string' &&
+    override.description === descriptionHtml(descriptionText(kept))
+  ) {
+    return { ...override, description: kept };
+  }
+  return override;
 }
 
 function same(field: DraftField, left: string, right: string): boolean {
@@ -94,7 +127,7 @@ function toOverride(draft: MetadataDraft): MetadataOverride {
     publisher: optional(draft.publisher),
     published: optional(draft.published),
     tags: optionalList(draft.tags),
-    description: optional(draft.description),
+    description: descriptionHtml(draft.description),
   };
 }
 
@@ -129,6 +162,9 @@ function isDerived(field: DraftField): field is Exclude<DraftField, SimpleField>
 }
 
 export function extractedValue(metadata: BookMetadata, field: DraftField): string {
+  if (field === 'description') {
+    return descriptionText(metadata.description);
+  }
   return isDerived(field) ? DERIVED[field](metadata) : (metadata[field] ?? '');
 }
 

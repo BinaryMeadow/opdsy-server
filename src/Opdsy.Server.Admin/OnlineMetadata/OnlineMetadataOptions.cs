@@ -14,6 +14,9 @@ public sealed class OnlineMetadataOptions
     [Range(typeof(TimeSpan), "00:00:00", "90.00:00:00")]
     public TimeSpan CacheDuration { get; set; } = TimeSpan.FromDays(7);
 
+    [RegularExpression("^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$")]
+    public string? DefaultLanguage { get; set; } = "en";
+
     public Dictionary<string, MetadataProviderOptions> Providers { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public string? ConfiguredKey(string providerId) =>

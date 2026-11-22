@@ -51,7 +51,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
         var results = new List<MetadataCandidate>();
         foreach (var doc in document.RootElement.Arr("docs").Take(5))
         {
-            var candidate = FromSearch(doc);
+            var candidate = FromSearch(doc, query.Language);
             if (candidate is not null)
             {
                 results.Add(candidate);
@@ -229,7 +229,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
         return document?.RootElement.Clone();
     }
 
-    private MetadataCandidate? FromSearch(JsonElement doc)
+    private MetadataCandidate? FromSearch(JsonElement doc, string? language)
     {
         var title = doc.Str("title");
         var key = OlKey(doc.Str("key"));
@@ -249,7 +249,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             Authors = doc.Strings("author_name", 5),
             Publisher = doc.FirstString("publisher"),
             Published = ProviderValues.FromYear(doc.Int("first_publish_year")),
-            Language = ProviderValues.Language(doc.FirstString("language")),
+            Language = LanguageMatch.Prefer(doc.Strings("language", 50), language),
             Tags = doc.Strings("subject", 10),
             Isbn13 = isbns.Where(i => i.Length == 13).Select(Isbn.Normalise).FirstOrDefault(i => i is not null),
             Isbn10 = isbns.FirstOrDefault(i => i.Length == 10),

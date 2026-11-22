@@ -77,4 +77,20 @@ describe('metadata drafts', () => {
     expect(override.authors).toBeNull();
     expect(override.seriesPosition).toBeNull();
   });
+
+  it('edits HTML descriptions as plain text and keeps formatting when unchanged', () => {
+    const previous = {
+      ...overrideFromDraft(draftFromOverride(null)),
+      description: '<p>A <b>bold</b> start.</p><p>Second.</p>',
+    };
+    const draft = draftFromOverride(previous);
+    expect(draft.description).toBe('A bold start.\n\nSecond.');
+    expect(overrideFromDraft(draft, undefined, previous).description).toBe(previous.description);
+    const edited = overrideFromDraft(
+      { ...draft, description: 'New & <improved>.\n\nMore.' },
+      undefined,
+      previous,
+    );
+    expect(edited.description).toBe('<p>New &amp; &lt;improved&gt;.</p><p>More.</p>');
+  });
 });

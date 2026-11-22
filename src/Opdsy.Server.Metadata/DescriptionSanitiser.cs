@@ -38,8 +38,14 @@ public static partial class DescriptionSanitiser
         }
 
         var input = text.Length > MaxInputLength ? text[..MaxInputLength] : text;
+        var paragraphs = ParagraphBreak().Split(input.Replace("\r\n", "\n", StringComparison.Ordinal).Trim());
+        if (HtmlMarkup().IsMatch(input))
+        {
+            return Sanitise(BlockMarkup().IsMatch(input) ? input : string.Concat(paragraphs.Select(p => $"<p>{p.Trim()}</p>")));
+        }
+
         var builder = new StringBuilder();
-        foreach (var paragraph in ParagraphBreak().Split(input.Replace("\r\n", "\n", StringComparison.Ordinal).Trim()))
+        foreach (var paragraph in paragraphs)
         {
             var cleaned = WhitespaceRun().Replace(paragraph, " ").Trim();
             if (cleaned.Length > 0)
@@ -96,6 +102,12 @@ public static partial class DescriptionSanitiser
         };
         return sanitizer;
     }
+
+    [GeneratedRegex(@"</?(?:p|br|b|strong|i|em|u|ul|ol|li|div|span|blockquote|h[1-6])\b[^<>]*>", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, 1000)]
+    private static partial Regex HtmlMarkup();
+
+    [GeneratedRegex(@"<(?:p|br|div|ul|ol|li|blockquote|h[1-6])\b[^<>]*>", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, 1000)]
+    private static partial Regex BlockMarkup();
 
     [GeneratedRegex(@"\n\s*\n", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex ParagraphBreak();

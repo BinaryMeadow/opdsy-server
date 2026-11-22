@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { MetadataSuggestion, MetadataValues, SuggestionTarget } from '../api/metadata';
 import styles from '../styles/ui.module.css';
+import { CoverPreview } from './CoverPreview';
 import { plainText } from './format';
 import { Icon } from './Icon';
 import { Card } from './Page';
@@ -56,6 +57,7 @@ interface SuggestionCardProps {
   suggestion: MetadataSuggestion;
   target: SuggestionTarget;
   busy: boolean;
+  applying: boolean;
   onApply: (suggestion: MetadataSuggestion) => void;
   onDismiss: (suggestion: MetadataSuggestion) => void;
 }
@@ -66,8 +68,24 @@ function FieldRow({ field, suggestion }: { field: string; suggestion: MetadataSu
     return (
       <tr>
         <th scope="row">{t('suggestions.cover')}</th>
-        <td className={styles.muted}>{t('suggestions.noCover')}</td>
-        <td>{t('suggestions.newCover')}</td>
+        <td>
+          <CoverPreview
+            src={
+              suggestion.hasCover
+                ? `/api/admin/publications/${String(suggestion.publicationId)}/cover`
+                : null
+            }
+            alt={t('suggestions.currentCover')}
+            fallback={t('suggestions.noCover')}
+          />
+        </td>
+        <td>
+          <CoverPreview
+            src={`/api/admin/metadata/suggestions/${String(suggestion.id)}/cover`}
+            alt={t('suggestions.newCover')}
+            fallback={t('suggestions.newCover')}
+          />
+        </td>
       </tr>
     );
   }
@@ -87,6 +105,7 @@ export function SuggestionCard({
   suggestion,
   target,
   busy,
+  applying,
   onApply,
   onDismiss,
 }: SuggestionCardProps): ReactNode {
@@ -140,12 +159,17 @@ export function SuggestionCard({
             className={styles.primary}
             disabled={busy || blocked}
             title={blocked ? t('suggestions.fileUnsupported') : undefined}
+            aria-busy={applying}
             onClick={() => {
               onApply(suggestion);
             }}
           >
-            <Icon name="check" size={18} />
-            {t(`suggestions.apply.${target}`)}
+            {applying ? (
+              <span className={styles.spinner} aria-hidden="true" />
+            ) : (
+              <Icon name="check" size={18} />
+            )}
+            {t(applying ? `suggestions.applying.${target}` : `suggestions.apply.${target}`)}
           </button>
           <button
             type="button"

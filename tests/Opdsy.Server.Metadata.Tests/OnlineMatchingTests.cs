@@ -94,6 +94,41 @@ public sealed class OnlineMatchingTests
     }
 
     [Fact]
+    public void Editions_in_another_language_rank_below_the_wanted_language()
+    {
+        var query = new MetadataQuery { Title = "Jurassic Park", Authors = ["Michael Crichton"], MediaKind = MediaKinds.Audiobook, Language = "en" };
+        var english = Candidate("applebooks", "Jurassic Park: A Novel (Unabridged)", ["Michael Crichton"], null) with
+        {
+            MediaKind = MediaKinds.Audiobook,
+            Description = "<b>#1 NEW YORK TIMES BESTSELLER</b> An astonishing technique for recovering and cloning dinosaur DNA has been discovered. Now one of mankind's most thrilling fantasies has come true, and the creatures are on the loose.",
+        };
+        var french = Candidate("applebooks", "Jurassic Park", ["Michael Crichton"], null) with
+        {
+            MediaKind = MediaKinds.Audiobook,
+            Description = "Le roman qui a inspiré la saga originale du même nom. Sur une île au large du Costa Rica, un parc est construit pour les dinosaures et les visiteurs sont dans le danger.",
+        };
+
+        var ranked = CandidateScorer.Rank(query, [french, english]);
+
+        Assert.Same(english, ranked[0].Candidate);
+        Assert.Equal(1, ranked[0].Breakdown.Title);
+        Assert.False(ranked[1].Breakdown.Language);
+    }
+
+    [Theory]
+    [InlineData("The creatures are on the loose and they were made in a lab for the park.", "en")]
+    [InlineData("Einem Team von Wissenschaftlern ist es gelungen, die Dinosaurier mit der DNA aus dem Bernstein zu klonen, und das ist nicht ungefährlich.", "de")]
+    [InlineData("Short", null)]
+    public void Language_is_guessed_from_description_text(string text, string? expected) => Assert.Equal(expected, LanguageMatch.Guess(text));
+
+    [Fact]
+    public void Preferred_language_is_chosen_from_a_work_with_many()
+    {
+        Assert.Equal("en", LanguageMatch.Prefer(["fre", "spa", "eng"], "en"));
+        Assert.Equal("fr", LanguageMatch.Prefer(["fre", "spa", "eng"], null));
+    }
+
+    [Fact]
     public void Agreement_across_providers_boosts_score()
     {
         var query = new MetadataQuery { Title = "The Hobbit", Authors = ["Tolkien"], Year = 1990 };

@@ -86,6 +86,8 @@ const dynamicKeys = [
     `suggestions.targets.${target}`,
     `suggestions.targetHelp.${target}`,
     `suggestions.apply.${target}`,
+    `suggestions.applying.${target}`,
+    `suggestions.applyingStatus.${target}`,
     `suggestions.bulkMessage.${target}`,
   ]),
   ...['missing', 'unreadable', 'empty'].map((reason) => `library.offlineReasons.${reason}`),

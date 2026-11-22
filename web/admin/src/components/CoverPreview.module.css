@@ -1,0 +1,12 @@
+.cover {
+  display: block;
+  inline-size: 80px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  object-fit: cover;
+}
+
+.fallback {
+  color: var(--color-text-muted);
+}

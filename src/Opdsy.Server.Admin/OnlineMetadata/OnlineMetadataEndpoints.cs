@@ -31,6 +31,16 @@ internal static class OnlineMetadataEndpoints
             TypedResults.Ok(await service.ListAsync(libraryId, minScore, status, skip, take, ct)));
         admin.MapPost("/metadata/suggestions/{id:int}/apply", async (int id, MetadataSuggestionApplyRequest? request, HttpContext context, MetadataSuggestionService service, CancellationToken ct) =>
             ToResult(await service.ApplyAsync(id, request ?? new MetadataSuggestionApplyRequest(null, null), AuditActor.From(context), ct)));
+        admin.MapGet("/metadata/suggestions/{id:int}/cover", async (int id, HttpContext context, MetadataSuggestionService service, CancellationToken ct) =>
+        {
+            if (await service.CoverAsync(id, ct) is not { } image)
+            {
+                return NotFound("The suggestion has no cover.");
+            }
+
+            context.Response.Headers.CacheControl = "private, max-age=1800";
+            return Results.File(image.Data, image.MediaType);
+        });
         admin.MapPost("/metadata/suggestions/{id:int}/dismiss", async (int id, HttpContext context, MetadataSuggestionService service, CancellationToken ct) =>
         {
             var result = await service.DismissAsync(id, AuditActor.From(context), ct);

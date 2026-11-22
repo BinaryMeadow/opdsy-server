@@ -34,8 +34,13 @@ public sealed class FormatHelperTests : IDisposable
     [Theory]
     [InlineData(null, null)]
     [InlineData("One\n\nTwo  lines", "<p>One</p><p>Two lines</p>")]
-    [InlineData("<b>not html</b>", "<p>&lt;b&gt;not html&lt;/b&gt;</p>")]
+    [InlineData("5 < 6 & 7 > 3", "<p>5 &lt; 6 &amp; 7 &gt; 3</p>")]
     public void Plain_text_is_encoded(string? input, string? expected) => Assert.Equal(expected, DescriptionSanitiser.FromPlainText(input));
+
+    [Theory]
+    [InlineData("<b>#1 Bestseller</b>\n\nA theme park.", "<p><b>#1 Bestseller</b></p><p>A theme park.</p>")]
+    [InlineData("<p>One</p><script>bad()</script><p>Two</p>", "<p>One</p><p>Two</p>")]
+    public void Html_in_plain_text_sources_is_kept_as_formatting(string input, string expected) => Assert.Equal(expected, DescriptionSanitiser.FromPlainText(input));
 
     [Theory]
     [InlineData("<p>One</p><p>Two<br>Three</p><script>bad()</script>", "One Two Three")]

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Auth;
 using Opdsy.Server.Auth.Audit;
@@ -39,7 +40,8 @@ public sealed class MetadataLookupService(
     OnlineMetadataClient client,
     OnlineMetadataSettingsService settings,
     MetadataCandidateCache candidates,
-    IAuditLog audit)
+    IAuditLog audit,
+    IOptions<OnlineMetadataOptions> options)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
@@ -310,7 +312,7 @@ public sealed class MetadataLookupService(
             .FirstAsync(cancellationToken);
         var locks = await db.MetadataFieldLocks.AsNoTracking().Where(l => l.PublicationId == publicationId).Select(l => l.Field).ToListAsync(cancellationToken);
         var kind = KindOf(info.MediaTypes);
-        return new PublicationContext(publicationId, view, Values(view.Effective), Query(view.Effective, kind), info.HasCover, locks.ToHashSet(StringComparer.Ordinal));
+        return new PublicationContext(publicationId, view, Values(view.Effective), Query(view.Effective, kind, options.Value.DefaultLanguage), info.HasCover, locks.ToHashSet(StringComparer.Ordinal));
     }
 
     private static bool Eligible(string field, AutoFillMode mode, PublicationContext context) =>
@@ -400,7 +402,13 @@ public sealed class MetadataLookupService(
 
     public async Task<FetchedImage?> CandidateCoverAsync(int publicationId, string provider, string candidateId, CancellationToken cancellationToken)
     {
-        if (candidates.Find(publicationId, provider, candidateId)?.CoverUrl is not { } url || !(await settings.GetAsync(cancellationToken)).IsActive)
+        return candidates.Find(publicationId, provider, candidateId)?.CoverUrl is { } url ? await CoverPreviewAsync(provider, url, cancellationToken) : null;
+    }
+
+    public async Task<FetchedImage?> CoverPreviewAsync(string provider, Uri url, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (!(await settings.GetAsync(cancellationToken)).IsActive)
         {
             return null;
         }

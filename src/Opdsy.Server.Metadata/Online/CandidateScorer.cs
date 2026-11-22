@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
+
 namespace Opdsy.Server.Metadata.Online;
 
-public static class CandidateScorer
+public static partial class CandidateScorer
 {
     public const double TitleWeight = 0.5;
     public const double AuthorWeight = 0.25;
@@ -9,6 +11,7 @@ public static class CandidateScorer
     public const double MediaWeight = 0.05;
     public const double AgreementStep = 0.05;
     public const int MaxAgreement = 3;
+    public const double LanguagePenalty = 0.75;
 
     public static ScoredCandidate Score(MetadataQuery query, MetadataCandidate candidate)
     {
@@ -20,6 +23,7 @@ public static class CandidateScorer
         var series = SeriesScore(query, candidate);
         var media = query.MediaKind == MediaKinds.None || (candidate.MediaKind & query.MediaKind) != 0 ? 1.0 : 0.3;
         var identifier = IdentifierMatches(query, candidate);
+        var language = LanguageMatch.Matches(query.Language, candidate);
 
         var total = (title * TitleWeight) + (media * MediaWeight);
         var weights = TitleWeight + MediaWeight;
@@ -31,8 +35,12 @@ public static class CandidateScorer
         {
             score = title >= 0.3 || !query.HasSearchTerms ? 0.9 + (0.1 * Math.Max(title, authors ?? title)) : score + 0.2;
         }
+        else if (language == false)
+        {
+            score *= LanguagePenalty;
+        }
 
-        return new ScoredCandidate(candidate, Round(score), new ScoreBreakdown(Round(title), Round(authors), Round(year), Round(series), media, identifier, 0));
+        return new ScoredCandidate(candidate, Round(score), new ScoreBreakdown(Round(title), Round(authors), Round(year), Round(series), media, identifier, 0, language));
     }
 
     public static IReadOnlyList<ScoredCandidate> Rank(MetadataQuery query, IEnumerable<MetadataCandidate> candidates)
@@ -86,8 +94,15 @@ public static class CandidateScorer
     {
         var expected = query.Title ?? query.FreeText;
         var full = string.IsNullOrWhiteSpace(candidate.Subtitle) ? candidate.Title : candidate.Title + " " + candidate.Subtitle;
-        return Math.Max(TextSimilarity.Similarity(expected, candidate.Title), TextSimilarity.Similarity(expected, full));
+        var plain = Math.Max(TextSimilarity.Similarity(expected, candidate.Title), TextSimilarity.Similarity(expected, full));
+        return Math.Max(plain, TextSimilarity.Similarity(WithoutEdition(expected), WithoutEdition(candidate.Title)));
     }
+
+    private static string? WithoutEdition(string? title) =>
+        title is null ? null : EditionNoise().Replace(title, "").Trim();
+
+    [GeneratedRegex(@"\s*[\(\[][^\)\]]*\b(?:un)?abridged\b[^\)\]]*[\)\]]|\s*[:\-]\s*a novel\b(?=\s*(?:[\(\[]|$))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex EditionNoise();
 
     private static double? YearScore(int? expected, int? actual)
     {

@@ -38,7 +38,8 @@ public sealed class FormatEndpointTests
         var html = byType["Hostile"].GetProperty("metadata").GetProperty("description").GetString()!;
         var text = byType["Paper"].GetProperty("metadata").GetProperty("description").GetString()!;
         Assert.Equal("<p>Safe text<a>link</a></p>", html);
-        Assert.StartsWith("<p>&lt;p onclick=", text, StringComparison.Ordinal);
+        Assert.StartsWith("<p>", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("onclick", text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<script", text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<img", text, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(3, byType["Paper"].GetProperty("metadata").GetProperty("numberOfPages").GetInt32());

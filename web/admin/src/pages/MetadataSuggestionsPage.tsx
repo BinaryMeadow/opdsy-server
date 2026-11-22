@@ -108,7 +108,11 @@ function useSuggestionActions() {
   const applyAll = useApplyAllSuggestions();
   const error = apply.error ?? dismiss.error ?? applyAll.error;
   let message: string | null = null;
-  if (applyAll.isSuccess) {
+  if (applyAll.isPending) {
+    message = t('suggestions.applyingAll');
+  } else if (apply.isPending) {
+    message = t(`suggestions.applyingStatus.${apply.variables.target}`);
+  } else if (applyAll.isSuccess) {
     message = t('suggestions.bulkDone', { ...applyAll.data });
   } else if (apply.isSuccess) {
     message = t('suggestions.applied');
@@ -120,6 +124,7 @@ function useSuggestionActions() {
     error,
     message,
     busy: apply.isPending || dismiss.isPending || applyAll.isPending,
+    applyingId: apply.isPending ? apply.variables.id : null,
   };
 }
 
@@ -165,6 +170,7 @@ function SuggestionList({ enabled }: { enabled: boolean }): ReactNode {
                     suggestion={suggestion}
                     target={target}
                     busy={actions.busy}
+                    applying={actions.applyingId === suggestion.id}
                     onApply={(item) => {
                       actions.apply.mutate({ id: item.id, target });
                     }}

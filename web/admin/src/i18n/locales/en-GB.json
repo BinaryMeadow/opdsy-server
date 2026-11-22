@@ -380,6 +380,9 @@
       "fewer": "Show fewer folders"
     },
     "book": {
+      "readMore": "Read more",
+      "readLess": "Show less",
+      "edit": "Edit",
       "read": "Read",
       "readComic": "Read comic",
       "listen": "Listen",
@@ -1171,10 +1174,20 @@
     "cover": "Cover",
     "noCover": "No cover",
     "newCover": "New cover",
+    "currentCover": "Current cover",
     "apply": {
       "server": "Apply to OPDSy",
       "file": "Write to file"
     },
+    "applying": {
+      "server": "Applying…",
+      "file": "Writing…"
+    },
+    "applyingStatus": {
+      "server": "Applying the suggestion…",
+      "file": "Writing to the book files. Audiobooks with many tracks can take a few minutes."
+    },
+    "applyingAll": "Applying suggestions. Writing to audiobooks with many tracks can take a few minutes.",
     "dismiss": "Dismiss",
     "fileUnsupported": "This format cannot be written to. Apply to OPDSy only instead.",
     "emptyTitle": "No suggestions",

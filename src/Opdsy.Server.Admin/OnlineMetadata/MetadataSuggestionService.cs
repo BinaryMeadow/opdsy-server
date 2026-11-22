@@ -211,6 +211,12 @@ public sealed class MetadataSuggestionService(
         return AdminResult.Ok(new MetadataSuggestionBulkView(applied, skipped, failed, Math.Max(remaining - skipped - failed, 0)));
     }
 
+    public async Task<FetchedImage?> CoverAsync(int id, CancellationToken cancellationToken)
+    {
+        var suggestion = await db.MetadataSuggestions.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        return suggestion is not null && Read(suggestion)?.CoverUrl is { } url ? await lookup.CoverPreviewAsync(suggestion.Provider, url, cancellationToken) : null;
+    }
+
     public async Task<AdminResult<MetadataSuggestionView?>> DismissAsync(int id, AuditActor actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);

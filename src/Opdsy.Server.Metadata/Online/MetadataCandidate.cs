@@ -11,6 +11,7 @@ public sealed record MetadataQuery
     public decimal? SeriesPosition { get; init; }
     public MediaKinds MediaKind { get; init; } = MediaKinds.Book;
     public string? FreeText { get; init; }
+    public string? Language { get; init; }
 
     public bool HasSearchTerms => !string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(FreeText);
 
@@ -54,7 +55,7 @@ public sealed record AuthorCandidate
 
 public sealed record ScoredCandidate(MetadataCandidate Candidate, double Score, ScoreBreakdown Breakdown);
 
-public sealed record ScoreBreakdown(double Title, double? Authors, double? Year, double? Series, double MediaKind, bool Identifier, int Agreement);
+public sealed record ScoreBreakdown(double Title, double? Authors, double? Year, double? Series, double MediaKind, bool Identifier, int Agreement, bool? Language = null);
 
 public static class MetadataFields
 {

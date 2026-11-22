@@ -92,7 +92,7 @@ internal static class MetadataFieldValues
         candidate.Tags,
         candidate.CoverUrl);
 
-    public static MetadataQuery Query(BookMetadata effective, MediaKinds kind) => new()
+    public static MetadataQuery Query(BookMetadata effective, MediaKinds kind, string? defaultLanguage = null) => new()
     {
         Title = effective.Title,
         Authors = [.. effective.GetAuthors().Select(a => a.Name).Take(5)],
@@ -102,6 +102,7 @@ internal static class MetadataFieldValues
         Series = effective.Series?.Name,
         SeriesPosition = effective.Series?.Position,
         MediaKind = kind,
+        Language = LanguageMatch.Primary(effective.Language) ?? LanguageMatch.Primary(defaultLanguage),
     };
 
     public static MediaKinds KindOf(IReadOnlyCollection<string> mediaTypes) =>

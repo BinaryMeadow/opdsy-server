@@ -81,7 +81,11 @@ function MetadataFields({ publication, action }: MetadataFieldsProps): ReactNode
     if (draftProblem(draft) === null) {
       action.mutate({
         kind: 'save',
-        override: overrideFromDraft(draft, publication.metadata.extracted),
+        override: overrideFromDraft(
+          draft,
+          publication.metadata.extracted,
+          publication.metadata.override,
+        ),
       });
     }
   };
