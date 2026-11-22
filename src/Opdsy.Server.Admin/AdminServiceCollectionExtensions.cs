@@ -4,6 +4,7 @@ using Opdsy.Server.Admin.Backups;
 using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Admin.Diagnostics;
 using Opdsy.Server.Admin.Dictionaries;
+using Opdsy.Server.Admin.Voices;
 using Opdsy.Server.Admin.Duplicates;
 using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Admin.Logs;
@@ -33,6 +34,14 @@ public static class AdminServiceCollectionExtensions
         services.AddHttpClient(DictionaryService.HttpClientName, client =>
             {
                 client.Timeout = TimeSpan.FromMinutes(2);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("OPDSy-Server");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+        services.TryAddSingleton<VoiceCatalogue>();
+        services.TryAddSingleton<VoiceService>();
+        services.AddHttpClient(VoiceService.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromMinutes(30);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("OPDSy-Server");
             })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });

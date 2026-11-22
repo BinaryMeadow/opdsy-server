@@ -164,6 +164,12 @@ The admin interface uses these endpoints, and scripts can use them too, with the
 | `GET /api/admin/dictionaries`                              | Dictionaries that can be downloaded and whether each is installed.                                                                                                                                                    |
 | `POST /api/admin/dictionaries/{id}`                        | Download and install a dictionary from the pinned address. `409` while another install runs, `502` if it fails a check.                                                                                               |
 | `DELETE /api/admin/dictionaries/{id}`                      | Remove an installed dictionary.                                                                                                                                                                                       |
+| `GET /api/admin/voices`                                    | Natural voice packs and voices, which are installed, the default voice and any install in progress.                                                                                                                   |
+| `POST /api/admin/voices/{packId}`                          | Start downloading a language pack in the background. `202` when started, `409` while another install runs.                                                                                                            |
+| `DELETE /api/admin/voices/{packId}`                        | Remove a language pack and its voices.                                                                                                                                                                                |
+| `POST /api/admin/voices/{packId}/{voiceId}`                | Download one voice. The pack must be installed first.                                                                                                                                                                 |
+| `DELETE /api/admin/voices/{packId}/{voiceId}`              | Remove one voice.                                                                                                                                                                                                     |
+| `PUT /api/admin/voices/default`                            | Set the default voice, given as `{pack}/{voice}`, or clear it with `null`.                                                                                                                                            |
 
 ## Backups, exports and metrics
 
@@ -217,6 +223,14 @@ Uploads are moved into a library as follows:
 - **Checked before use.** The archive must match its size and digest. Its manifest must name the expected dictionary, and every file inside must match the size and digest the manifest gives. It is unpacked in memory, written to a temporary folder, and only moved into `dictionaries/` in the configuration folder once every check has passed.
 - **Local lookups.** Readers look words up with `GET /api/library/dictionary/define`, which needs a signed in session and is rate limited. The word is answered from the files on this server and is never sent elsewhere.
 - **Audit.** Installing and removing a dictionary are written to the audit log.
+
+## Natural voices
+
+- **Off by default.** Nothing is downloaded until an administrator presses **Download pack** or **Download** under **Settings** > **Natural voices**.
+- **Pinned source.** The catalogue of packs and voices is built into the server. Packs come only from `https://github.com/BinaryMeadow/opdsy-voices/releases/download/models-v1/` and voices from `.../voices-v1/`. Redirects are followed by the server, at most four times, and only to HTTPS addresses on `github.com`, `objects.githubusercontent.com` or `release-assets.githubusercontent.com`. Every file has a byte size and SHA-256 digest in the catalogue and the download stops past that size.
+- **Checked before use.** A pack must match its size and digest. Only the expected model, tokenizer, manifest and licence files are taken from the archive, each with a size cap, and the manifest must describe a supported model. Files are unpacked to a temporary folder and only moved into `voices/` in the configuration folder once every check has passed.
+- **Audit.** Installing and removing packs and voices, and changing the default voice, are written to the audit log as `voice.pack-installed`, `voice.pack-removed`, `voice.installed`, `voice.removed` and `voice.default-changed`.
+- **Licences.** The models are released by Kyutai under CC BY 4.0 and the voices come from the CC BY 4.0 VCTK and CML-TTS corpora. The attributions are shown on the settings card.
 
 ## Online metadata
 

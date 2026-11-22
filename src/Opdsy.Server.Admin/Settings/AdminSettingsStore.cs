@@ -17,19 +17,35 @@ public sealed class AdminSettingsStore(IServiceScopeFactory scopes)
         return bool.TryParse(value, out var parsed) ? parsed : null;
     }
 
-    public async Task SetBooleanAsync(string key, bool value, CancellationToken cancellationToken)
+    public Task SetBooleanAsync(string key, bool value, CancellationToken cancellationToken) =>
+        SetStringAsync(key, value ? bool.TrueString.ToLowerInvariant() : bool.FalseString.ToLowerInvariant(), cancellationToken);
+
+    public async Task<string?> GetStringAsync(string key, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
+        return await db.Settings.AsNoTracking().Where(s => s.Key == key).Select(s => s.Value).FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task SetStringAsync(string key, string? value, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
         var row = await db.Settings.FirstOrDefaultAsync(s => s.Key == key, cancellationToken);
-        var text = value ? bool.TrueString.ToLowerInvariant() : bool.FalseString.ToLowerInvariant();
-        if (row is null)
+        if (value is null)
         {
-            db.Settings.Add(new Setting { Key = key, Value = text });
+            if (row is not null)
+            {
+                db.Settings.Remove(row);
+            }
+        }
+        else if (row is null)
+        {
+            db.Settings.Add(new Setting { Key = key, Value = value });
         }
         else
         {
-            row.Value = text;
+            row.Value = value;
         }
 
         await db.SaveChangesAsync(cancellationToken);

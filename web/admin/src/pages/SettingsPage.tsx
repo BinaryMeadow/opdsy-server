@@ -13,6 +13,7 @@ import styles from '../styles/ui.module.css';
 import { AppearancePanel } from './AppearancePanel';
 import { ConnectReaderCard } from './ConnectReaderCard';
 import { DictionarySettings } from './DictionarySettings';
+import { VoiceSettings } from './VoiceSettings';
 import { ScanSettings, WebLibrarySettings } from './SettingsSections';
 import { Icon } from '../components/Icon';
 
@@ -126,6 +127,9 @@ export function SettingsPage(): ReactNode {
       </Card>
       <Card title={t('dictionary.title')} icon="dictionary">
         <DictionarySettings />
+      </Card>
+      <Card title={t('voices.title')} icon="speaker">
+        <VoiceSettings />
       </Card>
       <Card title={t('settings.scanning.title')} icon="radar">
         <QueryState query={settings}>{(data) => <ScanSettings settings={data} />}</QueryState>

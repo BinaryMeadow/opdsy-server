@@ -72,4 +72,9 @@ public static class AuditEventTypes
     public const string SettingsChanged = "settings.changed";
     public const string DictionaryInstalled = "dictionary.installed";
     public const string DictionaryRemoved = "dictionary.removed";
+    public const string VoicePackInstalled = "voice.pack-installed";
+    public const string VoicePackRemoved = "voice.pack-removed";
+    public const string VoiceInstalled = "voice.installed";
+    public const string VoiceRemoved = "voice.removed";
+    public const string DefaultVoiceChanged = "voice.default-changed";
 }

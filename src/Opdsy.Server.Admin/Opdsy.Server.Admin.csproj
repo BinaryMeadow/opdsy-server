@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Voices\voice-catalogue.json" LogicalName="Opdsy.Server.Admin.Voices.voice-catalogue.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Opdsy.Server.Host.Tests" />
   </ItemGroup>
 

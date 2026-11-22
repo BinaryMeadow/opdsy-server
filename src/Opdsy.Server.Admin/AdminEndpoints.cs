@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Admin.Diagnostics;
 using Opdsy.Server.Admin.Dictionaries;
+using Opdsy.Server.Admin.Voices;
 using Opdsy.Server.Admin.Duplicates;
 using Opdsy.Server.Admin.Libraries;
 using Opdsy.Server.Admin.Logs;
@@ -38,6 +39,7 @@ public static class AdminEndpoints
         OnlineMetadataEndpoints.Map(admin);
         OperationsEndpoints.MapOperations(admin);
         DictionaryEndpoints.Map(admin);
+        VoiceEndpoints.Map(admin);
         endpoints.MapOpdsyDictionary().RequireAuthorization(AuthConstants.SessionPolicy).RequireRateLimiting(RateLimitPolicies.Pages);
         return endpoints;
     }

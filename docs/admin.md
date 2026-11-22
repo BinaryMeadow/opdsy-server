@@ -76,6 +76,10 @@ You can delete a copy from a managed library while another copy in its group sti
 
 Readers can select a word in an EPUB and press **Define** to see what it means. This needs a dictionary on the server. Under **Settings** > **Dictionary**, press **Download** to fetch the English dictionary (Open English WordNet 2025, 7.2 MB, CC BY 4.0). The server downloads it once from `https://www.binarymeadow.com/dictionaries/`, checks its size and SHA-256 digest and every file inside it before saving it in `dictionaries/` in the configuration folder. After that every lookup is answered by this server and nothing about what is being read is sent anywhere. **Remove** deletes it, and **Define** disappears from the reader. Both are written to the audit log.
 
+## Natural voices
+
+Under **Settings** > **Natural voices** an administrator downloads the language packs and voices used by OPDSy's natural speech, the same Pocket TTS models and voices as the OPDSy app. Packs are available for English, German, Spanish, Italian and Portuguese, about 200 MB each, and download in the background with a progress bar. Once a pack is installed, its voices (under 1 MB each) can be downloaded one at a time; the named voices from the app are listed first, and **Show all voices** lists every speaker. **Default voice** picks the voice readers hear unless they choose another. Everything comes from the BinaryMeadow `opdsy-voices` releases on GitHub, is checked against a size and SHA-256 digest built into the server, and is stored in `voices/` in the configuration folder. Removing a pack also removes its voices. Every change is written to the audit log. Reading aloud with these voices in the web reader is not available yet; the reader still uses the browser's own voices.
+
 ## Online metadata
 
 The server can look books up online and fill in what their files leave out. It is off until you turn it on: nothing is sent to any provider before you enable online metadata and at least one provider on the Metadata screen.
