@@ -72,19 +72,6 @@ export function useBrowse(
   });
 }
 
-export function fetchAll(state: BrowseState, limit = 5000): Promise<WebCard[]> {
-  const load = async (skip: number, found: WebCard[]): Promise<WebCard[]> => {
-    const page = await api.get<WebPage<WebCard>>(
-      `${ROOT}/publications?${apiQuery(state, skip, 100)}`,
-    );
-    const items = [...found, ...page.items];
-    return page.items.length === 0 || items.length >= Math.min(page.total, limit)
-      ? items
-      : load(skip + page.items.length, items);
-  };
-  return load(0, []);
-}
-
 export function useFacets(state: BrowseState): UseQueryResult<WebFacets> {
   const query = apiQuery({ ...state, sort: null, order: null }, 0, 1);
   return useQuery({

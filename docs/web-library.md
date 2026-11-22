@@ -18,7 +18,7 @@ Opening `/` takes you to `/library` when the web library is on, and to `/admin` 
 | ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home        | `/library`                 | Shelves: continue reading, recently added and one shelf per library.                                                                                                                                                                                                                            |
 | Browse      | `/library/browse`          | Every book you can read, opened from **All content** at the top of the sidebar's Libraries list, as a cover grid or a dense table, with search, filters (library, format, author, series, tag, language and read status) and sorting (title, author, date added, date published, series order). |
-| Book        | `/library/books/{id}`      | Cover, metadata, description, files, read and download buttons, progress, the series with the books either side, and the collections the book is in.                                                                                                                                            |
+| Book        | `/library/books/{id}`      | Cover, metadata, description, files, read and download buttons, progress, the series with the books either side, and the collections the book is in. Administrators also get **Fix match** to search online catalogues for the right book.                                                      |
 | Reader      | `/library/books/{id}/read` | The reader for the book's format. See [readers](#readers).                                                                                                                                                                                                                                      |
 | Series      | `/library/series/{id}`     | The books of a series in series order.                                                                                                                                                                                                                                                          |
 | Author      | `/library/authors/{id}`    | An author's books, and their biography and photo when the server has them.                                                                                                                                                                                                                      |
@@ -32,12 +32,7 @@ When you open a library whose organisation mode is "leave files alone" (filesyst
 
 ### Bulk actions
 
-In the table view, administrators can select books (one by one, or every book on the page) and:
-
-- add them to a collection, or remove them from one. When there are more than 20 collections, type in **Find a collection** to narrow the list;
-- export the selected books, or every book that matches the current filters, as a CSV file with their metadata.
-
-The CSV export runs in the browser from the same API the page uses, so it never includes a book you could not see. Fields that start with `=`, `+`, `-` or `@` are prefixed with `'` so spreadsheets do not run them as formulas.
+In the table view, administrators can select books (one by one, or every book on the page) and add them to a collection. When browsing a collection, they can also remove the selected books from it. When there are more than 20 collections, type in **Find a collection** to narrow the list.
 
 ## Readers
 
@@ -48,7 +43,7 @@ All the readers work without plugins or extra downloads. Each saves your positio
 | EPUB                            | Chapter by chapter in a scrolling view, with the table of contents, font size and a light, dark or sepia theme. Book content is shown in a sandboxed frame where scripts cannot run, and it cannot load anything from outside the server.                                                                                                                                                    |
 | CBZ, CBR, CB7 and paged formats | One or two pages at a time, fit to width or height, left to right or right to left. Use the arrow keys, Page Up and Page Down, Home and End, or swipe. A strip of page previews under the page jumps to any page and can be hidden. The next pages are loaded ahead. These use the same page endpoints as the OPDS 2.0 DiViNa manifest, so PDF and other books with page streaming work too. |
 | PDF                             | Rendered by the server page by page and shown in the paged reader above, so PDF comics read like any other comic, with their own single or double page and fit settings. The open button shows the original file in the browser's viewer. If the server cannot render PDFs on its platform, the reader falls back to the browser's viewer with a page box.                                   |
-| Audiobooks                      | Large artwork with the chapter, a seek bar with time left, and the chapter or track list (discs and files as the server lists them). Play and pause, back and forward 30 seconds, and speeds from 0.75 to 2 times. An equaliser shows while audio is playing. Media keys and the lock screen controls work through the Media Session API.                                                    |
+| Audiobooks                      | Large artwork with the chapter, a seek bar with time left, and the chapter or track list (discs and files as the server lists them). Play and pause, back and forward 30 seconds, and speeds from 0.75 to 2 times. A spectrum analyser with LED-style bars spans the console and moves with the audio. Media keys and the lock screen controls work through the Media Session API.           |
 
 ### Progress and the OPDSy app
 

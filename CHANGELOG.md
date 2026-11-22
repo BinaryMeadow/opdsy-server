@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- **Fix match** on a book's page in the web library lets administrators search the online catalogues for one book, see each result with its cover, provider and match score, and apply it in one click. Result covers are served through the server by `GET /api/admin/publications/{id}/metadata/cover`, which only returns covers from the last search.
+- New books are checked for metadata suggestions after the scan that adds them, whether they were found by a scan, uploaded or filed from an incoming folder. Turn it off with **Check new books when they are added** on the Metadata screen (`metadata.suggestions.check-new`). When automatic filling is on, the check runs after it.
 - Collections scale to large libraries. A collection's **Add books** card filters by author and series as well as title, lets you tick books across pages and **Add selected**, and has **Add all matching books**, which adds every match on the server (`POST /api/admin/collections/{id}/items/matching`). The collection pickers on the book page and in the web library bulk bar now load 20 collections at a time with a **Find a collection** search, instead of only the first 100. `GET /api/admin/publications` also takes `author` and `series`.
 - The admin Publications list can be filtered by status (has a metadata suggestion, edited, not edited or unavailable) and sorted by title, author, recently added or recently updated, all on the server and kept in the address. Books with a pending metadata suggestion show a **Suggestion** badge linking to the Metadata screen. The API takes `status` and `sort` on `GET /api/admin/publications`.
 - A new **About** screen in the admin console explains the organisation modes side by side, which one to choose, the three ways to add books, folder templates with fallbacks, and hybrid rule examples. The Organisation screen links to it.
@@ -131,7 +133,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
-- The web audiobook player is redesigned to use the whole page. Wide screens show large artwork beside a console with the chapter, a seek bar with time left, larger controls and the chapter list. An accent equaliser and glow show when audio is playing, and the playing chapter is marked in the list.
+- The web audiobook player is redesigned to use the whole page. Wide screens show large artwork beside a console with the chapter, a seek bar with time left, larger controls and the chapter list. A 90s-style spectrum analyser spans the console, with LED bars that rise and fall with the audio from accent to amber to red, and peak caps that hold and fall. It stays still when reduced motion is requested. The playing chapter is marked in the list.
 - The web library sign-in explains that readers with no password leave the password blank, and that this works only on the home network.
 - Messages beside form buttons are now consistently green for success and red for failure, including the copy button and the update check.
 
@@ -170,6 +172,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Removed
 
+- The **Export selected** and **Export all results** CSV buttons in the web library table view.
 - The incoming directory of managed libraries (`Opdsy:Libraries:<n>:Incoming`), the import endpoints under `/api/admin/libraries/{id}/imports` with their preview, confirm, undo and online match review, and the imports panel on the Organisation screen. Uploads replace them.
 - The temporary Development-only access to the OPDS catalogue and the `503` response in other environments.
 

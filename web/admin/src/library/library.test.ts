@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { toCsv, CSV_COLUMNS } from './csv';
 import {
   audioPoint,
   audioPosition,
@@ -23,7 +22,6 @@ import {
   withFilter,
 } from './query';
 import { keyMove, move, preloadIndices, spreads, swipeMove } from './readers/comicNav';
-import type { WebCard } from './types';
 
 const device = { id: 'urn:opdsy:web:test', name: 'Web' };
 
@@ -168,38 +166,6 @@ describe('browse state', () => {
     expect(withFilter(state, 'format', 'application/pdf').folder).toBe('Amulet/Book 1');
     expect(withFilter(state, 'library', 4).folder).toBeNull();
     expect(clearFilters(state).folder).toBeNull();
-  });
-});
-
-describe('CSV export', () => {
-  it('quotes values and neutralises spreadsheet formulas', () => {
-    const card: WebCard = {
-      id: 1,
-      title: 'Hello, "World"',
-      authors: [
-        { id: 1, name: 'A' },
-        { id: 2, name: 'B' },
-      ],
-      series: { id: 3, name: '=SUM(1)' },
-      seriesPosition: 2.5,
-      formats: ['application/epub+zip'],
-      kind: 'epub',
-      added: '2025-01-01T00:00:00Z',
-      published: null,
-      language: 'en',
-      cover: null,
-      progress: { progression: 0.426, finished: false, modified: '' },
-      unavailable: false,
-    };
-    const headings = Object.fromEntries(CSV_COLUMNS.map((column) => [column, column])) as Record<
-      (typeof CSV_COLUMNS)[number],
-      string
-    >;
-    const lines = toCsv([card], headings).replace('\uFEFF', '').split('\r\n');
-    expect(lines[0]).toBe(CSV_COLUMNS.join(','));
-    expect(lines[1]).toBe(
-      `1,"Hello, ""World""",A; B,'=SUM(1),2.5,application/epub+zip,en,,2025-01-01T00:00:00Z,43`,
-    );
   });
 });
 

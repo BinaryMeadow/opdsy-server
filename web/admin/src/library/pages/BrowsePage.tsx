@@ -186,7 +186,6 @@ export function BrowsePage(): ReactNode {
     },
     [setParams, state.q],
   );
-  const cards = results.data?.items ?? [];
   const selectable = admin && state.view === 'table';
   return (
     <LibraryPage title={t('library.browse.title')}>
@@ -217,9 +216,7 @@ export function BrowsePage(): ReactNode {
         </aside>
         <div className={styles.results} aria-busy={results.isFetching}>
           <FolderBar state={state} />
-          {selectable ? (
-            <BulkBar state={state} selected={selected} cards={cards} onClear={clear} />
-          ) : null}
+          {selectable ? <BulkBar state={state} selected={selected} onClear={clear} /> : null}
           <BrowseResults
             results={results}
             view={state.view}
