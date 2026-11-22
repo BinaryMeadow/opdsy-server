@@ -28,7 +28,7 @@ The filters sit in a bar above the results: a menu for each filter, read status 
 
 ### Folders
 
-When you open a library whose organisation mode is "leave files alone" (filesystem) or hybrid, the browse page shows the library's folders above the books, with how many books each folder holds. Opening a folder shows its subfolders and only the books inside it and its subfolders, and the path above the folders takes you back up. The folder is kept in the address as `folder`, so it can be bookmarked. Managed libraries do not show folders, because their folders follow the author and title, which the filters already cover. Changing library or clearing the filters leaves the folder.
+When you open a library whose organisation mode is "leave files alone" (filesystem) or hybrid, the browse page shows the library's folders as covers with a folder badge, each using the cover of the first book in that folder (by file path) and showing how many books the folder holds. Below the folders it lists only the books stored directly in the current folder, so books in subfolders appear once you open their folder. Searching or adding a filter lists the matching books in the folder and all its subfolders instead, and the folders shrink to a compact list. The path above the folders takes you back up. The web library API asks for this with `direct=true` on `/api/library/publications`, and `/api/library/libraries/{id}/folders` returns a `cover` for each folder. The folder is kept in the address as `folder`, so it can be bookmarked. Managed libraries do not show folders, because their folders follow the author and title, which the filters already cover. Changing library or clearing the filters leaves the folder.
 
 ### Bulk actions
 

@@ -249,6 +249,18 @@
   outline-offset: 2px;
 }
 
+.folderBadge {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  display: inline-flex;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-scrim);
+  color: var(--color-on-scrim);
+  backdrop-filter: blur(6px);
+}
+
 .folderName {
   flex: 1 1 auto;
   min-inline-size: 0;

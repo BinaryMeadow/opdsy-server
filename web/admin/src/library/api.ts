@@ -65,12 +65,14 @@ export function useBrowse(
   state: BrowseState,
   skip: number,
   take: number,
+  { direct = false, enabled = true }: { direct?: boolean; enabled?: boolean } = {},
 ): UseQueryResult<WebPage<WebCard>> {
-  const query = apiQuery(state, skip, take);
+  const query = `${apiQuery(state, skip, take)}${direct ? '&direct=true' : ''}`;
   return useQuery({
     queryKey: ['library', 'publications', query],
     queryFn: () => api.get<WebPage<WebCard>>(`${ROOT}/publications?${query}`),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

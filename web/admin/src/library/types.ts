@@ -54,6 +54,7 @@ export interface WebFolder {
   name: string;
   path: string;
   count: number;
+  cover: string | null;
 }
 
 export interface WebFolders {

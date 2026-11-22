@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Opdsy.Server.Opds.Feeds;
 
-internal sealed record FolderChild(string Name, string Path, int Count);
+internal sealed record FolderChild(string Name, string Path, int Count, string? First = null);
 
 internal static class FolderTree
 {
@@ -41,7 +41,7 @@ internal static class FolderTree
         var prefix = folder.Length == 0 ? "" : folder + "/";
         var rows = await Within(queries.VisibleFiles(), libraryId, folder)
             .GroupBy(f => f.FolderPath!)
-            .Select(g => new { Path = g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count() })
+            .Select(g => new { Path = g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count(), First = g.Min(f => f.RelativePath) })
             .ToListAsync(cancellationToken);
         var counts = folder.Length == 0
             ? rows
@@ -54,7 +54,7 @@ internal static class FolderTree
         return [.. counts
             .Where(c => c.Path.Length > prefix.Length)
             .GroupBy(c => c.Path[prefix.Length..].Split('/')[0], StringComparer.Ordinal)
-            .Select(g => new FolderChild(g.Key, prefix + g.Key, g.Sum(c => c.Count)))
+            .Select(g => new FolderChild(g.Key, prefix + g.Key, g.Sum(c => c.Count), g.Select(c => c.First).Min(StringComparer.Ordinal)))
             .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Name, StringComparer.Ordinal)];
     }
 }

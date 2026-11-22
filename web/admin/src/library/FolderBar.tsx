@@ -8,8 +8,8 @@ import { useFolders, useWebLibraries } from './api';
 import styles from './browse.module.css';
 import lib from './library.module.css';
 import type { BrowseState } from './query';
-import { browseParams } from './query';
-import type { WebFolder } from './types';
+import { activeFilters, browseParams } from './query';
+import type { WebFolder, WebLibrarySummary } from './types';
 
 const VISIBLE = 24;
 
@@ -88,22 +88,98 @@ function FolderList({ state, folders }: ListProps): ReactNode {
   );
 }
 
-export function FolderBar({ state }: { state: BrowseState }): ReactNode {
-  const { t } = useTranslation();
+export interface FolderView {
+  library: WebLibrarySummary | undefined;
+  folders: readonly WebFolder[];
+  enabled: boolean;
+  browsing: boolean;
+  ready: boolean;
+}
+
+export function useFolderView(state: BrowseState): FolderView {
   const libraries = useWebLibraries(state.library !== null);
   const library = libraries.data?.find((item) => item.id === state.library);
   const enabled = library !== undefined && library.organisation !== 'Managed';
   const folders = useFolders(library?.id ?? 0, state.folder ?? '', enabled);
-  const children = folders.data?.folders ?? [];
-  if (!enabled || (children.length === 0 && state.folder === null)) {
+  const filters = activeFilters(state);
+  const browsing =
+    enabled && state.q.trim() === '' && filters.length === 1 && filters[0] === 'library';
+  return {
+    library,
+    folders: folders.data?.folders ?? [],
+    enabled,
+    browsing,
+    ready: state.library === null || libraries.data !== undefined || libraries.isError,
+  };
+}
+
+function FolderCover({ folder }: { folder: WebFolder }): ReactNode {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={lib.cover}>
+      {folder.cover === null || failed ? (
+        <div className={lib.placeholder} aria-hidden="true">
+          <span className={lib.placeholderTitle}>{folder.name}</span>
+        </div>
+      ) : (
+        <img
+          src={folder.cover}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            setFailed(true);
+          }}
+        />
+      )}
+      <span className={styles.folderBadge} aria-hidden="true">
+        <Icon name="folder" size={16} />
+      </span>
+    </div>
+  );
+}
+
+function FolderGrid({ state, folders }: ListProps): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <ul className={lib.grid}>
+      {folders.map((folder) => (
+        <li key={folder.path}>
+          <article className={lib.card}>
+            <Link
+              to={search(state, folder.path)}
+              className={lib.cardLink}
+              aria-label={t('library.folders.open', { name: folder.name, count: folder.count })}
+            >
+              <FolderCover folder={folder} />
+              <h3 className={lib.cardTitle}>{folder.name}</h3>
+            </Link>
+            <p className={lib.cardMeta}>{t('library.browse.total', { count: folder.count })}</p>
+          </article>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function FolderBar({ state, view }: { state: BrowseState; view: FolderView }): ReactNode {
+  const { t } = useTranslation();
+  const { library, folders, enabled, browsing } = view;
+  if (!enabled || library === undefined || (folders.length === 0 && state.folder === null)) {
     return null;
+  }
+  let list: ReactNode = null;
+  if (folders.length > 0) {
+    list = browsing ? (
+      <FolderGrid state={state} folders={folders} />
+    ) : (
+      <FolderList key={state.folder ?? ''} state={state} folders={folders} />
+    );
   }
   return (
     <nav className={styles.folders} aria-label={t('library.folders.label')}>
       <Crumbs state={state} root={library.name} />
-      {children.length > 0 ? (
-        <FolderList key={state.folder ?? ''} state={state} folders={children} />
-      ) : null}
+      {list}
     </nav>
   );
 }

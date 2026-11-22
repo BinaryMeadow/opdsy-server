@@ -34,7 +34,7 @@ public sealed record WebLibrarySummary(
     [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.LibraryKind>))] Opdsy.Server.Data.Entities.LibraryKind Kind,
     [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.OrganisationMode>))] Opdsy.Server.Data.Entities.OrganisationMode Organisation = Opdsy.Server.Data.Entities.OrganisationMode.Filesystem);
 
-public sealed record WebFolder(string Name, string Path, int Count);
+public sealed record WebFolder(string Name, string Path, int Count, string? Cover = null);
 
 public sealed record WebFolders(int LibraryId, string Path, IReadOnlyList<WebFolder> Folders);
 

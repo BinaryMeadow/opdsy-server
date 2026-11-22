@@ -17,6 +17,7 @@ public sealed class WebQuery
     public string? Status { get; init; }
     public int? Collection { get; init; }
     public string? Folder { get; init; }
+    public bool? Direct { get; init; }
     public string? Sort { get; init; }
     public string? Order { get; init; }
     public int? Skip { get; init; }
@@ -72,14 +73,20 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
     private static string? ParseFolder(WebQuery query, out string? folder)
     {
         folder = null;
-        if (query.Folder is null)
+        if (query.Folder is null && query.Direct != true)
         {
             return null;
         }
 
         if (query.Library is null)
         {
-            return "folder can only be used together with library.";
+            return "folder and direct can only be used together with library.";
+        }
+
+        if (query.Folder is null)
+        {
+            folder = "";
+            return null;
         }
 
         folder = FolderTree.Normalise(query.Folder);
@@ -90,9 +97,11 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
     {
         var source = Searched(queries.Visible(), filter.Plan);
         source = ByRelations(source, filter.Query);
-        if (filter.Folder is { Length: > 0 } folder && filter.Query.Library is { } library)
+        if (filter.Query.Library is { } library && filter.Folder is { } folder && (folder.Length > 0 || filter.Query.Direct == true))
         {
-            var files = FolderTree.Within(queries.VisibleFiles(), library, folder);
+            var files = filter.Query.Direct == true
+                ? queries.VisibleFiles().Where(f => f.LibraryId == library && f.FolderPath == folder)
+                : FolderTree.Within(queries.VisibleFiles(), library, folder);
             source = source.Where(p => files.Any(f => f.PublicationId == p.Id));
         }
 

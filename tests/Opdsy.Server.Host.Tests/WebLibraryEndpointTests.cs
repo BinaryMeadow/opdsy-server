@@ -255,7 +255,7 @@ public sealed class WebLibraryEndpointTests
         using var books = new TestDirectory("opdsy-web-");
         await using var factory = CreateServer(books);
         using var admin = factory.CreateClient(Admin, AdminPassword);
-        await PrepareAsync(admin);
+        var ids = await PrepareAsync(admin);
         using var session = await SignInAsync(factory, Admin, AdminPassword);
         using var libraries = await JsonAsync(await session.GetAsync(Path("/api/library/libraries"), Token));
         var library = libraries.RootElement.EnumerateArray().Single(l => l.GetProperty("name").GetString() == "Books");
@@ -270,6 +270,30 @@ public sealed class WebLibraryEndpointTests
 
         using var filtered = await JsonAsync(await session.GetAsync(Path($"/api/library/publications?library={id}&folder=Sci-Fi"), Token));
         Assert.Equal(["Dune"], filtered.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
+
+        async Task<string?[]> DirectAsync(string query)
+        {
+            using var body = await JsonAsync(await session.GetAsync(Path($"/api/library/publications?library={id}&direct=true{query}"), Token));
+            return [.. body.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString())];
+        }
+
+        Assert.Equal(["Emma"], await DirectAsync(""));
+        Assert.Empty(await DirectAsync("&folder=Sci-Fi"));
+        Assert.Equal(["Dune"], await DirectAsync("&folder=Sci-Fi/Classics"));
+        using var directOrphan = await session.GetAsync(Path("/api/library/publications?direct=true"), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, directOrphan.StatusCode);
+
+        Assert.Equal(JsonValueKind.Null, top.GetProperty("cover").ValueKind);
+        using (var png = new ByteArrayContent(TestImages.Png(600, 900)))
+        {
+            png.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            using var upload = await admin.PutAsync(Path($"/api/admin/publications/{ids["Dune"]}/cover"), png, Token);
+            Assert.Equal(HttpStatusCode.NoContent, upload.StatusCode);
+        }
+
+        using var covered = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders"), Token));
+        var cover = covered.RootElement.GetProperty("folders").EnumerateArray().Single().GetProperty("cover").GetString();
+        Assert.StartsWith($"/api/library/publications/{ids["Dune"]}/images/", cover, StringComparison.Ordinal);
 
         using var unknown = await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Nope"), Token);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);

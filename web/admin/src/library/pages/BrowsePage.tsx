@@ -16,7 +16,7 @@ import styles from '../browse.module.css';
 import { BulkBar } from '../BulkBar';
 import { BookGrid } from '../Cards';
 import { Filters, useStatusLabels } from '../Filters';
-import { FolderBar } from '../FolderBar';
+import { FolderBar, useFolderView } from '../FolderBar';
 import { LibraryPage } from '../LibraryPage';
 import type { BrowseState, FilterKey } from '../query';
 import {
@@ -135,9 +135,10 @@ interface ResultsProps {
   results: ReturnType<typeof useBrowse>;
   view: BrowseState['view'];
   selection: SelectionProps | undefined;
+  hasFolders: boolean;
 }
 
-function BrowseResults({ results, view, selection }: ResultsProps): ReactNode {
+function BrowseResults({ results, view, selection, hasFolders }: ResultsProps): ReactNode {
   const { t } = useTranslation();
   const cards = results.data?.items ?? [];
   if (results.isError) {
@@ -154,6 +155,9 @@ function BrowseResults({ results, view, selection }: ResultsProps): ReactNode {
     return <Loading lines={6} />;
   }
   if (cards.length === 0) {
+    if (hasFolders) {
+      return null;
+    }
     return (
       <EmptyState
         icon="search"
@@ -180,7 +184,16 @@ export function BrowsePage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const state = parseBrowse(params);
   const skip = (state.page - 1) * PAGE_SIZE;
-  const results = useBrowse(state, skip, PAGE_SIZE);
+  const folderView = useFolderView(state);
+  const results = useBrowse(state, skip, PAGE_SIZE, {
+    direct: folderView.browsing,
+    enabled: folderView.ready,
+  });
+  const folderCount = folderView.browsing
+    ? folderView.folders.reduce((sum, folder) => sum + folder.count, 0)
+    : 0;
+  const hasFolders = folderView.browsing && folderView.folders.length > 0;
+  const total = results.data === undefined ? undefined : results.data.total + folderCount;
   const facets = useFacets(state);
   const session = useSession();
   const admin = isAdmin(session.data);
@@ -196,10 +209,15 @@ export function BrowsePage(): ReactNode {
   const selectable = admin && state.view === 'table';
   return (
     <LibraryPage title={t('library.browse.title')}>
-      <RandomBackdrop covers={(results.data?.items ?? []).map((card) => card.cover)} />
+      <RandomBackdrop
+        covers={[
+          ...(results.data?.items ?? []).map((card) => card.cover),
+          ...(hasFolders ? folderView.folders.map((folder) => folder.cover) : []),
+        ]}
+      />
       <BrowseToolbar
         state={state}
-        total={results.data?.total}
+        total={total}
         filtersOpen={filtersOpen}
         filtersId={filtersId}
         onChange={update}
@@ -218,12 +236,13 @@ export function BrowsePage(): ReactNode {
       />
       <ActiveFilters state={state} facets={facets.data} onChange={update} />
       <div className={styles.results} aria-busy={results.isFetching}>
-        <FolderBar state={state} />
+        <FolderBar state={state} view={folderView} />
         {selectable ? <BulkBar state={state} selected={selected} onClear={clear} /> : null}
         <BrowseResults
           results={results}
           view={state.view}
           selection={selectable ? { selected, toggle, toggleAll } : undefined}
+          hasFolders={hasFolders}
         />
         <Pager
           total={results.data?.total ?? 0}

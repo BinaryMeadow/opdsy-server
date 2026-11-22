@@ -67,7 +67,29 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             return Problems.NotFound("The folder does not exist.");
         }
 
-        return Results.Ok(new WebFolders(libraryId, folder, [.. children.Select(c => new WebFolder(c.Name, c.Path, c.Count))]));
+        var covers = await FolderCoversAsync(libraryId, children, cancellationToken);
+        return Results.Ok(new WebFolders(libraryId, folder, [.. children.Select(c => new WebFolder(c.Name, c.Path, c.Count, c.First is null ? null : covers.GetValueOrDefault(c.First)))]));
+    }
+
+    private async Task<Dictionary<string, string?>> FolderCoversAsync(int libraryId, List<FolderChild> children, CancellationToken cancellationToken)
+    {
+        var paths = children.Where(c => c.First is not null).Select(c => c.First!).Distinct(StringComparer.Ordinal).ToList();
+        if (paths.Count == 0)
+        {
+            return new Dictionary<string, string?>(StringComparer.Ordinal);
+        }
+
+        var files = await queries.VisibleFiles()
+            .Where(f => f.LibraryId == libraryId && f.PublicationId != null && paths.Contains(f.RelativePath))
+            .Select(f => new { f.RelativePath, PublicationId = f.PublicationId!.Value })
+            .ToListAsync(cancellationToken);
+        var ids = files.Select(f => f.PublicationId).Distinct().ToList();
+        var publications = await queries.Db.Publications.AsNoTracking().Include(p => p.Images)
+            .Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, cancellationToken);
+        return files.GroupBy(f => f.RelativePath, StringComparer.Ordinal).ToDictionary(
+            g => g.Key,
+            g => publications.TryGetValue(g.First().PublicationId, out var publication) ? WebLibraryCards.Cover(publication, SmallImages) : null,
+            StringComparer.Ordinal);
     }
 
     public async Task<WebPage<WebCard>> PublicationsAsync(WebFilter filter, CancellationToken cancellationToken)
