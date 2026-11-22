@@ -969,7 +969,23 @@
       "blocked": "Online metadata is turned off in the server configuration.",
       "enabled": "Look up metadata online",
       "providers": "Providers",
-      "needsKey": "Needs an API key in the server configuration"
+      "needsKey": "Add an API key below to turn this on"
+    },
+    "keys": {
+      "label": "{{name}} API key",
+      "hint": "The key is stored in the server database and is never shown again in full.",
+      "save": "Save key",
+      "getKey": "{{name}} API and terms",
+      "saved": "API key saved, ending {{hint}}.",
+      "configured": "API key set in the server configuration, ending {{hint}}. Change it there.",
+      "replace": "Replace key",
+      "remove": "Remove key",
+      "removeTitle": "Remove the {{name}} key?",
+      "removeMessage": "{{name}} stops working until you add a key again.",
+      "test": "Test connection",
+      "testDisabled": "Turn the provider on to test it.",
+      "testOk": "{{name}} responded.",
+      "testFailed": "The test failed."
     },
     "scan": {
       "title": "Find suggestions",

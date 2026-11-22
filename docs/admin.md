@@ -82,6 +82,8 @@ The server can look books up online and fill in what their files leave out. It i
 
 By enabling a provider you accept its terms. The Metadata screen lists each provider's attribution and terms.
 
+To add an API key, turn on online metadata on the Metadata screen, paste the key into the provider's API key field and choose **Save key**. Once a provider is on, **Test connection** checks the key. You can replace or remove a saved key; only its last four characters are shown. A key set in the server configuration (`Opdsy__Metadata__Providers__ComicVine__ApiKey` and so on) takes priority and can only be changed there.
+
 - **Finding a match.** On a publication, search the enabled providers. The server looks the book up by ISBN first, by ASIN for audiobooks, then by title and author, and you can type your own query or ISBN instead. Each result has a match score from 0 to 1 and a field-by-field comparison with the current values. Results that several providers agree on score higher.
 - **Applying.** Choose the fields to take, and optionally the cover. Applying is one metadata edit: it is listed in the publication's history with the provider's name and can be rolled back like any other edit. Covers are checked and resized like covers from book files; a replaced cover is not part of the history.
 - **Locking fields.** Lock a field to keep it as it is. Applying a result, a bulk job and automatic filling never change a locked field. You can still edit it yourself.

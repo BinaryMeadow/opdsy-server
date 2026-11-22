@@ -14,6 +14,7 @@ import { ErrorMessage } from './Feedback';
 import { Checkbox } from './Field';
 import { Icon } from './Icon';
 import { LibraryPicker } from './LibraryPicker';
+import { ProviderApiKey } from './ProviderApiKey';
 import { Card } from './Page';
 
 export function MetadataSettingsCard({ settings }: { settings: MetadataSettings }): ReactNode {
@@ -42,20 +43,22 @@ export function MetadataSettingsCard({ settings }: { settings: MetadataSettings 
           <fieldset className={styles.fieldset}>
             <legend className={styles.label}>{t('suggestions.settings.providers')}</legend>
             {settings.providers.map((provider) => (
-              <Checkbox
-                key={provider.id}
-                label={provider.name}
-                checked={provider.enabled}
-                disabled={update.isPending || (provider.requiresApiKey && !provider.apiKeySet)}
-                hint={
-                  provider.requiresApiKey && !provider.apiKeySet
-                    ? t('suggestions.settings.needsKey')
-                    : provider.attribution
-                }
-                onChange={(enabled) => {
-                  update.mutate({ providers: { [provider.id]: { enabled } } });
-                }}
-              />
+              <div key={provider.id} className={styles.stack}>
+                <Checkbox
+                  label={provider.name}
+                  checked={provider.enabled}
+                  disabled={update.isPending || (provider.requiresApiKey && !provider.apiKeySet)}
+                  hint={
+                    provider.requiresApiKey && !provider.apiKeySet
+                      ? t('suggestions.settings.needsKey')
+                      : provider.attribution
+                  }
+                  onChange={(enabled) => {
+                    update.mutate({ providers: { [provider.id]: { enabled } } });
+                  }}
+                />
+                <ProviderApiKey provider={provider} online={settings.enabled} />
+              </div>
             ))}
           </fieldset>
         ) : null}

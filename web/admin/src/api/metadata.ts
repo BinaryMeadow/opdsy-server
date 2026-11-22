@@ -9,9 +9,21 @@ export interface MetadataProviderSettings {
   enabled: boolean;
   ready: boolean;
   requiresApiKey: boolean;
+  acceptsApiKey: boolean;
   apiKeySet: boolean;
+  apiKeyHint: string | null;
+  apiKeySource: 'configuration' | 'settings' | null;
   mediaKinds: string[];
   attribution: string;
+  termsUrl: string;
+}
+
+export interface ProviderTestResult {
+  provider: string;
+  ok: boolean;
+  status: string;
+  message: string | null;
+  elapsedMs: number;
 }
 
 export interface MetadataSettings {
@@ -22,7 +34,7 @@ export interface MetadataSettings {
 
 export interface MetadataSettingsUpdate {
   enabled?: boolean;
-  providers?: Record<string, { enabled: boolean }>;
+  providers?: Record<string, { enabled?: boolean; apiKey?: string }>;
 }
 
 export interface MetadataValues {
@@ -90,6 +102,15 @@ export function useMetadataSettings(): UseQueryResult<MetadataSettings> {
   return useQuery({
     queryKey: SETTINGS_KEY,
     queryFn: () => api.get<MetadataSettings>('/api/admin/metadata/settings'),
+  });
+}
+
+export function useTestProvider(): UseMutationResult<ProviderTestResult, Error, string> {
+  return useMutation({
+    mutationFn: (provider: string) =>
+      api.post<ProviderTestResult>(
+        `/api/admin/metadata/providers/${encodeURIComponent(provider)}/test`,
+      ),
   });
 }
 
