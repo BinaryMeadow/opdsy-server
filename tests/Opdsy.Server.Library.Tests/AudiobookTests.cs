@@ -1,7 +1,9 @@
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Library.Audiobooks;
+using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Testing;
 
 namespace Opdsy.Server.Library.Tests;
@@ -126,6 +128,91 @@ public sealed class AudiobookTests
         Assert.InRange(excerpt.Duration, 1, 1.1);
         Assert.Null(await AudiobookService.ExcerptAsync(path, "audio/mp4", 1, Ct));
         Assert.Null(await AudiobookService.ExcerptAsync(path + ".none", "audio/mpeg", 1, Ct));
+    }
+
+    [Fact]
+    public async Task Numbered_m4b_parts_of_one_album_become_one_audiobook()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        AddParts(harness, "Self/Learning", "The Science", 3, 1, 2);
+
+        await harness.ScanAsync();
+        var book = Assert.Single(await harness.PublicationsAsync());
+
+        Assert.Equal("The Science", book.Title);
+        Assert.Equal(180, book.Duration!.Value, 1);
+        Assert.Equal(["part 2.m4b", "part 3.m4b", "part 1.m4b"], book.Files.OrderBy(f => f.Position).Select(f => Path.GetFileName(f.RelativePath)));
+    }
+
+    [Fact]
+    public async Task M4b_files_with_different_albums_or_no_part_numbers_stay_separate()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        new M4bBuilder { Album = "Foundation", TrackNumber = 1 }.WriteTo(harness.Book("Series/01.m4b"));
+        new M4bBuilder { Album = "Foundation and Empire", TrackNumber = 2 }.WriteTo(harness.Book("Series/02.m4b"));
+        new M4bBuilder { Album = "Dune", DataLength = 4000 }.WriteTo(harness.Book("Editions/a.m4b"));
+        new M4bBuilder { Album = "Dune", DataLength = 4001 }.WriteTo(harness.Book("Editions/b.m4b"));
+
+        await harness.ScanAsync();
+
+        Assert.Equal(4, (await harness.PublicationsAsync()).Count);
+    }
+
+    [Fact]
+    public async Task A_part_left_alone_keeps_its_publication_and_rejoins_when_the_others_return()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        AddParts(harness, "Book", "Joined", 1, 2);
+        await harness.ScanAsync();
+        var before = Assert.Single(await harness.PublicationsAsync());
+        var kept = harness.Scratch + "/part 2.m4b";
+        File.Move(harness.Book("Book/part 2.m4b"), kept);
+
+        await harness.ScanAsync();
+        var alone = Assert.Single(await harness.PublicationsAsync());
+
+        Assert.Equal(before.Id, alone.Id);
+        Assert.Equal(60, alone.Duration!.Value, 1);
+
+        File.Move(kept, harness.Book("Book/part 2.m4b"));
+        await harness.ScanAsync();
+        var restored = Assert.Single(await harness.PublicationsAsync());
+
+        Assert.Equal(before.Id, restored.Id);
+        Assert.Equal(2, restored.Files.Count(f => !f.IsMissing));
+    }
+
+    [Fact]
+    public async Task Parts_scanned_before_grouping_existed_are_regrouped()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        AddParts(harness, "Book", "Joined", 1, 2);
+        await harness.ScanAsync();
+        await harness.QueryAsync(async db =>
+        {
+            foreach (var file in await db.LibraryFiles.ToListAsync(Ct))
+            {
+                file.ExtractionVersion = BookExtractor.BaseExtractionVersion;
+                file.Publication = new Publication { Identifier = "urn:uuid:" + Guid.NewGuid(), Title = file.RelativePath };
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+        Assert.Equal(3, (await harness.PublicationsAsync()).Count);
+
+        await harness.ScanAsync();
+        var book = Assert.Single(await harness.PublicationsAsync());
+
+        Assert.Equal("Joined", book.Title);
+        Assert.Equal(2, book.Files.Count);
+    }
+
+    private static void AddParts(LibraryHarness harness, string directory, string album, params int[] numbers)
+    {
+        for (var i = 0; i < numbers.Length; i++)
+        {
+            new M4bBuilder { Album = album, TrackNumber = numbers[i], DataLength = 4096 + i }.WriteTo(harness.Book($"{directory}/part {i + 1}.m4b"));
+        }
     }
 
     private static void AddTracks(LibraryHarness harness)

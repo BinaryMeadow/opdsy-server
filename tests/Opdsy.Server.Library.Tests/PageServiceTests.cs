@@ -166,7 +166,7 @@ public sealed class PageServiceTests
         Assert.True(files["avif.cbz"]);
         Assert.True(files["jxl.cbz"]);
         Assert.False(files["plain.cbz"]);
-        Assert.Equal(3, Scanning.BookExtractor.CurrentExtractionVersion);
+        Assert.Equal(3, Scanning.BookExtractor.BaseExtractionVersion);
     }
 
     [Fact]

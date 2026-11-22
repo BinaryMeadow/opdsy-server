@@ -113,7 +113,7 @@ Scanning starts when the server starts. Symbolic links inside a library are skip
 
 These file types are scanned: EPUB (`.epub`), PDF (`.pdf`), Kindle (`.mobi`, `.azw`, `.azw3`), FictionBook (`.fb2`), Markdown (`.md`, `.markdown`), plain text (`.txt`), comic archives (`.cbz`, `.cbr`, `.cb7`, `.cbt`) and audio (`.mp3`, `.m4a`, `.m4b`, `.ogg`, `.opus`, `.flac`, `.aac`, `.wav`). Other files are ignored.
 
-Every audio file in one folder, other than `.m4b`, becomes a single audiobook. Its tracks are ordered by disc number, then track number, then a natural sort of the file name. An `.m4b` file is always an audiobook of its own.
+Every audio file in one folder, other than `.m4b`, becomes a single audiobook. Its tracks are ordered by disc number, then track number, then a natural sort of the file name. An `.m4b` file is an audiobook of its own, unless two or more `.m4b` files in one folder share the same album tag and each has a different track or disc number. Those files are the parts of one audiobook, played in the same order as tracks. `.m4b` files with different albums, such as the books of a series, or without part numbers, such as two editions of one book, stay separate.
 
 Book files are untrusted input, so reading them is bounded. A file that breaks a limit, cannot be parsed or takes too long is recorded as a scan failure with the reason. It is still listed, under its file name, and the scan carries on. Nothing is ever extracted to disk, and entry names inside archives are never used as paths.
 

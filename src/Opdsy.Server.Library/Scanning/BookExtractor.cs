@@ -12,10 +12,14 @@ public sealed record ExtractedBook(string MediaType, BookMetadata Metadata, byte
 
 public sealed partial class BookExtractor(BookReaderRegistry readers, IOptions<LibraryOptions> options, ILogger<BookExtractor> logger)
 {
-    public const int CurrentExtractionVersion = 3;
+    public const int CurrentExtractionVersion = 4;
+    public const int BaseExtractionVersion = 3;
     public const int MaxErrorLength = 500;
 
     public bool IsSupported(string relativePath) => readers.IsSupported(relativePath);
+
+    public static bool IsCurrent(string relativePath, int version) =>
+        version >= (AudiobookGrouper.IsPart(relativePath) ? CurrentExtractionVersion : BaseExtractionVersion);
 
     public async Task<ExtractedBook?> ExtractAsync(string fullPath, string relativePath, CancellationToken cancellationToken)
     {

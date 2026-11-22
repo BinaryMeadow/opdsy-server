@@ -18,7 +18,7 @@ public sealed class ScanBatchProcessor(BookExtractor extractor, PublicationWrite
         var existing = await db.LibraryFiles.Include(f => f.Publication)
             .Where(f => f.LibraryId == root.Id && paths.Contains(f.RelativePath))
             .ToDictionaryAsync(f => f.RelativePath, StringComparer.Ordinal, cancellationToken);
-        var batch = new Batch(db, scan, counters, new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal));
+        var batch = new Batch(db, scan, counters, new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal));
 
         foreach (var path in paths)
         {
@@ -48,6 +48,11 @@ public sealed class ScanBatchProcessor(BookExtractor extractor, PublicationWrite
         {
             await audiobooks.AssembleAsync(db, root, directory, context, cancellationToken);
         }
+
+        foreach (var directory in batch.PartDirectories.Order(StringComparer.Ordinal))
+        {
+            await audiobooks.AssemblePartsAsync(db, root, directory, context, cancellationToken);
+        }
     }
 
     private async Task ProcessKnownAsync(Batch batch, LibraryFile file, FileInfo info, CancellationToken cancellationToken)
@@ -57,13 +62,13 @@ public sealed class ScanBatchProcessor(BookExtractor extractor, PublicationWrite
             return;
         }
 
-        if (file.IsMissing && AudiobookGrouper.IsGroupedTrack(file.RelativePath))
+        if (file.IsMissing)
         {
-            batch.AudiobookDirectories.Add(AudiobookGrouper.DirectoryOf(file.RelativePath));
+            Regroup(batch, file.RelativePath);
         }
 
         MarkSeen(file, batch.Scan, batch.Counters);
-        var current = file.ExtractionVersion >= BookExtractor.CurrentExtractionVersion;
+        var current = BookExtractor.IsCurrent(file.RelativePath, file.ExtractionVersion);
         if (current && file.Length == info.Length && file.LastModified == Modified(info) && file.ContentHash is not null && file.Publication is not null)
         {
             return;
@@ -88,11 +93,7 @@ public sealed class ScanBatchProcessor(BookExtractor extractor, PublicationWrite
         var moved = await FindMovedAsync(batch.Db, identity, batch.Scan, cancellationToken);
         if (moved is not null)
         {
-            if (AudiobookGrouper.IsGroupedTrack(moved.RelativePath))
-            {
-                batch.AudiobookDirectories.Add(AudiobookGrouper.DirectoryOf(moved.RelativePath));
-            }
-
+            Regroup(batch, moved.RelativePath);
             moved.LibraryId = root.Id;
             moved.RelativePath = path;
             moved.LastModified = Modified(info);
@@ -146,14 +147,22 @@ public sealed class ScanBatchProcessor(BookExtractor extractor, PublicationWrite
 
     private static bool QueueTrack(Batch batch, string relativePath)
     {
-        if (!AudiobookGrouper.IsGroupedTrack(relativePath))
+        if (!Regroup(batch, relativePath))
         {
             return false;
         }
 
-        batch.AudiobookDirectories.Add(AudiobookGrouper.DirectoryOf(relativePath));
         batch.TriggeredTracks.Add(relativePath);
         return true;
+    }
+
+    private static bool Regroup(Batch batch, string relativePath)
+    {
+        var directories = AudiobookGrouper.IsGroupedTrack(relativePath) ? batch.AudiobookDirectories
+            : AudiobookGrouper.IsPart(relativePath) ? batch.PartDirectories
+            : null;
+        directories?.Add(AudiobookGrouper.DirectoryOf(relativePath));
+        return directories is not null;
     }
 
     private static void MarkSeen(LibraryFile file, LibraryScan scan, ScanCounters counters)
@@ -174,5 +183,5 @@ public sealed class ScanBatchProcessor(BookExtractor extractor, PublicationWrite
 
     private static DateTimeOffset Modified(FileInfo info) => new(info.LastWriteTimeUtc, TimeSpan.Zero);
 
-    private sealed record Batch(OpdsyDbContext Db, LibraryScan Scan, ScanCounters Counters, HashSet<string> AudiobookDirectories, HashSet<string> TriggeredTracks);
+    private sealed record Batch(OpdsyDbContext Db, LibraryScan Scan, ScanCounters Counters, HashSet<string> AudiobookDirectories, HashSet<string> PartDirectories, HashSet<string> TriggeredTracks);
 }

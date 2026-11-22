@@ -36,7 +36,7 @@ public sealed class ImportPlanner(BookExtractor extractor)
 
         var truncated = sources.Count > MaxItems;
         var context = new PlanContext(request, incoming);
-        foreach (var group in Group(sources.Take(MaxItems)))
+        foreach (var group in await SplitPartsAsync(context, Group(sources.Take(MaxItems)), cancellationToken))
         {
             await PlanGroupAsync(context, group, cancellationToken);
         }
@@ -90,6 +90,33 @@ public sealed class ImportPlanner(BookExtractor extractor)
         }
 
         return groups;
+    }
+
+    private async Task<List<List<string>>> SplitPartsAsync(PlanContext context, List<List<string>> groups, CancellationToken cancellationToken)
+    {
+        var parts = groups.Where(g => g.Count == 1 && AudiobookGrouper.IsPart(g[0])).Select(g => g[0])
+            .GroupBy(AudiobookGrouper.DirectoryOf, StringComparer.Ordinal)
+            .Where(d => d.Count() > 1)
+            .SelectMany(d => d)
+            .ToHashSet(StringComparer.Ordinal);
+        if (parts.Count == 0)
+        {
+            return groups;
+        }
+
+        var tracks = new List<AudiobookTrack>();
+        foreach (var source in parts)
+        {
+            var extracted = await extractor.ExtractAsync(context.FullSource(source), source, cancellationToken);
+            tracks.Add(new AudiobookTrack(source, extracted is null || extracted.Failed ? null : new BookReadResult(extracted.Metadata, null)));
+        }
+
+        var books = tracks.GroupBy(t => AudiobookGrouper.DirectoryOf(t.RelativePath), StringComparer.Ordinal)
+            .SelectMany(AudiobookParts.Partition)
+            .ToDictionary(b => b[0].RelativePath, b => b.Select(t => t.RelativePath).ToList(), StringComparer.Ordinal);
+        return [.. groups
+            .Where(g => !parts.Contains(g[0]) || books.ContainsKey(g[0]))
+            .Select(g => books.TryGetValue(g[0], out var book) ? book : g)];
     }
 
     private async Task PlanGroupAsync(PlanContext context, List<string> group, CancellationToken cancellationToken)

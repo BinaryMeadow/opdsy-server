@@ -81,6 +81,19 @@ public sealed class ImportTests
         Assert.Equal(2, result.Moved);
     }
 
+    [Fact]
+    public async Task Numbered_m4b_parts_uploaded_together_stay_in_one_folder()
+    {
+        await using var harness = await ImportHarness.CreateAsync();
+        var import = await ImportHarness.ForAsync(harness);
+        new M4bBuilder { Album = "Spoken", Artist = "Narrator Person", TrackNumber = 1 }.WriteTo(Path.Combine(import.Source, "Spoken", "a.m4b"));
+        new M4bBuilder { Album = "Spoken", Artist = "Narrator Person", TrackNumber = 2, DataLength = 4000 }.WriteTo(Path.Combine(import.Source, "Spoken", "b.m4b"));
+
+        var result = await import.ImportAsync();
+
+        Assert.Equal(["Narrator Person/Spoken/a.m4b", "Narrator Person/Spoken/b.m4b"], result.Items.Select(i => i.Target));
+    }
+
     [Theory]
     [InlineData(CrashKind.AfterMove, true)]
     [InlineData(CrashKind.BeforeMove, false)]

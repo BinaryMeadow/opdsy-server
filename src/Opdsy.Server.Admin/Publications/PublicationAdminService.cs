@@ -4,6 +4,7 @@ using Opdsy.Server.Data;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Publications;
 using Opdsy.Server.Library.Scanning;
+using Opdsy.Server.Metadata.Audio;
 
 namespace Opdsy.Server.Admin.Publications;
 
@@ -43,7 +44,8 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
         {
             FileStates.Missing => files.Where(f => f.IsMissing),
             FileStates.Unindexed => files.Where(f => !f.IsMissing && (f.ScanError != null || f.PublicationId == null)),
-            _ => files.Where(f => !f.IsMissing && f.ScanError == null && f.ExtractionVersion < BookExtractor.CurrentExtractionVersion),
+            _ => files.Where(f => !f.IsMissing && f.ScanError == null && (f.ExtractionVersion < BookExtractor.BaseExtractionVersion
+                || (f.ExtractionVersion < BookExtractor.CurrentExtractionVersion && EF.Functions.Like(f.RelativePath, "%" + AudioBookReader.StandaloneExtension)))),
         };
         if (libraryId is { } library)
         {

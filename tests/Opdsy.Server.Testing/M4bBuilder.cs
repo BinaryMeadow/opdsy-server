@@ -11,6 +11,7 @@ public sealed class M4bBuilder
     public string? Title { get; set; }
     public string? Album { get; set; }
     public string? Artist { get; set; }
+    public int? TrackNumber { get; set; }
     public double DurationSeconds { get; set; } = 60;
     public int DataLength { get; set; } = 4096;
     public List<(string Title, double Start)> Chapters { get; } = [];
@@ -82,6 +83,11 @@ public sealed class M4bBuilder
         AddItem(items, "nam", Title);
         AddItem(items, "ART", Artist);
         AddItem(items, "alb", Album);
+        if (TrackNumber is { } number)
+        {
+            var trkn = Atom("data", U32(0), U32(0), U16(0), U16((ushort)number), U16(0), U16(0));
+            items.Add([.. U32((uint)(8 + trkn.Length)), .. Ascii("trkn"), .. trkn]);
+        }
         var hdlr = Atom("hdlr", U32(0), U32(0), Ascii("mdir"), Ascii("appl"), U32(0), U32(0), [0]);
         return Atom("meta", U32(0), hdlr, Atom("ilst", [.. items]));
     }

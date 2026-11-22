@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Audiobooks split into several `.m4b` files are now one book. `.m4b` files in one folder that share an album tag and each have a different track or disc number are joined in part order, both when scanning and when importing. Existing `.m4b` files are read again on the next scan so books already in a library are joined too.
 - Administrators see an **Edit** button on a book's page in the web library that opens the book's publication screen in the admin area.
 - Long book descriptions in the web library are shortened to a few lines with a **Read more** button to show the rest.
 - Metadata suggestions show the book's current cover next to the suggested one, fetched through the server with `GET /api/admin/metadata/suggestions/{id}/cover`.
@@ -211,8 +212,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
-- On wide screens, audiobooks with chapters or several tracks show the visualiser under the cover and give the chapter list the full height of the right-hand column, instead of squeezing the visualiser above the title.
 - Open Library descriptions and author biographies are read as Markdown, so links and emphasis show as formatting instead of raw `[text](url)` syntax.
+- On wide screens, audiobooks with chapters or several tracks show the visualiser under the cover and give the chapter list the full height of the right-hand column, instead of squeezing the visualiser above the title.
 - Online metadata results in the book's language are ranked above translations with the same title, so an English audiobook no longer matches a French or German edition first. Titles are compared without "(Unabridged)" or ": A Novel".
 - Formatting such as `<b>` in descriptions from audiobook tags, Hardcover, ComicInfo and other plain-text sources is kept as formatting instead of being shown as text, and the metadata edit form shows descriptions as plain text. Descriptions already stored are corrected by a rescan or by applying the metadata again.
 - The Create app password button now lines up with the Name box instead of the hint text below it.

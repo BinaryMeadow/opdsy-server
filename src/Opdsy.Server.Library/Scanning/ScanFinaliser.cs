@@ -21,7 +21,7 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
         var cutoff = now - options.Value.Scanning.MissingGracePeriod;
         var libraryId = scan.LibraryId;
         var orphans = new List<string>();
-        var shortened = new List<string>();
+        var shortened = new List<(bool Parts, string Directory)>();
 
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -55,18 +55,20 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
         }
 
         var context = new AudiobookContext(scan, counters, new HashSet<string>(StringComparer.Ordinal));
-        foreach (var directory in shortened)
+        foreach (var (parts, directory) in shortened)
         {
-            await audiobooks.AssembleAsync(db, root, directory, context, cancellationToken);
+            await (parts
+                ? audiobooks.AssemblePartsAsync(db, root, directory, context, cancellationToken)
+                : audiobooks.AssembleAsync(db, root, directory, context, cancellationToken));
         }
     }
 
-    private static async Task<List<string>> VanishingAudiobooksAsync(OpdsyDbContext db, LibraryScan scan, CancellationToken cancellationToken)
+    private static async Task<List<(bool Parts, string Directory)>> VanishingAudiobooksAsync(OpdsyDbContext db, LibraryScan scan, CancellationToken cancellationToken)
     {
         var paths = await db.LibraryFiles
             .Where(f => f.LibraryId == scan.LibraryId && !f.IsMissing && f.LastSeenScanId != scan.Id && f.PublicationId != null)
             .Select(f => f.RelativePath)
             .ToListAsync(cancellationToken);
-        return [.. paths.Where(AudiobookGrouper.IsGroupedTrack).Select(AudiobookGrouper.DirectoryOf).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        return [.. paths.Where(p => AudiobookGrouper.IsGroupedTrack(p) || AudiobookGrouper.IsPart(p)).Select(p => (AudiobookGrouper.IsPart(p), AudiobookGrouper.DirectoryOf(p))).Distinct().Order()];
     }
 }
