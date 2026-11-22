@@ -188,7 +188,7 @@ Order matters: `dune.epub` might be tagged Science Fiction, but the `Imports` ru
 }
 ```
 
-The response gives the number of books, how many would change folder, the number of proposed folders, the 25 largest folders with their book counts, and the first 25 books with their current and proposed folders. `truncated` is `true` when there are more folders or books than that. An invalid template or rule gets `400` with the reason. The preview is computed by the same code that indexes folders after a scan, so applying the same settings gives exactly the previewed result. To apply it, change the library's settings and restart the server; the folders are recomputed by the scan at start-up.
+The response gives the number of books, how many would change folder, the number of proposed folders, the 25 largest folders with their book counts, and the first 25 books with their current and proposed folders. `truncated` is `true` when there are more folders or books than that. An invalid template or rule gets `400` with the reason. The preview is computed by the same code that indexes folders after a scan, so applying the same settings gives exactly the previewed result. To apply it, save the library's settings. They apply straight away, and the folders are recomputed by the scan that follows.
 
 ## Effect on scanning and updates
 

@@ -24,7 +24,7 @@ const GUIDES: readonly Guide[] = [
   {
     key: 'apps',
     icon: 'link',
-    to: '/libraries',
+    to: '/settings',
     items: [
       { key: 'v2', path: '/opds/v2', info: true },
       { key: 'v12', path: '/opds/v1.2' },

@@ -571,7 +571,7 @@
     "save": "Save organisation",
     "saved": "Organisation saved and applied",
     "preview": "Preview",
-    "previewDescription": "How the library would be arranged with these settings. Nothing moves until you confirm an import.",
+    "previewDescription": "How readers would see the library with these settings. Books already in the library are never moved.",
     "previewSummary": "{{changed}} of {{publications}} publications would be placed differently.",
     "previewTruncated": "Showing the {{shown}} largest of {{total}} folders.",
     "foldersCaption": "Proposed folders",
@@ -1292,7 +1292,7 @@
       "apps": {
         "title": "Reading apps",
         "intro": "Reading apps connect with OPDS, an open standard for sharing book catalogues. You add the server to an app once, then browse, download and read from inside the app.",
-        "link": "Find each library's addresses and QR code on Libraries",
+        "link": "Find the catalogue address and QR code in Settings",
         "items": {
           "v2": {
             "term": "OPDS 2.0 address",

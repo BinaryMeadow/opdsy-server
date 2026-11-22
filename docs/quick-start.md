@@ -50,7 +50,7 @@ On the **Users** screen, select your user name and create an app password for ea
 - the address `http://<server address>:8080/opds/v2` for OPDS 2.0 apps such as [OPDSy](https://binarymeadow.com/apps/opdsy/) and Thorium, or `http://<server address>:8080/opds/v1.2` for OPDS 1.2 apps such as KOReader;
 - your user name and the app password.
 
-With OPDSy you can scan the QR code on the library's screen instead of typing the address. [Adding the server to reading apps](clients.md) has steps for each app.
+With OPDSy you can scan the QR code under **Connect a reading app** in **Settings** instead of typing the address. [Adding the server to reading apps](clients.md) has steps for each app.
 
 ## Next steps
 
