@@ -35,7 +35,7 @@
   padding-block: 0;
   padding-inline: calc(var(--space-3) + 26px) var(--space-3);
   border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -52,7 +52,7 @@
   min-block-size: var(--target-size);
   padding-inline: var(--space-3);
   border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
@@ -62,7 +62,7 @@
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
 }
 
 .segment {
@@ -72,7 +72,7 @@
   min-block-size: 36px;
   padding-inline: var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control-inner);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
@@ -117,7 +117,7 @@
   min-block-size: 32px;
   padding-inline: var(--space-3) var(--space-2);
   border: 1px solid var(--color-accent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--color-accent-tint);
   color: var(--color-text);
   font: inherit;
@@ -320,7 +320,7 @@
   gap: var(--space-1);
   padding-inline: var(--space-3) var(--space-1);
   border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
 }
 
 .memberships a {

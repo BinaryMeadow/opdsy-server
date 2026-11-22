@@ -138,6 +138,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- Buttons, dropdowns, search boxes and chips have slightly rounded corners that match the icon boxes, instead of fully round ends.
+- On a book's page in the web library, the top of the cover now lines up with the title on wide screens, however long the description is.
 - The About page also covers reading apps and their addresses, users and access, how books are found, online metadata and your data, and shows how long the server has been running.
 - The browse page shows its filters in a bar above the results instead of a side panel, so the books use the full width. Each filter, including read status, is a menu that shows the chosen value. The author, series and tag menus have a search box that looks through the whole library, not only the most common values, using the new `GET /api/library/facets/{kind}`.
 

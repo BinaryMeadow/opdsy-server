@@ -9,6 +9,8 @@
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-pill: 999px;
+  --radius-control: var(--radius-sm);
+  --radius-control-inner: 6px;
   --content-max-width: 640px;
   --page-max-width: 1120px;
   --target-size: 44px;

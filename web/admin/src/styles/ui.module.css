@@ -154,7 +154,7 @@
   padding-block: var(--space-2);
   padding-inline: 18px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--color-surface-alt);
   color: var(--color-text);
   font-size: 14px;
@@ -563,13 +563,14 @@ textarea.input {
   gap: var(--space-1);
   padding: var(--space-1);
   border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--color-surface-alt);
 }
 
 .tab {
   composes: button;
   border-color: transparent;
+  border-radius: var(--radius-control-inner);
   background: transparent;
 }
 
