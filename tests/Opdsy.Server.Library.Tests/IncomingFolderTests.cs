@@ -67,6 +67,34 @@ public sealed class IncomingFolderTests
         Assert.Null(await service.CheckNowAsync(libraryId + 100, Ct));
     }
 
+    [Theory]
+    [InlineData("Pdfs")]
+    [InlineData("Books")]
+    [InlineData("Comics")]
+    public async Task Pdfs_are_filed_by_their_metadata_or_file_name(string kind)
+    {
+        await using var harness = await LibraryHarness.CreateAsync(s =>
+        {
+            s["Opdsy:Libraries:0:Name"] = "Managed";
+            s["Opdsy:Libraries:0:Mode"] = "Managed";
+            s["Opdsy:Libraries:0:Kind"] = kind;
+            s["Opdsy:Libraries:0:Template"] = "{author}/{title}";
+            s["Opdsy:Libraries:0:Incoming"] = "../incoming";
+        });
+        var libraryId = await harness.SynchroniseAsync();
+        var service = harness.Services.GetRequiredService<IncomingFolderService>();
+        var incoming = Path.Combine(harness.Scratch, "incoming");
+        new PdfBuilder { Title = "Field Guide", Author = "Ada Writer" }.WriteTo(Path.Combine(incoming, "scan-001.pdf"));
+        new PdfBuilder { Title = null, Author = null }.WriteTo(Path.Combine(incoming, "Tax Return 2024.pdf"));
+
+        var status = await service.CheckNowAsync(libraryId, Ct);
+
+        Assert.Equal(2, status!.Filed);
+        Assert.Empty(status.Waiting);
+        Assert.True(File.Exists(harness.Book("Ada Writer/Field Guide.pdf")));
+        Assert.True(File.Exists(harness.Book("Unknown author/Tax Return 2024.pdf")));
+    }
+
     [Fact]
     public void An_incoming_folder_inside_a_library_or_shared_by_two_libraries_is_refused()
     {
