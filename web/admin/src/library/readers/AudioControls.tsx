@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cx, formatDuration } from '../../components/format';
+import { formatDuration } from '../../components/format';
 import { Icon } from '../../components/Icon';
-import styles from './reader.module.css';
-import { ReaderButton } from './ReaderShell';
+import styles from './audio.module.css';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -18,28 +17,36 @@ export function AudioTransport({ playing, onSeek, onToggle }: TransportProps): R
   const { t } = useTranslation();
   return (
     <div className={styles.transport}>
-      <ReaderButton
-        icon="skip-back"
-        label={t('library.reader.back30')}
+      <button
+        type="button"
+        className={styles.skip}
+        aria-label={t('library.reader.back30')}
+        title={t('library.reader.back30')}
         onClick={() => {
           onSeek(-30);
         }}
-      />
+      >
+        <Icon name="skip-back" size={24} />
+      </button>
       <button
         type="button"
-        className={cx(styles.tool, styles.play)}
+        className={styles.play}
         aria-label={playing ? t('library.reader.pause') : t('library.reader.play')}
         onClick={onToggle}
       >
-        <Icon name={playing ? 'pause' : 'play'} size={28} />
+        <Icon name={playing ? 'pause' : 'play'} size={36} />
       </button>
-      <ReaderButton
-        icon="skip-forward"
-        label={t('library.reader.forward30')}
+      <button
+        type="button"
+        className={styles.skip}
+        aria-label={t('library.reader.forward30')}
+        title={t('library.reader.forward30')}
         onClick={() => {
           onSeek(30);
         }}
-      />
+      >
+        <Icon name="skip-forward" size={24} />
+      </button>
     </div>
   );
 }
@@ -71,7 +78,7 @@ export function SpeedPicker({ speed, onSpeed, elapsed, total }: SpeedPickerProps
           </option>
         ))}
       </select>
-      <span className={styles.pageLabel}>
+      <span className={styles.total}>
         {t('library.reader.elapsed', {
           elapsed: formatDuration(elapsed),
           total: formatDuration(total),

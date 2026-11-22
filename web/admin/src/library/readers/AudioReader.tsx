@@ -5,10 +5,12 @@ import { publicationPath } from '../api';
 import type { AudioPoint, ProgressionDocument } from '../progression';
 import { audioPoint, audioPosition } from '../progression';
 import type { WebAudiobook } from '../types';
-import styles from './reader.module.css';
+import { cx } from '../../components/format';
+import styles from './audio.module.css';
 import { ReaderShell } from './ReaderShell';
 import { AudioContents } from './AudioContents';
-import { AudioTransport, SpeedPicker } from './AudioControls';
+import { segmentAt, trackAt } from './audioSegments';
+import { AudioStage } from './AudioStage';
 import { useMediaSession } from './useMediaSession';
 import { usePreference } from './usePreference';
 import { useProgressionSaver } from './useProgressionSaver';
@@ -59,6 +61,7 @@ function useAudioControls(audioRef: RefObject<HTMLAudioElement | null>): {
 interface AudioEventsInput {
   point: AudioPoint;
   setPoint: (point: AudioPoint) => void;
+  setClock: (time: number) => void;
   tracks: readonly { duration: number }[];
   speed: number;
   resumeRef: RefObject<number | null>;
@@ -72,7 +75,8 @@ type AudioHandler = (event: SyntheticEvent<HTMLAudioElement>) => void;
 function useAudioEvents(
   input: AudioEventsInput,
 ): Record<'onLoadedMetadata' | 'onTimeUpdate' | 'onPause' | 'onPlay' | 'onEnded', AudioHandler> {
-  const { point, setPoint, tracks, speed, resumeRef, autoplayRef, choose, setPlaying } = input;
+  const { point, setPoint, setClock, tracks, speed, resumeRef, autoplayRef, choose, setPlaying } =
+    input;
   return {
     onLoadedMetadata: (event) => {
       const element = event.currentTarget;
@@ -88,7 +92,11 @@ function useAudioEvents(
     },
     onTimeUpdate: (event) => {
       const time = event.currentTarget.currentTime;
-      if (resumeRef.current === null && Math.abs(time - point.time) >= 5) {
+      if (resumeRef.current !== null) {
+        return;
+      }
+      setClock(time);
+      if (Math.abs(time - point.time) >= 5) {
         setPoint({ track: point.track, time });
       }
     },
@@ -158,7 +166,12 @@ function useAudioModel(
     () => book.tracks.map((track) => ({ ...track, href: trackHref(publicationId, track.fileId) })),
     [book.tracks, publicationId],
   );
-  const [point, setPoint] = useState<AudioPoint>(() => audioPoint(initial, tracks));
+  const [point, setPointState] = useState<AudioPoint>(() => audioPoint(initial, tracks));
+  const [clock, setClock] = useState(point.time);
+  const setPoint = useCallback((next: AudioPoint) => {
+    setPointState(next);
+    setClock(next.time);
+  }, []);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = usePreference<number>('audio.speed', 1);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -168,6 +181,8 @@ function useAudioModel(
     tracks,
     point,
     setPoint,
+    clock,
+    setClock,
     playing,
     setPlaying,
     speed,
@@ -197,6 +212,13 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
     autoplayRef,
   });
   const events = useAudioEvents({ ...model, choose });
+  const seekTo = useCallback(
+    (absolute: number) => {
+      const index = trackAt(book, absolute);
+      choose(index, absolute - (tracks[index]?.start ?? 0), playing);
+    },
+    [book, choose, playing, tracks],
+  );
   useMediaSession({ title, author, cover, playing, onToggle: toggle, onSeek: seek, onTrack: step });
 
   useEffect(() => {
@@ -208,43 +230,49 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
   useEffect(() => {
     save(audioPosition(point, tracks));
   }, [save, point, tracks]);
-  return { ...model, track, source, seek, toggle, choose, events };
+  return { ...model, track, source, seek, seekTo, toggle, choose, events };
 }
 
 export function AudioReader(props: AudioReaderProps): ReactNode {
-  const { publicationId, title, cover, book } = props;
+  const { publicationId, title, author, cover, book } = props;
   const { t } = useTranslation();
   const player = useAudioPlayer(props);
-  const { tracks, point, playing, speed, setSpeed, audioRef, track, source } = player;
-  const absolute = (track?.start ?? 0) + point.time;
+  const { tracks, point, clock, playing, track, audioRef, source, events } = player;
+  const absolute = (track?.start ?? 0) + clock;
   const progress = book.duration > 0 ? absolute / book.duration : 0;
+  const segment = segmentAt(book, point.track, absolute);
+  const heading =
+    segment.title ?? t('library.reader.track', { number: point.track + 1, count: tracks.length });
   return (
     <ReaderShell publicationId={publicationId} title={title} progress={progress}>
-      <div className={styles.audio}>
-        {cover === null ? null : <img className={styles.audioCover} src={cover} alt="" />}
-        <p className={styles.audioTrack}>
-          {track?.title ??
-            t('library.reader.track', { number: point.track + 1, count: tracks.length })}
-        </p>
-        <audio
-          ref={audioRef}
-          src={source}
-          className={styles.audioElement}
-          controls
-          preload="metadata"
-          {...player.events}
-        >
-          <track kind="captions" />
-        </audio>
-        <AudioTransport playing={playing} onSeek={player.seek} onToggle={player.toggle} />
-        <SpeedPicker speed={speed} onSpeed={setSpeed} elapsed={absolute} total={book.duration} />
-        <AudioContents
-          book={book}
-          current={point.track}
+      <div className={cx(styles.player, playing && styles.playing)}>
+        <AudioStage
+          cover={cover}
+          title={title}
+          author={author}
+          heading={heading}
+          playing={playing}
+          segment={segment}
           absolute={absolute}
-          onChoose={player.choose}
-        />
+          duration={book.duration}
+          speed={player.speed}
+          onSpeed={player.setSpeed}
+          onSeekTo={player.seekTo}
+          onSeek={player.seek}
+          onToggle={player.toggle}
+        >
+          <AudioContents
+            book={book}
+            current={point.track}
+            absolute={absolute}
+            playing={playing}
+            onChoose={player.choose}
+          />
+        </AudioStage>
       </div>
+      <audio ref={audioRef} src={source} preload="metadata" {...events}>
+        <track kind="captions" />
+      </audio>
     </ReaderShell>
   );
 }

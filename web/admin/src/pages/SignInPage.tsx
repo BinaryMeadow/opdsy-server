@@ -113,7 +113,10 @@ export function SignInPage({ area }: SignInPageProps): ReactNode {
             />
           )}
         </Field>
-        <Field label={t('signIn.password')}>
+        <Field
+          label={t('signIn.password')}
+          hint={area === 'library' ? t('signIn.passwordlessHint') : undefined}
+        >
           {({ id, describedBy }) => (
             <input
               id={id}

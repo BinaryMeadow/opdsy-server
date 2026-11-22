@@ -1,0 +1,72 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Icon } from '../../components/Icon';
+import styles from './audio.module.css';
+import { AudioTransport, SpeedPicker } from './AudioControls';
+import { AudioSeekBar } from './AudioSeekBar';
+import type { AudioSegment } from './audioSegments';
+import { Equaliser } from './Equaliser';
+
+export interface AudioStageProps {
+  cover: string | null;
+  title: string;
+  author: string;
+  heading: string;
+  playing: boolean;
+  segment: AudioSegment;
+  absolute: number;
+  duration: number;
+  speed: number;
+  onSpeed: (speed: number) => void;
+  onSeekTo: (absolute: number) => void;
+  onSeek: (delta: number) => void;
+  onToggle: () => void;
+  children?: ReactNode;
+}
+
+function Artwork({ cover }: { cover: string | null }): ReactNode {
+  return (
+    <div className={styles.art}>
+      <span className={styles.halo} aria-hidden="true" />
+      {cover === null ? (
+        <span className={styles.placeholder} aria-hidden="true">
+          <Icon name="headphones" size={96} />
+        </span>
+      ) : (
+        <img className={styles.cover} src={cover} alt="" />
+      )}
+    </div>
+  );
+}
+
+export function AudioStage(props: AudioStageProps): ReactNode {
+  const { t } = useTranslation();
+  const { playing } = props;
+  return (
+    <section className={styles.stage} aria-label={t('library.reader.nowPlaying')}>
+      <Artwork cover={props.cover} />
+      <div className={styles.console}>
+        <div className={styles.details}>
+          <p className={styles.status} aria-live="polite">
+            <Equaliser active={playing} large />
+            {playing ? t('library.reader.nowPlaying') : t('library.reader.paused')}
+          </p>
+          <p className={styles.heading}>{props.heading}</p>
+          <p className={styles.book}>
+            {props.heading === props.title ? null : <span>{props.title}</span>}
+            {props.author === '' ? null : <span className={styles.author}>{props.author}</span>}
+          </p>
+        </div>
+        <AudioSeekBar segment={props.segment} absolute={props.absolute} onSeek={props.onSeekTo} />
+        <AudioTransport playing={playing} onSeek={props.onSeek} onToggle={props.onToggle} />
+        <SpeedPicker
+          speed={props.speed}
+          onSpeed={props.onSpeed}
+          elapsed={props.absolute}
+          total={props.duration}
+        />
+        {props.children}
+      </div>
+    </section>
+  );
+}
