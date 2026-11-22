@@ -157,11 +157,26 @@ Each server has its own accounts, settings, backups and metrics. Behind a revers
 
 Releases are built locally with [`build/release.sh`](../build/release.sh) while the repository is private; the GitHub Actions workflows that will replace it are part of going public (plan task 12.8), which has not started.
 
-```sh
-build/release.sh 1.4.0 --dry-run
-```
+### Making a release
 
-The script:
+You need the .NET SDK, Node.js, Docker with the buildx plugin and an engine that can build `linux/amd64` and `linux/arm64`, and the GitHub CLI signed in with the `write:packages` scope (`gh auth refresh -h github.com -s write:packages,read:packages`).
+
+1. Merge the changes for the release into `main`, check it out and pull: `git switch main && git pull`.
+2. Choose the version with [Semantic Versioning](https://semver.org/): a new major version for breaking changes, minor for new features, patch for fixes only. Add `-rc.1` for a pre-release.
+3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.4.0] - <date>` and add a new empty `## [Unreleased]` above it.
+4. Commit the changelog and push it: `git commit -am "chore(release): 1.4.0" && git push`.
+5. Run the quality gate: `./verify.sh`.
+6. Build everything without publishing, and check the output in `artifacts/release/1.4.0/`: `build/release.sh 1.4.0 --dry-run`.
+7. Sign Docker in to the registry: `gh auth token | docker login ghcr.io -u <your GitHub user> --password-stdin`.
+8. Publish the image and push the tag: `build/release.sh 1.4.0 --publish`.
+9. Run the `gh release create` command the script prints last. It creates the GitHub release with the notes, archives, SBOM, provenance and checksums. Servers learn about new versions from this release, so do not skip it.
+10. Check the result: `docker buildx imagetools inspect ghcr.io/binarymeadow/opdsy-server:1.4.0` lists both platforms, and the release appears under the repository's **Releases**.
+
+Publishing also moves `latest` to the release. The next push to `main` that triggers the [latest image](#latest-image) workflow moves it on again.
+
+### What the release script does
+
+`build/release.sh <version>`:
 
 1. checks that the version is a semantic version and computes the image tags: the version, `major.minor` and `latest` (pre-releases get only the version tag);
 2. takes the release notes from the `## [1.4.0]` section of `CHANGELOG.md` (a dry run falls back to `[Unreleased]`);
@@ -179,3 +194,7 @@ Everything goes to `artifacts/release/<version>/`.
 **Publishing.** `--publish` works only from the official repository with a clean working tree and a `CHANGELOG.md` section for the version. It pushes a multi-platform image (`linux/amd64` and `linux/arm64`) to `ghcr.io/binarymeadow/opdsy-server` with buildx SBOM and provenance attestations, then creates and pushes an annotated `v<version>` tag and prints the `gh release create` command that uploads the artefacts. It refuses to publish with a buildx too old to create attestations. Tags and images are not signed yet.
 
 `THIRD-PARTY-NOTICES.md` is generated from the server's dependency manifest and the admin interface's lock file with `dotnet run build/third-party-notices.cs`. The quality gate fails when it is out of date, so run the command after changing a package.
+
+### Latest image
+
+Between releases, the [`Docker latest`](../.github/workflows/docker-latest.yml) workflow builds the image for `linux/amd64` and `linux/arm64` with the OPDSy branding, SBOM and provenance attestations, and pushes it to `ghcr.io/binarymeadow/opdsy-server` as `latest` and `sha-<commit>`. It runs on every push to `main` that changes the server, the admin interface, the Dockerfile or the dependencies, and can be started by hand from the Actions tab. Its version is `1.0.0-ci.<run number>`. It creates no git tag or release, and runs only in the official repository. The package's **Manage Actions access** setting must give this repository the **Write** role.
