@@ -88,7 +88,7 @@ export function AppPasswordsPanel({ userId }: { userId: number }): ReactNode {
           }
         }}
       >
-        <Field label={t('appPasswords.name')}>
+        <Field label={t('appPasswords.name')} info={t('info.appPassword')}>
           {({ id, describedBy }) => (
             <input
               id={id}

@@ -232,6 +232,12 @@
   min-inline-size: 0;
 }
 
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .label {
   font-size: 14px;
   font-weight: var(--font-heading-weight);
@@ -493,6 +499,16 @@ textarea.input {
   margin: 0 0 var(--space-2);
   font-weight: 600;
   min-inline-size: 0;
+}
+
+.guideCode {
+  display: block;
+  margin-block-end: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.guideText {
+  font-weight: 400;
 }
 
 @media (width >= 480px) {

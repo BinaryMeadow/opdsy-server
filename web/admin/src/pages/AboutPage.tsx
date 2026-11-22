@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useHealth } from '../api/system';
+import { formatDateTime } from '../components/format';
 import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
+import { GuideCards } from './AboutGuide';
 import { ChoosingCard, HybridCard, ModesCard, TemplatesCard } from './AboutModes';
 
 const WAYS = [
@@ -25,8 +27,13 @@ function ServerCard(): ReactNode {
             <dd>
               <code>{health.data.version}</code>
             </dd>
+            <dt>{t('about.server.running')}</dt>
+            <dd>{formatDateTime(health.data.startedAt)}</dd>
           </dl>
         )}
+        <p>
+          <Link to="/health">{t('about.server.health')}</Link>
+        </p>
       </div>
     </Card>
   );
@@ -59,6 +66,7 @@ export function AboutPage(): ReactNode {
   return (
     <Page icon="info" title={t('about.title')} description={t('about.description')}>
       <ServerCard />
+      <GuideCards />
       <ModesCard />
       <ChoosingCard />
       <AddingBooksCard />

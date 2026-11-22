@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import styles from '../styles/ui.module.css';
+import { InfoTip } from './InfoTip';
 
 interface FieldControlProps {
   id: string;
@@ -12,10 +13,15 @@ interface FieldProps {
   label: string;
   hint?: string | undefined;
   error?: string | undefined;
+  info?: string | undefined;
   children: (props: FieldControlProps) => ReactNode;
 }
 
-export function Field({ label, hint, error, children }: FieldProps): ReactNode {
+function LabelInfo({ label, info }: { label: string; info: string | undefined }): ReactNode {
+  return info === undefined ? null : <InfoTip label={label}>{info}</InfoTip>;
+}
+
+export function Field({ label, hint, error, info, children }: FieldProps): ReactNode {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -25,9 +31,12 @@ export function Field({ label, hint, error, children }: FieldProps): ReactNode {
       .join(' ') || undefined;
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>
-        {label}
-      </label>
+      <div className={styles.labelRow}>
+        <label className={styles.label} htmlFor={id}>
+          {label}
+        </label>
+        <LabelInfo label={label} info={info} />
+      </div>
       {children({ id, describedBy, invalid: error !== undefined })}
       {hint === undefined ? null : (
         <span id={hintId} className={styles.hint}>
@@ -49,9 +58,17 @@ interface CheckboxProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   hint?: string;
+  info?: string | undefined;
 }
 
-export function Checkbox({ label, checked, onChange, disabled, hint }: CheckboxProps): ReactNode {
+export function Checkbox({
+  label,
+  checked,
+  onChange,
+  disabled,
+  hint,
+  info,
+}: CheckboxProps): ReactNode {
   const id = useId();
   return (
     <div className={styles.field}>
@@ -67,6 +84,7 @@ export function Checkbox({ label, checked, onChange, disabled, hint }: CheckboxP
           }}
         />
         <label htmlFor={id}>{label}</label>
+        <LabelInfo label={label} info={info} />
       </div>
       {hint === undefined ? null : (
         <span id={`${id}-hint`} className={styles.hint}>

@@ -20,6 +20,7 @@ export function WebLibrarySettings({ settings }: { settings: Settings }): ReactN
       {save.isError ? <ErrorMessage error={save.error} /> : null}
       <Checkbox
         label={t('settings.webLibrary.enable')}
+        info={t('info.webLibrary')}
         hint={
           settings.webLibraryConfigured
             ? t('settings.webLibrary.hint')
@@ -63,6 +64,7 @@ export function ScanSettings({ settings }: { settings: Settings }): ReactNode {
       {save.isError ? <ErrorMessage error={save.error} /> : null}
       <Checkbox
         label={t('settings.watcher')}
+        info={t('info.watcher')}
         hint={t('settings.scanning.watcherHint')}
         checked={watcher}
         disabled={save.isPending}
@@ -80,6 +82,7 @@ export function ScanSettings({ settings }: { settings: Settings }): ReactNode {
       />
       <Field
         label={t('settings.scanning.frequency')}
+        info={t('info.frequency')}
         hint={t('settings.scanning.frequencyHint', {
           value: t(intervalLabelKey(settings.reconciliationDefault), {
             value: settings.reconciliationDefault,

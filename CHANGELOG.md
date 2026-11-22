@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Info buttons beside settings that need more explanation (library folder, type, patterns, incoming folder, folder template, access, role, scanning, web library, update checks, online metadata, app password names) open a short explanation.
 - **Fix match** on a book's page in the web library lets administrators search the online catalogues for one book, see each result with its cover, provider and match score, and apply it in one click. Result covers are served through the server by `GET /api/admin/publications/{id}/metadata/cover`, which only returns covers from the last search.
 - New books are checked for metadata suggestions after the scan that adds them, whether they were found by a scan, uploaded or filed from an incoming folder. Turn it off with **Check new books when they are added** on the Metadata screen (`metadata.suggestions.check-new`). When automatic filling is on, the check runs after it.
 - Collections scale to large libraries. A collection's **Add books** card filters by author and series as well as title, lets you tick books across pages and **Add selected**, and has **Add all matching books**, which adds every match on the server (`POST /api/admin/collections/{id}/items/matching`). The collection pickers on the book page and in the web library bulk bar now load 20 collections at a time with a **Find a collection** search, instead of only the first 100. `GET /api/admin/publications` also takes `author` and `series`.
@@ -133,6 +134,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The About page also covers reading apps and their addresses, users and access, how books are found, online metadata and your data, and shows how long the server has been running.
 - The browse page shows its filters in a bar above the results instead of a side panel, so the books use the full width. Each filter, including read status, is a menu that shows the chosen value. The author, series and tag menus have a search box that looks through the whole library, not only the most common values, using the new `GET /api/library/facets/{kind}`.
 
 - Home shelves scroll with back and forward arrows beside See all, like Plex, and no longer show a scrollbar. Touch and trackpad scrolling still work.

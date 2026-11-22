@@ -49,6 +49,7 @@ function UpdateSettings({ settings }: { settings: Settings }): ReactNode {
       {check.isError ? <ErrorMessage error={check.error} /> : null}
       <Checkbox
         label={t('updates.enable')}
+        info={t('info.updates')}
         hint={
           settings.updateChecksConfigured ? t('updates.hint') : t('updates.disabledByConfiguration')
         }

@@ -13,7 +13,7 @@ interface Props {
 export function IncomingField({ draft, onChange, disabled = false }: Props): ReactNode {
   const { t } = useTranslation();
   return (
-    <Field label={t('library.incoming')} hint={t('library.incomingHint')}>
+    <Field label={t('library.incoming')} hint={t('library.incomingHint')} info={t('info.incoming')}>
       {({ id, describedBy }) => (
         <input
           id={id}

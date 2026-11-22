@@ -56,7 +56,7 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
           />
         )}
       </Field>
-      <Field label={t('library.path')} hint={t('library.pathHint')}>
+      <Field label={t('library.path')} hint={t('library.pathHint')} info={t('info.libraryPath')}>
         {({ id, describedBy }) => (
           <input
             id={id}
@@ -72,7 +72,7 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
         )}
       </Field>
       <IncomingField draft={draft} onChange={onChange} disabled={disabled} />
-      <Field label={t('library.kind')} hint={t('library.kindHint')}>
+      <Field label={t('library.kind')} hint={t('library.kindHint')} info={t('info.libraryKind')}>
         {({ id, describedBy }) => (
           <select
             id={id}
@@ -92,7 +92,7 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
           </select>
         )}
       </Field>
-      <Field label={t('library.include')} hint={t('library.globHint')}>
+      <Field label={t('library.include')} hint={t('library.globHint')} info={t('info.globs')}>
         {({ id, describedBy }) => (
           <textarea
             id={id}
@@ -108,7 +108,7 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
           />
         )}
       </Field>
-      <Field label={t('library.exclude')} hint={t('library.globHint')}>
+      <Field label={t('library.exclude')} hint={t('library.globHint')} info={t('info.globs')}>
         {({ id, describedBy }) => (
           <textarea
             id={id}
@@ -221,7 +221,11 @@ export function OrganisationFields({ draft, onChange, disabled = false }: DraftP
       </fieldset>
       {draft.mode === 'Filesystem' ? null : (
         <>
-          <Field label={t('organisation.template')} hint={t('organisation.templateHint')}>
+          <Field
+            label={t('organisation.template')}
+            hint={t('organisation.templateHint')}
+            info={t('info.template')}
+          >
             {({ id, describedBy }) => (
               <input
                 id={id}

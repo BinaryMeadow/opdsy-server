@@ -30,6 +30,7 @@ function AccessForm({
       {save.isError ? <ErrorMessage error={save.error} /> : null}
       <Checkbox
         label={t('access.allowAnonymous')}
+        info={t('info.anonymous')}
         hint={t('access.allowAnonymousHint')}
         checked={draft.allowAnonymous}
         onChange={(allowAnonymous) => {
@@ -38,6 +39,7 @@ function AccessForm({
       />
       <Checkbox
         label={t('access.restricted')}
+        info={t('info.restricted')}
         hint={t('access.restrictedHint')}
         checked={draft.restricted}
         onChange={(restricted) => {

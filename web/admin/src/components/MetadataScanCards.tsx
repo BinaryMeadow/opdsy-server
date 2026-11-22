@@ -33,6 +33,7 @@ export function MetadataSettingsCard({ settings }: { settings: MetadataSettings 
         <p className={styles.muted}>{t('suggestions.settings.description')}</p>
         <Checkbox
           label={t('suggestions.settings.enabled')}
+          info={t('info.metadataOnline')}
           checked={settings.enabled}
           disabled={update.isPending}
           onChange={(enabled) => {

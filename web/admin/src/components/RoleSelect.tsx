@@ -15,7 +15,7 @@ export function RoleSelect({
 }): ReactNode {
   const { t } = useTranslation();
   return (
-    <Field label={t('users.role')} hint={t('users.roleHint')}>
+    <Field label={t('users.role')} hint={t('users.roleHint')} info={t('info.role')}>
       {({ id, describedBy }) => (
         <select
           id={id}

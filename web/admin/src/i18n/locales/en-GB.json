@@ -1126,10 +1126,12 @@
   },
   "about": {
     "title": "About",
-    "description": "How OPDSy Server organises your libraries and the ways to add books.",
+    "description": "What OPDSy Server does, how reading apps connect, who can read what, and how your libraries are organised.",
     "server": {
       "title": "OPDSy Server",
-      "intro": "OPDSy Server shares your books, comics, PDFs and audiobooks with reading apps over OPDS, and in a browser through the web library. It never changes the contents of your files."
+      "intro": "OPDSy Server shares your books, comics, PDFs and audiobooks with reading apps over OPDS, and in a browser through the web library. It never changes the contents of your files.",
+      "running": "Running since",
+      "health": "See server health"
     },
     "modes": {
       "title": "Organisation modes",
@@ -1239,6 +1241,142 @@
         }
       },
       "order": "Rules are tried in order and the first that applies wins. A book that no rule matches stays in its own folder."
+    },
+    "guide": {
+      "apps": {
+        "title": "Reading apps",
+        "intro": "Reading apps connect with OPDS, an open standard for sharing book catalogues. You add the server to an app once, then browse, download and read from inside the app.",
+        "link": "Find each library's addresses and QR code on Libraries",
+        "items": {
+          "v2": {
+            "term": "OPDS 2.0 address",
+            "text": "For newer apps such as OPDSy and Thorium.",
+            "info": "OPDS 2.0 is the newer version of the standard. It loads faster, shows richer details and keeps your reading position in step across devices. Use it whenever an app offers it."
+          },
+          "v12": {
+            "term": "OPDS 1.2 address",
+            "text": "For apps that only support the older version, such as KOReader."
+          },
+          "signIn": {
+            "term": "Signing in",
+            "text": "Use your user name and an app password, created on your user page under Users.",
+            "info": "An app password is a separate password for one app or device. Your account password stays private, and you can revoke one app password without signing out anything else."
+          }
+        }
+      },
+      "access": {
+        "title": "Users and access",
+        "intro": "Each person who reads has their own user, so their reading progress and access stay separate.",
+        "link": "Manage users",
+        "items": {
+          "readers": {
+            "term": "Readers",
+            "text": "Browse, read and download the libraries they can access, in reading apps and the web library."
+          },
+          "admins": {
+            "term": "Administrators",
+            "text": "Can also use these admin screens, and always see every library."
+          },
+          "libraries": {
+            "term": "Library access",
+            "text": "Every signed in user can read a library unless you limit it to selected users on the library's page. You can also let anyone read a library without signing in.",
+            "info": "Reading without signing in is meant for a trusted home network. Anyone who can reach the server can then browse and download that library, and their reading progress is not saved."
+          },
+          "limited": {
+            "term": "Users limited to chosen libraries",
+            "text": "On a user's page you can limit them to the libraries you tick, which suits a child's account."
+          },
+          "https": {
+            "term": "Passwords and HTTPS",
+            "text": "Passwords are accepted only over HTTPS, unless the server allows plain HTTP from your home network.",
+            "info": "HTTPS encrypts the connection, so nobody else on the network can read a password. Plain HTTP is allowed only from your own network, and only when the server is started with OPDSY_ALLOW_LOCAL_HTTP=true. Put the server behind a reverse proxy with HTTPS before you reach it from the internet."
+          }
+        }
+      },
+      "scanning": {
+        "title": "How books are found",
+        "intro": "OPDSy Server reads your files and builds a catalogue from their metadata. It never edits the files themselves.",
+        "link": "Go to Scans",
+        "items": {
+          "watcher": {
+            "term": "Watching folders",
+            "text": "New, changed and removed files are picked up within seconds."
+          },
+          "rescan": {
+            "term": "Full rescan",
+            "text": "Every library is checked on a schedule, every six hours unless you change it in Settings, to catch anything the watcher missed."
+          },
+          "manual": {
+            "term": "Manual scans",
+            "text": "Scan one library, or all of them, whenever you like from the Scans screen."
+          },
+          "attention": {
+            "term": "Files needing attention",
+            "text": "Files that have gone missing, could not be added or are out of date are listed on the Scans screen, so you can fix them."
+          }
+        }
+      },
+      "metadata": {
+        "title": "Online metadata",
+        "intro": "Book details come from the files first. Online catalogues can fill the gaps, such as a missing cover, description or series.",
+        "link": "Go to Metadata",
+        "items": {
+          "off": {
+            "term": "Off until you turn it on",
+            "text": "Nothing is sent anywhere until you turn on lookups and choose providers on the Metadata screen.",
+            "info": "Some providers, such as ComicVine and Hardcover, need a free API key from their website. Enter it on the Metadata screen."
+          },
+          "suggestions": {
+            "term": "Suggestions",
+            "text": "Matches are listed with a confidence level, and a book changes only when you accept one."
+          },
+          "fix": {
+            "term": "Fix match",
+            "text": "On a book's page in the web library, administrators can search the catalogues for that book and apply the right result."
+          },
+          "history": {
+            "term": "History",
+            "text": "Every change to a book's details is recorded, and you can restore an earlier version from the book's page under Publications."
+          }
+        }
+      },
+      "data": {
+        "title": "Your data",
+        "intro": "Your books and the server's own data are kept apart.",
+        "link": "Go to Backups and data",
+        "items": {
+          "config": {
+            "term": "Configuration folder",
+            "text": "Holds the database and settings, including users, reading progress and metadata edits.",
+            "info": "In Docker this is the /config volume. Back it up regularly, as it is the only place users, app passwords and reading progress are kept."
+          },
+          "books": {
+            "term": "Books folder",
+            "text": "Your books stay where they are. Only a Managed library moves files, and only the ones you upload or drop in its incoming folder."
+          },
+          "backups": {
+            "term": "Backups",
+            "text": "Download a copy of the database, or move your configuration to another server, from Backups and data."
+          }
+        }
+      }
     }
+  },
+  "info": {
+    "more": "More about {{name}}",
+    "libraryPath": "The books folder is chosen when the server starts, and is /books in Docker. Each library is a folder inside it. Two libraries cannot share a folder or sit one inside the other.",
+    "libraryKind": "Mixed imports every supported format. Books, Comics, Audiobooks and PDFs import only their own formats, so a stray PDF in a comics folder is ignored. The type also sets the library's icon.",
+    "globs": "Patterns match paths inside the library folder. * matches any characters within one folder or file name, and ** matches any number of folders. For example, **/*.epub matches every EPUB and Archive/** matches everything under Archive. A file that matches an exclude pattern is always left out, even if it matches an include pattern.",
+    "incoming": "Handy for saving downloads straight into one place. Files are moved only once they have finished copying. Anything that cannot be filed, such as an unsupported format, stays put and is listed on Upload content.",
+    "template": "Each placeholder is replaced with the book's details, and every / starts a new folder. {author}/{series}/{title} files Dune as Frank Herbert/Dune Chronicles/Dune. When a placeholder has no value, such as a book with no series, the fallback templates are tried in order. The About page has more examples.",
+    "anonymous": "Anyone who can reach the server can browse and download this library's books, in reading apps and the web library, without a user name or password. Reading progress is not saved for them. Leave this off if the server can be reached from the internet.",
+    "restricted": "Turn this on to choose exactly who can read this library, for example one meant only for adults. Administrators can always see every library.",
+    "role": "Readers can browse, read and download the libraries they have access to, and their reading progress is saved. Administrators can also change libraries, users, metadata and settings, and can see every library.",
+    "watcher": "When on, new, changed and removed files are picked up within seconds. Network shares, and Docker on a Mac or Windows computer, often do not report changes, so the full rescan catches anything missed.",
+    "frequency": "A full rescan walks through every library folder and catches any change the watcher missed. Never means books are found only by the watcher, uploads, the incoming folder and scans you start on the Scans screen.",
+    "metadataOnline": "The server asks the online catalogues you turn on about your books, sending only details such as the title and author. Results are listed as suggestions, and a book changes only when you apply one.",
+    "appPassword": "Give each reading app or device its own app password, so if a phone is lost you can revoke just that one and the others keep working. The name is only a label to tell them apart, such as Kobo or Sam's phone.",
+    "webLibrary": "The web library lets users browse and read in a browser at /library. Turning it off leaves reading apps and these admin screens working as before.",
+    "updates": "Once a day the server asks GitHub for the latest release and shows a notice if there is a newer version. Nothing is downloaded or installed for you, and nothing about your library is sent."
   }
 }
