@@ -26,6 +26,18 @@ internal static class ProgressionHandlers
             : new EmptyProgressionResult();
     }
 
+    public static async Task<IResult> DeleteAsync(int id, CatalogueQueries queries, ProgressionStore store, CancellationToken cancellationToken)
+    {
+        var target = await ResolveAsync(id, queries, cancellationToken);
+        if (target.Error is not null)
+        {
+            return target.Error;
+        }
+
+        await store.DeleteAsync(target.UserId, id, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
     public static async Task<IResult> PutAsync(
         HttpContext context,
         int id,

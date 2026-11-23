@@ -179,21 +179,30 @@ function BrowseResults({ results, view, selection, hasFolders }: ResultsProps): 
   );
 }
 
-export function BrowsePage(): ReactNode {
-  const { t } = useTranslation();
-  const [params, setParams] = useSearchParams();
-  const state = parseBrowse(params);
-  const skip = (state.page - 1) * PAGE_SIZE;
+function useBrowseResults(state: BrowseState, skip: number) {
   const folderView = useFolderView(state);
   const results = useBrowse(state, skip, PAGE_SIZE, {
     direct: folderView.browsing,
     enabled: folderView.ready,
   });
-  const folderCount = folderView.browsing
-    ? folderView.folders.reduce((sum, folder) => sum + folder.count, 0)
-    : 0;
-  const hasFolders = folderView.browsing && folderView.folders.length > 0;
-  const total = results.data === undefined ? undefined : results.data.total + folderCount;
+  const folders = folderView.browsing ? folderView.folders : [];
+  const folderCount = folders.reduce((sum, folder) => sum + folder.count, 0);
+  const items = results.data?.items ?? [];
+  return {
+    folderView,
+    results,
+    hasFolders: folders.length > 0,
+    total: results.data === undefined ? undefined : results.data.total + folderCount,
+    covers: [...items.map((card) => card.cover), ...folders.map((folder) => folder.cover)],
+  };
+}
+
+export function BrowsePage(): ReactNode {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const state = parseBrowse(params);
+  const skip = (state.page - 1) * PAGE_SIZE;
+  const { folderView, results, hasFolders, total, covers } = useBrowseResults(state, skip);
   const facets = useFacets(state);
   const session = useSession();
   const admin = isAdmin(session.data);
@@ -209,12 +218,7 @@ export function BrowsePage(): ReactNode {
   const selectable = admin && state.view === 'table';
   return (
     <LibraryPage title={t('library.browse.title')}>
-      <RandomBackdrop
-        covers={[
-          ...(results.data?.items ?? []).map((card) => card.cover),
-          ...(hasFolders ? folderView.folders.map((folder) => folder.cover) : []),
-        ]}
-      />
+      <RandomBackdrop covers={covers} />
       <BrowseToolbar
         state={state}
         total={total}

@@ -17,6 +17,9 @@ internal sealed partial class ProgressionStore(OpdsyDbContext db, TimeProvider t
     public Task<ReadingProgress?> GetAsync(int userId, int publicationId, CancellationToken cancellationToken) =>
         db.ReadingProgress.AsNoTracking().FirstOrDefaultAsync(r => r.UserId == userId && r.PublicationId == publicationId, cancellationToken);
 
+    public Task<int> DeleteAsync(int userId, int publicationId, CancellationToken cancellationToken) =>
+        db.ReadingProgress.Where(r => r.UserId == userId && r.PublicationId == publicationId).ExecuteDeleteAsync(cancellationToken);
+
     public async Task<int?> PageCountAsync(int publicationId, int? declared, CancellationToken cancellationToken)
     {
         if (declared is > 0)

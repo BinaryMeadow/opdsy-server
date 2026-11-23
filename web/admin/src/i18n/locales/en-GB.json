@@ -388,6 +388,8 @@
       "listen": "Listen",
       "readPdf": "Open PDF",
       "resume": "Resume",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
       "download": "Download",
       "downloadFile": "Download {{name}}",
       "progress": "{{percent}}% read, last opened {{date}}",

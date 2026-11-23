@@ -1,5 +1,5 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { ApiError, api } from '../api/client';
 import { formatLabel } from './formats';
 import type { ProgressionDocument } from './progression';
@@ -192,5 +192,18 @@ export function useProgression(id: number): UseQueryResult<ProgressionDocument |
     queryFn: () => readProgression(id),
     staleTime: 0,
     gcTime: 0,
+  });
+}
+
+export function useMarkProgress(
+  id: number,
+): UseMutationResult<unknown, Error, ProgressionDocument | null> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (document: ProgressionDocument | null) =>
+      document === null
+        ? api.delete(publicationPath(id, '/progression'))
+        : api.put(publicationPath(id, '/progression'), document),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['library'] }),
   });
 }

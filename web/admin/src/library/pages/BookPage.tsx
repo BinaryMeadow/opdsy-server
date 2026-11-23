@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isAdmin, useSession } from '../../api/session';
-import { QueryState } from '../../components/Feedback';
+import { ErrorMessage, QueryState } from '../../components/Feedback';
 import { formatBytes, formatDate, formatDuration } from '../../components/format';
 import { BookDescription } from '../BookDescription';
 import { Icon } from '../../components/Icon';
@@ -10,10 +10,11 @@ import ui from '../../styles/ui.module.css';
 import { AddToCollection } from '../AddToCollection';
 import { Backdrop } from '../Backdrop';
 import { FixMatch } from '../FixMatch';
-import { publicationPath, usePublication } from '../api';
+import { publicationPath, useMarkProgress, usePublication } from '../api';
 import styles from '../book.module.css';
 import { Cover, Shelf } from '../Cards';
 import { formatLabel } from '../formats';
+import { deviceId, toDocument } from '../progression';
 import { LibraryPage } from '../LibraryPage';
 import type { WebPublicationDetail, WebReaders } from '../types';
 import { BookFacts, BookTags } from './BookFacts';
@@ -45,6 +46,48 @@ function ReadButtons({ detail }: { detail: WebPublicationDetail }): ReactNode {
           {index === 0 && resume ? t('library.book.resume') : labels[kind]}
         </Link>
       ))}
+    </>
+  );
+}
+
+function MarkProgress({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  const mark = useMarkProgress(detail.card.id);
+  const progress = detail.card.progress;
+  return (
+    <>
+      {progress?.finished === true ? null : (
+        <button
+          type="button"
+          className={ui.button}
+          disabled={mark.isPending}
+          onClick={() => {
+            mark.mutate(
+              toDocument(
+                { progression: 1 },
+                { id: deviceId(), name: t('library.reader.deviceName') },
+              ),
+            );
+          }}
+        >
+          <Icon name="check" size={18} />
+          {t('library.book.markRead')}
+        </button>
+      )}
+      {progress === null ? null : (
+        <button
+          type="button"
+          className={ui.button}
+          disabled={mark.isPending}
+          onClick={() => {
+            mark.mutate(null);
+          }}
+        >
+          <Icon name="retry" size={18} />
+          {t('library.book.markUnread')}
+        </button>
+      )}
+      {mark.isError ? <ErrorMessage error={mark.error} /> : null}
     </>
   );
 }
@@ -150,6 +193,7 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
         {card.unavailable ? <p className={ui.notice}>{t('library.book.unavailable')}</p> : null}
         <div className={styles.actions}>
           <ReadButtons detail={detail} />
+          <MarkProgress detail={detail} />
           {admin ? (
             <>
               <a className={ui.button} href={`/admin/publications/${String(card.id)}`}>
@@ -171,6 +215,38 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
   );
 }
 
+function Collections({
+  detail,
+  admin,
+}: {
+  detail: WebPublicationDetail;
+  admin: boolean;
+}): ReactNode {
+  const { t } = useTranslation();
+  if (!admin && detail.collections.length === 0) {
+    return null;
+  }
+  return (
+    <section className={styles.panel} aria-labelledby="book-collections">
+      <h2 id="book-collections">{t('library.book.collections')}</h2>
+      {admin ? (
+        <AddToCollection
+          publicationId={detail.card.id}
+          collectionHref={(id) => `/library/collections/${String(id)}`}
+        />
+      ) : (
+        <ul className={styles.links}>
+          {detail.collections.map((collection) => (
+            <li key={collection.id}>
+              <Link to={`/collections/${String(collection.id)}`}>{collection.name}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const { t } = useTranslation();
   const admin = isAdmin(useSession().data);
@@ -180,35 +256,17 @@ function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
       <Backdrop src={detail.card.cover} />
       <Hero detail={detail} admin={admin} />
       <div className={styles.columns}>
-        <section className={styles.panel} aria-labelledby="book-details">
-          <h2 id="book-details">{t('library.book.details')}</h2>
-          <BookFacts detail={detail} />
-        </section>
         <div className={styles.stack}>
-          <section className={styles.panel} aria-labelledby="book-files">
-            <h2 id="book-files">{t('library.book.files')}</h2>
-            <Files detail={detail} />
+          <section className={styles.panel} aria-labelledby="book-details">
+            <h2 id="book-details">{t('library.book.details')}</h2>
+            <BookFacts detail={detail} />
           </section>
-          {admin || detail.collections.length > 0 ? (
-            <section className={styles.panel} aria-labelledby="book-collections">
-              <h2 id="book-collections">{t('library.book.collections')}</h2>
-              {admin ? (
-                <AddToCollection
-                  publicationId={detail.card.id}
-                  collectionHref={(id) => `/library/collections/${String(id)}`}
-                />
-              ) : (
-                <ul className={styles.links}>
-                  {detail.collections.map((collection) => (
-                    <li key={collection.id}>
-                      <Link to={`/collections/${String(collection.id)}`}>{collection.name}</Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ) : null}
+          <Collections detail={detail} admin={admin} />
         </div>
+        <section className={styles.panel} aria-labelledby="book-files">
+          <h2 id="book-files">{t('library.book.files')}</h2>
+          <Files detail={detail} />
+        </section>
       </div>
       {series !== null && detail.seriesItems.length > 1 ? (
         <Shelf

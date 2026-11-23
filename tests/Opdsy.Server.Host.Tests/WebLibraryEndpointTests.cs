@@ -107,6 +107,27 @@ public sealed class WebLibraryEndpointTests
         using var reading = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?status=reading"), Token));
         var card = Assert.Single(reading.RootElement.GetProperty("items").EnumerateArray());
         Assert.Equal(0.4, card.GetProperty("progress").GetProperty("progression").GetDouble());
+
+        var finished = JsonSerializer.Serialize(new
+        {
+            modified = DateTimeOffset.UtcNow.ToString("O"),
+            device = new { id = "urn:opdsy:web:test", name = "Web" },
+            progression = 1,
+        });
+        using var finishedContent = new StringContent(finished, Encoding.UTF8, "application/json");
+        using var markedRead = await reader.PutAsync(Path($"/api/library/publications/{dune}/progression"), finishedContent, Token);
+        Assert.Equal(HttpStatusCode.OK, markedRead.StatusCode);
+        using var read = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?status=read"), Token));
+        Assert.True(Assert.Single(read.RootElement.GetProperty("items").EnumerateArray()).GetProperty("progress").GetProperty("finished").GetBoolean());
+
+        using var markedUnread = await reader.DeleteAsync(Path($"/api/library/publications/{dune}/progression"), Token);
+        Assert.Equal(HttpStatusCode.NoContent, markedUnread.StatusCode);
+        using var cleared = await reader.GetAsync(Path($"/api/library/publications/{dune}/progression"), Token);
+        Assert.Empty(await cleared.Content.ReadAsByteArrayAsync(Token));
+        using var unread = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?status=unread"), Token));
+        Assert.Contains(unread.RootElement.GetProperty("items").EnumerateArray(), item => item.GetProperty("id").GetInt32() == dune);
+        using var stillReading = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?status=reading"), Token));
+        Assert.Empty(stillReading.RootElement.GetProperty("items").EnumerateArray());
     }
 
     [Fact]
