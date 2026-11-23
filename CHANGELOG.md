@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.0.12] - 2026-11-23
+
+### Added
+
+- Book pages in the web library have **Mark as read** and **Mark as unread** buttons, matching the OPDSy app. Marking a book unread clears its reading progress through a new `DELETE /api/library/publications/{id}/progression` endpoint.
+
+### Changed
+
+- The cover and thumbnail cache limit (`Opdsy__Cache__SizeLimitMegabytes`) defaults to 4096 MB instead of 1024 MB, so larger libraries keep all their covers cached.
+- On the book page in the web library, Collections sits under Details, so a long list of files no longer pushes it down the page.
+
+### Fixed
+
+- Folder names are no longer used as authors. A book without an embedded author now only takes one from an "Author - Title" filename, so folders such as series or "Single Issue" no longer appear in the OPDS and web Authors lists. The next scan re-reads every book once to remove the old entries; manual metadata edits are kept.
+- Browsing large PDF comic libraries is much faster. PDF covers are now saved as JPEG instead of lossless PNG, which makes each cover about six times smaller and scanning about four times faster. Previously the covers overflowed the cover cache, so thumbnails were evicted and each card rendered its PDF again. On a 1,409 comic test library, the first load of 60 cards went from 10.6 seconds to 54 milliseconds.
+- Card thumbnails for covers stored as PNG with an unused alpha channel are now JPEG, which makes them several times smaller and speeds up browsing large comic libraries. Existing thumbnails are re-encoded in the background shortly after start-up, and a regenerated cover now records its new format so it keeps loading.
+
 ## [2.0.8] - 2026-11-22
 
 ### Changed
