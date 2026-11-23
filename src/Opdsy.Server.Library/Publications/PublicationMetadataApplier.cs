@@ -44,9 +44,9 @@ public static class PublicationMetadataApplier
     private static async Task ApplyContributorsAsync(OpdsyDbContext db, Publication publication, IReadOnlyList<BookContributor> contributors, CancellationToken cancellationToken)
     {
         var desired = contributors
-            .Select(c => c with { Name = Limit(c.Name) ?? "" })
+            .SelectMany(c => ContributorNames.Split(c.Name).Select(n => c with { Name = Limit(n) ?? "", SortAs = n == c.Name.Trim() ? c.SortAs : null }))
             .Where(c => c.Name.Length > 0)
-            .DistinctBy(c => (c.Name, c.Role))
+            .DistinctBy(c => (ContributorNames.Key(c.Name), c.Role))
             .ToList();
 
         var links = new List<(Contributor Contributor, string Role, int Position)>();
@@ -101,7 +101,8 @@ public static class PublicationMetadataApplier
 
     private static async Task<Contributor> ContributorAsync(OpdsyDbContext db, BookContributor value, CancellationToken cancellationToken)
     {
-        var contributor = db.Contributors.Local.FirstOrDefault(c => c.Name == value.Name)
+        var contributor = await SimilarContributorAsync(db, value.Name, cancellationToken)
+            ?? db.Contributors.Local.FirstOrDefault(c => c.Name == value.Name)
             ?? await db.Contributors.FirstOrDefaultAsync(c => c.Name == value.Name, cancellationToken);
         if (contributor is null)
         {
@@ -111,6 +112,20 @@ public static class PublicationMetadataApplier
 
         contributor.SortAs ??= Limit(value.SortAs);
         return contributor;
+    }
+
+    private static async Task<Contributor?> SimilarContributorAsync(OpdsyDbContext db, string name, CancellationToken cancellationToken)
+    {
+        var key = ContributorNames.Key(name);
+        var surname = ContributorNames.Surname(name);
+        if (key.Length == 0 || surname is null)
+        {
+            return null;
+        }
+
+        var candidates = await db.Contributors.Where(c => c.Name.Contains(surname)).OrderBy(c => c.Id).Take(500).ToListAsync(cancellationToken);
+        return candidates.Find(c => ContributorNames.Key(c.Name) == key)
+            ?? db.Contributors.Local.Where(c => c.Id == 0).FirstOrDefault(c => ContributorNames.Key(c.Name) == key);
     }
 
     private static async Task<Series> SeriesAsync(OpdsyDbContext db, string name, CancellationToken cancellationToken)

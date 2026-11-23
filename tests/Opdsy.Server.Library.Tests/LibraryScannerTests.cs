@@ -43,6 +43,33 @@ public sealed class LibraryScannerTests
     }
 
     [Fact]
+    public async Task Combined_and_variant_author_names_resolve_to_one_contributor_each()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        var first = EpubBuilder.Epub3();
+        first.Title = "Stone";
+        first.Authors.Clear();
+        first.Authors.Add(new EpubAuthor("J. K. Rowling"));
+        harness.AddBook("a/Stone.epub", first);
+        await harness.ScanAsync();
+
+        var second = EpubBuilder.Epub3();
+        second.Title = "Chamber";
+        second.Authors.Clear();
+        second.Authors.Add(new EpubAuthor("J. K. Rowling"));
+        second.Authors.Add(new EpubAuthor("J.K. Rowling, Mary GrandPré"));
+        harness.AddBook("b/Chamber.epub", second);
+        await harness.ScanAsync();
+
+        var publications = await harness.PublicationsAsync();
+        var chamber = publications.Single(p => p.Title == "Chamber");
+        Assert.Equal(["J. K. Rowling", "Mary GrandPré"], chamber.Contributors.OrderBy(c => c.Position).Select(c => c.Contributor!.Name));
+        Assert.Equal(
+            publications.Single(p => p.Title == "Stone").Contributors.Single().ContributorId,
+            chamber.Contributors.OrderBy(c => c.Position).First().ContributorId);
+    }
+
+    [Fact]
     public async Task Rescan_without_changes_is_stable()
     {
         await using var harness = await LibraryHarness.CreateAsync();

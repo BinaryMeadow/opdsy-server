@@ -12,8 +12,8 @@ public sealed record ExtractedBook(string MediaType, BookMetadata Metadata, byte
 
 public sealed partial class BookExtractor(BookReaderRegistry readers, IOptions<LibraryOptions> options, ILogger<BookExtractor> logger)
 {
-    public const int CurrentExtractionVersion = 10;
-    public const int BaseExtractionVersion = 9;
+    public const int CurrentExtractionVersion = 12;
+    public const int BaseExtractionVersion = 11;
     public const int MaxErrorLength = 500;
 
     public bool IsSupported(string relativePath) => readers.IsSupported(relativePath);
