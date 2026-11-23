@@ -463,6 +463,10 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Equal(0, noneSuggested.RootElement.GetProperty("total").GetInt32());
         using var edited = await JsonAsync(await admin.GetAsync(Path("/api/admin/publications?status=edited"), Token));
         Assert.Equal(hobbit, Assert.Single(edited.RootElement.GetProperty("items").EnumerateArray()).GetProperty("id").GetInt32());
+
+        await RunSuggestionScanAsync(admin);
+        using var rescanned = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
+        Assert.Equal(0, rescanned.RootElement.GetProperty("total").GetInt32());
     }
 
     [Fact]

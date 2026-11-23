@@ -116,7 +116,7 @@ volumes:
 
 How it works:
 
-1. Every 30 seconds (`Opdsy:Scanning:IncomingInterval`) the server looks at the folder, including its subfolders.
+1. Every 30 seconds by default (`Opdsy:Scanning:IncomingInterval`, or **Incoming folder check** on the Settings screen) the server looks at the folder, including its subfolders.
 2. It waits until nothing in the folder has changed between two checks, so a large copy is never moved half way through.
 3. Each book is then filed exactly like an upload: by the folder template and its fallbacks in a managed library, or by `{author}/{title}` in any other library. A folder of audio tracks moves as one audiobook. Existing files are never overwritten.
 4. Emptied subfolders are removed and the library is rescanned, so the books appear within a minute.

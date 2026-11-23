@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
+
 namespace Opdsy.Server.Metadata;
 
-public sealed record BookMetadata
+public sealed partial record BookMetadata
 {
     public string? Title { get; init; }
     public string? SortTitle { get; init; }
@@ -30,10 +32,13 @@ public sealed record BookMetadata
         ArgumentNullException.ThrowIfNull(fallback);
         return this with
         {
-            Title = string.IsNullOrWhiteSpace(Title) ? fallback.Title : Title,
+            Title = string.IsNullOrWhiteSpace(Title) || PlaceholderTitle().IsMatch(Title) ? fallback.Title : Title,
             Contributors = GetAuthors().Any() ? Contributors : [.. Contributors, .. fallback.GetAuthors()],
         };
     }
+
+    [GeneratedRegex(@"^\s*(?:untitled|unknown|no title)(?:[\s_-]*(?:document|book))?(?:[\s_-]*\d+)?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex PlaceholderTitle();
 }
 
 public sealed record BookContributor(string Name, string Role, string? SortAs = null);

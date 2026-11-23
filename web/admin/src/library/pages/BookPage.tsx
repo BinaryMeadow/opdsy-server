@@ -253,7 +253,7 @@ function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const series = detail.card.series;
   return (
     <>
-      <Backdrop src={detail.card.cover} />
+      <Backdrop src={detail.card.cover} preview={detail.preview} />
       <Hero detail={detail} admin={admin} />
       <div className={styles.columns}>
         <div className={styles.stack}>

@@ -6,8 +6,10 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Opdsy.Server.Admin.Maintenance;
 using Opdsy.Server.Auth;
 using Opdsy.Server.Data;
+using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Host.Web;
 using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Testing;
@@ -435,6 +437,53 @@ public sealed class AdminApiTests
     }
 
     [Fact]
+    public async Task Incoming_interval_is_validated_saved_and_applied_without_a_rescan()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+
+        using (var initial = JsonDocument.Parse(await admin.GetStringAsync(new Uri("/api/admin/settings", UriKind.Relative), Token)))
+        {
+            Assert.Equal("00:00:30", initial.RootElement.GetProperty("incomingDefault").GetString());
+            Assert.Equal("00:00:30", initial.RootElement.GetProperty("incomingInterval").GetString());
+        }
+
+        foreach (var invalid in new[] { "00:00:02", "2.00:00:00", "soon" })
+        {
+            using var rejected = await admin.PutAsJsonAsync(new Uri("/api/admin/settings", UriKind.Relative), new { incomingInterval = invalid }, Token);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        }
+
+        var schedule = factory.Services.GetRequiredService<ScanSchedule>();
+        var scheduleChanged = false;
+        TimeSpan? applied = null;
+        void OnChanged(object? sender, ScanScheduleSnapshot snapshot) => scheduleChanged = true;
+        void OnIncoming(object? sender, TimeSpan interval) => applied = interval;
+        schedule.Changed += OnChanged;
+        schedule.IncomingChanged += OnIncoming;
+        try
+        {
+            using var saved = await admin.PutAsJsonAsync(new Uri("/api/admin/settings", UriKind.Relative), new { incomingInterval = "00:05:00" }, Token);
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            using var body = JsonDocument.Parse(await saved.Content.ReadAsStringAsync(Token));
+            Assert.Equal("00:05:00", body.RootElement.GetProperty("incomingInterval").GetString());
+            Assert.Equal("06:00:00", body.RootElement.GetProperty("reconciliationInterval").GetString());
+        }
+        finally
+        {
+            schedule.Changed -= OnChanged;
+            schedule.IncomingChanged -= OnIncoming;
+        }
+
+        Assert.Equal(TimeSpan.FromMinutes(5), applied);
+        Assert.False(scheduleChanged);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
+        Assert.Equal("00:05:00", await db.Settings.Where(s => s.Key == ScanSchedule.IncomingKey).Select(s => s.Value).SingleAsync(Token));
+    }
+
+    [Fact]
     public async Task Update_notice_reads_the_release_feed_and_makes_no_call_when_disabled()
     {
         using var books = new TestDirectory("opdsy-admin-");
@@ -463,6 +512,82 @@ public sealed class AdminApiTests
         Assert.False(offBody.RootElement.GetProperty("enabled").GetBoolean());
         Assert.False(offBody.RootElement.GetProperty("updateAvailable").GetBoolean());
         Assert.Equal(1, feed.Calls);
+    }
+
+    [Fact]
+    public async Task Update_notice_reads_the_newest_release_tag_from_a_container_registry()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        using var registry = new FakeRegistry();
+        await using var factory = CreateServer(books, new Dictionary<string, string?>
+        {
+            ["Opdsy:Updates:Enabled"] = "true",
+            ["Opdsy:Updates:FeedUrl"] = "https://registry.invalid/v2/opdsy/tags/list",
+            ["Opdsy:Updates:CurrentVersion"] = "2.0.12",
+            ["Opdsy:Updates:Image"] = "registry.invalid/opdsy",
+        }, s => s.AddHttpClient("opdsy-updates").ConfigurePrimaryHttpMessageHandler(() => registry));
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+
+        using var check = await admin.PostAsync(new Uri("/api/admin/update/check", UriKind.Relative), null, Token);
+        using var body = JsonDocument.Parse(await check.Content.ReadAsStringAsync(Token));
+
+        Assert.False(body.RootElement.GetProperty("checkFailed").GetBoolean());
+        Assert.Equal("2.1.3", body.RootElement.GetProperty("latestVersion").GetString());
+        Assert.Equal("docker pull registry.invalid/opdsy:2.1.3", body.RootElement.GetProperty("upgradeCommand").GetString());
+        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("releaseUrl").ValueKind);
+        Assert.Equal("service=registry.invalid&scope=repository%3Aopdsy%3Apull", registry.TokenQuery);
+    }
+
+    [Fact]
+    public async Task Housekeeping_removes_expired_audit_events_and_unused_files()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        await using var factory = CreateServer(books, new Dictionary<string, string?> { ["Opdsy:Housekeeping:AuditRetention"] = "30.00:00:00" });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var now = DateTimeOffset.UtcNow;
+        int keptAuthor;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
+            db.AuditEvents.AddRange(
+                new AuditEvent { Type = "old.one", OccurredAt = now.AddDays(-40) },
+                new AuditEvent { Type = "old.two", OccurredAt = now.AddDays(-31) },
+                new AuditEvent { Type = "recent", OccurredAt = now.AddDays(-29) });
+            var author = new Contributor { Name = "Pictured", PhotoMediaType = "image/jpeg" };
+            db.Contributors.Add(author);
+            await db.SaveChangesAsync(Token);
+            keptAuthor = author.Id;
+        }
+
+        var stale = now.AddDays(-2).UtcDateTime;
+        string Write(string directory, string name, DateTime? written)
+        {
+            var path = Path.Combine(factory.ConfigDirectory, directory, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, [1]);
+            if (written is { } at)
+            {
+                File.SetLastWriteTimeUtc(path, at);
+            }
+
+            return path;
+        }
+
+        var photo = Write("authors", $"{keptAuthor}.jpg", stale);
+        var unusedPhoto = Write("authors", "9999.jpg", stale);
+        var newPhoto = Write("authors", "9998.jpg", null);
+        var unusedCover = Write("covers", "gone.img", stale);
+        var newCover = Write("covers", "fresh.img", null);
+
+        var result = await factory.Services.GetRequiredService<HousekeepingService>().RunOnceAsync(Token);
+
+        using var check = factory.Services.CreateScope();
+        var types = await check.ServiceProvider.GetRequiredService<OpdsyDbContext>().AuditEvents.Select(e => e.Type).ToListAsync(Token);
+        Assert.Equal(new HousekeepingResult(2, 1, 1), result);
+        Assert.Contains("recent", types);
+        Assert.DoesNotContain("old.one", types);
+        Assert.DoesNotContain("old.two", types);
+        Assert.Equal([true, false, true, false, true], new[] { photo, unusedPhoto, newPhoto, unusedCover, newCover }.Select(File.Exists));
     }
 
     [Fact]
@@ -541,6 +666,31 @@ public sealed class AdminApiTests
         }
 
         throw new TimeoutException("The library was not scanned in time.");
+    }
+
+    private sealed class FakeRegistry : HttpMessageHandler
+    {
+        public string? TokenQuery { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.AbsolutePath == "/token")
+            {
+                TokenQuery = request.RequestUri.Query.TrimStart('?');
+                return Task.FromResult(Json("""{"token":"anonymous"}"""));
+            }
+
+            if (request.Headers.Authorization is not { Scheme: "Bearer", Parameter: "anonymous" })
+            {
+                var challenge = new HttpResponseMessage(HttpStatusCode.Unauthorized);
+                challenge.Headers.WwwAuthenticate.ParseAdd("""Bearer realm="https://registry.invalid/token",service="registry.invalid",scope="repository:opdsy:pull" """.Trim());
+                return Task.FromResult(challenge);
+            }
+
+            return Task.FromResult(Json("""{"name":"opdsy","tags":["latest","sha-abc1234","2.0.12","2.1.3","2.1.10-beta","v2.1.2","nas-test","3.0"]}"""));
+        }
+
+        private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     }
 
     private sealed class FakeFeed(string body) : HttpMessageHandler

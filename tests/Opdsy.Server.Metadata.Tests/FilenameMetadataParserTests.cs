@@ -28,4 +28,24 @@ public sealed class FilenameMetadataParserTests
         Assert.Equal(["Someone"], merged.GetAuthors().Select(a => a.Name));
         Assert.Contains(merged.Contributors, c => c.Role == ContributorRoles.Editor);
     }
+
+    [Theory]
+    [InlineData("Untitled")]
+    [InlineData("untitled-1")]
+    [InlineData("Untitled document")]
+    [InlineData("Unknown")]
+    public void Placeholder_titles_give_way_to_the_filename(string placeholder)
+    {
+        var merged = new BookMetadata { Title = placeholder }.WithFallback(FilenameMetadataParser.Parse("DK Publishing/A-Z Family Medical Encyclopedia.pdf"));
+
+        Assert.Equal("A-Z Family Medical Encyclopedia", merged.Title);
+    }
+
+    [Fact]
+    public void Titles_that_only_start_with_a_placeholder_word_are_kept()
+    {
+        var merged = new BookMetadata { Title = "Unknown Pleasures" }.WithFallback(FilenameMetadataParser.Parse("Other.pdf"));
+
+        Assert.Equal("Unknown Pleasures", merged.Title);
+    }
 }

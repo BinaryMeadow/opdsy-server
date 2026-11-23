@@ -18,6 +18,7 @@ public sealed partial class LibraryScanner(
     ScanBatchProcessor processor,
     ScanFinaliser finaliser,
     FolderIndexer folders,
+    ScanProgressTracker progress,
     IOptions<LibraryOptions> options,
     TimeProvider timeProvider,
     ILogger<LibraryScanner> logger)
@@ -51,33 +52,43 @@ public sealed partial class LibraryScanner(
 
         await db.SaveChangesAsync(cancellationToken);
         LogScanStarted(library.Name, scan.Id, resumed);
-
+        var expected = await db.LibraryFiles.CountAsync(f => f.LibraryId == libraryId && !f.IsMissing, cancellationToken);
+        var run = progress.Start(libraryId, expected, counters);
         try
         {
-            await WalkAsync(db, root, scan, counters, cancellationToken);
+            try
+            {
+                await WalkAsync(db, root, scan, counters, run, cancellationToken);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LogWalkFailed(library.Name, ex.Message);
+            }
+
+            if (!await IsReachableAsync(db, root, cancellationToken))
+            {
+                return await MarkOfflineAsync(db, library, scan.Id, counters, cancellationToken);
+            }
+
+            run.Finishing();
+            await finaliser.FinaliseAsync(db, root, scan, counters, cancellationToken);
+            await folders.RefreshAsync(db, libraryId, onlyUnindexed: false, null, cancellationToken);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        finally
         {
-            LogWalkFailed(library.Name, ex.Message);
+            progress.Finish(run);
         }
 
-        if (!await IsReachableAsync(db, root, cancellationToken))
-        {
-            return await MarkOfflineAsync(db, library, scan.Id, counters, cancellationToken);
-        }
-
-        await finaliser.FinaliseAsync(db, root, scan, counters, cancellationToken);
-        await folders.RefreshAsync(db, libraryId, onlyUnindexed: false, null, cancellationToken);
         LogScanCompleted(library.Name, scan.Id, counters.Processed, counters.Added, counters.Updated, counters.Moved, counters.MarkedMissing, counters.Purged, counters.Failed);
         return new ScanResult(libraryId, scan.Id, ScanOutcome.Completed, resumed, counters);
     }
 
-    private async Task WalkAsync(OpdsyDbContext db, LibraryRoot root, LibraryScan scan, ScanCounters counters, CancellationToken cancellationToken)
+    private async Task WalkAsync(OpdsyDbContext db, LibraryRoot root, LibraryScan scan, ScanCounters counters, ScanRun run, CancellationToken cancellationToken)
     {
         var batchSize = options.Value.Scanning.BatchSize;
         var channel = Channel.CreateBounded<string>(new BoundedChannelOptions(batchSize * 2) { SingleReader = true, SingleWriter = true });
         using var walkCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var producer = Task.Run(() => ProduceAsync(root, channel.Writer, walkCancellation.Token), walkCancellation.Token);
+        var producer = Task.Run(() => ProduceAsync(root, channel.Writer, run, walkCancellation.Token), walkCancellation.Token);
         try
         {
             var batch = new List<string>(batchSize);
@@ -117,15 +128,17 @@ public sealed partial class LibraryScanner(
         }
     }
 
-    private async Task ProduceAsync(LibraryRoot root, ChannelWriter<string> writer, CancellationToken cancellationToken)
+    private async Task ProduceAsync(LibraryRoot root, ChannelWriter<string> writer, ScanRun run, CancellationToken cancellationToken)
     {
         try
         {
             foreach (var path in root.EnumerateFiles(extractor.IsSupported))
             {
+                run.FileFound();
                 await writer.WriteAsync(path, cancellationToken);
             }
 
+            run.DiscoveryFinished();
             writer.TryComplete();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)

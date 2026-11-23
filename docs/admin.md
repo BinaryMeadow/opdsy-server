@@ -114,7 +114,7 @@ Answers are cached for `Opdsy:Metadata:CacheDuration`, so looking the same book 
 
 ## Updates
 
-The server can tell you when a new version is released. It asks the release feed (`Opdsy:Updates:FeedUrl`) only when an administrator opens the interface or presses Check now, at most once a day unless asked, and sends nothing but the request itself. A notice then shows the new version, the `docker pull` command and a link to the release notes.
+The server can tell you when a new version is released. It asks the release feed (`Opdsy:Updates:FeedUrl`, by default the public tag list of the `ghcr.io/binarymeadow/opdsy-server` image) only when an administrator opens the interface or presses Check now, at most once a day unless asked, and sends nothing but the request itself. The newest plain version tag, such as `2.1.0`, counts as the latest release. A notice then shows the new version and the `docker pull` command, plus a link to the release notes when the feed provides one.
 
 Turn the check off on the Settings screen, or for the whole server with `Opdsy:Updates:Enabled=false`. When it is off, the server makes no outbound request at all. See [configuration](configuration.md#admin-interface-and-updates).
 

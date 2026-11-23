@@ -17,6 +17,8 @@ export interface Settings {
   webLibraryConfigured: boolean;
   watcherDefault: boolean;
   reconciliationDefault: string;
+  incomingInterval: string;
+  incomingDefault: string;
 }
 
 export interface SettingsUpdate {
@@ -24,6 +26,7 @@ export interface SettingsUpdate {
   webLibrary?: boolean;
   watcherEnabled?: boolean;
   reconciliationInterval?: string;
+  incomingInterval?: string;
 }
 
 export function useHealth(): UseQueryResult<Health> {

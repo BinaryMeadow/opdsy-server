@@ -111,6 +111,7 @@ export interface WebPublicationDetail {
   collections: WebNamed[];
   seriesItems: WebCard[];
   readers: WebReaders;
+  preview: string | null;
 }
 
 export interface WebListing {

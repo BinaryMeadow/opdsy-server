@@ -73,6 +73,31 @@ public sealed class ContributorMetadataService(
         return File.Exists(path) ? new ContributorPhoto(path, mediaType) : null;
     }
 
+    public async Task<int> DeleteUnusedPhotosAsync(DateTimeOffset writtenBefore, CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(options.Value.ConfigDirectory, DirectoryName);
+        if (!Directory.Exists(directory))
+        {
+            return 0;
+        }
+
+        var photos = await db.Contributors.AsNoTracking().Where(c => c.PhotoMediaType != null)
+            .Select(c => new { c.Id, c.PhotoMediaType })
+            .ToListAsync(cancellationToken);
+        var keep = photos.Select(p => Path.GetFullPath(PhotoPath(p.Id, p.PhotoMediaType!))).ToHashSet(StringComparer.Ordinal);
+        var removed = 0;
+        foreach (var file in new DirectoryInfo(directory).EnumerateFiles())
+        {
+            if (!keep.Contains(file.FullName) && file.LastWriteTimeUtc < writtenBefore.UtcDateTime)
+            {
+                file.Delete();
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
     public async Task<AdminResult<ContributorRefreshView>> RefreshAsync(int id, AuditActor actor, CancellationToken cancellationToken)
     {
         if (!(await settings.GetAsync(cancellationToken)).IsActive)

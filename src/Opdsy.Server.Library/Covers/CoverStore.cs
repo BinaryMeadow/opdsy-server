@@ -132,6 +132,7 @@ public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry read
     {
         ArgumentNullException.ThrowIfNull(publicationIdentifier);
         cache.RemovePrefix(Prefix(publicationIdentifier));
+        custom.Delete(publicationIdentifier);
     }
 
     internal static string Prefix(string identifier)

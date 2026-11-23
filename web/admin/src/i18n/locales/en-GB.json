@@ -269,6 +269,14 @@
       "offline": "Offline",
       "scanning": "Scanning",
       "queued": "Queued",
+      "progressLabel": "Scan progress",
+      "progressExact": "{{processed}} of {{total}} files",
+      "progressEstimate": "{{processed}} of about {{total}} files",
+      "finishing": "Finishing up",
+      "remainingSoon": "less than a minute left",
+      "remainingMinutes_one": "about {{count}} minute left",
+      "remainingMinutes_other": "about {{count}} minutes left",
+      "remainingHours": "about {{hours}} h {{minutes}} min left",
       "ready": "Ready",
       "unread": "Not started",
       "reading": "In progress",
@@ -841,6 +849,8 @@
       "watcherHint": "Uses file system events. Some network shares and containers do not send them.",
       "frequency": "Full rescan",
       "frequencyHint": "The configuration default is {{value}}.",
+      "incoming": "Incoming folder check",
+      "incomingHint": "How often incoming folders are checked for new books. The configuration default is {{value}}.",
       "saved": "Saved.",
       "intervals": {
         "hour": "Every hour",
@@ -851,6 +861,14 @@
         "weekly": "Weekly",
         "never": "Never (watcher and manual scans only)",
         "custom": "Every {{value}}"
+      },
+      "incomingIntervals": {
+        "tenSeconds": "Every 10 seconds",
+        "thirtySeconds": "Every 30 seconds",
+        "minute": "Every minute",
+        "fiveMinutes": "Every 5 minutes",
+        "fifteenMinutes": "Every 15 minutes",
+        "hour": "Every hour"
       }
     }
   },
@@ -1141,6 +1159,8 @@
       }
     },
     "listTitle": "Suggestions to review",
+    "count_one": "{{formatted}} to review",
+    "count_other": "{{formatted}} to review",
     "minScore": "Minimum confidence",
     "atLeast": "{{value}} or higher",
     "target": "Where to apply changes",
@@ -1438,7 +1458,7 @@
     "libraryPath": "The books folder is chosen when the server starts, and is /books in Docker. Each library is a folder inside it. Two libraries cannot share a folder or sit one inside the other.",
     "libraryKind": "Mixed imports every supported format. Books, Comics, Audiobooks and PDFs import only their own formats, so a stray PDF in a comics folder is ignored. The type also sets the library's icon.",
     "globs": "Patterns match paths inside the library folder. * matches any characters within one folder or file name, and ** matches any number of folders. For example, **/*.epub matches every EPUB and Archive/** matches everything under Archive. A file that matches an exclude pattern is always left out, even if it matches an include pattern.",
-    "incoming": "Handy for saving downloads straight into one place. Files are moved only once they have finished copying. Anything that cannot be filed, such as an unsupported format, stays put and is listed on Upload content.",
+    "incoming": "Books copied into an incoming folder are filed once the folder has looked the same on two checks in a row, so a shorter interval files them sooner. Check now on Upload content files them straight away.",
     "template": "Each placeholder is replaced with the book's details, and every / starts a new folder. {author}/{series}/{title} files Dune as Frank Herbert/Dune Chronicles/Dune. When a placeholder has no value, such as a book with no series, the fallback templates are tried in order. The About page has more examples.",
     "anonymous": "Anyone who can reach the server can browse and download this library's books, in reading apps and the web library, without a user name or password. Reading progress is not saved for them. Leave this off if the server can be reached from the internet.",
     "restricted": "Turn this on to choose exactly who can read this library, for example one meant only for adults. Administrators can always see every library.",

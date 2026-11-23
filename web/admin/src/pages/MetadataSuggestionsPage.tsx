@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
 import { Field } from '../components/Field';
+import { formatNumber } from '../components/format';
 import { Icon } from '../components/Icon';
 import { LibraryPicker } from '../components/LibraryPicker';
 import { MetadataSettingsCard, SuggestionScanCard } from '../components/MetadataScanCards';
@@ -137,7 +138,20 @@ function SuggestionList({ enabled }: { enabled: boolean }): ReactNode {
   const suggestions = useSuggestions(filter, skip, TAKE);
   const actions = useSuggestionActions();
   return (
-    <Card title={t('suggestions.listTitle')} icon="sparkle">
+    <Card
+      title={t('suggestions.listTitle')}
+      icon="sparkle"
+      actions={
+        suggestions.data === undefined ? undefined : (
+          <span className={styles.badgeAccent} data-testid="suggestion-count">
+            {t('suggestions.count', {
+              count: suggestions.data.total,
+              formatted: formatNumber(suggestions.data.total),
+            })}
+          </span>
+        )
+      }
+    >
       <div className={styles.stack}>
         <Toolbar
           filter={filter}

@@ -81,6 +81,7 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddSingleton<ImportRecoveryService>();
         services.TryAddSingleton<IncomingFolderService>();
         services.TryAddSingleton<OrganisationPreviewService>();
+        services.TryAddSingleton<ScanProgressTracker>();
         services.TryAddSingleton<LibraryScanner>();
         services.TryAddSingleton<ScanSchedule>();
         services.TryAddSingleton<ScanCoordinator>();

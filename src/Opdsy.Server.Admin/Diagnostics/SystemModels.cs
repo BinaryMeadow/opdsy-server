@@ -18,6 +18,8 @@ public sealed record SettingsView(
     bool WebLibrary,
     bool WebLibraryConfigured,
     bool WatcherDefault,
-    string ReconciliationDefault);
+    string ReconciliationDefault,
+    string IncomingInterval,
+    string IncomingDefault);
 
-public sealed record SettingsRequest(bool? UpdateChecks, bool? WebLibrary = null, bool? WatcherEnabled = null, string? ReconciliationInterval = null);
+public sealed record SettingsRequest(bool? UpdateChecks, bool? WebLibrary = null, bool? WatcherEnabled = null, string? ReconciliationInterval = null, string? IncomingInterval = null);

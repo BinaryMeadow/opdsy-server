@@ -10,6 +10,8 @@ namespace Opdsy.Server.Library.Scanning;
 
 public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks, IOptions<LibraryOptions> options, TimeProvider timeProvider)
 {
+    public const int ScanHistoryPerLibrary = 100;
+
     public async Task FinaliseAsync(OpdsyDbContext db, LibraryRoot root, LibraryScan scan, ScanCounters counters, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(db);
@@ -43,9 +45,11 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
 
             orphans = await db.Publications.Where(p => !p.Files.Any()).Select(p => p.Identifier).ToListAsync(cancellationToken);
             await db.Publications.Where(p => !p.Files.Any()).ExecuteDeleteAsync(cancellationToken);
+            await DeleteOrphansAsync(db, cancellationToken);
 
             scan.CompletedAt = now;
             await db.SaveChangesAsync(cancellationToken);
+            await PruneHistoryAsync(db, libraryId, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -60,6 +64,29 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
             await (parts
                 ? audiobooks.AssemblePartsAsync(db, root, directory, context, cancellationToken)
                 : audiobooks.AssembleAsync(db, root, directory, context, cancellationToken));
+        }
+    }
+
+    private static async Task DeleteOrphansAsync(OpdsyDbContext db, CancellationToken cancellationToken)
+    {
+        await db.Contributors.Where(c => !c.Publications.Any()).ExecuteDeleteAsync(cancellationToken);
+        await db.Series.Where(s => !s.Publications.Any()).ExecuteDeleteAsync(cancellationToken);
+        await db.Tags.Where(t => !t.Publications.Any()).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private static async Task PruneHistoryAsync(OpdsyDbContext db, int libraryId, CancellationToken cancellationToken)
+    {
+        var oldestKept = await db.LibraryScans
+            .Where(s => s.LibraryId == libraryId && s.CompletedAt != null)
+            .OrderByDescending(s => s.Id)
+            .Skip(ScanHistoryPerLibrary - 1)
+            .Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (oldestKept is { } id)
+        {
+            await db.LibraryScans
+                .Where(s => s.LibraryId == libraryId && s.CompletedAt != null && s.Id < id)
+                .ExecuteDeleteAsync(cancellationToken);
         }
     }
 

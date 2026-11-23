@@ -146,7 +146,9 @@ public sealed class WebLibraryEndpointTests
             using var upload = await admin.PutAsync(Path($"/api/admin/publications/{dune}/cover"), png, Token);
             Assert.Equal(HttpStatusCode.NoContent, upload.StatusCode);
             using var detail = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{dune}"), Token));
-            return detail.RootElement.GetProperty("card").GetProperty("cover").GetString()!;
+            var cover = detail.RootElement.GetProperty("card").GetProperty("cover").GetString()!;
+            Assert.Equal(cover.Replace("/images/cover", "/images/thumbnail-512", StringComparison.Ordinal), detail.RootElement.GetProperty("preview").GetString());
+            return cover;
         }
 
         var first = await CoverAfterUploadAsync(600);

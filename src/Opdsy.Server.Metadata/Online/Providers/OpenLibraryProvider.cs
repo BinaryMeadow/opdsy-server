@@ -14,7 +14,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
         Capabilities = ProviderCapabilities.IsbnLookup | ProviderCapabilities.TitleSearch | ProviderCapabilities.Covers | ProviderCapabilities.AuthorBiography | ProviderCapabilities.AuthorPhoto,
         MediaKinds = MediaKinds.Book | MediaKinds.Audiobook,
         ApiHosts = ["openlibrary.org"],
-        ImageHosts = ["covers.openlibrary.org", ".archive.org"],
+        ImageHosts = ["covers.openlibrary.org", "archive.org", ".archive.org"],
         MinimumInterval = TimeSpan.FromMilliseconds(400),
         Attribution = "Metadata from Open Library (openlibrary.org), Internet Archive.",
         TermsUrl = new Uri("https://openlibrary.org/developers/api"),

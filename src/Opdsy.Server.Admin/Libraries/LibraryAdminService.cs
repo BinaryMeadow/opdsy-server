@@ -19,7 +19,7 @@ public static class AdminResult
     public static AdminResult<T> Fail<T>(int statusCode, string error, IReadOnlyList<string>? errors = null) => new(default, statusCode, error, errors);
 }
 
-public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStore store, LibraryCatalogue catalogue, ScanCoordinator coordinator)
+public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStore store, LibraryCatalogue catalogue, ScanCoordinator coordinator, ScanProgressTracker progress)
 {
     public const string ConfiguredElsewhere = "This library is defined in the server configuration. Change it there and restart the server.";
     public const string NotFound = "Library not found.";
@@ -169,7 +169,8 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
             counts,
             scan is null ? null : new LibraryScanSummary(scan.Id, scan.StartedAt, scan.CompletedAt, scan.FilesProcessed, scan.FilesFailed),
             new OpdsLinks(origin + "/opds/v2/libraries/" + id, origin + "/opds/v1.2/libraries/" + id),
-            library.IsOffline ? OfflineReason(library) : null);
+            library.IsOffline ? OfflineReason(library) : null,
+            LibraryScanProgress.From(progress.Get(library.Id)));
     }
 
     private static string OfflineReason(Data.Entities.Library library) =>

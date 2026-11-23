@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Opdsy.Server.Library.Configuration;
 using Opdsy.Server.Library.Scanning;
 
 namespace Opdsy.Server.Library.Organisation.Import;
@@ -21,7 +19,7 @@ public sealed record IncomingFolderStatus(
 public sealed partial class IncomingFolderService(
     LibraryCatalogue catalogue,
     ImportService imports,
-    IOptions<LibraryOptions> options,
+    ScanSchedule schedule,
     TimeProvider timeProvider,
     ILogger<IncomingFolderService> logger) : BackgroundService
 {
@@ -93,7 +91,10 @@ public sealed partial class IncomingFolderService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(options.Value.Scanning.IncomingInterval, timeProvider);
+        var interval = (await schedule.LoadAsync(stoppingToken)).IncomingInterval;
+        using var timer = new PeriodicTimer(interval, timeProvider);
+        void OnIncomingChanged(object? sender, TimeSpan period) => timer.Period = period;
+        schedule.IncomingChanged += OnIncomingChanged;
         try
         {
             do
@@ -111,6 +112,10 @@ public sealed partial class IncomingFolderService(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+        }
+        finally
+        {
+            schedule.IncomingChanged -= OnIncomingChanged;
         }
     }
 

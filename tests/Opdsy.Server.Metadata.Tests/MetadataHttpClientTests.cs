@@ -248,6 +248,28 @@ public sealed class MetadataHttpClientTests
     }
 
     [Fact]
+    public async Task Open_library_covers_redirected_through_the_internet_archive_are_followed()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler.On(r => r.RequestUri!.Host == "covers.openlibrary.org", _ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.Found);
+            response.Headers.Location = new Uri("https://archive.org/download/l_covers_0010/l_covers_0010_19.zip/0010197083-L.jpg");
+            return response;
+        }).On(r => r.RequestUri!.Host == "archive.org", _ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.Found);
+            response.Headers.Location = new Uri("https://ia800404.us.archive.org/view_archive.php?archive=l_covers_0010_19.zip&file=0010197083-L.jpg");
+            return response;
+        }).OnBytes("ia800404.us.archive.org/view_archive.php", TestImages.Png(4, 4), "image/png");
+
+        var image = await harness.Http.GetImageAsync(Provider.Info, new Uri("https://covers.openlibrary.org/b/id/10197083-L.jpg?default=false"), harness.Context(Provider.Info.Id).Policy, Ct);
+
+        Assert.Equal("image/png", image.MediaType);
+        Assert.Equal(3, harness.Handler.Requests.Count);
+    }
+
+    [Fact]
     public async Task Images_must_come_from_image_hosts_with_an_image_content_type()
     {
         using var harness = new MetadataHarness();

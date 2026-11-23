@@ -8,7 +8,12 @@ import type { Settings } from '../api/system';
 import { Checkbox, Field } from '../components/Field';
 import { ErrorMessage, Status } from '../components/Feedback';
 import styles from '../styles/ui.module.css';
-import { intervalLabelKey, intervalOptions } from './scanIntervals';
+import {
+  incomingLabelKey,
+  incomingOptions,
+  intervalLabelKey,
+  intervalOptions,
+} from './scanIntervals';
 
 export function WebLibrarySettings({ settings }: { settings: Settings }): ReactNode {
   const { t } = useTranslation();
@@ -57,7 +62,9 @@ export function ScanSettings({ settings }: { settings: Settings }): ReactNode {
   const save = useSaveSettings();
   const [watcher, setWatcher] = useState(settings.watcherEnabled);
   const [frequency, setFrequency] = useState(settings.reconciliationInterval);
+  const [incoming, setIncoming] = useState(settings.incomingInterval);
   const options = intervalOptions(settings.reconciliationDefault, settings.reconciliationInterval);
+  const incomingChoices = incomingOptions(settings.incomingDefault, settings.incomingInterval);
   return (
     <div className={styles.stack} data-testid="scan-settings">
       <p className={styles.muted}>{t('settings.scanning.description')}</p>
@@ -113,6 +120,43 @@ export function ScanSettings({ settings }: { settings: Settings }): ReactNode {
             {options.map((value) => (
               <option key={value} value={value}>
                 {t(intervalLabelKey(value), { value })}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field
+        label={t('settings.scanning.incoming')}
+        info={t('info.incoming')}
+        hint={t('settings.scanning.incomingHint', {
+          value: t(incomingLabelKey(settings.incomingDefault), { value: settings.incomingDefault }),
+        })}
+      >
+        {({ id, describedBy }) => (
+          <select
+            id={id}
+            className={styles.input}
+            aria-describedby={describedBy}
+            value={incoming}
+            disabled={save.isPending}
+            data-testid="incoming-interval"
+            onChange={(event) => {
+              const previous = incoming;
+              const incomingInterval = event.target.value;
+              setIncoming(incomingInterval);
+              save.mutate(
+                { incomingInterval },
+                {
+                  onError: () => {
+                    setIncoming(previous);
+                  },
+                },
+              );
+            }}
+          >
+            {incomingChoices.map((value) => (
+              <option key={value} value={value}>
+                {t(incomingLabelKey(value), { value })}
               </option>
             ))}
           </select>

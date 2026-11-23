@@ -73,7 +73,9 @@ public sealed class SystemAdminService(
             web.Setting,
             web.Configured,
             options.Scanning.WatcherEnabled,
-            ScanSchedule.Format(options.Scanning.ReconciliationInterval));
+            ScanSchedule.Format(options.Scanning.ReconciliationInterval),
+            ScanSchedule.Format(scan.IncomingInterval),
+            ScanSchedule.Format(options.Scanning.IncomingInterval));
     }
 
     public async Task<AdminResult<SettingsView>> UpdateSettingsAsync(SettingsRequest request, AuditActor actor, CancellationToken cancellationToken)
@@ -85,6 +87,14 @@ public sealed class SystemAdminService(
                 StatusCodes.Status400BadRequest,
                 "The settings are not valid.",
                 ["The full rescan interval must be between 15 minutes and 30 days, or never."]);
+        }
+
+        if (request.IncomingInterval is { } incoming && !ScanSchedule.TryParseIncoming(incoming, out _))
+        {
+            return AdminResult.Fail<SettingsView>(
+                StatusCodes.Status400BadRequest,
+                "The settings are not valid.",
+                ["The incoming folder interval must be between 5 seconds and 1 day."]);
         }
 
         var changes = new List<string>();
@@ -101,10 +111,10 @@ public sealed class SystemAdminService(
             changes.Add($"web library {(web ? "on" : "off")}");
         }
 
-        if (request.WatcherEnabled is not null || request.ReconciliationInterval is not null)
+        if (request.WatcherEnabled is not null || request.ReconciliationInterval is not null || request.IncomingInterval is not null)
         {
-            var scan = await schedule.UpdateAsync(request.WatcherEnabled, request.ReconciliationInterval, cancellationToken);
-            changes.Add($"folder watcher {(scan.WatcherEnabled ? "on" : "off")}, full rescan {ScanSchedule.Format(scan.ReconciliationInterval)}");
+            var scan = await schedule.UpdateAsync(request.WatcherEnabled, request.ReconciliationInterval, cancellationToken, request.IncomingInterval);
+            changes.Add($"folder watcher {(scan.WatcherEnabled ? "on" : "off")}, full rescan {ScanSchedule.Format(scan.ReconciliationInterval)}, incoming folder check {ScanSchedule.Format(scan.IncomingInterval)}");
         }
 
         if (changes.Count > 0)

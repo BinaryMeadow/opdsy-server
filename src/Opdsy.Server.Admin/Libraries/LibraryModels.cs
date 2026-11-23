@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Library.Organisation;
+using Opdsy.Server.Library.Scanning;
 
 namespace Opdsy.Server.Admin.Libraries;
 
@@ -47,4 +48,19 @@ public sealed record LibrarySummary(
     LibraryCounts Counts,
     LibraryScanSummary? LastScan,
     OpdsLinks Opds,
-    string? OfflineReason = null);
+    string? OfflineReason = null,
+    LibraryScanProgress? Progress = null);
+
+public sealed record LibraryScanProgress(
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ScanPhase>))] ScanPhase Phase,
+    int Processed,
+    int Total,
+    bool TotalIsExact,
+    int Failed,
+    DateTimeOffset StartedAt,
+    int? SecondsRemaining)
+{
+    public static LibraryScanProgress? From(ScanProgress? progress) => progress is null
+        ? null
+        : new(progress.Phase, progress.Processed, progress.Total, progress.TotalIsExact, progress.Failed, progress.StartedAt, progress.SecondsRemaining);
+}

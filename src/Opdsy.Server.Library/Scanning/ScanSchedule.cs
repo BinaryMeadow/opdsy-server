@@ -8,22 +8,30 @@ using Opdsy.Server.Library.Configuration;
 
 namespace Opdsy.Server.Library.Scanning;
 
-public sealed record ScanScheduleSnapshot(bool WatcherEnabled, TimeSpan? ReconciliationInterval);
+public sealed record ScanScheduleSnapshot(bool WatcherEnabled, TimeSpan? ReconciliationInterval, TimeSpan IncomingInterval);
 
 public sealed class ScanSchedule(IServiceScopeFactory scopes, IOptions<LibraryOptions> options)
 {
     public const string WatcherKey = "scanning.watcher-enabled";
     public const string IntervalKey = "scanning.reconciliation-interval";
+    public const string IncomingKey = "scanning.incoming-interval";
     public const string Never = "never";
     public static readonly TimeSpan MinimumInterval = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan MaximumInterval = TimeSpan.FromDays(30);
+    public static readonly TimeSpan MinimumIncomingInterval = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan MaximumIncomingInterval = TimeSpan.FromDays(1);
 
     private readonly Lock gate = new();
     private ScanScheduleSnapshot? current;
 
     public event EventHandler<ScanScheduleSnapshot>? Changed;
 
-    public ScanScheduleSnapshot Defaults => new(options.Value.Scanning.WatcherEnabled, options.Value.Scanning.ReconciliationInterval);
+    public event EventHandler<TimeSpan>? IncomingChanged;
+
+    public ScanScheduleSnapshot Defaults => new(
+        options.Value.Scanning.WatcherEnabled,
+        options.Value.Scanning.ReconciliationInterval,
+        options.Value.Scanning.IncomingInterval);
 
     public ScanScheduleSnapshot Current
     {
@@ -58,17 +66,34 @@ public sealed class ScanSchedule(IServiceScopeFactory scopes, IOptions<LibraryOp
         return false;
     }
 
+    public static bool TryParseIncoming(string? text, out TimeSpan interval)
+    {
+        interval = default;
+        if (TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out var parsed)
+            && parsed >= MinimumIncomingInterval
+            && parsed <= MaximumIncomingInterval)
+        {
+            interval = parsed;
+            return true;
+        }
+
+        return false;
+    }
+
     public async Task<ScanScheduleSnapshot> LoadAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
         var rows = await db.Settings.AsNoTracking()
-            .Where(s => s.Key == WatcherKey || s.Key == IntervalKey)
+            .Where(s => s.Key == WatcherKey || s.Key == IntervalKey || s.Key == IncomingKey)
             .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
         var defaults = Defaults;
         var watcher = bool.TryParse(rows.GetValueOrDefault(WatcherKey), out var enabled) ? enabled : defaults.WatcherEnabled;
         var interval = rows.TryGetValue(IntervalKey, out var text) && TryParse(text, out var parsed) ? parsed : defaults.ReconciliationInterval;
-        var snapshot = new ScanScheduleSnapshot(watcher, interval);
+        var incoming = rows.TryGetValue(IncomingKey, out var incomingText) && TryParseIncoming(incomingText, out var parsedIncoming)
+            ? parsedIncoming
+            : defaults.IncomingInterval;
+        var snapshot = new ScanScheduleSnapshot(watcher, interval, incoming);
         lock (gate)
         {
             current = snapshot;
@@ -77,7 +102,11 @@ public sealed class ScanSchedule(IServiceScopeFactory scopes, IOptions<LibraryOp
         return snapshot;
     }
 
-    public async Task<ScanScheduleSnapshot> UpdateAsync(bool? watcherEnabled, string? reconciliationInterval, CancellationToken cancellationToken)
+    public async Task<ScanScheduleSnapshot> UpdateAsync(
+        bool? watcherEnabled,
+        string? reconciliationInterval,
+        CancellationToken cancellationToken,
+        string? incomingInterval = null)
     {
         var before = Current;
         TimeSpan? interval = before.ReconciliationInterval;
@@ -86,7 +115,13 @@ public sealed class ScanSchedule(IServiceScopeFactory scopes, IOptions<LibraryOp
             throw new ArgumentOutOfRangeException(nameof(reconciliationInterval), "The full rescan interval must be between 15 minutes and 30 days, or never.");
         }
 
-        var after = new ScanScheduleSnapshot(watcherEnabled ?? before.WatcherEnabled, interval);
+        var incoming = before.IncomingInterval;
+        if (incomingInterval is not null && !TryParseIncoming(incomingInterval, out incoming))
+        {
+            throw new ArgumentOutOfRangeException(nameof(incomingInterval), "The incoming folder interval must be between 5 seconds and 1 day.");
+        }
+
+        var after = new ScanScheduleSnapshot(watcherEnabled ?? before.WatcherEnabled, interval, incoming);
         await using (var scope = scopes.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
@@ -100,6 +135,11 @@ public sealed class ScanSchedule(IServiceScopeFactory scopes, IOptions<LibraryOp
                 await UpsertAsync(db, IntervalKey, Format(interval), cancellationToken);
             }
 
+            if (incomingInterval is not null)
+            {
+                await UpsertAsync(db, IncomingKey, Format(incoming), cancellationToken);
+            }
+
             await db.SaveChangesAsync(cancellationToken);
         }
 
@@ -108,9 +148,14 @@ public sealed class ScanSchedule(IServiceScopeFactory scopes, IOptions<LibraryOp
             current = after;
         }
 
-        if (after != before)
+        if (after.WatcherEnabled != before.WatcherEnabled || after.ReconciliationInterval != before.ReconciliationInterval)
         {
             Changed?.Invoke(this, after);
+        }
+
+        if (after.IncomingInterval != before.IncomingInterval)
+        {
+            IncomingChanged?.Invoke(this, after.IncomingInterval);
         }
 
         return after;

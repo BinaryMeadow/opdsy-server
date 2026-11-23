@@ -52,7 +52,7 @@ public static class AdminServiceCollectionExtensions
         {
             client.Timeout = TimeSpan.FromSeconds(10);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("OPDSy-Server");
-            client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         });
         services.TryAddScoped<LibraryAdminService>();
         services.TryAddScoped<ScanAdminService>();
@@ -96,6 +96,9 @@ public static class AdminServiceCollectionExtensions
         services.AddOptions<BackupOptions>().BindConfiguration(BackupOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.TryAddSingleton<BackupService>();
         services.AddHostedService<BackupScheduler>();
+        services.AddOptions<Maintenance.HousekeepingOptions>().BindConfiguration(Maintenance.HousekeepingOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+        services.TryAddSingleton<Maintenance.HousekeepingService>();
+        services.AddHostedService(sp => sp.GetRequiredService<Maintenance.HousekeepingService>());
         services.TryAddSingleton<PendingTransferStore>();
         services.TryAddSingleton<PendingTransferService>();
         services.AddHostedService(sp => sp.GetRequiredService<PendingTransferService>());

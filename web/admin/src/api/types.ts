@@ -44,6 +44,17 @@ export interface LibrarySummary {
   counts: { publications: number; files: number; missing: number; failed: number };
   lastScan: ScanSummary | null;
   opds: { v2: string; v1: string };
+  progress?: LibraryScanProgress | null;
+}
+
+export interface LibraryScanProgress {
+  phase: 'Reading' | 'Finishing';
+  processed: number;
+  total: number;
+  totalIsExact: boolean;
+  failed: number;
+  startedAt: string;
+  secondsRemaining: number | null;
 }
 
 export interface LibraryRequest {

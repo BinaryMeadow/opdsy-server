@@ -35,25 +35,41 @@ function useParallax(ref: RefObject<HTMLDivElement | null>, key: string): void {
   }, [ref, key]);
 }
 
-function Layer({ src }: { src: string }): ReactNode {
+function Layer({ src, preview }: { src: string; preview: string | null }): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<readonly string[]>([]);
   useParallax(ref, src);
+  const markLoaded = (url: string): void => {
+    setLoaded((current) => [...current, url]);
+  };
+  const fullLoaded = loaded.includes(src);
   return (
     <div
       ref={ref}
       className={styles.backdrop}
-      data-loaded={loadedSrc === src}
+      data-loaded={fullLoaded || (preview !== null && loaded.includes(preview))}
       data-testid="backdrop"
       aria-hidden="true"
     >
       <div className={styles.layer}>
+        {preview === null || fullLoaded ? null : (
+          <img
+            src={preview}
+            alt=""
+            decoding="async"
+            onLoad={() => {
+              markLoaded(preview);
+            }}
+          />
+        )}
         <img
+          className={styles.full}
           src={src}
           alt=""
           decoding="async"
+          data-ready={fullLoaded}
           onLoad={() => {
-            setLoadedSrc(src);
+            markLoaded(src);
           }}
         />
       </div>
@@ -61,14 +77,23 @@ function Layer({ src }: { src: string }): ReactNode {
   );
 }
 
-export function Backdrop({ src }: { src: string | null }): ReactNode {
+export function Backdrop({
+  src,
+  preview = null,
+}: {
+  src: string | null;
+  preview?: string | null;
+}): ReactNode {
   const enabled = usePreferences((state) => state.parallax);
-  return enabled && src !== null ? <Layer src={src} /> : null;
+  return enabled && src !== null ? <Layer key={src} src={src} preview={preview} /> : null;
 }
 
+const THUMBNAIL = /\/images\/thumbnail-\d+(?=\?|$)/;
+
 function RandomPick({ choices }: { choices: readonly string[] }): ReactNode {
-  const [src] = useState(() => choices[Math.floor(Math.random() * choices.length)] ?? null);
-  return <Backdrop src={src} />;
+  const [pick] = useState(() => choices[Math.floor(Math.random() * choices.length)] ?? null);
+  const full = pick?.replace(THUMBNAIL, '/images/cover') ?? null;
+  return <Backdrop src={full} preview={full === pick ? null : pick} />;
 }
 
 export function RandomBackdrop({ covers }: { covers: readonly (string | null)[] }): ReactNode {

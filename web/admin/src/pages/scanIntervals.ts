@@ -21,3 +21,26 @@ export function intervalOptions(...extra: string[]): string[] {
   }
   return values;
 }
+
+const INCOMING_PRESETS: Record<string, string> = {
+  '00:00:10': 'settings.scanning.incomingIntervals.tenSeconds',
+  '00:00:30': 'settings.scanning.incomingIntervals.thirtySeconds',
+  '00:01:00': 'settings.scanning.incomingIntervals.minute',
+  '00:05:00': 'settings.scanning.incomingIntervals.fiveMinutes',
+  '00:15:00': 'settings.scanning.incomingIntervals.fifteenMinutes',
+  '01:00:00': 'settings.scanning.incomingIntervals.hour',
+};
+
+export function incomingLabelKey(value: string): string {
+  return INCOMING_PRESETS[value] ?? 'settings.scanning.intervals.custom';
+}
+
+export function incomingOptions(...extra: string[]): string[] {
+  const values = Object.keys(INCOMING_PRESETS);
+  for (const value of extra) {
+    if (!values.includes(value)) {
+      values.push(value);
+    }
+  }
+  return values;
+}

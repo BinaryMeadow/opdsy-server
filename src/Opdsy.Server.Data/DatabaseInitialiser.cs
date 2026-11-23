@@ -11,6 +11,8 @@ public sealed partial class DatabaseInitialiser(
     TimeProvider timeProvider,
     ILogger<DatabaseInitialiser> logger)
 {
+    public const int KeptMigrationBackups = 3;
+
     public async Task<string?> InitialiseAsync(CancellationToken cancellationToken)
     {
         var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
@@ -35,6 +37,7 @@ public sealed partial class DatabaseInitialiser(
         }
 
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
+        PruneMigrationBackups();
         return backupPath;
     }
 
@@ -49,6 +52,33 @@ public sealed partial class DatabaseInitialiser(
         await db.Database.ExecuteSqlAsync($"VACUUM INTO {target}", cancellationToken);
         return target;
     }
+
+    private void PruneMigrationBackups()
+    {
+        var source = Path.GetFullPath(new SqliteConnectionStringBuilder(db.Database.GetConnectionString()).DataSource);
+        var directory = Path.GetDirectoryName(source)!;
+        var stale = new DirectoryInfo(directory).EnumerateFiles($"{Path.GetFileName(source)}.pre-*.bak")
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .ThenByDescending(f => f.Name, StringComparer.Ordinal)
+            .Skip(KeptMigrationBackups);
+        foreach (var file in stale)
+        {
+            try
+            {
+                file.Delete();
+                LogBackupRemoved(file.FullName);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Removed old pre-migration backup {BackupPath}")]
+    private partial void LogBackupRemoved(string backupPath);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Database backed up to {BackupPath} before migrating")]
     private partial void LogBackupCreated(string backupPath);

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePreferences } from '../store/preferences';
-import { RandomBackdrop } from './Backdrop';
+import { Backdrop, RandomBackdrop } from './Backdrop';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -37,5 +37,49 @@ describe('RandomBackdrop', () => {
       root.render(<RandomBackdrop covers={['/a.jpg']} />);
     });
     expect(image()).toBeUndefined();
+  });
+
+  it('loads the full cover behind a thumbnail preview', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    void act(() => {
+      root.render(
+        <RandomBackdrop covers={['/api/library/publications/7/images/thumbnail-256?v=1']} />,
+      );
+    });
+    const sources = [...host.querySelectorAll('[data-testid="backdrop"] img')].map((img) =>
+      img.getAttribute('src'),
+    );
+    expect(sources).toEqual([
+      '/api/library/publications/7/images/thumbnail-256?v=1',
+      '/api/library/publications/7/images/cover?v=1',
+    ]);
+  });
+});
+
+describe('Backdrop', () => {
+  it('shows the preview until the full cover has loaded', () => {
+    void act(() => {
+      root.render(<Backdrop src="/full.jpg" preview="/thumb.jpg" />);
+    });
+    const sources = (): (string | null)[] =>
+      [...host.querySelectorAll('[data-testid="backdrop"] img')].map((img) =>
+        img.getAttribute('src'),
+      );
+    const full = host.querySelector<HTMLImageElement>('img[src="/full.jpg"]');
+    expect(sources()).toEqual(['/thumb.jpg', '/full.jpg']);
+    expect(full?.dataset.ready).toBe('false');
+
+    void act(() => {
+      host.querySelector('img[src="/thumb.jpg"]')?.dispatchEvent(new Event('load'));
+    });
+    expect(host.querySelector<HTMLElement>('[data-testid="backdrop"]')?.dataset.loaded).toBe(
+      'true',
+    );
+
+    void act(() => {
+      full?.dispatchEvent(new Event('load'));
+    });
+    expect(sources()).toEqual(['/full.jpg']);
+    expect(full?.dataset.ready).toBe('true');
   });
 });

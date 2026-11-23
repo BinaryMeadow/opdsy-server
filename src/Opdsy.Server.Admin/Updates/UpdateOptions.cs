@@ -5,7 +5,7 @@ namespace Opdsy.Server.Admin.Updates;
 public sealed class UpdateOptions
 {
     public const string SectionName = "Opdsy:Updates";
-    public const string DefaultFeedUrl = "https://api.github.com/repos/BinaryMeadow/opdsy-server/releases/latest";
+    public const string DefaultFeedUrl = "https://ghcr.io/v2/binarymeadow/opdsy-server/tags/list?n=1000";
     public const string DefaultImage = "ghcr.io/binarymeadow/opdsy-server";
 
     public bool Enabled { get; set; } = true;

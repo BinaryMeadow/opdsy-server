@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { moveItem } from './collectionOrder';
-import { intervalLabelKey, intervalOptions } from './scanIntervals';
+import {
+  incomingLabelKey,
+  incomingOptions,
+  intervalLabelKey,
+  intervalOptions,
+} from './scanIntervals';
 import type { QueueItem } from './uploadQueue';
 import { acceptedExtensions, summarise } from './uploadQueue';
 
@@ -23,6 +28,14 @@ describe('scan intervals', () => {
     const options = intervalOptions('02:00:00', '06:00:00');
     expect(options.filter((value) => value === '06:00:00')).toHaveLength(1);
     expect(options.slice(-2)).toEqual(['02:00:00', 'never']);
+  });
+
+  it('offers a custom incoming interval once alongside the presets', () => {
+    expect(incomingLabelKey('00:00:30')).toBe('settings.scanning.incomingIntervals.thirtySeconds');
+    expect(incomingLabelKey('00:00:45')).toBe('settings.scanning.intervals.custom');
+    const options = incomingOptions('00:00:30', '00:00:45');
+    expect(options.filter((value) => value === '00:00:30')).toHaveLength(1);
+    expect(options.at(-1)).toBe('00:00:45');
   });
 });
 

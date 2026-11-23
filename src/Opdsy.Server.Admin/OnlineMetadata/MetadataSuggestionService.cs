@@ -122,7 +122,7 @@ public sealed class MetadataSuggestionService(
         }
 
         var candidate = draft.Candidate;
-        if (existing is { Status: SuggestionStatus.Dismissed } && existing.Provider == candidate.Provider && existing.CandidateId == candidate.CandidateId)
+        if (existing is { Status: SuggestionStatus.Dismissed or SuggestionStatus.Applied } && existing.Provider == candidate.Provider && existing.CandidateId == candidate.CandidateId)
         {
             return;
         }
@@ -354,7 +354,7 @@ public sealed class MetadataSuggestionService(
 
     private IQueryable<MetadataSuggestion> Filter(int? libraryId, double? minScore, string status)
     {
-        var query = db.MetadataSuggestions.AsNoTracking().Where(s => s.Status == status);
+        var query = db.MetadataSuggestions.AsNoTracking().Where(s => s.Status == status && s.Publication!.Files.Any(f => !f.IsMissing));
         if (minScore is { } min)
         {
             query = query.Where(s => s.Score >= min);

@@ -1,0 +1,13 @@
+.scanning {
+  display: inline-grid;
+  gap: var(--space-1);
+  justify-items: start;
+  min-inline-size: 12rem;
+}
+
+.progress {
+  display: grid;
+  gap: var(--space-1);
+  inline-size: 100%;
+  font-size: var(--font-caption-size);
+}

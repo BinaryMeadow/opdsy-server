@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Opdsy.Server.Data.Entities;
+using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Testing;
 
@@ -127,6 +128,48 @@ public sealed class MissingFileTests
         Assert.Equal(before.Select(p => p.Id).Order(), files.Select(f => f.Publication!.Id).Order());
         Assert.Equal(before.Select(p => p.Id).Order(), progress.Select(p => p.PublicationId).Order());
         Assert.All(progress, p => Assert.Equal(0.5, p.Progression));
+    }
+
+    [Fact]
+    public async Task Purging_a_book_removes_its_unused_authors_series_tags_and_custom_cover()
+    {
+        await using var harness = await LibraryHarness.CreateAsync(s => s["Opdsy:Scanning:MissingGracePeriod"] = "00:00:00");
+        harness.AddBook("keep.epub", new EpubBuilder { Title = "Keep", CalibreSeries = ("Shared", "1"), Subjects = { "Shared" } });
+        var gone = new EpubBuilder { Title = "Gone", CalibreSeries = ("Only gone", "1"), Subjects = { "Only gone", "Shared" } };
+        gone.Authors.Add(new EpubAuthor("Solo Author", "Author, Solo"));
+        harness.AddBook("gone.epub", gone);
+        await harness.ScanAsync();
+        var custom = new CustomCoverStore(Path.Combine(harness.Config, CustomCoverStore.DirectoryName));
+        var goneId = (await harness.PublicationsAsync()).Single(p => p.Title == "Gone").Identifier;
+        await custom.WriteAsync(goneId, [1, 2, 3], Ct);
+
+        File.Delete(harness.Book("gone.epub"));
+        await harness.ScanAsync();
+        var names = await harness.QueryAsync(async db => (
+            Authors: await db.Contributors.Select(c => c.Name).ToListAsync(Ct),
+            Series: await db.Series.Select(c => c.Name).ToListAsync(Ct),
+            Tags: await db.Tags.Select(c => c.Name).ToListAsync(Ct)));
+
+        Assert.Equal(["Jane Writer"], names.Authors);
+        Assert.Equal(["Shared"], names.Series);
+        Assert.Equal(["Shared"], names.Tags);
+        Assert.False(custom.Exists(goneId));
+    }
+
+    [Fact]
+    public async Task Scan_history_is_capped_per_library()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        harness.AddBook("a.epub");
+        for (var i = 0; i < ScanFinaliser.ScanHistoryPerLibrary + 5; i++)
+        {
+            await harness.ScanAsync();
+        }
+
+        var ids = await harness.QueryAsync(db => db.LibraryScans.OrderBy(s => s.Id).Select(s => s.Id).ToListAsync(Ct));
+
+        Assert.Equal(ScanFinaliser.ScanHistoryPerLibrary, ids.Count);
+        Assert.Equal(6, ids[0]);
     }
 
     [Fact]

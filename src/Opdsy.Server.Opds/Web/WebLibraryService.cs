@@ -194,7 +194,8 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
 
         var publication = (await queries.LoadAsync([id], cancellationToken)).Single();
         var progress = await cards.ProgressAsync([id], cancellationToken);
-        var card = WebLibraryCards.Card(publication, progress.GetValueOrDefault(id)) with { Cover = WebLibraryCards.Cover(publication, DetailImages) };
+        var preview = WebLibraryCards.Card(publication, progress.GetValueOrDefault(id));
+        var card = preview with { Cover = WebLibraryCards.Cover(publication, DetailImages) };
         var files = publication.Files.Where(f => !f.IsMissing).ToList();
         return new WebPublicationDetail(
             card,
@@ -211,7 +212,8 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             [.. publication.CollectionItems.Where(i => i.Collection is not null).OrderBy(i => i.Collection!.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(i => new WebNamed(i.CollectionId, i.Collection!.Name))],
             await SeriesItemsAsync(publication.SeriesId, cancellationToken),
-            WebLibraryCards.Readers(files));
+            WebLibraryCards.Readers(files),
+            preview.Cover == card.Cover ? null : preview.Cover);
     }
 
     private static WebFile File(LibraryFile file) =>
