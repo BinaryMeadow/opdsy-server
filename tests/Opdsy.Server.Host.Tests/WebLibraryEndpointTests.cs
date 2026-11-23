@@ -213,6 +213,34 @@ public sealed class WebLibraryEndpointTests
     }
 
     [Fact]
+    public async Task Mobi_books_are_readable_through_the_epub_reader()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        new MobiBuilder { FullName = "Witchery", Text = "<html><body><h1>Opening</h1><p><img recindex=\"1\"/></p></body></html>", Cover = TestImages.Jpeg(20, 30) }
+            .WriteTo(books.Combine("library", "witchery.mobi"));
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await PrepareAsync(admin);
+        var id = await WaitForTitleAsync(admin, "Witchery");
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        var root = $"/api/library/publications/{id}/epub";
+
+        using var detail = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{id}"), Token));
+        Assert.True(detail.RootElement.GetProperty("readers").GetProperty("epub").GetBoolean());
+        using var structure = await JsonAsync(await reader.GetAsync(Path(root), Token));
+        Assert.Equal("part0001.html", structure.RootElement.GetProperty("spine")[0].GetProperty("href").GetString());
+        Assert.Equal("Opening", structure.RootElement.GetProperty("toc")[0].GetProperty("label").GetString());
+
+        using var part = await reader.GetAsync(Path($"{root}/part0001.html"), Token);
+        Assert.Equal(HttpStatusCode.OK, part.StatusCode);
+        Assert.Equal("text/html", part.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("sandbox allow-same-origin", string.Join(";", part.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
+        Assert.Contains("src=\"image00001\"", await part.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        using var image = await reader.GetAsync(Path($"{root}/image00001"), Token);
+        Assert.Equal("image/jpeg", image.Content.Headers.ContentType!.MediaType);
+    }
+
+    [Fact]
     public async Task Turning_the_web_library_off_hides_it_and_refuses_reader_sign_in()
     {
         using var books = new TestDirectory("opdsy-web-");
@@ -401,6 +429,21 @@ public sealed class WebLibraryEndpointTests
         using var access = await admin.PutAsJsonAsync(Path($"/api/admin/libraries/{restricted}/access"), new { restricted = true, allowAnonymous = false, userIds = Array.Empty<int>() }, Token);
         Assert.Equal(HttpStatusCode.OK, access.StatusCode);
         return ids;
+    }
+
+    private static async Task<int> WaitForTitleAsync(HttpClient client, string title)
+    {
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            if ((await WaitForPublicationsAsync(client)).TryGetValue(title, out var id))
+            {
+                return id;
+            }
+
+            await Task.Delay(100, Token);
+        }
+
+        throw new TimeoutException($"{title} was not scanned.");
     }
 
     private static async Task<Dictionary<string, int>> WaitForPublicationsAsync(HttpClient client)

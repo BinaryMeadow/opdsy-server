@@ -33,6 +33,20 @@ internal sealed class MobiFile
 
     public Encoding TextEncoding { get; private set; } = Encoding.UTF8;
 
+    public int Compression { get; private set; }
+
+    public long TextLength { get; private set; }
+
+    public int TextRecordCount { get; private set; }
+
+    public int Encryption { get; private set; }
+
+    public uint Version { get; private set; }
+
+    public int ExtraDataFlags { get; private set; }
+
+    public int RecordCount => recordOffsets.Length;
+
     public List<(uint Type, byte[] Data)> Exth { get; } = [];
 
     public static MobiFile Open(Stream stream, FormatLimits limits)
@@ -90,6 +104,17 @@ internal sealed class MobiFile
         return IsImage(data) ? data : null;
     }
 
+    public byte[]? ReadRecord(long index, long maxLength)
+    {
+        if (index <= 0 || index >= recordOffsets.Length)
+        {
+            return null;
+        }
+
+        var length = RecordLength(recordOffsets, (int)index, stream.Length);
+        return length <= 0 || length > maxLength ? null : ReadExactly(stream, recordOffsets[index], (int)length);
+    }
+
     public string? Text(uint type) => Texts(type).FirstOrDefault();
 
     public IEnumerable<string> Texts(uint type) =>
@@ -128,6 +153,12 @@ internal sealed class MobiFile
         }
 
         var headerLength = (int)BinaryPrimitives.ReadUInt32BigEndian(record.AsSpan(MobiHeaderOffset + 4));
+        Compression = BinaryPrimitives.ReadUInt16BigEndian(record);
+        TextLength = BinaryPrimitives.ReadUInt32BigEndian(record.AsSpan(4));
+        TextRecordCount = BinaryPrimitives.ReadUInt16BigEndian(record.AsSpan(8));
+        Encryption = BinaryPrimitives.ReadUInt16BigEndian(record.AsSpan(12));
+        Version = Field(record, 0x24) ?? 0;
+        ExtraDataFlags = headerLength >= 0xE4 && record.Length >= MobiHeaderOffset + 0xE4 ? BinaryPrimitives.ReadUInt16BigEndian(record.AsSpan(MobiHeaderOffset + 0xE2)) : 0;
         TextEncoding = Field(record, 0x1C) == 1252 ? Windows1252() : Encoding.UTF8;
         Locale = (int)(Field(record, 0x5C) ?? 0);
         FirstImageIndex = Field(record, 0x6C) is { } first and < int.MaxValue ? (int)first : NoImage;

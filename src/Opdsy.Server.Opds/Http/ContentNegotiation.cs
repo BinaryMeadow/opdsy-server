@@ -22,6 +22,7 @@ public static class OpdsMediaTypes
     public const string ComicTar = "application/x-cbt";
     public const string Pdf = "application/pdf";
     public const string Epub = "application/epub+zip";
+    public const string Mobi = "application/x-mobipocket-ebook";
     public const string Progression = "application/opds-progression+json";
     public const string ProgressionRel = "http://opds-spec.org/progression";
     public const string AtomNavigation = "application/atom+xml;profile=opds-catalog;kind=navigation";
@@ -31,6 +32,8 @@ public static class OpdsMediaTypes
     public const string PseStreamRel = "http://vaemendis.net/opds-pse/stream";
 
     public static bool IsComic(string? mediaType) => mediaType is ComicZip or ComicRar or Comic7z or ComicTar;
+
+    public static bool IsReflowable(string? mediaType) => mediaType is Epub or Mobi;
 
     public static bool IsPaged(string? mediaType) => IsComic(mediaType) || mediaType == Pdf;
 

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Opds.Access;
 using Opdsy.Server.Opds.Audiobooks;
 using Opdsy.Server.Opds.Endpoints;
@@ -195,17 +196,17 @@ public static class WebLibraryEndpoints
 
     private static async Task<IResult> EpubAsync(int id, WebLibraryService service, IPublicationFileResolver resolver, IEpubContentSource epubs, CatalogueScope scope, CancellationToken cancellationToken)
     {
-        var file = await service.FirstFileAsync(id, t => t == OpdsMediaTypes.Epub, cancellationToken);
+        var file = await ReflowableFileAsync(id, service, cancellationToken);
         var resolved = file is null ? null : await resolver.ResolveAsync(id, file.Id, cancellationToken);
         if (file is null || resolved is null)
         {
-            return await NotFoundAsync(id, service, scope, "The publication has no readable EPUB.", cancellationToken);
+            return await NotFoundAsync(id, service, scope, "The publication has no readable e-book.", cancellationToken);
         }
 
         var structure = await epubs.StructureAsync(resolved.FullPath, cancellationToken);
         if (structure is null || structure.Spine.Count == 0)
         {
-            return Problems.NotFound("The EPUB cannot be read.");
+            return Problems.NotFound("The e-book cannot be read.");
         }
 
         return Results.Ok(new WebEpub(
@@ -219,11 +220,11 @@ public static class WebLibraryEndpoints
     private static async Task<IResult> EpubResourceAsync(
         HttpContext context, int id, string? path, WebLibraryService service, IPublicationFileResolver resolver, IEpubContentSource epubs, CatalogueScope scope, CancellationToken cancellationToken)
     {
-        var file = await service.FirstFileAsync(id, t => t == OpdsMediaTypes.Epub, cancellationToken);
+        var file = await ReflowableFileAsync(id, service, cancellationToken);
         var resolved = file is null ? null : await resolver.ResolveAsync(id, file.Id, cancellationToken);
         if (resolved is null)
         {
-            return await NotFoundAsync(id, service, scope, "The publication has no readable EPUB.", cancellationToken);
+            return await NotFoundAsync(id, service, scope, "The publication has no readable e-book.", cancellationToken);
         }
 
         var resource = string.IsNullOrEmpty(path) ? null : await epubs.ResourceAsync(resolved.FullPath, path, cancellationToken);
@@ -236,6 +237,10 @@ public static class WebLibraryEndpoints
         context.Response.Headers.CacheControl = ResourceCacheControl;
         return TypedResults.Bytes(resource.Content, resource.MediaType);
     }
+
+    private static async Task<LibraryFile?> ReflowableFileAsync(int id, WebLibraryService service, CancellationToken cancellationToken) =>
+        await service.FirstFileAsync(id, t => t == OpdsMediaTypes.Epub, cancellationToken)
+        ?? await service.FirstFileAsync(id, t => t == OpdsMediaTypes.Mobi, cancellationToken);
 
     private static async Task<IResult> NotFoundAsync(int id, WebLibraryService service, CatalogueScope scope, string detail, CancellationToken cancellationToken) =>
         await service.ExistsElsewhereAsync(id, cancellationToken) ? scope.Denied() : Problems.NotFound(detail);

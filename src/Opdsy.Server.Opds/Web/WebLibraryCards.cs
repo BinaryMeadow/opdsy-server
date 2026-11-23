@@ -72,7 +72,7 @@ internal sealed class WebLibraryCards(CatalogueQueries queries)
             return "comic";
         }
 
-        if (files.Any(f => f.MediaType == OpdsMediaTypes.Epub))
+        if (files.Any(f => OpdsMediaTypes.IsReflowable(f.MediaType)))
         {
             return "epub";
         }
@@ -84,7 +84,7 @@ internal sealed class WebLibraryCards(CatalogueQueries queries)
     {
         var usable = files.Where(f => !f.IsMissing && f.Library is not { IsOffline: true }).ToList();
         return new WebReaders(
-            usable.Any(f => f.MediaType == OpdsMediaTypes.Epub),
+            usable.Any(f => OpdsMediaTypes.IsReflowable(f.MediaType)),
             usable.Any(f => OpdsMediaTypes.IsComic(f.MediaType)),
             usable.Any(f => f.MediaType == OpdsMediaTypes.Pdf),
             AudiobookManifests.Tracks(usable).Count > 0);

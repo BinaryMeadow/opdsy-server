@@ -12,6 +12,11 @@ public sealed class MobiBuilder
     public List<(uint Type, string Value)> Exth { get; } = [];
     public byte[]? Cover { get; set; }
     public uint Locale { get; set; } = 0x0809;
+    public string Text { get; set; } = "Hello from a MOBI book.";
+    public bool Compress { get; set; }
+    public bool TrailingEntries { get; set; }
+    public ushort Encryption { get; set; }
+    public uint Version { get; set; } = 6;
 
     public static MobiBuilder Standard()
     {
@@ -35,8 +40,10 @@ public sealed class MobiBuilder
 
     public byte[] Build()
     {
-        var text = Encoding.UTF8.GetBytes("Hello from a MOBI book.");
-        var records = new List<byte[]> { RecordZero(text.Length), text };
+        var text = Encoding.UTF8.GetBytes(Text);
+        var chunks = text.Chunk(4096).Select(TextRecord).ToList();
+        var records = new List<byte[]> { RecordZero(text.Length, chunks.Count, chunks.Count + 1) };
+        records.AddRange(chunks);
         if (Cover is not null)
         {
             records.Add(Cover);
@@ -59,25 +66,46 @@ public sealed class MobiBuilder
         return output;
     }
 
-    private byte[] RecordZero(int textLength)
+    private byte[] TextRecord(byte[] chunk)
+    {
+        var data = Compress ? PalmDoc(chunk) : chunk;
+        return TrailingEntries ? [.. data, 0x00, 0x81] : data;
+    }
+
+    private static byte[] PalmDoc(byte[] chunk)
+    {
+        var output = new List<byte>();
+        foreach (var block in chunk.Chunk(8))
+        {
+            output.Add((byte)block.Length);
+            output.AddRange(block);
+        }
+
+        return [.. output];
+    }
+
+    private byte[] RecordZero(int textLength, int textRecords, int firstImage)
     {
         var exth = BuildExth();
         var name = Encoding.UTF8.GetBytes(FullName);
         var nameOffset = 16 + MobiHeaderLength + exth.Length;
         var record = new byte[nameOffset + name.Length + 4];
-        BinaryPrimitives.WriteUInt16BigEndian(record.AsSpan(0), 1);
+        BinaryPrimitives.WriteUInt16BigEndian(record.AsSpan(0), (ushort)(Compress ? 2 : 1));
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(4), (uint)textLength);
-        BinaryPrimitives.WriteUInt16BigEndian(record.AsSpan(8), 1);
+        BinaryPrimitives.WriteUInt16BigEndian(record.AsSpan(8), (ushort)textRecords);
         BinaryPrimitives.WriteUInt16BigEndian(record.AsSpan(10), 4096);
+        BinaryPrimitives.WriteUInt16BigEndian(record.AsSpan(12), Encryption);
         Encoding.ASCII.GetBytes("MOBI").CopyTo(record, 16);
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(20), MobiHeaderLength);
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(24), 2);
+        BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x24), Version);
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x1C), 65001);
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x54), (uint)nameOffset);
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x58), (uint)name.Length);
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x5C), Locale);
-        BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x6C), Cover is null ? uint.MaxValue : 2u);
+        BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x6C), Cover is null ? uint.MaxValue : (uint)firstImage);
         BinaryPrimitives.WriteUInt32BigEndian(record.AsSpan(0x80), exth.Length > 0 ? 0x40u : 0u);
+        BinaryPrimitives.WriteUInt16BigEndian(record.AsSpan(16 + 0xE2), (ushort)(TrailingEntries ? 3 : 0));
         exth.CopyTo(record, 16 + MobiHeaderLength);
         name.CopyTo(record, nameOffset);
         return record;
