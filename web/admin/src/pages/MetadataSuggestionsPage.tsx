@@ -185,8 +185,8 @@ function SuggestionList({ enabled }: { enabled: boolean }): ReactNode {
                     target={target}
                     busy={actions.busy}
                     applying={actions.applyingId === suggestion.id}
-                    onApply={(item) => {
-                      actions.apply.mutate({ id: item.id, target });
+                    onApply={(item, choice) => {
+                      actions.apply.mutate({ id: item.id, target, ...choice });
                     }}
                     onDismiss={(item) => {
                       actions.dismiss.mutate(item.id);

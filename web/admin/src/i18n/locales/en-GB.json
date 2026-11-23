@@ -1126,6 +1126,11 @@
       "blocked": "Online metadata is turned off in the server configuration.",
       "enabled": "Look up metadata online",
       "providers": "Providers",
+      "priority": "Source priority",
+      "priorityHint": "When several sources find the same book, the suggestion comes from the source highest in this list. Fields without their own preference also use this order when filling in details automatically.",
+      "priorityReset": "Use the default order",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
       "needsKey": "Add an API key below to turn this on",
       "terms": "{{name}} terms of use",
       "checkNew": "Check new books when they are added",
@@ -1205,6 +1210,17 @@
     "apply": {
       "server": "Apply to OPDSy",
       "file": "Write to file"
+    },
+    "applySelected": {
+      "server": "Apply selected to OPDSy",
+      "file": "Write selected to file"
+    },
+    "edit": "Edit values",
+    "cancelEdit": "Cancel edits",
+    "editHint": {
+      "authors": "One author per line.",
+      "description": "Separate paragraphs with a blank line.",
+      "tags": "Separate tags with commas."
     },
     "applying": {
       "server": "Applying…",

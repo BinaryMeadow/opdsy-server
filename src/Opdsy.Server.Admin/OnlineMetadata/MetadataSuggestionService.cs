@@ -50,7 +50,19 @@ public sealed record MetadataSuggestionView(
     string Status,
     DateTimeOffset CreatedAt);
 
-public sealed record MetadataSuggestionApplyRequest(string? Target, IReadOnlyList<string>? Fields);
+public sealed record MetadataSuggestionApplyRequest(string? Target, IReadOnlyList<string>? Fields, MetadataSuggestionEdits? Values = null);
+
+public sealed record MetadataSuggestionEdits(
+    string? Title = null,
+    string? Subtitle = null,
+    IReadOnlyList<string>? Authors = null,
+    string? Description = null,
+    string? Publisher = null,
+    DateOnly? Published = null,
+    string? Language = null,
+    string? Series = null,
+    decimal? SeriesPosition = null,
+    IReadOnlyList<string>? Tags = null);
 
 public sealed record MetadataSuggestionApplyView(int Id, string Target, IReadOnlyList<string> Applied, IReadOnlyList<string> Written, MetadataApplyView Result);
 
@@ -71,6 +83,9 @@ public sealed class MetadataSuggestionService(
     public const int MaxTake = 100;
     public const int MaxBulk = 500;
     public const double DefaultBulkScore = 0.85;
+    private const int MaxText = 1000;
+    private const int MaxDescription = 20_000;
+    private const int MaxNames = 50;
 
     private static readonly string[] FileFields =
     [
@@ -173,8 +188,90 @@ public sealed class MetadataSuggestionService(
             return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status409Conflict, "The suggestion has already been handled.");
         }
 
-        return await ApplyAsync(suggestion, target, request.Fields is { Count: > 0 } chosen ? chosen : Split(suggestion.Fields), actor, cancellationToken);
+        var errors = Validate(request.Values);
+        if (errors.Count > 0)
+        {
+            return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status400BadRequest, "The edited values are not valid.", errors);
+        }
+
+        return await ApplyAsync(suggestion, target, request.Fields is { Count: > 0 } chosen ? chosen : Split(suggestion.Fields), actor, cancellationToken, request.Values);
     }
+
+    private static List<string> Validate(MetadataSuggestionEdits? edits)
+    {
+        if (edits is null)
+        {
+            return [];
+        }
+
+        var errors = new List<string>();
+        void Check(string? value, int max, string field)
+        {
+            if (value is { Length: > 0 } && value.Length > max)
+            {
+                errors.Add($"The {field} must be {max} characters or fewer.");
+            }
+        }
+
+        Check(edits.Title, MaxText, MetadataFields.Title);
+        Check(edits.Subtitle, MaxText, MetadataFields.Subtitle);
+        Check(edits.Publisher, MaxText, MetadataFields.Publisher);
+        Check(edits.Language, 35, MetadataFields.Language);
+        Check(edits.Series, MaxText, MetadataFields.Series);
+        Check(edits.Description, MaxDescription, MetadataFields.Description);
+        if (edits.Authors is { } authors && (authors.Count > MaxNames || authors.Any(a => a is null || a.Length > MaxText)))
+        {
+            errors.Add($"Up to {MaxNames} authors of {MaxText} characters or fewer are allowed.");
+        }
+
+        if (edits.Tags is { } tags && (tags.Count > MaxNames || tags.Any(t => t is null || t.Length > MaxText)))
+        {
+            errors.Add($"Up to {MaxNames} tags of {MaxText} characters or fewer are allowed.");
+        }
+
+        if (edits.SeriesPosition is { } position && position is < -999_999 or > 999_999)
+        {
+            errors.Add("The series position is out of range.");
+        }
+
+        return errors;
+    }
+
+    private static MetadataCandidate Edit(MetadataCandidate candidate, MetadataSuggestionEdits? edits, IReadOnlyCollection<string> fields)
+    {
+        if (edits is null)
+        {
+            return candidate;
+        }
+
+        var text = candidate with
+        {
+            Title = fields.Contains(MetadataFields.Title) ? Text(edits.Title, candidate.Title) ?? "" : candidate.Title,
+            Subtitle = fields.Contains(MetadataFields.Subtitle) ? Text(edits.Subtitle, candidate.Subtitle) : candidate.Subtitle,
+            Description = fields.Contains(MetadataFields.Description) ? Text(edits.Description, candidate.Description) : candidate.Description,
+            Publisher = fields.Contains(MetadataFields.Publisher) ? Text(edits.Publisher, candidate.Publisher) : candidate.Publisher,
+            Language = fields.Contains(MetadataFields.Language) ? Text(edits.Language, candidate.Language) : candidate.Language,
+        };
+        return EditStructured(text, edits, fields);
+    }
+
+    private static MetadataCandidate EditStructured(MetadataCandidate candidate, MetadataSuggestionEdits edits, IReadOnlyCollection<string> fields)
+    {
+        var series = fields.Contains(MetadataFields.Series);
+        return candidate with
+        {
+            Authors = fields.Contains(MetadataFields.Authors) ? List(edits.Authors, candidate.Authors) : candidate.Authors,
+            Tags = fields.Contains(MetadataFields.Tags) ? List(edits.Tags, candidate.Tags) : candidate.Tags,
+            Published = fields.Contains(MetadataFields.Published) ? edits.Published ?? candidate.Published : candidate.Published,
+            Series = series ? Text(edits.Series, candidate.Series) : candidate.Series,
+            SeriesPosition = series ? edits.SeriesPosition ?? candidate.SeriesPosition : candidate.SeriesPosition,
+        };
+    }
+
+    private static string? Text(string? edited, string? original) => edited is null ? original : edited.Trim() is { Length: > 0 } value ? value : null;
+
+    private static IReadOnlyList<string> List(IReadOnlyList<string>? edited, IReadOnlyList<string> original) =>
+        edited is null ? original : [.. edited.Select(v => v.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.Ordinal)];
 
     public async Task<AdminResult<MetadataSuggestionBulkView>> ApplyAllAsync(MetadataSuggestionBulkRequest request, AuditActor actor, CancellationToken cancellationToken)
     {
@@ -233,13 +330,15 @@ public sealed class MetadataSuggestionService(
         return AdminResult.Ok<MetadataSuggestionView?>(null);
     }
 
-    private async Task<AdminResult<MetadataSuggestionApplyView>> ApplyAsync(MetadataSuggestion suggestion, string target, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken)
+    private async Task<AdminResult<MetadataSuggestionApplyView>> ApplyAsync(MetadataSuggestion suggestion, string target, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken, MetadataSuggestionEdits? edits = null)
     {
-        var candidate = Read(suggestion);
-        if (candidate is null)
+        var stored = Read(suggestion);
+        if (stored is null)
         {
             return AdminResult.Fail<MetadataSuggestionApplyView>(StatusCodes.Status409Conflict, "The suggestion can no longer be read. Run the suggestion scan again.");
         }
+
+        var candidate = Edit(stored, edits, fields);
 
         IReadOnlyList<string> written = [];
         if (target == SuggestionTargets.File)

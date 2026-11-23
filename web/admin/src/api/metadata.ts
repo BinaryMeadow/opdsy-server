@@ -31,12 +31,15 @@ export interface MetadataSettings {
   allowedByConfiguration: boolean;
   checkNewEnabled: boolean;
   providers: MetadataProviderSettings[];
+  priority: string[];
+  priorityCustomised: boolean;
 }
 
 export interface MetadataSettingsUpdate {
   enabled?: boolean;
   checkNewEnabled?: boolean;
   providers?: Record<string, { enabled?: boolean; apiKey?: string }>;
+  priority?: string[];
 }
 
 export interface MetadataValues {
@@ -202,13 +205,29 @@ function useSuggestionMutation<TVariables, TResult>(
   });
 }
 
-export function useApplySuggestion(): UseMutationResult<
-  unknown,
-  Error,
-  { id: number; target: SuggestionTarget }
-> {
-  return useSuggestionMutation(({ id, target }: { id: number; target: SuggestionTarget }) =>
-    api.post(`/api/admin/metadata/suggestions/${String(id)}/apply`, { target }),
+export interface SuggestionEdits {
+  title?: string;
+  subtitle?: string;
+  authors?: string[];
+  description?: string;
+  publisher?: string;
+  published?: string;
+  language?: string;
+  series?: string;
+  seriesPosition?: number;
+  tags?: string[];
+}
+
+export interface ApplySuggestion {
+  id: number;
+  target: SuggestionTarget;
+  fields?: string[];
+  values?: SuggestionEdits;
+}
+
+export function useApplySuggestion(): UseMutationResult<unknown, Error, ApplySuggestion> {
+  return useSuggestionMutation(({ id, target, fields, values }: ApplySuggestion) =>
+    api.post(`/api/admin/metadata/suggestions/${String(id)}/apply`, { target, fields, values }),
   );
 }
 
