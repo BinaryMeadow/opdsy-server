@@ -56,7 +56,7 @@ Feed links pointing to `http://` or to an internal host name behind a proxy mean
 
 - **The book has no cover.** EPUBs need a cover image declared in the package; comics use the page ComicInfo.xml marks as the front cover, or else their first page, and PDFs their first page. Set a custom cover from the publication's screen in the admin interface.
 - **Unsupported image format.** Covers are decoded with SkiaSharp, which cannot read AVIF or JPEG XL, so a book whose cover uses one of them has no cover. Set a custom cover instead.
-- **Cache removed or full.** Covers and thumbnails are cached in `/config/cache` and regenerated from the book when missing, so deleting the cache is safe. If covers disappear and reappear, the cache limit `Opdsy__Cache__SizeLimitMegabytes` (default 1024) is too small for the library.
+- **Cache removed or full.** Covers and thumbnails are cached in `/config/cache` and regenerated from the book when missing, so deleting the cache is safe. If covers disappear and reappear, the cache limit `Opdsy__Cache__SizeLimitMegabytes` (default 4096) is too small for the library. Covers cost about 650 KB a book, so 1,500 comics need about 1 GB. An evicted cover is rendered again from the book, which makes browsing slow.
 - **The app caches old covers.** Many apps keep covers they have already downloaded. Refresh or re-add the catalogue in the app.
 
 ## Getting help

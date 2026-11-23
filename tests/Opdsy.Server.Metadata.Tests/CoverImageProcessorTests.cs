@@ -1,5 +1,6 @@
 using Opdsy.Server.Metadata.Covers;
 using Opdsy.Server.Testing;
+using SkiaSharp;
 
 namespace Opdsy.Server.Metadata.Tests;
 
@@ -29,6 +30,27 @@ public sealed class CoverImageProcessorTests
         Assert.NotNull(processed);
         Assert.Equal((100, 50), (processed.Thumbnails[0].Width, processed.Thumbnails[0].Height));
         Assert.Equal("image/png", processed.Thumbnails[0].MediaType);
+    }
+
+    [Fact]
+    public void Png_with_an_unused_alpha_channel_gives_jpeg_thumbnails()
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(600, 900, SKColorType.Rgba8888, SKAlphaType.Premul));
+        bitmap.Erase(new SKColor(200, 120, 40));
+        using var image = SKImage.FromBitmap(bitmap);
+        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+        var source = encoded.ToArray();
+        using (var data = SKData.CreateCopy(source))
+        using (var codec = SKCodec.Create(data))
+        {
+            Assert.NotEqual(SKAlphaType.Opaque, codec.Info.AlphaType);
+        }
+
+        var processed = CoverImageProcessor.Process(source, [256, 512]);
+
+        Assert.NotNull(processed);
+        Assert.Equal("image/png", processed.Full.MediaType);
+        Assert.All(processed.Thumbnails, t => Assert.Equal("image/jpeg", t.MediaType));
     }
 
     [Fact]

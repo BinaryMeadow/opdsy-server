@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Testing;
@@ -44,6 +45,61 @@ public sealed class CoverTests
         Assert.NotNull(cover);
         Assert.True(File.Exists(cover.FilePath));
     }
+
+    [Fact]
+    public async Task Png_thumbnails_are_recompressed_as_jpeg()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        harness.AddBook("a.epub", new EpubBuilder().WithCover(300, 300));
+        await harness.ScanAsync();
+        var legacy = await MakeThumbnailsLegacyPngAsync(harness);
+        var store = harness.Services.GetRequiredService<CoverStore>();
+
+        Assert.Equal(1, await store.RecompressThumbnailsAsync(Ct));
+        Assert.Equal(0, await store.RecompressThumbnailsAsync(Ct));
+
+        var images = (await harness.PublicationsAsync()).Single().Images.Where(i => i.Rel != CoverStore.FullRel).ToList();
+        Assert.All(images, i => Assert.Equal("image/jpeg", i.MediaType));
+        var cache = harness.Services.GetRequiredService<ImageCache>();
+        Assert.All(legacy, key => Assert.False(cache.Contains(key)));
+        Assert.All(images, i => Assert.True(cache.Contains(i.CachePath)));
+    }
+
+    [Fact]
+    public async Task Regenerating_a_cover_updates_its_format()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        harness.AddBook("a.epub", new EpubBuilder().WithCover(300, 300));
+        await harness.ScanAsync();
+        await MakeThumbnailsLegacyPngAsync(harness);
+        var publication = (await harness.PublicationsAsync()).Single();
+        harness.Services.GetRequiredService<ImageCache>().RemovePrefix(CoverStore.Prefix(publication.Identifier));
+
+        var cover = await harness.Services.GetRequiredService<CoverStore>().OpenAsync(publication.Id, CoverStore.ThumbnailRel(256), Ct);
+
+        Assert.Equal("image/jpeg", cover!.MediaType);
+        Assert.True(File.Exists(cover.FilePath));
+        Assert.Equal("image/jpeg", (await harness.PublicationsAsync()).Single().Images.Single(i => i.Rel == CoverStore.ThumbnailRel(256)).MediaType);
+    }
+
+    private static Task<List<string>> MakeThumbnailsLegacyPngAsync(LibraryHarness harness) =>
+        harness.QueryAsync(async db =>
+        {
+            var cache = harness.Services.GetRequiredService<ImageCache>();
+            var keys = new List<string>();
+            foreach (var image in await db.Images.Where(i => i.Rel != CoverStore.FullRel).ToListAsync(Ct))
+            {
+                var key = Path.ChangeExtension(image.CachePath, ".png");
+                await cache.WriteAsync(key, (await cache.ReadAsync(image.CachePath, Ct))!, Ct);
+                cache.RemovePrefix(image.CachePath);
+                image.CachePath = key;
+                image.MediaType = "image/png";
+                keys.Add(key);
+            }
+
+            await db.SaveChangesAsync(Ct);
+            return keys;
+        });
 
     [Fact]
     public async Task Evicted_cover_for_a_vanished_book_is_unavailable()

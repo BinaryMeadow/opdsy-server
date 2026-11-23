@@ -8,6 +8,7 @@ public sealed class PdfBookReader(FormatLimits limits) : IBookReader
 {
     public const int CoverWidth = 1200;
     public const float MaxAspectRatio = 4f;
+    public const int CoverQuality = 90;
 
     public PdfBookReader()
         : this(FormatLimits.Default)
@@ -77,7 +78,7 @@ public sealed class PdfBookReader(FormatLimits limits) : IBookReader
                     ? new RenderOptions(Height: CoverWidth, WithAspectRatio: true, WithAnnotations: true)
                     : new RenderOptions(Width: CoverWidth, WithAspectRatio: true, WithAnnotations: true);
                 using var bitmap = Conversion.ToImage(stream, 0, leaveOpen: false, password: null, options);
-                using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+                using var data = bitmap.Encode(SKEncodedImageFormat.Jpeg, CoverQuality);
                 return data?.ToArray();
             }
         }

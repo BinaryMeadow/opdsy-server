@@ -29,6 +29,7 @@ public sealed class DocumentReaderTests : IDisposable
         Assert.Equal(3, result.Metadata.NumberOfPages);
         Assert.NotNull(result.Cover);
         Assert.Equal((PdfBookReader.CoverWidth, 1600), TestImages.Measure(result.Cover));
+        Assert.Equal([0xFF, 0xD8], result.Cover[..2]);
         Assert.NotNull(await reader.ReadCoverAsync(path, Ct));
     }
 

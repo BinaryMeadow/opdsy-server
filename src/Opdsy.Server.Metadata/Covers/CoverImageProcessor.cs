@@ -64,10 +64,40 @@ public static class CoverImageProcessor
 
     internal static EncodedImage Encode(SKBitmap bitmap)
     {
-        var opaque = bitmap.AlphaType == SKAlphaType.Opaque || bitmap.ColorType == SKColorType.Gray8;
+        var opaque = IsOpaque(bitmap);
         var format = opaque ? SKEncodedImageFormat.Jpeg : SKEncodedImageFormat.Png;
         using var image = SKImage.FromBitmap(bitmap);
         using var encoded = image.Encode(format, JpegQuality) ?? throw new InvalidOperationException("The cover could not be encoded.");
         return new EncodedImage(encoded.ToArray(), opaque ? "image/jpeg" : "image/png", bitmap.Width, bitmap.Height);
+    }
+
+    internal static bool IsOpaque(SKBitmap bitmap)
+    {
+        if (bitmap.AlphaType == SKAlphaType.Opaque || bitmap.ColorType == SKColorType.Gray8)
+        {
+            return true;
+        }
+
+        if (bitmap.ColorType is not (SKColorType.Rgba8888 or SKColorType.Bgra8888))
+        {
+            return false;
+        }
+
+        var pixels = bitmap.GetPixelSpan();
+        var rowBytes = bitmap.RowBytes;
+        var width = bitmap.Width * 4;
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            var row = pixels.Slice(y * rowBytes, width);
+            for (var x = 3; x < width; x += 4)
+            {
+                if (row[x] != 255)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }

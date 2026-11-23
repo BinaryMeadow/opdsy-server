@@ -89,6 +89,7 @@ public static class LibraryServiceCollectionExtensions
         services.AddHostedService(sp => sp.GetRequiredService<ScanCoordinator>());
         services.AddHostedService(sp => sp.GetRequiredService<IncomingFolderService>());
         services.AddHostedService<CacheIndexWarmer>();
+        services.AddHostedService<ThumbnailRecompressor>();
         AddDiagnostics(services);
         services.TryAddScoped<MetadataOverrideService>();
         services.TryAddScoped<AudiobookService>();

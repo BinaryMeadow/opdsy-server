@@ -138,7 +138,7 @@ public sealed class FormatOptions
 
 public sealed class CacheOptions
 {
-    public int SizeLimitMegabytes { get; set; } = 1024;
+    public int SizeLimitMegabytes { get; set; } = 4096;
 }
 
 public sealed class PageOptions

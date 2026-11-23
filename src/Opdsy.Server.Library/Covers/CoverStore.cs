@@ -23,6 +23,8 @@ public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry read
 {
     public const string FullRel = "cover";
 
+    private const int RecompressBatch = 100;
+
     public static IReadOnlyList<int> ThumbnailWidths { get; } = [256, 512];
 
     public static string ThumbnailRel(int width) => $"thumbnail-{width}";
@@ -67,9 +69,18 @@ public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry read
             return null;
         }
 
-        if (!cache.Contains(image.CachePath) && !await RegenerateAsync(db, publicationId, cancellationToken))
+        if (!cache.Contains(image.CachePath))
         {
-            return null;
+            if (!await RegenerateAsync(db, publicationId, cancellationToken))
+            {
+                return null;
+            }
+
+            image = await db.Images.AsNoTracking().FirstOrDefaultAsync(i => i.PublicationId == publicationId && i.Rel == rel, cancellationToken);
+            if (image is null)
+            {
+                return null;
+            }
         }
 
         return cache.TryGetPath(image.CachePath, out var path) ? new CoverImage(path, image.MediaType, image.Width, image.Height) : null;
@@ -137,11 +148,12 @@ public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry read
 
     private async Task<bool> RegenerateAsync(OpdsyDbContext db, int publicationId, CancellationToken cancellationToken)
     {
-        var file = await db.LibraryFiles.AsNoTracking().Include(f => f.Library).Include(f => f.Publication)
+        var file = await db.LibraryFiles.AsNoTracking().Include(f => f.Library)
             .Where(f => f.PublicationId == publicationId && !f.IsMissing)
             .OrderBy(f => f.Position).ThenBy(f => f.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        if (file?.Library is null || file.Publication is null || !readers.TryGet(file.RelativePath, out var reader)
+        var publication = await db.Publications.Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == publicationId, cancellationToken);
+        if (file?.Library is null || publication is null || !readers.TryGet(file.RelativePath, out var reader)
             || !new PathGuard(file.Library.RootPath).TryResolve(file.RelativePath, out var fullPath))
         {
             return false;
@@ -149,18 +161,74 @@ public sealed partial class CoverStore(ImageCache cache, BookReaderRegistry read
 
         try
         {
-            var rendered = Render(await custom.ReadAsync(file.Publication.Identifier, cancellationToken) ?? await reader.ReadCoverAsync(fullPath, cancellationToken));
-            foreach (var (rel, image) in rendered)
-            {
-                await cache.WriteAsync(Prefix(file.Publication.Identifier) + rel + Extension(image.MediaType), image.Data, cancellationToken);
-            }
-
+            var rendered = Render(await custom.ReadAsync(publication.Identifier, cancellationToken) ?? await reader.ReadCoverAsync(fullPath, cancellationToken))
+                .Where(r => publication.Images.Any(i => i.Rel == r.Rel)).ToList();
+            await WriteAsync(db, publication, rendered, cancellationToken);
             return rendered.Count > 0;
         }
         catch (Exception ex) when (ex is InvalidBookException or IOException or UnauthorizedAccessException)
         {
             LogRegenerationFailed(publicationId, ex.Message);
             return false;
+        }
+    }
+
+    public async Task<int> RecompressThumbnailsAsync(CancellationToken cancellationToken)
+    {
+        var recompressed = 0;
+        var after = 0;
+        while (true)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
+            var ids = await db.Images.AsNoTracking()
+                .Where(i => i.PublicationId > after && i.Rel.StartsWith("thumbnail-") && i.MediaType == "image/png")
+                .Select(i => i.PublicationId).Distinct().OrderBy(id => id).Take(RecompressBatch)
+                .ToListAsync(cancellationToken);
+            if (ids.Count == 0)
+            {
+                return recompressed;
+            }
+
+            after = ids[^1];
+            var publications = await db.Publications.Include(p => p.Images).Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+            foreach (var publication in publications)
+            {
+                if (publication.Images.FirstOrDefault(i => i.Rel == FullRel) is not { } full
+                    || await cache.ReadAsync(full.CachePath, cancellationToken) is not { } source)
+                {
+                    continue;
+                }
+
+                var rendered = Render(source).Where(r => r.Rel != FullRel && r.Image.MediaType != "image/png").ToList();
+                if (rendered.Count > 0)
+                {
+                    await WriteAsync(db, publication, rendered, cancellationToken);
+                    recompressed++;
+                }
+            }
+        }
+    }
+
+    private async Task WriteAsync(OpdsyDbContext db, Publication publication, List<(string Rel, EncodedImage Image)> rendered, CancellationToken cancellationToken)
+    {
+        var replaced = new List<string>();
+        foreach (var (rel, image) in rendered)
+        {
+            var key = Prefix(publication.Identifier) + rel + Extension(image.MediaType);
+            await cache.WriteAsync(key, image.Data, cancellationToken);
+            if (publication.Images.FirstOrDefault(i => i.Rel == rel) is { } row && row.CachePath != key)
+            {
+                replaced.Add(row.CachePath);
+            }
+
+            Upsert(publication, rel, key, image);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        foreach (var old in replaced)
+        {
+            cache.RemovePrefix(old);
         }
     }
 

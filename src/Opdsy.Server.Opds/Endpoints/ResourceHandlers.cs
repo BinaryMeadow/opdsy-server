@@ -70,7 +70,7 @@ internal static class ResourceHandlers
         }
 
         var lastModified = HttpCaching.Truncate(modified!.Value);
-        var tag = new EntityTagHeaderValue("\"" + OpdsUrls.Number(id) + "-" + rel + "-" + lastModified.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + "\"");
+        var tag = new EntityTagHeaderValue("\"" + OpdsUrls.Number(id) + "-" + rel + "-" + lastModified.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + "-" + Path.GetExtension(image.FullPath).TrimStart('.') + "\"");
         context.Response.Headers.CacheControl = ImageCacheControl;
         return TypedResults.PhysicalFile(image.FullPath, image.MediaType, lastModified: lastModified, entityTag: tag);
     }
