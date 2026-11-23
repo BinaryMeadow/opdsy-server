@@ -17,6 +17,7 @@ public sealed class OnlineMetadataEndpointTests
     private const string GoogleKey = "google-secret-key-1234";
 
     private static readonly string[] PublisherField = ["publisher"];
+    private static readonly string[] OpenLibraryOnly = ["openlibrary"];
     private static readonly string[] IsbnField = ["isbn"];
     private static readonly string[] TitleField = ["title"];
     private static readonly string[] TagsField = ["tags"];
@@ -428,6 +429,7 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Contains("publisher", fields);
         Assert.DoesNotContain("title", fields);
         Assert.Equal("HarperCollins", item.GetProperty("proposed").GetProperty("publisher").GetString());
+        Assert.Equal("https://openlibrary.org/books/OL7353617M", item.GetProperty("sourceUrl").GetString());
         var id = item.GetProperty("id").GetInt32();
         using var suggested = await JsonAsync(await admin.GetAsync(Path("/api/admin/publications?status=suggested"), Token));
         var flagged = Assert.Single(suggested.RootElement.GetProperty("items").EnumerateArray());
@@ -464,9 +466,59 @@ public sealed class OnlineMetadataEndpointTests
         using var edited = await JsonAsync(await admin.GetAsync(Path("/api/admin/publications?status=edited"), Token));
         Assert.Equal(hobbit, Assert.Single(edited.RootElement.GetProperty("items").EnumerateArray()).GetProperty("id").GetInt32());
 
-        await RunSuggestionScanAsync(admin);
+        await EnableAsync(admin, "openlibrary", "googlebooks");
+        await RunSuggestionScanAsync(admin, expected: 1);
         using var rescanned = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
         Assert.Equal(0, rescanned.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task Books_fixed_by_hand_are_not_suggested_again()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, "openlibrary");
+        var path = $"/api/admin/publications/{Id(hobbit)}";
+        string candidateId;
+        using (var search = await JsonAsync(await admin.PostAsJsonAsync(Path(path + "/metadata/search"), new { providers = OpenLibraryOnly }, Token)))
+        {
+            candidateId = search.RootElement.GetProperty("candidates")[0].GetProperty("candidateId").GetString()!;
+        }
+
+        using (var apply = await admin.PostAsJsonAsync(Path(path + "/metadata/apply"), new { provider = "openlibrary", candidateId, fields = PublisherField }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, apply.StatusCode);
+        }
+
+        await RunSuggestionScanAsync(admin, expected: 1);
+
+        using var pending = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
+        Assert.Equal(0, pending.RootElement.GetProperty("total").GetInt32());
+        using var applied = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?status=applied"), Token));
+        var item = Assert.Single(applied.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(hobbit, item.GetProperty("publicationId").GetInt32());
+        Assert.Equal("openlibrary", item.GetProperty("provider").GetString());
+    }
+
+    [Fact]
+    public async Task Libraries_can_leave_books_in_sub_folders_out_of_suggestion_scans()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        Directory.CreateDirectory(books.Combine("library", "Series"));
+        new EpubBuilder { Title = "1", Isbn = MetadataFixtures.HobbitIsbn13 }.WriteTo(books.Combine("library", "Series", "1.epub"));
+        await using var factory = CreateServer(books, fake, new Dictionary<string, string?> { ["Opdsy:Libraries:0:SkipSubfolderMatching"] = "true" });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin, expected: 3);
+        await EnableAsync(admin, "openlibrary");
+
+        await RunSuggestionScanAsync(admin);
+
+        using var list = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
+        Assert.Equal(hobbit, Assert.Single(list.RootElement.GetProperty("items").EnumerateArray()).GetProperty("publicationId").GetInt32());
     }
 
     [Fact]
@@ -540,7 +592,7 @@ public sealed class OnlineMetadataEndpointTests
         throw new TimeoutException("New books were not checked for suggestions.");
     }
 
-    private static async Task RunSuggestionScanAsync(HttpClient admin)
+    private static async Task RunSuggestionScanAsync(HttpClient admin, int expected = 2)
     {
         using (var started = await admin.PostAsJsonAsync(Path("/api/admin/metadata/suggestions/scan"), new { }, Token))
         {
@@ -552,7 +604,7 @@ public sealed class OnlineMetadataEndpointTests
             using var body = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions/scan"), Token));
             if (body.RootElement.GetProperty("status").GetString() == "completed")
             {
-                Assert.Equal(2, body.RootElement.GetProperty("processed").GetInt32());
+                Assert.Equal(expected, body.RootElement.GetProperty("processed").GetInt32());
                 return;
             }
 
@@ -661,7 +713,7 @@ public sealed class OnlineMetadataEndpointTests
         }
     }
 
-    private static async Task<(int Hobbit, int Emma)> WaitForPublicationsAsync(HttpClient client)
+    private static async Task<(int Hobbit, int Emma)> WaitForPublicationsAsync(HttpClient client, int expected = 2)
     {
         for (var attempt = 0; attempt < 150; attempt++)
         {
@@ -670,7 +722,7 @@ public sealed class OnlineMetadataEndpointTests
             {
                 using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
                 var items = body.RootElement.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("title").GetString()!, i => i.GetProperty("id").GetInt32());
-                if (items.TryGetValue("The Hobbit", out var hobbit) && items.TryGetValue("Emma", out var emma))
+                if (items.Count == expected && items.TryGetValue("The Hobbit", out var hobbit) && items.TryGetValue("Emma", out var emma))
                 {
                     return (hobbit, emma);
                 }

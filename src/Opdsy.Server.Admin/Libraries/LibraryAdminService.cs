@@ -170,7 +170,9 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
             scan is null ? null : new LibraryScanSummary(scan.Id, scan.StartedAt, scan.CompletedAt, scan.FilesProcessed, scan.FilesFailed),
             new OpdsLinks(origin + "/opds/v2/libraries/" + id, origin + "/opds/v1.2/libraries/" + id),
             library.IsOffline ? OfflineReason(library) : null,
-            LibraryScanProgress.From(progress.Get(library.Id)));
+            LibraryScanProgress.From(progress.Get(library.Id)),
+            definition.SkipSubfolderMatching,
+            definition.ExcludeFromAuthors);
     }
 
     private static string OfflineReason(Data.Entities.Library library) =>
@@ -193,5 +195,7 @@ public sealed class LibraryAdminService(OpdsyDbContext db, LibraryDefinitionStor
         FallbackTemplates = request.Mode != OrganisationMode.Managed ? [] : [.. (request.FallbackTemplates ?? []).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim())],
         Rules = [.. request.Rules ?? []],
         Incoming = string.IsNullOrWhiteSpace(request.Incoming) ? null : request.Incoming.Trim(),
+        SkipSubfolderMatching = request.SkipSubfolderMatching ?? false,
+        ExcludeFromAuthors = request.ExcludeFromAuthors ?? false,
     };
 }

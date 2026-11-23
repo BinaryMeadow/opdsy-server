@@ -15,6 +15,7 @@ public sealed class Library
     public bool IsOffline { get; set; }
     public bool IsRestricted { get; set; }
     public bool AllowAnonymous { get; set; }
+    public bool ExcludeFromAuthors { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public ICollection<LibraryFile> Files { get; } = [];
     public ICollection<LibraryScan> Scans { get; } = [];

@@ -41,7 +41,8 @@ public sealed class MetadataLookupService(
     OnlineMetadataSettingsService settings,
     MetadataCandidateCache candidates,
     IAuditLog audit,
-    IOptions<OnlineMetadataOptions> options)
+    IOptions<OnlineMetadataOptions> options,
+    SuggestionLedger ledger)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
@@ -115,7 +116,13 @@ public sealed class MetadataLookupService(
             fields.Add(MetadataFields.Cover);
         }
 
-        return AdminResult.Ok(await ApplyAsync(context, candidate, fields, actor, cancellationToken));
+        var applied = await ApplyAsync(context, candidate, fields, actor, cancellationToken);
+        if (applied.Applied.Count > 0)
+        {
+            await SettleAsync(context, candidate, applied.Applied, actor.UserName ?? "admin", cancellationToken);
+        }
+
+        return AdminResult.Ok(applied);
     }
 
     public async Task<AdminResult<MetadataApplyView>> ApplyCandidateAsync(int publicationId, MetadataCandidate candidate, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken)
@@ -224,8 +231,16 @@ public sealed class MetadataLookupService(
             && Pick(MetadataFields.Cover, group, snapshot) is { } coverPick
             && await SetCoverAsync(publicationId, coverPick, cancellationToken);
         var applied = picks.Keys.Concat(coverUpdated ? [MetadataFields.Cover] : []).ToList();
+        if (applied.Count > 0)
+        {
+            await SettleAsync(context, best.Candidate, applied, requestedBy, cancellationToken);
+        }
+
         return new AutoFillOutcome(applied.Count > 0 ? AutoFillStatus.Applied : AutoFillStatus.NoChanges, best.Score, best.Candidate.Provider, applied, coverUpdated, null);
     }
+
+    private Task SettleAsync(PublicationContext context, MetadataCandidate candidate, IReadOnlyList<string> applied, string resolvedBy, CancellationToken cancellationToken) =>
+        ledger.SettleAsync(context.Id, candidate, CandidateScorer.Score(context.Query, candidate).Score, applied, resolvedBy, cancellationToken);
 
     internal static List<MetadataCandidate> AgreeingGroup(IReadOnlyList<ScoredCandidate> ranked, ScoredCandidate best, double threshold) =>
         [.. ranked.Where(c => c.Score >= threshold && (ReferenceEquals(c, best) || CandidateScorer.Agree(best.Candidate, c.Candidate))).Select(c => c.Candidate)];

@@ -34,6 +34,8 @@ export interface LibrarySummary {
   rules: HybridRule[];
   incoming: string | null;
   incomingPath: string | null;
+  skipSubfolderMatching: boolean;
+  excludeFromAuthors: boolean;
   editable: boolean;
   isOffline: boolean;
   offlineReason?: 'missing' | 'unreadable' | 'empty' | null;
@@ -68,6 +70,8 @@ export interface LibraryRequest {
   fallbackTemplates: string[];
   rules: HybridRule[];
   incoming: string | null;
+  skipSubfolderMatching: boolean;
+  excludeFromAuthors: boolean;
 }
 
 export interface ScanSummary {

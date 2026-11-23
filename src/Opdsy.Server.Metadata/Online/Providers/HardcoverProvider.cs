@@ -49,7 +49,20 @@ public sealed class HardcoverProvider : IMetadataProvider
             return [];
         }
 
-        var text = query.Authors.Count > 0 && string.IsNullOrWhiteSpace(query.FreeText) ? $"{query.SearchText} {query.Authors[0]}" : query.SearchText;
+        var byAuthor = query.Authors.Count > 0 && string.IsNullOrWhiteSpace(query.FreeText);
+        var results = await SearchTextAsync(byAuthor ? $"{query.SearchText} {query.Authors[0]}" : query.SearchText, context, cancellationToken);
+        if (byAuthor && !CandidateScorer.FindsTitle(query.SearchText, results))
+        {
+            var byTitle = await SearchTextAsync(query.SearchText, context, cancellationToken);
+            var known = byTitle.Select(r => r.CandidateId).ToHashSet(StringComparer.Ordinal);
+            results = [.. byTitle, .. results.Where(r => known.Add(r.CandidateId))];
+        }
+
+        return results;
+    }
+
+    private async Task<List<MetadataCandidate>> SearchTextAsync(string text, ProviderContext context, CancellationToken cancellationToken)
+    {
         using var search = await PostAsync(SearchQuery, new Dictionary<string, string> { ["q"] = text }, context, cancellationToken);
         var results = search?.RootElement.Obj("data")?.Obj("search")?.Obj("results");
         return results is { } r ? [.. r.Arr("hits").Take(5).Select(h => h.Obj("document")).OfType<JsonElement>().Select(ParseDocument).OfType<MetadataCandidate>()] : [];
@@ -160,13 +173,17 @@ public sealed class HardcoverProvider : IMetadataProvider
 
         var isbns = document.Strings("isbns", 50);
         var slug = document.Str("slug");
-        var (series, position) = OpenLibraryProvider.SplitSeries(document.FirstString("series_names"));
+        var featured = document.Obj("featured_series");
+        var (series, position) = featured?.Obj("series")?.Str("name") is { } name
+            ? (name, Json.Decimal(featured.Value.Str("position")) ?? Json.Decimal(document.Str("featured_series_position")))
+            : OpenLibraryProvider.SplitSeries(document.FirstString("series_names"));
+        var parts = RetailTitle.Parse(title, document.Str("subtitle"));
         return new MetadataCandidate
         {
             Provider = Info.Id,
             CandidateId = id,
-            Title = title,
-            Subtitle = document.Str("subtitle"),
+            Title = parts.Title,
+            Subtitle = parts.Subtitle,
             Authors = document.Strings("author_names", 10),
             Description = DescriptionSanitiser.FromPlainText(document.Str("description")),
             Published = ProviderValues.FromYear(document.Int("release_year")),

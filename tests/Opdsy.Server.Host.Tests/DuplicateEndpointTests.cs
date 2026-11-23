@@ -83,6 +83,38 @@ public sealed class DuplicateEndpointTests
         Assert.True(File.Exists(books.Combine("managed", "Dune copy.epub")));
     }
 
+    [Fact]
+    public async Task Libraries_can_leave_numbered_series_files_out_of_likely_duplicates()
+    {
+        using var books = new TestDirectory("opdsy-duplicates-");
+        foreach (var series in new[] { "Amulet", "Bone" })
+        {
+            Directory.CreateDirectory(books.Combine("comics", series));
+            Book("1", "Unknown").WriteTo(books.Combine("comics", series, "1.epub"));
+        }
+
+        Book("2", "Unknown").WriteTo(books.Combine("comics", "Amulet", "2.epub"));
+        File.Copy(books.Combine("comics", "Amulet", "2.epub"), books.Combine("comics", "Bone", "2.epub"));
+        Book("Emma", "Jane Austen").WriteTo(books.Combine("comics", "emma.epub"));
+        Book("EMMA!", "jane  austen").WriteTo(books.Combine("comics", "emma 2.epub"));
+        await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
+        {
+            ["Opdsy:Setup:AdminUser"] = Admin,
+            ["Opdsy:Setup:AdminPassword"] = AdminPassword,
+            ["Opdsy:BooksDirectory"] = books.Path,
+            ["Opdsy:Scanning:WatcherEnabled"] = "false",
+            ["Opdsy:Libraries:0:Name"] = "Comics",
+            ["Opdsy:Libraries:0:Path"] = "comics",
+            ["Opdsy:Libraries:0:SkipSubfolderMatching"] = "true",
+        });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+
+        var (exact, likely) = await WaitForDuplicatesAsync(admin, expectedCopies: 2);
+
+        Assert.Equal(["Amulet/2.epub", "Bone/2.epub"], exact.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("relativePath").GetString()));
+        Assert.Equal("emma|jane austen", likely.GetProperty("key").GetString());
+    }
+
     [Theory]
     [InlineData("  Émma:  A Novel! ", "emma a novel")]
     [InlineData("L'Étranger", "l etranger")]

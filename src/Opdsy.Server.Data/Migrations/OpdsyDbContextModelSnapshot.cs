@@ -225,6 +225,9 @@ namespace Opdsy.Server.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ExcludeFromAuthors")
+                        .HasColumnType("INTEGER");
+
                     b.PrimitiveCollection<string>("ExcludePatterns")
                         .IsRequired()
                         .HasColumnType("TEXT");

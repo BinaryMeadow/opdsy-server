@@ -34,6 +34,8 @@ export function emptyLibrary(): LibraryRequest {
     fallbackTemplates: [],
     rules: [],
     incoming: null,
+    skipSubfolderMatching: false,
+    excludeFromAuthors: false,
   };
 }
 
@@ -119,6 +121,24 @@ export function LibraryBasics({ draft, onChange, disabled = false }: DraftProps)
           />
         )}
       </Field>
+      <Checkbox
+        label={t('library.skipSubfolderMatching')}
+        hint={t('library.skipSubfolderMatchingHint')}
+        checked={draft.skipSubfolderMatching}
+        disabled={disabled}
+        onChange={(skipSubfolderMatching) => {
+          onChange({ ...draft, skipSubfolderMatching });
+        }}
+      />
+      <Checkbox
+        label={t('library.excludeFromAuthors')}
+        hint={t('library.excludeFromAuthorsHint')}
+        checked={draft.excludeFromAuthors}
+        disabled={disabled}
+        onChange={(excludeFromAuthors) => {
+          onChange({ ...draft, excludeFromAuthors });
+        }}
+      />
     </div>
   );
 }

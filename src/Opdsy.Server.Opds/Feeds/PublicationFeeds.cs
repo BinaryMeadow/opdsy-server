@@ -35,6 +35,13 @@ internal sealed class PublicationFeeds(CatalogueQueries queries, IOptions<OpdsOp
         }
 
         var publications = queries.Visible().Where(p => p.Contributors.Any(c => c.ContributorId == id));
+        var files = queries.AuthorFiles();
+        var listed = publications.Where(p => files.Any(f => f.PublicationId == p.Id));
+        if (await listed.AnyAsync(cancellationToken))
+        {
+            publications = listed;
+        }
+
         return await ListAsync(context, Browse(name, publications), cancellationToken);
     }
 

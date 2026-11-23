@@ -7,6 +7,7 @@ import { ErrorMessage, Status } from '../components/Feedback';
 import dialogStyles from '../components/ConfirmDialog.module.css';
 import { cx } from '../components/format';
 import { Icon } from '../components/Icon';
+import { SourceLink } from '../components/SourceLink';
 import { useModal } from '../hooks/useModal';
 import ui from '../styles/ui.module.css';
 import styles from './fixMatch.module.css';
@@ -75,6 +76,11 @@ function CandidateRow({
           )}
         </span>
         <span className={ui.muted}>{facts.join(' · ')}</span>
+        <SourceLink
+          url={candidate.sourceUrl}
+          provider={candidate.providerName}
+          className={styles.source}
+        />
         <span className={styles.score}>
           {t('library.fixMatch.score', { percent: Math.round(candidate.score * 100) })}
         </span>

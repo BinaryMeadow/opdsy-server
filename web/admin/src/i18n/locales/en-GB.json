@@ -51,6 +51,7 @@
     "copy": "Copy",
     "copied": "Copied to the clipboard",
     "copyFailed": "Could not copy. Select the text and copy it yourself.",
+    "viewOn": "View on {{provider}}",
     "back": "Back",
     "continue": "Continue",
     "save": "Save changes",
@@ -235,6 +236,10 @@
     "exclude": "Exclude patterns",
     "kind": "Library type",
     "kindHint": "Typed libraries only import matching formats, unless you add include patterns.",
+    "excludeFromAuthors": "Leave out of the OPDS Authors list",
+    "excludeFromAuthorsHint": "Use this for comics you browse by folder. Their authors are not listed under Authors in OPDS, and an author's feed leaves these books out when the author has others. They are still found through Folders, the library feed, series and search.",
+    "skipSubfolderMatching": "Skip metadata matching for files in sub-folders",
+    "skipSubfolderMatchingHint": "Use this when each sub-folder is a series with files named 1, 2, 3. Those files are left out of online metadata suggestions and likely duplicates. Fix match and exact duplicates still work.",
     "kinds": {
       "Mixed": "Mixed",
       "Books": "Books",

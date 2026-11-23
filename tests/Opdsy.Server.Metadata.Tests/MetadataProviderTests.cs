@@ -58,6 +58,20 @@ public sealed class MetadataProviderTests
     }
 
     [Fact]
+    public async Task Open_library_links_to_the_work_when_the_edition_has_no_key()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler
+            .OnJson("/isbn/9780230704169.json", """{ "title": "Blood of the Mantis", "works": [{ "key": "/works/OL15026872W" }] }""")
+            .OnJson("/works/OL15026872W.json", """{ "key": "/works/OL15026872W" }""");
+        var provider = new OpenLibraryProvider();
+
+        var results = await provider.SearchAsync(new MetadataQuery { Isbn = "9780230704169" }, harness.Context(provider.Info.Id), Ct);
+
+        Assert.Equal(new Uri("https://openlibrary.org/works/OL15026872W"), Assert.Single(results).SourceUrl);
+    }
+
+    [Fact]
     public async Task Open_library_falls_back_to_title_search()
     {
         using var harness = new MetadataHarness();
@@ -75,6 +89,36 @@ public sealed class MetadataProviderTests
         Assert.Equal(MetadataFixtures.HobbitIsbn13, results[0].Isbn13);
         Assert.Contains("Bilbo", results[0].Description, StringComparison.Ordinal);
         Assert.Equal(1, harness.Handler.Count("/isbn/9780000000002.json"));
+    }
+
+    [Fact]
+    public async Task Open_library_searches_by_title_alone_when_the_author_search_finds_other_titles()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler
+            .OnJson("title=Lord%20of%20the%20Fleas&author=Dav%20Pilkey", """{ "docs": [{ "key": "/works/OL9W", "title": "Dog Man Series 1-6 Books Collection Set", "author_name": ["Dav Pilkey"] }] }""")
+            .OnJson("title=Lord%20of%20the%20Fleas&limit", """{ "docs": [{ "key": "/works/OL5W", "title": "Lord of the Fleas" }] }""")
+            .OnJson("/works/", "{}", HttpStatusCode.NotFound);
+        var provider = new OpenLibraryProvider();
+
+        var results = await provider.SearchAsync(new MetadataQuery { Title = "Lord of the Fleas", Authors = ["Dav Pilkey"] }, harness.Context(provider.Info.Id), Ct);
+
+        Assert.Equal(["OL5W", "OL9W"], results.Select(r => r.CandidateId));
+    }
+
+    [Fact]
+    public async Task Open_library_keeps_to_the_author_search_when_it_finds_the_title()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler
+            .OnJson("&author=", """{ "docs": [{ "key": "/works/OL5W", "title": "Lord of the Fleas", "author_name": ["Dav Pilkey"] }] }""")
+            .OnJson("/works/", "{}", HttpStatusCode.NotFound);
+        var provider = new OpenLibraryProvider();
+
+        var results = await provider.SearchAsync(new MetadataQuery { Title = "Lord of the Fleas", Authors = ["Dav Pilkey"] }, harness.Context(provider.Info.Id), Ct);
+
+        Assert.Equal("OL5W", Assert.Single(results).CandidateId);
+        Assert.Equal(0, harness.Handler.Count("Fleas&limit"));
     }
 
     [Fact]
@@ -151,6 +195,65 @@ public sealed class MetadataProviderTests
         Assert.Equal("1234567", audio.CandidateId);
         Assert.Equal(MediaKinds.Audiobook, audio.MediaKind);
         Assert.Equal(["Sci-Fi & Fantasy"], audio.Tags);
+    }
+
+    [Fact]
+    public async Task Apple_books_strips_retail_decorations_from_titles_and_keeps_the_series()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler.OnJson("media=ebook", """{ "results": [{ "wrapperType": "ebook", "trackId": 1, "trackName": "Dog Man: Lord of the Fleas: A Graphic Novel (Dog Man #5): From the Creator of Captain Underpants", "artistName": "Dav Pilkey" }] }""");
+        var provider = new AppleBooksProvider();
+        var query = new MetadataQuery { Title = "Dog Man: Lord of the Fleas", Authors = ["Dav Pilkey"] };
+
+        var book = Assert.Single(await provider.SearchAsync(query, harness.Context(provider.Info.Id), Ct));
+
+        Assert.Equal("Dog Man: Lord of the Fleas", book.Title);
+        Assert.Equal("Dog Man", book.Series);
+        Assert.Equal(5m, book.SeriesPosition);
+        Assert.True(CandidateScorer.Score(query, book).Score >= 0.95);
+    }
+
+    [Fact]
+    public async Task Google_books_strips_retail_decorations_and_takes_the_series_from_the_title()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler.OnJson("www.googleapis.com", """{ "items": [{ "id": "g1", "volumeInfo": { "title": "Dog Man: Lord of the Fleas: A Graphic Novel (Dog Man #5): From the Creator of Captain Underpants", "subtitle": "Lord of the Fleas", "authors": ["Dav Pilkey"] } }] }""");
+        var provider = new GoogleBooksProvider();
+
+        var book = Assert.Single(await provider.SearchAsync(new MetadataQuery { Title = "Dog Man: Lord of the Fleas", Authors = ["Dav Pilkey"] }, harness.Context(provider.Info.Id), Ct));
+
+        Assert.Equal("Dog Man: Lord of the Fleas", book.Title);
+        Assert.Null(book.Subtitle);
+        Assert.Equal("Dog Man", book.Series);
+        Assert.Equal(5m, book.SeriesPosition);
+    }
+
+    [Fact]
+    public async Task Hardcover_search_uses_the_featured_series_position_and_drops_promotional_subtitles()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler.OnBody("search", """{ "data": { "search": { "results": { "hits": [{ "document": { "id": "429206", "title": "Dog Man: Lord of the Fleas", "subtitle": "Lord of the Fleas: from the Creator of Captain Underpants", "author_names": ["Dav Pilkey"], "series_names": ["Dog Man"], "featured_series": { "position": 5.0, "series": { "name": "Dog Man" } } } }] } } } }""");
+        var provider = new HardcoverProvider();
+
+        var book = Assert.Single(await provider.SearchAsync(new MetadataQuery { Title = "Dog Man: Lord of the Fleas", Authors = ["Dav Pilkey"] }, harness.Context(provider.Info.Id, "hc-token"), Ct));
+
+        Assert.Equal("Dog Man", book.Series);
+        Assert.Equal("5", book.SeriesPosition?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Null(book.Subtitle);
+    }
+
+    [Fact]
+    public async Task Hardcover_searches_by_title_alone_when_the_author_search_finds_other_titles()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler
+            .OnBody("\"q\":\"The Hobbit Tolkien\"", """{ "data": { "search": { "results": { "hits": [{ "document": { "id": "1", "title": "The Art of The Hobbit by J.R.R. Tolkien", "author_names": ["Wayne G. Hammond"] } }] } } } }""")
+            .OnBody("\"q\":\"The Hobbit\"", """{ "data": { "search": { "results": { "hits": [{ "document": { "id": "2", "title": "The Hobbit", "author_names": ["J.R.R. Tolkien"] } }] } } } }""");
+        var provider = new HardcoverProvider();
+
+        var results = await provider.SearchAsync(new MetadataQuery { Title = "The Hobbit", Authors = ["Tolkien"] }, harness.Context(provider.Info.Id, "hc-token"), Ct);
+
+        Assert.Equal(["2", "1"], results.Select(r => r.CandidateId));
     }
 
     [Fact]

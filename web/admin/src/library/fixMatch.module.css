@@ -72,6 +72,14 @@
   font-weight: var(--font-heading-weight);
 }
 
+.source {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  justify-self: start;
+  font-size: 13px;
+}
+
 .score {
   color: var(--color-accent-text);
   font-size: 13px;

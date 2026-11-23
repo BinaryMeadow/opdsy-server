@@ -37,6 +37,38 @@ public sealed class OnlineMatchingTests
     [InlineData(null, null)]
     public void Asins_are_normalised(string? input, string? expected) => Assert.Equal(expected, Asin.Normalise(input));
 
+    [Theory]
+    [InlineData("Dog Man: Lord of the Fleas: A Graphic Novel (Dog Man #5): From the Creator of Captain Underpants", "Dog Man: Lord of the Fleas", "Dog Man", "5")]
+    [InlineData("The Hunger Games (Hunger Games, Book One)", "The Hunger Games (Hunger Games, Book One)", null, null)]
+    [InlineData("Mort (Discworld, Book 4)", "Mort", "Discworld", "4")]
+    [InlineData("Wonder: From the #1 New York Times bestselling author of White Bird", "Wonder", null, null)]
+    [InlineData("Persepolis: A Graphic Novel", "Persepolis: A Graphic Novel", null, null)]
+    [InlineData("Dog Man: A Graphic Novel (Dog Man #1)", "Dog Man", "Dog Man", "1")]
+    [InlineData("Catch-22", "Catch-22", null, null)]
+    [InlineData("A Novel", "A Novel", null, null)]
+    public void Retail_titles_lose_promotions_and_give_up_their_series(string input, string title, string? series, string? position)
+    {
+        var parts = RetailTitle.Parse(input);
+        Assert.Equal(title, parts.Title);
+        Assert.Equal(series, parts.Series);
+        Assert.Equal(position is null ? null : decimal.Parse(position, System.Globalization.CultureInfo.InvariantCulture), parts.SeriesPosition);
+    }
+
+    [Theory]
+    [InlineData("Dog Man", "A Graphic Novel (Dog Man #1): From the Creator of Captain Underpants", null, "Dog Man", "1")]
+    [InlineData("Dog Man: Lord of the Fleas", "Lord of the Fleas: from the Creator of Captain Underpants", null, null, null)]
+    [InlineData("The Hobbit", "Or There and Back Again", "Or There and Back Again", null, null)]
+    [InlineData("The Hobbit", "A Graphic Novel", "A Graphic Novel", null, null)]
+    [InlineData("Brawl of the Wild (Dog Man #6)", "Book 2 (Other #2)", "Book 2", "Dog Man", "6")]
+    [InlineData("Dog Man: Lord of the Fleas: from the Creator of Captain Underpants (Dog Man #5)", null, null, "Dog Man", "5")]
+    public void Retail_subtitles_lose_promotions_and_repeats_of_the_title(string title, string? subtitle, string? kept, string? series, string? position)
+    {
+        var parts = RetailTitle.Parse(title, subtitle);
+        Assert.Equal(kept, parts.Subtitle);
+        Assert.Equal(series, parts.Series);
+        Assert.Equal(position is null ? null : decimal.Parse(position, System.Globalization.CultureInfo.InvariantCulture), parts.SeriesPosition);
+    }
+
     [Fact]
     public void Similarity_ignores_case_accents_punctuation_and_articles()
     {

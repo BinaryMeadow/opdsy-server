@@ -15,7 +15,9 @@ public sealed record LibraryRequest(
     IReadOnlyList<HybridRuleDefinition>? Rules,
     [property: JsonConverter(typeof(JsonStringEnumConverter<LibraryKind>))] LibraryKind? Kind = null,
     IReadOnlyList<string>? FallbackTemplates = null,
-    string? Incoming = null);
+    string? Incoming = null,
+    bool? SkipSubfolderMatching = null,
+    bool? ExcludeFromAuthors = null);
 
 public sealed record LibraryOrderRequest(IReadOnlyList<int>? Ids);
 
@@ -49,7 +51,9 @@ public sealed record LibrarySummary(
     LibraryScanSummary? LastScan,
     OpdsLinks Opds,
     string? OfflineReason = null,
-    LibraryScanProgress? Progress = null);
+    LibraryScanProgress? Progress = null,
+    bool SkipSubfolderMatching = false,
+    bool ExcludeFromAuthors = false);
 
 public sealed record LibraryScanProgress(
     [property: JsonConverter(typeof(JsonStringEnumConverter<ScanPhase>))] ScanPhase Phase,

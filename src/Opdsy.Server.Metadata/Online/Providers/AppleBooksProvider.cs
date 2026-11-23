@@ -67,13 +67,16 @@ public sealed class AppleBooksProvider : IMetadataProvider
             return null;
         }
 
+        var parts = RetailTitle.Parse(title);
         var genres = result.Strings("genres", 10);
         var artwork = result.Str("artworkUrl100") ?? result.Str("artworkUrl60");
         return new MetadataCandidate
         {
             Provider = Info.Id,
             CandidateId = id.Value.ToString(CultureInfo.InvariantCulture),
-            Title = title,
+            Title = parts.Title,
+            Series = parts.Series,
+            SeriesPosition = parts.SeriesPosition,
             Authors = [.. (result.Str("artistName") ?? "").Split([" & ", ", "], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(5)],
             Description = DescriptionSanitiser.Sanitise(result.Str("description") ?? result.Str("longDescription")),
             Published = ProviderValues.ParseDate(result.Str("releaseDate")),

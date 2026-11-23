@@ -65,6 +65,7 @@ export interface MetadataSuggestion {
   providerName: string;
   candidateId: string;
   score: number;
+  sourceUrl: string | null;
   fields: string[];
   current: MetadataValues;
   proposed: MetadataValues;

@@ -143,6 +143,7 @@ public sealed partial class DuplicateService(
     {
         var rows = await db.Publications.AsNoTracking()
             .Where(p => p.UnavailableSince == null)
+            .Matchable(catalogue.SubfolderMatchingSkipped)
             .Select(p => new
             {
                 p.Id,

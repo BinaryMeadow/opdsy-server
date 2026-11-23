@@ -205,6 +205,44 @@ public sealed class OpdsEndpointTests
     }
 
     [Fact]
+    public async Task Libraries_can_be_left_out_of_the_authors_list()
+    {
+        using var books = new TestDirectory("opdsy-host-books-");
+        Directory.CreateDirectory(books.Combine("open"));
+        Directory.CreateDirectory(books.Combine("closed"));
+        new EpubBuilder { Title = "Open Book" }.WithCover(300, 450).WriteTo(books.Combine("open", "open-book.epub"));
+        var comic = new EpubBuilder { Title = "Closed Book" }.WithCover(300, 450);
+        comic.Authors.Add(new EpubAuthor("Comic Artist"));
+        comic.WriteTo(books.Combine("closed", "closed-book.epub"));
+        await using var factory = new OpdsyServerFactory(Bootstrap(
+            ("Opdsy:BooksDirectory", books.Path),
+            ("Opdsy:Scanning:WatcherEnabled", "false"),
+            ("Opdsy:Libraries:0:Name", "Open"),
+            ("Opdsy:Libraries:0:Path", "open"),
+            ("Opdsy:Libraries:1:Name", "Closed"),
+            ("Opdsy:Libraries:1:Path", "closed"),
+            ("Opdsy:Libraries:1:ExcludeFromAuthors", "true")));
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForLibrariesAsync(admin);
+
+        using var authors = JsonDocument.Parse(await BodyAsync(admin, "/opds/v2/authors"));
+        var listed = authors.RootElement.GetProperty("navigation").EnumerateArray()
+            .ToDictionary(a => a.GetProperty("title").GetString()!, a => a.GetProperty("href").GetString()!, StringComparer.Ordinal);
+        Assert.Contains("Jane Writer", listed.Keys);
+        Assert.DoesNotContain("Comic Artist", listed.Keys);
+        Assert.DoesNotContain("Comic Artist", await BodyAsync(admin, "/opds/v1.2/authors"), StringComparison.Ordinal);
+
+        var jane = await BodyAsync(admin, listed["Jane Writer"]);
+        Assert.Contains("Open Book", jane, StringComparison.Ordinal);
+        Assert.DoesNotContain("Closed Book", jane, StringComparison.Ordinal);
+
+        var artist = listed["Jane Writer"][..(listed["Jane Writer"].LastIndexOf('/') + 1)];
+        using var contributors = JsonDocument.Parse(await BodyAsync(admin, "/api/admin/contributors?q=comic"));
+        var artistId = contributors.RootElement.EnumerateArray().Single().GetProperty("id").GetInt32();
+        Assert.Contains("Closed Book", await BodyAsync(admin, artist + artistId.ToString(System.Globalization.CultureInfo.InvariantCulture)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Anonymous_access_is_limited_to_libraries_that_allow_it()
     {
         using var books = new TestDirectory("opdsy-host-books-");

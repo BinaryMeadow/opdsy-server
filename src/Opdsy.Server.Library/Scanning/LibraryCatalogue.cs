@@ -28,6 +28,8 @@ public sealed partial class LibraryCatalogue(
 
     public ResolvedLibrary? DefinitionOf(int libraryId) => definitions.GetValueOrDefault(libraryId);
 
+    public IReadOnlyList<int> SubfolderMatchingSkipped => [.. definitions.Where(d => d.Value.SkipSubfolderMatching).Select(d => d.Key)];
+
     public async Task<IReadOnlyList<int>> SynchroniseAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -70,6 +72,7 @@ public sealed partial class LibraryCatalogue(
         library.RootPath = definition.RootPath;
         library.OrganisationMode = definition.Organisation.Mode;
         library.Kind = definition.Kind;
+        library.ExcludeFromAuthors = definition.ExcludeFromAuthors;
         library.IncludePatterns = [.. definition.Include];
         library.ExcludePatterns = [.. definition.Exclude];
         return library;

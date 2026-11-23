@@ -42,6 +42,7 @@ public sealed record MetadataSuggestionView(
     string ProviderName,
     string CandidateId,
     double Score,
+    Uri? SourceUrl,
     IReadOnlyList<string> Fields,
     MetadataValues Current,
     MetadataValues Proposed,
@@ -100,7 +101,7 @@ public sealed class MetadataSuggestionService(
             var values = Values(current.Effective);
             views.Add(new MetadataSuggestionView(
                 row.Id, row.PublicationId, values.Title ?? "", values.Authors, covers.Contains(row.PublicationId),
-                row.Provider, client.Registry.Find(row.Provider)?.Info.Name ?? row.Provider, row.CandidateId, row.Score,
+                row.Provider, client.Registry.Find(row.Provider)?.Info.Name ?? row.Provider, row.CandidateId, row.Score, candidate.SourceUrl,
                 Split(row.Fields), values, Values(candidate), writable.Contains(row.PublicationId), row.Status, row.CreatedAt));
         }
 
@@ -122,7 +123,7 @@ public sealed class MetadataSuggestionService(
         }
 
         var candidate = draft.Candidate;
-        if (existing is { Status: SuggestionStatus.Dismissed or SuggestionStatus.Applied } && existing.Provider == candidate.Provider && existing.CandidateId == candidate.CandidateId)
+        if (existing is { Status: SuggestionStatus.Applied } || (existing is { Status: SuggestionStatus.Dismissed } && existing.Provider == candidate.Provider && existing.CandidateId == candidate.CandidateId))
         {
             return;
         }

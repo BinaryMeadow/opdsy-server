@@ -78,12 +78,15 @@ public sealed class GoogleBooksProvider : IMetadataProvider
             : null;
         var isbn13 = Isbn.Normalise(identifiers.FirstOrDefault(i => i.Type == "ISBN_13").Value);
         var isbn10 = identifiers.FirstOrDefault(i => i.Type == "ISBN_10").Value;
+        var parts = RetailTitle.Parse(title, info.Str("subtitle"));
         return new MetadataCandidate
         {
             Provider = Info.Id,
             CandidateId = id,
-            Title = title,
-            Subtitle = info.Str("subtitle"),
+            Title = parts.Title,
+            Subtitle = parts.Subtitle,
+            Series = parts.Series,
+            SeriesPosition = parts.SeriesPosition,
             Authors = info.Strings("authors", 10),
             Description = DescriptionSanitiser.Sanitise(info.Str("description")),
             Publisher = info.Str("publisher"),

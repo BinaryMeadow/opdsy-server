@@ -190,11 +190,19 @@ public sealed class AdminApiTests
         var id = createdBody.RootElement.GetProperty("id").GetInt32();
         Assert.True(File.Exists(Path.Combine(factory.ConfigDirectory, "libraries.json")));
 
-        using var updated = await admin.PutAsJsonAsync(new Uri($"/api/admin/libraries/{Id(id)}", UriKind.Relative), new { name = "Graphic novels", path = "comics" }, Token);
+        using var updated = await admin.PutAsJsonAsync(new Uri($"/api/admin/libraries/{Id(id)}", UriKind.Relative), new { name = "Graphic novels", path = "comics", skipSubfolderMatching = true, excludeFromAuthors = true }, Token);
         using var scan = await admin.PostAsync(new Uri($"/api/admin/libraries/{Id(id)}/scan", UriKind.Relative), null, Token);
         using var scanMissing = await admin.PostAsync(new Uri("/api/admin/libraries/999/scan", UriKind.Relative), null, Token);
         using var scanAll = await admin.PostAsync(new Uri("/api/admin/scans", UriKind.Relative), null, Token);
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        using (var listed = JsonDocument.Parse(await admin.GetStringAsync(new Uri("/api/admin/libraries", UriKind.Relative), Token)))
+        {
+            Assert.True(listed.RootElement.EnumerateArray().Single(l => l.GetProperty("id").GetInt32() == id).GetProperty("skipSubfolderMatching").GetBoolean());
+            Assert.True(listed.RootElement.EnumerateArray().Single(l => l.GetProperty("id").GetInt32() == id).GetProperty("excludeFromAuthors").GetBoolean());
+        }
+
+        Assert.Contains("\"skipSubfolderMatching\": true", await File.ReadAllTextAsync(Path.Combine(factory.ConfigDirectory, "libraries.json"), Token), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"excludeFromAuthors\": true", await File.ReadAllTextAsync(Path.Combine(factory.ConfigDirectory, "libraries.json"), Token), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.Accepted, scan.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, scanMissing.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, scanAll.StatusCode);

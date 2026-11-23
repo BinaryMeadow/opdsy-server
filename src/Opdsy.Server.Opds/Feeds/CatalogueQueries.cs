@@ -94,9 +94,15 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, 
             .Select(h => h.Id)
             .ToListAsync(cancellationToken);
 
+    public IQueryable<LibraryFile> AuthorFiles()
+    {
+        var excluded = db.Libraries.Where(l => l.ExcludeFromAuthors).Select(l => l.Id);
+        return VisibleFiles().Where(f => !excluded.Contains(f.LibraryId));
+    }
+
     public IQueryable<Contributor> Authors()
     {
-        var files = VisibleFiles();
+        var files = AuthorFiles();
         return db.Contributors.AsNoTracking().Where(c => c.Publications.Any(pc => pc.Role == "author" && files.Any(f => f.PublicationId == pc.PublicationId)));
     }
 

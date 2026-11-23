@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Fix match results and metadata suggestions link to the book's page on the provider's site, so you can check it is the same book before using it.
+- Libraries have a **Skip metadata matching for files in sub-folders** option (`SkipSubfolderMatching`). Use it when each sub-folder is a series with files named 1, 2, 3: those files are left out of online metadata suggestions and likely duplicates. Fix match and exact duplicates still work.
+- Libraries have a **Leave out of the OPDS Authors list** option (`ExcludeFromAuthors`). Authors who only have books in that library no longer appear under Authors in OPDS, and an author's feed leaves those books out when the author has others. The books are still found through Folders, the library feed, series and search.
+
+### Fixed
+
+- Adding an author to a book could make online matching worse. Open Library and Hardcover searches that include the author now fall back to the title alone when they find nothing with that title. Apple Books and Google Books titles lose retail wording such as "From the Creator of…" (and "A Graphic Novel" alongside it), and a series marker such as "(Dog Man #5)" becomes the series and its number, so matches score as they should and applying one no longer sets the long retail title. Subtitles that only repeat the title or advertise the author are dropped.
+- Hardcover search results now include the book's position in its series.
+- Once metadata from an online provider has been applied to a book, by a suggestion, Fix match or auto-fill, suggestion scans leave the book alone. Other providers no longer offer slightly different suggestions for it after every scan. Use Fix match to change it again.
+
 ## [2.1.0] - 2026-11-23
 
 ### Added

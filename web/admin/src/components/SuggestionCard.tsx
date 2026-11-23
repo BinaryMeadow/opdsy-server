@@ -7,6 +7,7 @@ import { CoverPreview } from './CoverPreview';
 import { plainText } from './format';
 import { Icon } from './Icon';
 import { Card } from './Page';
+import { SourceLink } from './SourceLink';
 import { TableWrap } from './TableWrap';
 
 const DESCRIPTION_PREVIEW = 220;
@@ -129,6 +130,12 @@ export function SuggestionCard({
           {suggestion.authors.join(', ')}
           {suggestion.authors.length > 0 ? ' · ' : ''}
           {t('suggestions.from', { provider: suggestion.providerName })}
+          {suggestion.sourceUrl === null ? null : (
+            <>
+              {' · '}
+              <SourceLink url={suggestion.sourceUrl} provider={suggestion.providerName} />
+            </>
+          )}
           {' · '}
           <Link to={`/publications/${String(suggestion.publicationId)}`}>
             {t('suggestions.open')}

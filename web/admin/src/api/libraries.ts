@@ -107,6 +107,8 @@ export function toRequest(library: LibrarySummary): LibraryRequest {
     fallbackTemplates: library.fallbackTemplates,
     rules: library.rules,
     incoming: library.incoming,
+    skipSubfolderMatching: library.skipSubfolderMatching,
+    excludeFromAuthors: library.excludeFromAuthors,
   };
 }
 

@@ -79,7 +79,7 @@ public static partial class CandidateScorer
             return true;
         }
 
-        if (TextSimilarity.Similarity(left.Title, right.Title) < 0.9)
+        if (Math.Max(TextSimilarity.Similarity(left.Title, right.Title), TextSimilarity.Similarity(WithoutEdition(left.Title), WithoutEdition(right.Title))) < 0.9)
         {
             return false;
         }
@@ -90,16 +90,21 @@ public static partial class CandidateScorer
     private static bool SharedIdentifier(MetadataCandidate left, MetadataCandidate right) =>
         (left.Isbn13 is not null && left.Isbn13 == right.Isbn13) || (left.Asin is not null && left.Asin == right.Asin);
 
-    private static double TitleScore(MetadataQuery query, MetadataCandidate candidate)
+    private static double TitleScore(MetadataQuery query, MetadataCandidate candidate) => TitleMatch(query.Title ?? query.FreeText, candidate);
+
+    public static bool FindsTitle(string? expected, IEnumerable<MetadataCandidate> candidates) =>
+        candidates.Any(c => TitleMatch(expected, c) >= 0.8);
+
+    public static double TitleMatch(string? expected, MetadataCandidate candidate)
     {
-        var expected = query.Title ?? query.FreeText;
+        ArgumentNullException.ThrowIfNull(candidate);
         var full = string.IsNullOrWhiteSpace(candidate.Subtitle) ? candidate.Title : candidate.Title + " " + candidate.Subtitle;
         var plain = Math.Max(TextSimilarity.Similarity(expected, candidate.Title), TextSimilarity.Similarity(expected, full));
         return Math.Max(plain, TextSimilarity.Similarity(WithoutEdition(expected), WithoutEdition(candidate.Title)));
     }
 
     private static string? WithoutEdition(string? title) =>
-        title is null ? null : EditionNoise().Replace(title, "").Trim();
+        title is null ? null : EditionNoise().Replace(RetailTitle.Clean(title), "").Trim();
 
     [GeneratedRegex(@"\s*[\(\[][^\)\]]*\b(?:un)?abridged\b[^\)\]]*[\)\]]|\s*[:\-]\s*a novel\b(?=\s*(?:[\(\[]|$))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex EditionNoise();

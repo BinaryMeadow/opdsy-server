@@ -9,6 +9,7 @@ using Opdsy.Server.Auth;
 using Opdsy.Server.Auth.Audit;
 using Opdsy.Server.Auth.Users;
 using Opdsy.Server.Data;
+using Opdsy.Server.Library.Scanning;
 
 namespace Opdsy.Server.Admin.OnlineMetadata;
 
@@ -27,6 +28,7 @@ public static class SuggestionScanStatus
 public sealed partial class MetadataSuggestionScanner(
     OnlineMetadataSettingsService settings,
     IServiceScopeFactory scopes,
+    LibraryCatalogue catalogue,
     TimeProvider time,
     ILogger<MetadataSuggestionScanner> logger) : BackgroundService
 {
@@ -89,7 +91,7 @@ public sealed partial class MetadataSuggestionScanner(
         }
     }
 
-    private static async Task<List<int>?> LoadIdsAsync(OpdsyDbContext db, int? libraryId, CancellationToken cancellationToken)
+    private async Task<List<int>?> LoadIdsAsync(OpdsyDbContext db, int? libraryId, CancellationToken cancellationToken)
     {
         if (libraryId is { } id && !await db.Libraries.AnyAsync(l => l.Id == id, cancellationToken))
         {
@@ -98,6 +100,8 @@ public sealed partial class MetadataSuggestionScanner(
 
         return await db.Publications.AsNoTracking()
             .Where(p => p.UnavailableSince == null && p.Files.Any(f => !f.IsMissing && (libraryId == null || f.LibraryId == libraryId)))
+            .Matchable(catalogue.SubfolderMatchingSkipped)
+            .Where(p => !db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Applied))
             .OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
     }
 
@@ -137,12 +141,19 @@ public sealed partial class MetadataSuggestionScanner(
         }
 
         run.Start(time.GetUtcNow());
+        var matchable = await MatchableAsync(run.Ids, stoppingToken);
         foreach (var id in run.Ids)
         {
             if (run.CancelRequested)
             {
                 run.Finish(SuggestionScanStatus.Cancelled, time.GetUtcNow());
                 return;
+            }
+
+            if (!matchable.Contains(id))
+            {
+                run.Record(false, failed: false);
+                continue;
             }
 
             try
@@ -163,6 +174,15 @@ public sealed partial class MetadataSuggestionScanner(
 
         run.Finish(SuggestionScanStatus.Completed, time.GetUtcNow());
         LogScanCompleted(run.Ids.Count, run.Found);
+    }
+
+    private async Task<HashSet<int>> MatchableAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
+        var found = await db.Publications.AsNoTracking().Where(p => ids.Contains(p.Id)).Matchable(catalogue.SubfolderMatchingSkipped)
+            .Where(p => !db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Applied)).Select(p => p.Id).ToListAsync(cancellationToken);
+        return [.. found];
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Queued a metadata suggestion check of {Count} new publications in library {LibraryId}")]

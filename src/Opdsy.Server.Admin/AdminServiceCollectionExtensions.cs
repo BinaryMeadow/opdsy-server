@@ -80,6 +80,7 @@ public static class AdminServiceCollectionExtensions
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(OnlineMetadataClient.UserAgent);
             })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All, UseCookies = false });
+        services.TryAddScoped<SuggestionLedger>();
         services.TryAddScoped<MetadataLookupService>();
         services.TryAddScoped<MetadataLockService>();
         services.TryAddScoped<ContributorMetadataService>();

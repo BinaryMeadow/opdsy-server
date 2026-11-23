@@ -38,24 +38,16 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             return [];
         }
 
+        var byAuthor = string.IsNullOrWhiteSpace(query.FreeText) && query.Authors.Count > 0;
         var url = string.IsNullOrWhiteSpace(query.FreeText)
-            ? $"{Api}/search.json?title={ProviderValues.Escape(query.SearchText)}" + (query.Authors.Count > 0 ? $"&author={ProviderValues.Escape(query.Authors[0])}" : "")
+            ? $"{Api}/search.json?title={ProviderValues.Escape(query.SearchText)}"
             : $"{Api}/search.json?q={ProviderValues.Escape(query.SearchText)}";
-        url += $"&limit=5&fields={SearchFields}";
-        using var document = await context.Http.GetJsonAsync(Info, new MetadataRequest(new Uri(url), url), context.Policy, cancellationToken);
-        if (document is null)
+        var results = await SearchDocsAsync(byAuthor ? $"{url}&author={ProviderValues.Escape(query.Authors[0])}" : url, query, context, cancellationToken);
+        if (byAuthor && !CandidateScorer.FindsTitle(query.SearchText, results))
         {
-            return [];
-        }
-
-        var results = new List<MetadataCandidate>();
-        foreach (var doc in document.RootElement.Arr("docs").Take(5))
-        {
-            var candidate = FromSearch(doc, query.Language);
-            if (candidate is not null)
-            {
-                results.Add(candidate);
-            }
+            var byTitle = await SearchDocsAsync(url, query, context, cancellationToken);
+            var known = byTitle.Select(r => r.CandidateId).ToHashSet(StringComparer.Ordinal);
+            results = [.. byTitle, .. results.Where(r => known.Add(r.CandidateId))];
         }
 
         for (var i = 0; i < Math.Min(2, results.Count); i++)
@@ -69,6 +61,13 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
         }
 
         return results;
+    }
+
+    private async Task<List<MetadataCandidate>> SearchDocsAsync(string url, MetadataQuery query, ProviderContext context, CancellationToken cancellationToken)
+    {
+        url += $"&limit=5&fields={SearchFields}";
+        using var document = await context.Http.GetJsonAsync(Info, new MetadataRequest(new Uri(url), url), context.Policy, cancellationToken);
+        return document is null ? [] : [.. document.RootElement.Arr("docs").Take(5).Select(doc => FromSearch(doc, query.Language)).OfType<MetadataCandidate>()];
     }
 
     public async Task TestAsync(ProviderContext context, CancellationToken cancellationToken)
@@ -209,7 +208,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             Isbn10 = edition.FirstString("isbn_10"),
             PageCount = edition.Int("number_of_pages"),
             CoverUrl = cover > 0 ? new Uri($"https://covers.openlibrary.org/b/id/{cover}-L.jpg?default=false") : null,
-            SourceUrl = editionKey is null ? null : new Uri($"{Api}/books/{editionKey}"),
+            SourceUrl = editionKey is not null ? new Uri($"{Api}/books/{editionKey}") : workKey is not null ? new Uri($"{Api}/works/{workKey}") : null,
             MatchedByIdentifier = true,
         };
     }
