@@ -4,6 +4,27 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-23
+
+### Added
+
+- Libraries show live scan progress while scanning: a progress bar, files processed out of the total, and an estimated time remaining.
+- The metadata suggestions page shows how many suggestions match the current filters.
+- The Scanning card in Settings has an **Incoming folder check** setting, from every 10 seconds to every hour, that overrides `Opdsy:Scanning:IncomingInterval` without a restart. `GET` and `PUT /api/admin/settings` gain `incomingInterval` and `incomingDefault`.
+
+### Changed
+
+- Web library backdrops use the full-size cover on every page. Browse and folder pages used to show a 256 or 512 px thumbnail, so they looked softer than book pages. The thumbnail now shows first and the full cover fades in once it loads. Book detail responses include a new `preview` field with the thumbnail URL.
+
+### Fixed
+
+- The server no longer accumulates data over time. Scans remove authors, series and tags no longer used by any book and keep the newest 100 scans of each library. A daily housekeeping task removes audit events older than `Opdsy:Housekeeping:AuditRetention` (a year by default), photos of removed authors and covers of removed books. Only the newest three pre-upgrade database copies are kept.
+- The update notice always said the release feed could not be reached, because the GitHub release API is not public. It now reads the version tags of the public container image instead.
+- Some Open Library covers did not show when fixing a match, because Open Library serves them through `archive.org`, which was blocked.
+- Books whose embedded title is a placeholder such as "Untitled" or "Unknown" now use the title from the filename. Existing books are re-read on the next start-up scan; manual edits are kept.
+- A metadata suggestion that was applied, fully or for some fields only, no longer reappears as pending after the next suggestion scan.
+- Suggestions for books whose files are all missing are hidden.
+
 ## [2.0.12] - 2026-11-23
 
 ### Added
