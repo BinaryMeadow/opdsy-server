@@ -8,6 +8,11 @@ public sealed class FilenameMetadataParserTests
     [InlineData("Kids Comics/Amulet/02.pdf", "02", "")]
     [InlineData("Neil_Gaiman & Terry_Pratchett - Good_Omens.epub", "Good Omens", "Neil Gaiman|Terry Pratchett")]
     [InlineData("Loose.epub", "Loose", "")]
+    [InlineData("01 - Dog Man.cbz", "Dog Man", "")]
+    [InlineData("Dog Man/#3 - A Tale of Two Kitties.cbz", "A Tale of Two Kitties", "")]
+    [InlineData("Vol 2 - Unleashed.cbz", "Unleashed", "")]
+    [InlineData("Book 4.5 - Extra.epub", "Extra", "")]
+    [InlineData("50 Cent - From Pieces to Weight.epub", "From Pieces to Weight", "50 Cent")]
     public void Filename_fills_missing_metadata_but_folders_are_not_authors(string path, string title, string authors)
     {
         var metadata = FilenameMetadataParser.Parse(path);

@@ -9,7 +9,13 @@ public static partial class FilenameMetadataParser
         ArgumentNullException.ThrowIfNull(relativePath);
         var stem = Clean(Path.GetFileNameWithoutExtension(relativePath.Replace('\\', '/')));
         var match = AuthorTitlePattern().Match(stem);
-        return match.Success ? Build(match.Groups["title"].Value, SplitAuthors(match.Groups["author"].Value)) : Build(stem, []);
+        if (!match.Success)
+        {
+            return Build(stem, []);
+        }
+
+        var author = match.Groups["author"].Value;
+        return NumberPattern().IsMatch(author) ? Build(match.Groups["title"].Value, []) : Build(match.Groups["title"].Value, SplitAuthors(author));
     }
 
     private static BookMetadata Build(string title, IEnumerable<string> authors) => new()
@@ -25,6 +31,9 @@ public static partial class FilenameMetadataParser
 
     [GeneratedRegex(@"^(?<author>.+?)\s+-\s+(?<title>.+)$", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex AuthorTitlePattern();
+
+    [GeneratedRegex(@"^(?:#|no\.?|vol(?:ume)?\.?|book|part|issue|chapter|ch\.?|t\.?)?\s*\d+(?:\.\d+)?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, 1000)]
+    private static partial Regex NumberPattern();
 
     [GeneratedRegex(@"\s*(?:&|;|\band\b)\s*", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex AuthorSeparatorPattern();

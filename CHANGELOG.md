@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Files named with a number before the title, such as `01 - Dog Man.cbz`, no longer get the number as their author. In a managed library this put each book in its own folder named `01`, `02` and so on. Existing books are re-read on the next scan so the number authors are removed; manual edits and applied metadata are kept.
+
 ## [2.2.0] - 2026-11-23
 
 ### Added
