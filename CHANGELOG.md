@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-11-23
+
 ### Added
 
 - Fix match results and metadata suggestions link to the book's page on the provider's site, so you can check it is the same book before using it.
