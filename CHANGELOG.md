@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-23
+
 ### Added
 
 - MOBI books can be read in the web library. The server converts the book into chapters at its page breaks, with its pictures, internal links and table of contents, and shows it in the EPUB reader with the same themes, font size and Read aloud. When a book has both an EPUB and a MOBI, the EPUB is opened. DRM protected MOBI files and Kindle KF8 (AZW3) books still need to be downloaded.
