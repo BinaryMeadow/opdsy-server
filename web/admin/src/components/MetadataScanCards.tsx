@@ -15,6 +15,7 @@ import { Checkbox } from './Field';
 import { Icon } from './Icon';
 import { LibraryPicker } from './LibraryPicker';
 import { ProviderApiKey } from './ProviderApiKey';
+import { ProviderPriority } from './ProviderPriority';
 import { Card } from './Page';
 
 export function MetadataSettingsCard({ settings }: { settings: MetadataSettings }): ReactNode {
@@ -79,6 +80,7 @@ export function MetadataSettingsCard({ settings }: { settings: MetadataSettings 
             ))}
           </fieldset>
         ) : null}
+        {settings.enabled ? <ProviderPriority settings={settings} /> : null}
         {update.isError ? <ErrorMessage error={update.error} /> : null}
       </div>
     </Card>

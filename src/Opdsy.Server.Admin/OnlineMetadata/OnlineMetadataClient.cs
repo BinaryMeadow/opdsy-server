@@ -92,8 +92,7 @@ public sealed partial class OnlineMetadataClient
             }
         }
 
-        var order = registry.All.Select(p => p.Info.Id).ToList();
-        return new MetadataSearchResult(CandidateScorer.Rank(query, candidates), [.. outcomes.OrderBy(o => order.IndexOf(o.Provider))]);
+        return new MetadataSearchResult(CandidateScorer.Rank(query, candidates, snapshot.PriorityOf), [.. outcomes.OrderBy(o => snapshot.PriorityOf(o.Provider))]);
     }
 
     public async Task<ProviderTestResult?> TestAsync(string providerId, CancellationToken cancellationToken)
@@ -153,7 +152,7 @@ public sealed partial class OnlineMetadataClient
         var policy = Policy(snapshot);
         var outcomes = new List<ProviderOutcome>();
         AuthorCandidate? best = null;
-        foreach (var provider in registry.AuthorProviders)
+        foreach (var provider in registry.AuthorProviders.OrderBy(p => snapshot.PriorityOf(p.Info.Id)))
         {
             if (!snapshot.IsActive || !snapshot.IsReady(provider.Info))
             {

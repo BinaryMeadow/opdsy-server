@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- MOBI books can be read in the web library. The server converts the book into chapters at its page breaks, with its pictures, internal links and table of contents, and shows it in the EPUB reader with the same themes, font size and Read aloud. When a book has both an EPUB and a MOBI, the EPUB is opened. DRM protected MOBI files and Kindle KF8 (AZW3) books still need to be downloaded.
+- Metadata suggestions have a tick box for each field, so you can apply only some of them, and an **Edit values** button to change the suggested values before applying. `POST /api/admin/metadata/suggestions/{id}/apply` accepts optional `values` for the chosen fields.
+- The Metadata screen has a **Source priority** list to order the online providers. When several providers find the same book, the suggestion comes from the highest one; results with equal scores, author lookups and fields without their own preference follow the same order.
+
+### Fixed
+
+- Books with several authors in one name, such as "J.K. Rowling, Mary GrandPré" or "Terry Pratchett & Neil Gaiman", now list each author separately, and spellings of the same name such as "J. K. Rowling" and "J.K. Rowling" are merged into one author. Names written surname first, such as "Rowling, J. K.", are kept whole. Existing books are re-read on the next scan; manual edits and applied metadata are kept.
+
 ## [2.2.1] - 2026-11-23
 
 ### Fixed

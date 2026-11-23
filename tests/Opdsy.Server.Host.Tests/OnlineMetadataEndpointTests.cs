@@ -18,6 +18,8 @@ public sealed class OnlineMetadataEndpointTests
 
     private static readonly string[] PublisherField = ["publisher"];
     private static readonly string[] OpenLibraryOnly = ["openlibrary"];
+    private static readonly string[] GooglePriority = ["googlebooks", "hardcover"];
+    private static readonly string[] RepeatedPriority = ["hardcover", "hardcover"];
     private static readonly string[] IsbnField = ["isbn"];
     private static readonly string[] TitleField = ["title"];
     private static readonly string[] TagsField = ["tags"];
@@ -67,12 +69,14 @@ public sealed class OnlineMetadataEndpointTests
             autoFillThreshold = 0.9,
             providers = new Dictionary<string, object> { ["googlebooks"] = new { enabled = true, apiKey = GoogleKey } },
             preferences = new Dictionary<string, string[]> { ["description"] = ["openlibrary"] },
+            priority = GooglePriority,
         }, Token);
         var putText = await put.Content.ReadAsStringAsync(Token);
         var getText = await admin.GetStringAsync(Path("/api/admin/metadata/settings"), Token);
         using var badThreshold = await admin.PutAsJsonAsync(Path("/api/admin/metadata/settings"), new { autoFillThreshold = 2 }, Token);
         using var badProvider = await admin.PutAsJsonAsync(Path("/api/admin/metadata/settings"), new { providers = new Dictionary<string, object> { ["scraper"] = new { enabled = true } } }, Token);
         using var badPreference = await admin.PutAsJsonAsync(Path("/api/admin/metadata/settings"), new { preferences = new Dictionary<string, string[]> { ["isbn"] = ["openlibrary"] } }, Token);
+        using var badPriority = await admin.PutAsJsonAsync(Path("/api/admin/metadata/settings"), new { priority = RepeatedPriority }, Token);
         using var keyless = await admin.PutAsJsonAsync(Path("/api/admin/metadata/settings"), new { providers = new Dictionary<string, object> { ["openlibrary"] = new { apiKey = "nope-nope-nope" } } }, Token);
 
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
@@ -85,6 +89,11 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Equal("settings", google.GetProperty("apiKeySource").GetString());
         Assert.Equal(0.9, view.RootElement.GetProperty("autoFillThreshold").GetDouble());
         Assert.Equal("openlibrary", view.RootElement.GetProperty("preferences").GetProperty("description")[0].GetString());
+        Assert.Equal("googlebooks", view.RootElement.GetProperty("preferences").GetProperty("title")[0].GetString());
+        Assert.True(view.RootElement.GetProperty("priorityCustomised").GetBoolean());
+        Assert.Equal(["googlebooks", "hardcover", "openlibrary"], view.RootElement.GetProperty("priority").EnumerateArray().Take(3).Select(p => p.GetString()));
+        Assert.Equal("googlebooks", view.RootElement.GetProperty("providers")[0].GetProperty("id").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, badPriority.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, badThreshold.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, badProvider.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, badPreference.StatusCode);
@@ -447,12 +456,16 @@ public sealed class OnlineMetadataEndpointTests
 
         using var badTarget = await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "elsewhere" }, Token);
         Assert.Equal(HttpStatusCode.BadRequest, badTarget.StatusCode);
-        using var applied = await JsonAsync(await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "server", fields = PublisherField }, Token));
+        using var badEdit = await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "server", fields = PublisherField, values = new { publisher = new string('x', 1001) } }, Token);
+        Assert.Equal(HttpStatusCode.BadRequest, badEdit.StatusCode);
+        using var applied = await JsonAsync(await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { target = "server", fields = PublisherField, values = new { publisher = " HarperCollins UK ", title = "Ignored" } }, Token));
         Assert.Equal(PublisherField, applied.RootElement.GetProperty("applied").EnumerateArray().Select(f => f.GetString()));
         Assert.Empty(applied.RootElement.GetProperty("written").EnumerateArray());
 
         using var detail = await JsonAsync(await admin.GetAsync(Path($"/api/admin/publications/{Id(hobbit)}"), Token));
-        Assert.Equal("HarperCollins", detail.RootElement.GetProperty("metadata").GetProperty("effective").GetProperty("publisher").GetString());
+        var effective = detail.RootElement.GetProperty("metadata").GetProperty("effective");
+        Assert.Equal("HarperCollins UK", effective.GetProperty("publisher").GetString());
+        Assert.NotEqual("Ignored", effective.GetProperty("title").GetString());
         Assert.Equal(before, await File.ReadAllBytesAsync(file, Token));
 
         using var again = await admin.PostAsJsonAsync(Path($"/api/admin/metadata/suggestions/{Id(id)}/apply"), new { }, Token);

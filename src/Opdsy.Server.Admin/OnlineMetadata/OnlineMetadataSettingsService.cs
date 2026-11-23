@@ -23,7 +23,8 @@ public sealed record OnlineMetadataSnapshot(
     IReadOnlyDictionary<string, IReadOnlyList<string>> Preferences,
     bool AutoFillEnabled,
     double AutoFillThreshold,
-    bool CheckNewEnabled = true)
+    bool CheckNewEnabled = true,
+    IReadOnlyList<string>? Priority = null)
 {
     public bool IsActive => AllowedByConfiguration && Enabled;
 
@@ -35,8 +36,18 @@ public sealed record OnlineMetadataSnapshot(
 
     public string? ApiKey(string providerId) => Providers.TryGetValue(providerId, out var p) ? p.ApiKey : null;
 
+    public IReadOnlyList<string> ProviderOrder => Priority ?? MetadataProviderIds.All;
+
     public IReadOnlyList<string> Preference(string field) =>
-        Preferences.TryGetValue(field, out var order) ? order : MetadataPreferences.Defaults[field];
+        Preferences.TryGetValue(field, out var order) ? order
+        : Priority is { } priority ? MetadataPreferences.Complete(priority, field)
+        : MetadataPreferences.Defaults[field];
+
+    public int PriorityOf(string providerId)
+    {
+        var index = ProviderOrder.ToList().IndexOf(providerId);
+        return index < 0 ? int.MaxValue : index;
+    }
 }
 
 public sealed record ProviderSettingsView(
@@ -62,7 +73,9 @@ public sealed record OnlineMetadataSettingsView(
     bool CheckNewEnabled,
     IReadOnlyList<ProviderSettingsView> Providers,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Preferences,
-    IReadOnlyList<string> Fields);
+    IReadOnlyList<string> Fields,
+    IReadOnlyList<string> Priority,
+    bool PriorityCustomised);
 
 public sealed record ProviderSettingsRequest(bool? Enabled, string? ApiKey);
 
@@ -72,7 +85,8 @@ public sealed record OnlineMetadataSettingsRequest(
     double? AutoFillThreshold,
     IReadOnlyDictionary<string, ProviderSettingsRequest>? Providers,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? Preferences,
-    bool? CheckNewEnabled = null);
+    bool? CheckNewEnabled = null,
+    IReadOnlyList<string>? Priority = null);
 
 public static class MetadataPreferences
 {
@@ -108,6 +122,7 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
     public const string AutoFillKey = "metadata.autofill.enabled";
     public const string ThresholdKey = "metadata.autofill.threshold";
     public const string CheckNewKey = "metadata.suggestions.check-new";
+    public const string PriorityKey = "metadata.priority";
     public const double DefaultThreshold = 0.85;
     public const double MinThreshold = 0.5;
     public const int MaxApiKeyLength = 512;
@@ -240,6 +255,17 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
             }
         }
 
+        ApplyOrdering(request, set);
+    }
+
+    private static void ApplyOrdering(OnlineMetadataSettingsRequest request, Action<string, string?, string> set)
+    {
+        if (request.Priority is { } priority)
+        {
+            var text = priority.Count == 0 ? null : string.Join(',', priority);
+            set(PriorityKey, text, $"priority={text ?? "default"}");
+        }
+
         if (request.Preferences is { } preferences)
         {
             var normalised = preferences.Where(p => p.Value.Count > 0).ToDictionary(p => p.Key, p => p.Value.Distinct(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
@@ -252,6 +278,11 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
         if (request.AutoFillThreshold is { } threshold && (double.IsNaN(threshold) || threshold < MinThreshold || threshold > 1))
         {
             yield return $"The auto-fill threshold must be between {MinThreshold.ToString(CultureInfo.InvariantCulture)} and 1.";
+        }
+
+        if (request.Priority is { } priority && (priority.Count > MetadataProviderIds.All.Count || priority.Distinct(StringComparer.Ordinal).Count() != priority.Count || priority.Any(p => registry.Find(p) is null)))
+        {
+            yield return "The provider priority contains an unknown or repeated provider.";
         }
 
         foreach (var error in ValidateProviders(request).Concat(ValidatePreferences(request)))
@@ -311,7 +342,13 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
         }
 
         var threshold = double.TryParse(rows.GetValueOrDefault(ThresholdKey), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && parsed is >= MinThreshold and <= 1 ? parsed : DefaultThreshold;
-        return new OnlineMetadataSnapshot(configured.AllowOnline, ReadBool(rows, EnabledKey) ?? false, providers, ReadPreferences(rows.GetValueOrDefault(PreferencesKey)), ReadBool(rows, AutoFillKey) ?? false, threshold, ReadBool(rows, CheckNewKey) ?? true);
+        return new OnlineMetadataSnapshot(configured.AllowOnline, ReadBool(rows, EnabledKey) ?? false, providers, ReadPreferences(rows.GetValueOrDefault(PreferencesKey)), ReadBool(rows, AutoFillKey) ?? false, threshold, ReadBool(rows, CheckNewKey) ?? true, ReadPriority(rows.GetValueOrDefault(PriorityKey)));
+    }
+
+    private List<string>? ReadPriority(string? text)
+    {
+        var known = (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(p => registry.Find(p) is not null).ToList();
+        return known.Count == 0 ? null : [.. known.Concat(MetadataProviderIds.All).Distinct(StringComparer.Ordinal)];
     }
 
     private Dictionary<string, IReadOnlyList<string>> ReadPreferences(string? json)
@@ -329,10 +366,17 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
             }
         }
 
-        return MetadataFields.All.ToDictionary(
-            f => f,
-            f => MetadataPreferences.Complete(stored?.GetValueOrDefault(f)?.Where(p => registry.Find(p) is not null) ?? [], f),
-            StringComparer.Ordinal);
+        var preferences = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (var field in MetadataFields.All)
+        {
+            var known = stored?.GetValueOrDefault(field)?.Where(p => registry.Find(p) is not null).ToList() ?? [];
+            if (known.Count > 0)
+            {
+                preferences[field] = MetadataPreferences.Complete(known, field);
+            }
+        }
+
+        return preferences;
     }
 
     private OnlineMetadataSettingsView View(OnlineMetadataSnapshot value) => new(
@@ -341,7 +385,7 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
         value.AutoFillEnabled,
         value.AutoFillThreshold,
         value.CheckNewEnabled,
-        [.. registry.All.Select(p =>
+        [.. registry.All.OrderBy(p => value.PriorityOf(p.Info.Id)).Select(p =>
         {
             var provider = value.Providers[p.Info.Id];
             return new ProviderSettingsView(
@@ -359,8 +403,10 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
                 p.Info.Attribution,
                 p.Info.TermsUrl);
         })],
-        value.Preferences,
-        MetadataFields.All);
+        MetadataFields.All.ToDictionary(f => f, value.Preference, StringComparer.Ordinal),
+        MetadataFields.All,
+        [.. value.ProviderOrder.Where(p => registry.Find(p) is not null)],
+        value.Priority is not null);
 
     private static List<string> Flags<T>(T value) where T : struct, Enum =>
         [.. Enum.GetValues<T>().Where(f => Convert.ToInt64(f, CultureInfo.InvariantCulture) is var n && n != 0 && (n & (n - 1)) == 0 && value.HasFlag(f))

@@ -43,11 +43,11 @@ public static partial class CandidateScorer
         return new ScoredCandidate(candidate, Round(score), new ScoreBreakdown(Round(title), Round(authors), Round(year), Round(series), media, identifier, 0, language));
     }
 
-    public static IReadOnlyList<ScoredCandidate> Rank(MetadataQuery query, IEnumerable<MetadataCandidate> candidates)
+    public static IReadOnlyList<ScoredCandidate> Rank(MetadataQuery query, IEnumerable<MetadataCandidate> candidates, Func<string, int>? priority = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         var scored = candidates.Select(c => Score(query, c)).ToList();
-        return [.. ApplyAgreement(scored).OrderByDescending(s => s.Score).ThenBy(s => s.Candidate.Provider, StringComparer.Ordinal)];
+        return [.. ApplyAgreement(scored).OrderByDescending(s => s.Score).ThenBy(s => priority?.Invoke(s.Candidate.Provider) ?? 0).ThenBy(s => s.Candidate.Provider, StringComparer.Ordinal)];
     }
 
     public static IReadOnlyList<ScoredCandidate> ApplyAgreement(IReadOnlyList<ScoredCandidate> scored)

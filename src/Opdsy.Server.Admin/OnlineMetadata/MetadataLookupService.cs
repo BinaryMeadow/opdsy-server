@@ -143,11 +143,14 @@ public sealed class MetadataLookupService(
         }
 
         var result = await client.SearchAsync(context.Query, null, cancellationToken);
-        var best = result.Candidates.Count > 0 ? result.Candidates[0] : null;
-        if (best is null || best.Score < MinimumSuggestionScore)
+        var top = result.Candidates.Count > 0 ? result.Candidates[0] : null;
+        if (top is null || top.Score < MinimumSuggestionScore)
         {
             return null;
         }
+
+        var snapshot = await settings.GetAsync(cancellationToken);
+        var best = Preferred(result.Candidates, top, snapshot);
 
         candidates.Remember(publicationId, [best.Candidate]);
         var fields = SuggestedFields(best.Candidate, context);
@@ -241,6 +244,12 @@ public sealed class MetadataLookupService(
 
     private Task SettleAsync(PublicationContext context, MetadataCandidate candidate, IReadOnlyList<string> applied, string resolvedBy, CancellationToken cancellationToken) =>
         ledger.SettleAsync(context.Id, candidate, CandidateScorer.Score(context.Query, candidate).Score, applied, resolvedBy, cancellationToken);
+
+    internal static ScoredCandidate Preferred(IReadOnlyList<ScoredCandidate> ranked, ScoredCandidate top, OnlineMetadataSnapshot snapshot) =>
+        ranked.Where(c => c.Score >= MinimumSuggestionScore && (ReferenceEquals(c, top) || CandidateScorer.Agree(top.Candidate, c.Candidate)))
+            .OrderBy(c => snapshot.PriorityOf(c.Candidate.Provider))
+            .ThenByDescending(c => c.Score)
+            .First();
 
     internal static List<MetadataCandidate> AgreeingGroup(IReadOnlyList<ScoredCandidate> ranked, ScoredCandidate best, double threshold) =>
         [.. ranked.Where(c => c.Score >= threshold && (ReferenceEquals(c, best) || CandidateScorer.Agree(best.Candidate, c.Candidate))).Select(c => c.Candidate)];

@@ -180,6 +180,21 @@ public sealed class OnlineMatchingTests
     }
 
     [Fact]
+    public void Equal_scores_are_ordered_by_provider_priority()
+    {
+        var query = new MetadataQuery { Title = "Dune", Authors = ["Frank Herbert"] };
+        var priority = new[] { "openlibrary", "googlebooks" };
+
+        var ranked = CandidateScorer.Rank(query,
+        [
+            Candidate("googlebooks", "Dune", ["Frank Herbert"], null),
+            Candidate("openlibrary", "Dune", ["Frank Herbert"], null),
+        ], p => Array.IndexOf(priority, p));
+
+        Assert.Equal("openlibrary", ranked[0].Candidate.Provider);
+    }
+
+    [Fact]
     public void Candidates_sharing_an_isbn_agree_even_with_different_titles()
     {
         var left = Candidate("a", "The Hobbit", [], null) with { Isbn13 = "9780261103344" };
