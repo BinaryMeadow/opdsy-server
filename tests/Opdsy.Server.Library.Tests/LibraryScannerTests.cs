@@ -133,9 +133,9 @@ public sealed class LibraryScannerTests
         var publications = await harness.PublicationsAsync();
 
         Assert.Equal(3, result.Counters.Added);
-        Assert.Contains(publications, p => p.Title == "Broken Book" && p.Contributors.Single().Contributor!.Name == "Some Author");
+        Assert.Contains(publications, p => p.Title == "Broken Book" && p.Contributors.Count == 0);
         Assert.Contains(publications, p => p.Title == "Traversal" && p.Contributors.Single().Contributor!.Name == "Writer Name");
-        Assert.Contains(publications, p => p.Title == "Untitled" && p.Contributors.Single().Contributor!.Name == "Folder Author");
+        Assert.Contains(publications, p => p.Title == "Untitled" && p.Contributors.Count == 0);
         Assert.False(File.Exists(Path.Combine(harness.Scratch, "evil.txt")));
     }
 

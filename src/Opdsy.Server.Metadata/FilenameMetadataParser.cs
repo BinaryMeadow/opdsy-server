@@ -7,16 +7,9 @@ public static partial class FilenameMetadataParser
     public static BookMetadata Parse(string relativePath)
     {
         ArgumentNullException.ThrowIfNull(relativePath);
-        var normalised = relativePath.Replace('\\', '/');
-        var stem = Clean(Path.GetFileNameWithoutExtension(normalised));
+        var stem = Clean(Path.GetFileNameWithoutExtension(relativePath.Replace('\\', '/')));
         var match = AuthorTitlePattern().Match(stem);
-        if (match.Success)
-        {
-            return Build(match.Groups["title"].Value, SplitAuthors(match.Groups["author"].Value));
-        }
-
-        var parent = Path.GetFileName(Path.GetDirectoryName(normalised) ?? "");
-        return Build(stem, string.IsNullOrWhiteSpace(parent) ? [] : SplitAuthors(Clean(parent)));
+        return match.Success ? Build(match.Groups["title"].Value, SplitAuthors(match.Groups["author"].Value)) : Build(stem, []);
     }
 
     private static BookMetadata Build(string title, IEnumerable<string> authors) => new()
