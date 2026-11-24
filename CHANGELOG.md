@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-24
+
 ### Added
 
 - Folders can be favourited. `PUT` and `DELETE /opds/v2/favourites/folders/{library}/{path}` add and remove one, folder favourites appear in the Favourites feed and on the web library Favourites shelf, and the web library has a favourite button on each folder. Data exports include them in `folder-favourites.json`.
