@@ -274,8 +274,8 @@ public sealed class WebLibraryEndpointTests
         Assert.Equal("application/xhtml+xml", chapter.Content.Headers.ContentType!.MediaType);
         var policy = string.Join(";", chapter.Headers.GetValues("Content-Security-Policy"));
         Assert.Contains("default-src 'none'", policy, StringComparison.Ordinal);
-        Assert.Contains("sandbox allow-same-origin", policy, StringComparison.Ordinal);
-        Assert.DoesNotContain("script-src", policy, StringComparison.Ordinal);
+        Assert.Contains("sandbox allow-same-origin allow-scripts", policy, StringComparison.Ordinal);
+        Assert.Contains("script-src 'none'", policy, StringComparison.Ordinal);
         Assert.Equal("SAMEORIGIN", Assert.Single(chapter.Headers.GetValues("X-Frame-Options")));
         Assert.Equal("nosniff", Assert.Single(chapter.Headers.GetValues("X-Content-Type-Options")));
 
@@ -308,7 +308,7 @@ public sealed class WebLibraryEndpointTests
         using var part = await reader.GetAsync(Path($"{root}/part0001.html"), Token);
         Assert.Equal(HttpStatusCode.OK, part.StatusCode);
         Assert.Equal("text/html", part.Content.Headers.ContentType!.MediaType);
-        Assert.Contains("sandbox allow-same-origin", string.Join(";", part.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
+        Assert.Contains("script-src 'none'", string.Join(";", part.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
         Assert.Contains("src=\"image00001\"", await part.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
         using var image = await reader.GetAsync(Path($"{root}/image00001"), Token);
         Assert.Equal("image/jpeg", image.Content.Headers.ContentType!.MediaType);

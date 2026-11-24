@@ -288,7 +288,7 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
           key={chapter.key}
           className={styles.epubFrame}
           src={source}
-          sandbox="allow-same-origin"
+          sandbox="allow-same-origin allow-scripts"
           title={t('library.reader.chapterTitle', {
             title,
             chapter: point.index + 1,

@@ -18,8 +18,8 @@ public static class WebLibraryEndpoints
     public const string FramePolicyItem = "opdsy.frame-policy";
 
     public const string EpubResourcePolicy =
-        "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self'; " +
-        "base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-same-origin";
+        "default-src 'none'; script-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self'; " +
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-same-origin allow-scripts";
 
     public const string PdfPolicy = "default-src 'none'; object-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
