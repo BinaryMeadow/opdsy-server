@@ -104,6 +104,31 @@ public sealed class AnnotationTests
     }
 
     [Fact]
+    public async Task Annotation_reads_are_never_cached_or_answered_with_not_modified()
+    {
+        await using var host = await StartAsync();
+        using var empty = await GetAsync(host, "/opds/v2/annotations");
+        var created = DateTimeOffset.UtcNow.AddHours(-1);
+        using var create = await PutAsync(host, First, Document(First, 1, created, created, "Note"));
+
+        foreach (var path in new[] { "/opds/v2/annotations", "/opds/v2/publications/1/annotations" })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
+            request.Headers.TryAddWithoutValidation("If-None-Match", "*");
+            request.Headers.IfModifiedSince = DateTimeOffset.UtcNow.AddDays(1);
+            using var response = await host.Client.SendAsync(request, Token);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            Assert.Null(response.Headers.ETag);
+            Assert.Null(response.Content.Headers.LastModified);
+        }
+
+        Assert.True(empty.Headers.CacheControl?.NoStore);
+        Assert.Equal(0, (await ReadAsync(empty)).RootElement.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
     public async Task Annotations_on_publications_the_user_cannot_reach_are_not_listed()
     {
         await using var host = await StartAsync();

@@ -53,7 +53,7 @@ internal static class AnnotationHandlers
             WriteItems(writer, rows.Select(r => r.Document));
             writer.WriteEndObject();
         });
-        return new OpdsJsonResult(body, CollectionMediaType, LastModified(rows.Select(r => r.Modified)));
+        return new AnnotationResult(StatusCodes.Status200OK, body, CollectionMediaType);
     }
 
     public static async Task<IResult> PublicationAsync(HttpContext context, int id, CatalogueQueries queries, TimeProvider time, CancellationToken cancellationToken)
@@ -97,7 +97,7 @@ internal static class AnnotationHandlers
             writer.WriteEndObject();
             WriteItems(writer, rows.Select(r => r.Document));
         });
-        return new OpdsJsonResult(body, SetMediaType, LastModified(rows.Select(r => r.Modified)));
+        return new AnnotationResult(StatusCodes.Status200OK, body, SetMediaType);
     }
 
     public static async Task<IResult> PutAsync(
@@ -172,7 +172,7 @@ internal static class AnnotationHandlers
         }
 
         await queries.Db.SaveChangesAsync(cancellationToken);
-        return new AnnotationWrittenResult(existing is null ? StatusCodes.Status201Created : StatusCodes.Status200OK, Encoding.UTF8.GetBytes(json));
+        return new AnnotationResult(existing is null ? StatusCodes.Status201Created : StatusCodes.Status200OK, Encoding.UTF8.GetBytes(json), CollectionMediaType);
     }
 
     public static async Task<IResult> DeleteAsync(Guid id, CatalogueQueries queries, CancellationToken cancellationToken)
@@ -204,9 +204,6 @@ internal static class AnnotationHandlers
             statusCode: StatusCodes.Status409Conflict,
             title: "A more recent version of this annotation is already stored.");
 
-    private static DateTimeOffset LastModified(IEnumerable<DateTimeOffset> values) =>
-        values.DefaultIfEmpty(DateTimeOffset.UnixEpoch).Max();
-
     private static void WriteItems(Utf8JsonWriter writer, IEnumerable<string> documents)
     {
         writer.WriteStartArray("items");
@@ -232,7 +229,7 @@ internal static class AnnotationHandlers
     }
 }
 
-internal sealed class AnnotationWrittenResult(int statusCode, byte[] body) : IResult
+internal sealed class AnnotationResult(int statusCode, byte[] body, string contentType) : IResult
 {
     public int StatusCode => statusCode;
 
@@ -242,8 +239,11 @@ internal sealed class AnnotationWrittenResult(int statusCode, byte[] body) : IRe
         var response = httpContext.Response;
         response.StatusCode = statusCode;
         response.Headers.CacheControl = "no-store";
-        response.ContentType = AnnotationHandlers.CollectionMediaType;
+        response.ContentType = contentType;
         response.ContentLength = body.Length;
-        await response.Body.WriteAsync(body, httpContext.RequestAborted);
+        if (!HttpMethods.IsHead(httpContext.Request.Method))
+        {
+            await response.Body.WriteAsync(body, httpContext.RequestAborted);
+        }
     }
 }
