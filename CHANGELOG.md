@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.7.3] - 2026-11-24
+
+### Fixed
+
+- Highlights, notes and bookmarks made in the OPDSy app could stop syncing to the server. The app's HTTP cache kept an old annotation list, the server answered `304 Not Modified`, and the app never sent its own annotations. Annotation reads now always return `200` with `Cache-Control: no-store` and no `ETag` or `Last-Modified`, so clients always get the current list.
+- The **Highlight** button in the web library EPUB reader did nothing when the server was opened over plain HTTP on a network address, such as `http://192.168.1.28:8095`, in any browser. Browsers only provide `crypto.randomUUID` on HTTPS or `localhost`, so creating the highlight failed. The reader now falls back to `crypto.getRandomValues`.
+
 ## [2.7.0] - 2026-11-24
 
 ### Added
