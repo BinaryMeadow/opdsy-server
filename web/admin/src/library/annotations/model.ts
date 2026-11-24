@@ -3,6 +3,7 @@ export const HIGHLIGHT_COLOURS = ['yellow', 'green', 'blue', 'pink', 'orange'] a
 export type HighlightColour = (typeof HIGHLIGHT_COLOURS)[number];
 
 const EPUB_CFI = 'http://www.idpf.org/epub/linking/cfi/epub-cfi.html';
+const PAGE_FRAGMENT = 'http://tools.ietf.org/rfc/rfc3778';
 
 const CONTEXT = 'http://www.w3.org/ns/anno.jsonld';
 const URN = 'urn:uuid:';
@@ -15,6 +16,7 @@ export interface WebAnnotation {
   id: string;
   kind: AnnotationKind;
   cfi: string;
+  page: number | null;
   text: string;
   colour: HighlightColour;
   note: string;
@@ -41,12 +43,28 @@ function selectors(target: Json): Json[] {
   return list.filter(isObject);
 }
 
-function selectorText(target: Json, type: string, key: string): string | null {
+function selectorText(
+  target: Json,
+  type: string,
+  key: string,
+  conformsTo = EPUB_CFI,
+): string | null {
   const found = selectors(target).find(
     (selector) =>
-      selector.type === type && (type !== 'FragmentSelector' || selector.conformsTo === EPUB_CFI),
+      selector.type === type && (type !== 'FragmentSelector' || selector.conformsTo === conformsTo),
   );
   return found === undefined ? null : text(found[key]);
+}
+
+function pageOf(target: Json): number | null {
+  const fragment = selectorText(target, 'FragmentSelector', 'value', PAGE_FRAGMENT) ?? '';
+  const page = Number(/(?:^|&)page=(\d+)/.exec(fragment)?.[1]);
+  return Number.isInteger(page) && page >= 1 ? page - 1 : null;
+}
+
+function bodyFields(document: Json): Pick<WebAnnotation, 'colour' | 'note'> {
+  const body = isObject(document.body) ? document.body : {};
+  return { colour: isColour(body.color) ? body.color : 'yellow', note: text(body.value) ?? '' };
 }
 
 function fromDocument(document: unknown): WebAnnotation | null {
@@ -55,18 +73,18 @@ function fromDocument(document: unknown): WebAnnotation | null {
   }
   const id = text(document.id);
   const cfi = selectorText(document.target, 'FragmentSelector', 'value');
+  const page = cfi === null ? pageOf(document.target) : null;
   const modified = text(document.modified);
-  if (id?.startsWith(URN) !== true || cfi === null || modified === null) {
+  if (id?.startsWith(URN) !== true || (cfi === null && page === null) || modified === null) {
     return null;
   }
-  const body = isObject(document.body) ? document.body : {};
   return {
     id: id.slice(URN.length),
     kind: document.motivation === 'bookmarking' ? 'bookmark' : 'highlight',
-    cfi,
+    cfi: cfi ?? '',
+    page,
     text: selectorText(document.target, 'TextQuoteSelector', 'exact') ?? '',
-    colour: isColour(body.color) ? body.color : 'yellow',
-    note: text(body.value) ?? '',
+    ...bodyFields(document),
     created: text(document.created) ?? modified,
     modified,
     document,
@@ -81,25 +99,40 @@ export interface NewHighlight {
   progression: number;
 }
 
-function newAnnotation(kind: AnnotationKind, anchor: NewHighlight, colour: HighlightColour) {
+interface Anchor {
+  scope: string;
+  source?: string;
+  fragment: Json;
+  text: string;
+  progression: number;
+}
+
+function newAnnotation(
+  kind: AnnotationKind,
+  anchor: Anchor,
+  colour: HighlightColour,
+): Omit<WebAnnotation, 'cfi' | 'page'> {
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
-  const selector: Json[] = [{ type: 'FragmentSelector', conformsTo: EPUB_CFI, value: anchor.cfi }];
+  const selector: Json[] = [{ type: 'FragmentSelector', ...anchor.fragment }];
   if (anchor.text !== '') {
     selector.push({ type: 'TextQuoteSelector', exact: anchor.text });
   }
   selector.push({ type: 'ProgressionSelector', value: anchor.progression });
+  const target: Json = { scope: anchor.scope, selector };
+  if (anchor.source !== undefined) {
+    target.source = anchor.source;
+  }
   const document: Json = {
     '@context': CONTEXT,
     id: `${URN}${id}`,
     type: 'Annotation',
     created: now,
-    target: { source: anchor.source, scope: anchor.scope, selector },
+    target,
   };
   return {
     id,
     kind,
-    cfi: anchor.cfi,
     text: anchor.text,
     colour,
     note: '',
@@ -109,12 +142,40 @@ function newAnnotation(kind: AnnotationKind, anchor: NewHighlight, colour: Highl
   };
 }
 
+function epubAnchor(anchor: NewHighlight): Anchor {
+  return { ...anchor, fragment: { conformsTo: EPUB_CFI, value: anchor.cfi } };
+}
+
 export function createAnnotation(highlight: NewHighlight, colour: HighlightColour): WebAnnotation {
-  return newAnnotation('highlight', highlight, colour);
+  return {
+    ...newAnnotation('highlight', epubAnchor(highlight), colour),
+    cfi: highlight.cfi,
+    page: null,
+  };
 }
 
 export function createBookmark(anchor: NewHighlight): WebAnnotation {
-  return newAnnotation('bookmark', anchor, 'yellow');
+  return {
+    ...newAnnotation('bookmark', epubAnchor(anchor), 'yellow'),
+    cfi: anchor.cfi,
+    page: null,
+  };
+}
+
+export interface NewPageBookmark {
+  scope: string;
+  page: number;
+  text: string;
+  progression: number;
+}
+
+export function createPageBookmark(anchor: NewPageBookmark): WebAnnotation {
+  const fragment = { conformsTo: PAGE_FRAGMENT, value: `page=${String(anchor.page + 1)}` };
+  return {
+    ...newAnnotation('bookmark', { ...anchor, fragment }, 'yellow'),
+    cfi: '',
+    page: anchor.page,
+  };
 }
 
 export function toDocument(annotation: WebAnnotation): Json {

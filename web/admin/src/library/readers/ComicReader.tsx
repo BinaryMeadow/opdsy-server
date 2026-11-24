@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../components/format';
 import { Icon } from '../../components/Icon';
+import { AnnotationList } from '../annotations/AnnotationPanels';
+import { usePageBookmarks } from '../annotations/usePageBookmarks';
 import { publicationPath } from '../api';
 import type { ProgressionDocument } from '../progression';
 import { comicIndex, comicPosition, pdfPosition } from '../progression';
@@ -11,6 +13,7 @@ import type { Move } from './comicNav';
 import { keyMove, move, preloadIndices, spreadIndex, spreads, swipeMove } from './comicNav';
 import styles from './reader.module.css';
 import { ComicControls, ComicFooter } from './ComicControls';
+import { PageBookmarkButtons } from './PageBookmarkButtons';
 import { PageSeeker } from './PageSeeker';
 import { isNavigationKeyIgnored } from './readerEvents';
 import { ReaderButton, ReaderShell } from './ReaderShell';
@@ -19,6 +22,7 @@ import { oneOf, usePreference } from './usePreference';
 
 interface ComicReaderProps {
   publicationId: number;
+  identifier: string;
   title: string;
   manifest: WebPages;
   initial: ProgressionDocument | null;
@@ -170,6 +174,12 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
   const { t } = useTranslation();
   const reader = useComicReader(props);
   const { count, fit, rtl, stage, frame, group, shown, go } = reader;
+  const bookmarks = usePageBookmarks({
+    publicationId,
+    identifier: props.identifier,
+    pages: group,
+    count,
+  });
   const back = rtl ? 'next' : 'previous';
   const forward = rtl ? 'previous' : 'next';
   return (
@@ -179,6 +189,14 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
       progress={count === 0 ? 0 : (shown + 1) / count}
       controls={
         <>
+          <PageBookmarkButtons
+            bookmarked={bookmarks.bookmarked}
+            listOpen={bookmarks.listOpen}
+            onToggle={bookmarks.toggle}
+            onToggleList={() => {
+              bookmarks.setListOpen(!bookmarks.listOpen);
+            }}
+          />
           <ComicControls
             double={reader.double}
             fit={fit}
@@ -209,6 +227,21 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
       }
     >
       <div ref={frame} className={styles.stageFrame}>
+        {bookmarks.listOpen ? (
+          <AnnotationList
+            annotations={bookmarks.annotations}
+            paged
+            onChoose={(annotation) => {
+              bookmarks.setListOpen(false);
+              if (annotation.page !== null) {
+                reader.setPage(Math.min(annotation.page, Math.max(0, count - 1)));
+              }
+            }}
+            onClose={() => {
+              bookmarks.setListOpen(false);
+            }}
+          />
+        ) : null}
         <div
           ref={stage}
           className={cx(

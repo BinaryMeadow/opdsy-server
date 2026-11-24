@@ -142,16 +142,23 @@ export function AnnotationEditor({
 
 interface ListProps {
   annotations: readonly WebAnnotation[];
+  paged?: boolean;
   onChoose: (annotation: WebAnnotation) => void;
   onClose: () => void;
 }
 
 function chapterOf(annotation: WebAnnotation): number {
-  return cfiSpine(annotation.cfi) ?? 0;
+  return annotation.page ?? cfiSpine(annotation.cfi) ?? 0;
 }
 
-export function AnnotationList({ annotations, onChoose, onClose }: ListProps): ReactNode {
+export function AnnotationList({
+  annotations,
+  paged = false,
+  onChoose,
+  onClose,
+}: ListProps): ReactNode {
   const { t } = useTranslation();
+  const title = paged ? t('library.reader.bookmarks') : t('library.reader.annotations');
   const panel = useRef<HTMLElement>(null);
   const focusFirst = useCallback(() => {
     panel.current?.querySelector<HTMLElement>('button')?.focus();
@@ -162,14 +169,18 @@ export function AnnotationList({ annotations, onChoose, onClose }: ListProps): R
     (a, b) => chapterOf(a) - chapterOf(b) || a.created.localeCompare(b.created),
   );
   return (
-    <nav ref={panel} className={styles.toc} aria-label={t('library.reader.annotations')}>
+    <nav ref={panel} className={styles.toc} aria-label={title}>
       <PanelHeader
-        title={t('library.reader.annotations')}
-        closeLabel={t('library.reader.closeAnnotations')}
+        title={title}
+        closeLabel={
+          paged ? t('library.reader.closeBookmarks') : t('library.reader.closeAnnotations')
+        }
         onClose={onClose}
       />
       {ordered.length === 0 ? (
-        <p className={css.empty}>{t('library.reader.noAnnotations')}</p>
+        <p className={css.empty}>
+          {paged ? t('library.reader.noBookmarks') : t('library.reader.noAnnotations')}
+        </p>
       ) : (
         <ol className={styles.tocList}>
           {ordered.map((annotation) => (
@@ -191,12 +202,16 @@ export function AnnotationList({ annotations, onChoose, onClose }: ListProps): R
                     {t('library.reader.bookmark')}
                   </span>
                 ) : null}
-                <span className={css.excerpt}>{annotation.text}</span>
+                {annotation.page !== null && annotation.kind === 'bookmark' ? null : (
+                  <span className={css.excerpt}>{annotation.text}</span>
+                )}
                 {annotation.note === '' ? null : (
                   <span className={css.itemNote}>{annotation.note}</span>
                 )}
                 <span className={css.chapter}>
-                  {t('library.reader.annotationChapter', { chapter: chapterOf(annotation) + 1 })}
+                  {annotation.page === null
+                    ? t('library.reader.annotationChapter', { chapter: chapterOf(annotation) + 1 })
+                    : t('library.reader.annotationPage', { page: annotation.page + 1 })}
                 </span>
               </button>
             </li>

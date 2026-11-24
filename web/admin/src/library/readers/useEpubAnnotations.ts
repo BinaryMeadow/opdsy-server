@@ -139,7 +139,7 @@ export function useEpubAnnotations(options: Options): EpubAnnotations {
   const [listOpen, setListOpen] = useState(false);
   const painted = useRef<PaintedHighlight[]>([]);
   const pending = useRef<WebAnnotation | null>(null);
-  const data = list.data;
+  const data = list.data?.filter((item) => item.page === null);
   const [bookmark, setBookmark] = useState<WebAnnotation | null>(null);
   useEffect(() => {
     const bookmarks = (data ?? []).filter((item) => item.kind === 'bookmark');

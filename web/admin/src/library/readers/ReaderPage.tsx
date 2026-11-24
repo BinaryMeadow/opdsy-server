@@ -68,6 +68,7 @@ function PdfPages({ detail, initial }: Omit<ReaderProps, 'kind'>): ReactNode {
     return (
       <ComicReader
         publicationId={id}
+        identifier={detail.identifier}
         title={title}
         manifest={pages.data}
         initial={initial}
@@ -83,6 +84,7 @@ function PdfPages({ detail, initial }: Omit<ReaderProps, 'kind'>): ReactNode {
   return (
     <PdfReader
       publicationId={id}
+      identifier={detail.identifier}
       fileId={pdf?.id ?? 0}
       title={title}
       pageCount={detail.numberOfPages}
@@ -105,7 +107,15 @@ function Reader({ detail, kind, initial }: ReaderProps): ReactNode {
     return <ReaderLoading id={id} title={title} query={query} />;
   }
   if (kind === 'pages' && pages.data !== undefined) {
-    return <ComicReader publicationId={id} title={title} manifest={pages.data} initial={initial} />;
+    return (
+      <ComicReader
+        publicationId={id}
+        identifier={detail.identifier}
+        title={title}
+        manifest={pages.data}
+        initial={initial}
+      />
+    );
   }
   if (kind === 'audio' && audio.data !== undefined) {
     return (
