@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-11-24
+
+### Added
+
+- `GET /opds/v2/finished` (and `/opds/v1.2/finished`) lists the signed-in user's finished publications, most recently read first. The OPDSy app reads it to sync read status, so books finished or marked read on the server show as read in the app.
+- `DELETE /opds/v2/publications/{id}/progression` clears the signed-in user's progress for a publication and returns `204`, so OPDS clients can mark a book unread.
+- The web library comic and PDF readers can bookmark a page. The bookmark button marks or unmarks the page you are on, and **Bookmarks** lists them and opens one at its page. Page bookmarks are stored as Web Annotations with an RFC 3778 `page=N` fragment, the same as the OPDSy app, so bookmarks made in either show in both.
+
+### Fixed
+
+- Bookmarks made on comics and PDFs in the OPDSy app now show in the web library.
+- The **Highlight** button in the web library EPUB reader did nothing in Safari and other WebKit browsers, because WebKit sends no events from a book frame that has scripts turned off. The book frame now allows scripts so selection works, while the book's own scripts are still blocked by `script-src 'none'` in the content security policy.
+- Titles, series, authors, tags, collections and folders now sort in natural order, so `1, 2, 10, 11` instead of `1, 10, 11, 2`. Sorting ignores case and compares runs of digits by value, in OPDS feeds, the web library and folder covers.
+
 ## [2.6.0] - 2026-11-24
 
 ### Changed
