@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-11-24
+
 ### Changed
 
 - Favourite folders on the web library Home Favourites shelf are now full folder covers, showing the cover of the first book in the folder and how many books it holds, instead of small chips. `/api/library/home` returns a `cover` for each favourite folder.
