@@ -8,7 +8,7 @@ Open `http://<server>:8080/admin` in a browser. Only administrators can use the 
 
 The account menu in the top right shows who is signed in. Use it to switch user (sign out and go straight to the sign-in page) or to sign out.
 
-The interface sends your password once, then uses a session cookie that lasts up to eight hours and is renewed while you use it. Credentials are refused over plain HTTP unless the request comes from a local network and `Opdsy:Security:AllowInsecureLocalHttp` is `true`. Use HTTPS, normally through a reverse proxy, for anything else. See [security](security.md#admin-interface).
+The interface sends your password once, then uses a session cookie that lasts up to eight hours and is renewed while you use it. Tick **Remember me** to stay signed in on that device for 30 days, including after the browser is closed; leave it off on shared computers. Credentials are refused over plain HTTP unless the request comes from a local network and `Opdsy:Security:AllowInsecureLocalHttp` is `true`. Use HTTPS, normally through a reverse proxy, for anything else. See [security](security.md#admin-interface).
 
 ## First run
 
@@ -73,6 +73,10 @@ The Duplicates screen has a tab for each list. Each group shows its files with t
 You can delete a copy from a managed library while another copy in its group still exists. Copies in filesystem and hybrid libraries are listed but cannot be deleted from the server. Every delete is written to the audit log and the library is rescanned. A deleted file cannot be restored from the server.
 
 On the Authors tab, each group lists every spelling with its number of books, and the spelling used by the most books is selected as **Most used**. Choose the name to keep and select **Use**. Every book with another spelling is changed to that name as a metadata edit, so the fix survives rescans and can be undone from the book's history. Nothing is changed in the book files. Libraries added in the interface are stored in `libraries.json` in the config directory, and changes to them, including organisation settings, apply straight away without a restart.
+
+## Deleting books
+
+Open a book on the Publications screen and select **Delete book** at the bottom of the page. After you confirm, the server deletes the book's files from disk, removes folders left empty (or holding only NAS clutter such as `@eaDir`, `#recycle` or `.DS_Store`), and removes the book with everyone's reading progress, highlights, notes and bookmarks for it. The button is turned off when any of the book's files are in a filesystem or hybrid library, because the server only changes files in managed libraries. Every delete is written to the audit log and the library is rescanned. A deleted book cannot be restored from the server.
 
 ## Dictionary
 

@@ -18,7 +18,8 @@ public sealed record PublicationDetail(
     bool HasCover,
     bool CustomCover,
     IReadOnlyList<PublicationFile> Files,
-    Library.Publications.PublicationMetadataView Metadata);
+    Library.Publications.PublicationMetadataView Metadata,
+    bool CanDelete);
 
 public static class FileStates
 {

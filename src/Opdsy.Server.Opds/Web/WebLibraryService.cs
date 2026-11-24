@@ -353,14 +353,14 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         return new WebCollectionDetail(collection.Id, collection.Name, collection.Description, collection.UpdatedAt, ids.Count, await cards.CardsAsync([.. ids.Skip(skip).Take(take)], cancellationToken));
     }
 
-    public async Task<LibraryFile?> FirstFileAsync(int id, Func<string, bool> predicate, CancellationToken cancellationToken)
+    public async Task<LibraryFile?> FirstFileAsync(int id, Func<LibraryFile, bool> predicate, CancellationToken cancellationToken)
     {
         var permitted = queries.Scope.LibraryIds;
         var candidates = await queries.Db.LibraryFiles.AsNoTracking()
             .Include(f => f.Publication)
             .Where(f => f.PublicationId == id && !f.IsMissing && permitted.Contains(f.LibraryId) && !f.Library!.IsOffline)
             .ToListAsync(cancellationToken);
-        return candidates.Where(f => predicate(f.MediaType))
+        return candidates.Where(predicate)
             .OrderBy(f => OpdsMediaTypes.IsComic(f.MediaType) ? 0 : 1)
             .ThenBy(f => f.Position).ThenBy(f => f.Id)
             .FirstOrDefault();

@@ -45,6 +45,30 @@ public sealed class SessionTests
         Assert.True(await host.WithDbAsync(db => db.AuditEvents.AnyAsync(e => e.Type == AuditEventTypes.SessionEnded)));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Remember_me_keeps_the_session_cookie_across_browser_restarts(bool remember)
+    {
+        await using var host = await AuthTestHost.StartAsync();
+        using var client = host.CreateClient();
+
+        using var signIn = await client.PostAsJsonAsync(new Uri("/api/session", UriKind.Relative), new { userName = AuthTestHost.AdminName, password = AuthTestHost.AdminPassword, rememberMe = remember }, Token);
+
+        Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        var cookie = Assert.Single(signIn.Headers.GetValues("Set-Cookie"), c => c.StartsWith(AuthConstants.SessionCookieName + "=", StringComparison.Ordinal));
+        var expires = cookie.Split(';').Select(p => p.Trim()).FirstOrDefault(p => p.StartsWith("expires=", StringComparison.OrdinalIgnoreCase));
+        if (!remember)
+        {
+            Assert.Null(expires);
+            return;
+        }
+
+        Assert.NotNull(expires);
+        var at = DateTimeOffset.Parse(expires["expires=".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(at, DateTimeOffset.UtcNow.AddDays(29), DateTimeOffset.UtcNow.AddDays(31));
+    }
+
     [Fact]
     public async Task Readers_sign_in_to_the_web_library_but_cannot_use_the_admin_api()
     {

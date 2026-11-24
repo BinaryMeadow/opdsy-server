@@ -18,7 +18,7 @@ using Opdsy.Server.Data.Entities;
 
 namespace Opdsy.Server.Auth.Endpoints;
 
-public sealed record SessionRequest(string? UserName, string? Password);
+public sealed record SessionRequest(string? UserName, string? Password, bool RememberMe = false);
 
 public sealed record SessionStatus(bool Authenticated, string? UserName, string? Role, bool SetupRequired, bool WebLibrary, string? DisplayName = null, string? Avatar = null);
 
@@ -87,10 +87,10 @@ internal static class SessionEndpoints
         }
 
         throttle.RecordSuccess(userName, address);
-        return await StartAsync(context, result.User, address, audit, webLibrary, ct);
+        return await StartAsync(context, result.User, request?.RememberMe == true, address, audit, webLibrary, ct);
     }
 
-    private static async Task<IResult> StartAsync(HttpContext context, User user, string? address, IAuditLog audit, WebLibraryState webLibrary, CancellationToken ct)
+    private static async Task<IResult> StartAsync(HttpContext context, User user, bool remember, string? address, IAuditLog audit, WebLibraryState webLibrary, CancellationToken ct)
     {
         var actor = new AuditActor(user.Id, user.UserName, address);
         var enabled = await webLibrary.IsEnabledAsync(ct);
@@ -101,7 +101,7 @@ internal static class SessionEndpoints
         }
 
         var role = user.IsAdmin ? AuthConstants.AdminRole : AuthConstants.ReaderRole;
-        await context.SignInAsync(AuthConstants.CookieScheme, Principal(user, role), new AuthenticationProperties { IsPersistent = false });
+        await context.SignInAsync(AuthConstants.CookieScheme, Principal(user, role), CookieSessionConfiguration.Properties(remember));
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.SessionStarted, actor), ct);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new SessionStatus(true, user.UserName, role, false, enabled, user.DisplayName, user.Avatar));

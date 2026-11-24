@@ -286,12 +286,14 @@ public sealed class WebLibraryEndpointTests
         }
     }
 
-    [Fact]
-    public async Task Mobi_books_are_readable_through_the_epub_reader()
+    [Theory]
+    [InlineData("witchery.mobi")]
+    [InlineData("witchery.azw")]
+    public async Task Mobi_books_are_readable_through_the_epub_reader(string fileName)
     {
         using var books = new TestDirectory("opdsy-web-");
         new MobiBuilder { FullName = "Witchery", Text = "<html><body><h1>Opening</h1><p><img recindex=\"1\"/></p></body></html>", Cover = TestImages.Jpeg(20, 30) }
-            .WriteTo(books.Combine("library", "witchery.mobi"));
+            .WriteTo(books.Combine("library", fileName));
         await using var factory = CreateServer(books);
         using var admin = factory.CreateClient(Admin, AdminPassword);
         await PrepareAsync(admin);

@@ -57,6 +57,7 @@ public static class AdminServiceCollectionExtensions
         services.TryAddScoped<LibraryAdminService>();
         services.TryAddScoped<ScanAdminService>();
         services.TryAddScoped<PublicationAdminService>();
+        services.TryAddScoped<PublicationDeletionService>();
         services.TryAddScoped<SystemAdminService>();
         services.TryAddScoped<CollectionAdminService>();
         services.AddOptions<UploadOptions>().BindConfiguration(UploadOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();

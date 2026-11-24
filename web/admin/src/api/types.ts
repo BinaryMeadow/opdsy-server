@@ -180,6 +180,7 @@ export interface PublicationDetail {
     scanError: string | null;
   }[];
   metadata: { extracted: BookMetadata; override: MetadataOverride | null; effective: BookMetadata };
+  canDelete: boolean;
 }
 
 export interface MetadataEdit {

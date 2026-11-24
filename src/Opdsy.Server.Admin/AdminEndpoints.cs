@@ -36,6 +36,7 @@ public static class AdminEndpoints
         CollectionEndpoints.Map(admin);
         UploadEndpoints.Map(admin);
         DuplicateEndpoints.Map(admin);
+        PublicationDeletionEndpoints.Map(admin);
         OnlineMetadataEndpoints.Map(admin);
         OperationsEndpoints.MapOperations(admin);
         DictionaryEndpoints.Map(admin);

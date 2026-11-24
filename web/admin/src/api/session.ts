@@ -21,6 +21,7 @@ interface Credentials {
   userName: string;
   password: string;
   displayName?: string;
+  rememberMe?: boolean;
 }
 
 export function useSignIn(): UseMutationResult<Session, Error, Credentials> {

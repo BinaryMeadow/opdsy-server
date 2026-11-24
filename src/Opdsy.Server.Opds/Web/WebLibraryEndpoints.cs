@@ -160,7 +160,7 @@ public static class WebLibraryEndpoints
 
     private static async Task<IResult> PagesAsync(int id, WebLibraryService service, IPublicationPageSource pages, CatalogueScope scope, CancellationToken cancellationToken)
     {
-        var file = await service.FirstFileAsync(id, OpdsMediaTypes.IsPaged, cancellationToken);
+        var file = await service.FirstFileAsync(id, f => OpdsMediaTypes.IsPaged(f.MediaType), cancellationToken);
         if (file is null)
         {
             return await NotFoundAsync(id, service, scope, "The publication has no pages.", cancellationToken);
@@ -240,8 +240,8 @@ public static class WebLibraryEndpoints
     }
 
     private static async Task<LibraryFile?> ReflowableFileAsync(int id, WebLibraryService service, CancellationToken cancellationToken) =>
-        await service.FirstFileAsync(id, t => t == OpdsMediaTypes.Epub, cancellationToken)
-        ?? await service.FirstFileAsync(id, t => t == OpdsMediaTypes.Mobi, cancellationToken);
+        await service.FirstFileAsync(id, f => f.MediaType == OpdsMediaTypes.Epub, cancellationToken)
+        ?? await service.FirstFileAsync(id, f => OpdsMediaTypes.IsReflowable(f.MediaType, f.RelativePath), cancellationToken);
 
     private static async Task<IResult> NotFoundAsync(int id, WebLibraryService service, CatalogueScope scope, string detail, CancellationToken cancellationToken) =>
         await service.ExistsElsewhereAsync(id, cancellationToken) ? scope.Denied() : Problems.NotFound(detail);

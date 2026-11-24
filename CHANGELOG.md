@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.7.5] - 2026-11-24
+
+### Added
+
+- Administrators can delete a book from its publication page. The server deletes the book's files from disk, removes folders left empty (or holding only NAS clutter such as `@eaDir` or `.DS_Store`), and removes the book with its reading progress, highlights, notes and bookmarks. Deletion is only offered for books whose files are all in managed libraries, and is recorded in the audit log.
+- The sign-in page has a Remember me option. When ticked, the session lasts 30 days on that device and survives browser restarts. Otherwise it ends when the browser closes or after 8 hours without use, as before.
+- The web library opens `.azw` books in the reader, in the same way as `.mobi` books.
+
 ## [2.7.4] - 2026-11-24
 
 ### Fixed

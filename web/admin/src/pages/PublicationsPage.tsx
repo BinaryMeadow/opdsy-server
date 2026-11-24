@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useLibraries } from '../api/libraries';
 import { PUBLICATIONS_PAGE_SIZE as PAGE_SIZE, usePublications } from '../api/publications';
 import type { PublicationListItem, PublicationSort, PublicationStatusFilter } from '../api/types';
 import { Field } from '../components/Field';
-import { QueryState } from '../components/Feedback';
+import { QueryState, Status } from '../components/Feedback';
 import { formatDateTime, formatNumber } from '../components/format';
 import { LibraryPicker } from '../components/LibraryPicker';
 import { Page } from '../components/Page';
@@ -165,6 +165,8 @@ function SearchBar({ query, libraryId, status, sort, update }: SearchBarProps): 
 
 export function PublicationsPage(): ReactNode {
   const { t } = useTranslation();
+  const location = useLocation();
+  const deleted = (location.state as { deleted?: boolean } | null)?.deleted === true;
   const { query, libraryId, status, sort, skip, update, setParams } = usePublicationParams();
   const setSkip = (value: number): void => {
     const page = Math.floor(value / PAGE_SIZE) + 1;
@@ -193,6 +195,7 @@ export function PublicationsPage(): ReactNode {
       title={t('publications.title')}
       description={t('publications.description')}
     >
+      <Status tone="success" message={deleted ? t('publication.deleted') : null} />
       <SearchBar query={query} libraryId={libraryId} status={status} sort={sort} update={update} />
       <QueryState query={publications}>
         {(page) => (

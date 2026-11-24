@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Opdsy.Server.Admin.OnlineMetadata;
 using Opdsy.Server.Data;
+using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Publications;
 using Opdsy.Server.Library.Scanning;
@@ -8,7 +9,7 @@ using Opdsy.Server.Metadata.Audio;
 
 namespace Opdsy.Server.Admin.Publications;
 
-public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideService metadata, CoverStore covers)
+public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideService metadata, CoverStore covers, LibraryCatalogue catalogue)
 {
     public const int MaxTake = 200;
 
@@ -79,7 +80,7 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
         return publication is null || view is null
             ? null
             : new PublicationDetail(publication.Id, publication.Identifier, publication.Title, publication.Added, publication.Modified, publication.UnavailableSince,
-                publication.HasCover, covers.HasCustom(publication.Identifier), publication.Files, view);
+                publication.HasCover, covers.HasCustom(publication.Identifier), publication.Files, view, publication.Files.All(f => f.IsMissing || IsManaged(f.LibraryId)));
     }
 
     public async Task<int> ClearMissingAsync(int? fileId, int? libraryId, CancellationToken cancellationToken)
@@ -126,6 +127,8 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
     public Task<CoverUpdateResult> SetCoverAsync(int id, byte[] image, CancellationToken cancellationToken) => covers.SetCustomAsync(db, id, image, cancellationToken);
 
     public Task<CoverUpdateResult> ResetCoverAsync(int id, CancellationToken cancellationToken) => covers.ResetAsync(db, id, cancellationToken);
+
+    public bool IsManaged(int libraryId) => catalogue.DefinitionOf(libraryId)?.Organisation.Mode == OrganisationMode.Managed;
 
     private static (int Skip, int Take) Window(int skip, int take) => (Math.Max(0, skip), take <= 0 ? 50 : Math.Min(take, MaxTake));
 }

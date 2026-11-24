@@ -7,7 +7,7 @@ import { isAdmin, useSession, useSignIn } from '../api/session';
 import type { Session } from '../api/types';
 import { ExternalRedirect } from '../components/ExternalRedirect';
 import { Loading } from '../components/Feedback';
-import { Field } from '../components/Field';
+import { Checkbox, Field } from '../components/Field';
 import { AuthPage } from '../components/AuthPage';
 import { Icon } from '../components/Icon';
 import styles from '../styles/ui.module.css';
@@ -81,13 +81,14 @@ export function SignInPage({ area }: SignInPageProps): ReactNode {
   const [params] = useSearchParams();
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const gate = sessionGate(session.isPending, session.data, area, params.get('next'));
   if (gate !== null) {
     return gate;
   }
   const submit = (event: FormEvent): void => {
     event.preventDefault();
-    signIn.mutate({ userName: userName.trim(), password });
+    signIn.mutate({ userName: userName.trim(), password, rememberMe });
   };
   return (
     <AuthPage
@@ -133,6 +134,12 @@ export function SignInPage({ area }: SignInPageProps): ReactNode {
             />
           )}
         </Field>
+        <Checkbox
+          label={t('signIn.rememberMe')}
+          hint={t('signIn.rememberMeHint')}
+          checked={rememberMe}
+          onChange={setRememberMe}
+        />
         <div className={formStyles.authActions}>
           <button
             type="submit"

@@ -16,6 +16,13 @@ internal static class CookieSessionConfiguration
 {
     public static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(8);
 
+    public static readonly TimeSpan RememberedLifetime = TimeSpan.FromDays(30);
+
+    public static AuthenticationProperties Properties(bool remember) =>
+        remember
+            ? new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.Add(RememberedLifetime) }
+            : new AuthenticationProperties { IsPersistent = false };
+
     public static void ConfigureCookie(CookieAuthenticationOptions options)
     {
         options.Cookie.Name = AuthConstants.SessionCookieName;

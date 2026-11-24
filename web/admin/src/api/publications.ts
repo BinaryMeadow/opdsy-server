@@ -128,3 +128,19 @@ export function useClearMissing(): UseMutationResult<unknown, Error, number | nu
       ]),
   });
 }
+
+export function useDeletePublication(): UseMutationResult<unknown, Error, number> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/api/admin/publications/${String(id)}`),
+    onSuccess: (_, id) => {
+      client.removeQueries({ queryKey: keys.publication(id) });
+    },
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['publications'] }),
+        client.invalidateQueries({ queryKey: ['files'] }),
+        client.invalidateQueries({ queryKey: ['duplicates'] }),
+      ]),
+  });
+}

@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { ApiError } from '../api/client';
-import { usePublication } from '../api/publications';
+import { useDeletePublication, usePublication } from '../api/publications';
 import type { PublicationDetail } from '../api/types';
-import { QueryState } from '../components/Feedback';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ErrorMessage, QueryState } from '../components/Feedback';
+import { Icon } from '../components/Icon';
 import { formatBytes, formatDateTime } from '../components/format';
 import { Card, Page } from '../components/Page';
 import { AddToCollection } from '../library/AddToCollection';
@@ -32,6 +35,53 @@ function Files({ publication }: { publication: PublicationDetail }): ReactNode {
         </li>
       ))}
     </ul>
+  );
+}
+
+function DeletePanel({ publication }: { publication: PublicationDetail }): ReactNode {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const remove = useDeletePublication();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <Card title={t('publication.dangerZone')} icon="trash">
+      <p className={styles.muted}>
+        {publication.canDelete ? t('publication.deleteMessage') : t('publication.cannotDelete')}
+      </p>
+      {remove.isError ? <ErrorMessage error={remove.error} /> : null}
+      <div className={styles.row}>
+        <button
+          type="button"
+          className={styles.danger}
+          disabled={!publication.canDelete || remove.isPending}
+          onClick={() => {
+            setConfirming(true);
+          }}
+        >
+          <Icon name="trash" size={18} />
+          {t('publication.delete')}
+        </button>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title={t('publication.deleteTitle', { title: publication.title })}
+        message={t('publication.deleteMessage')}
+        confirmLabel={t('publication.delete')}
+        destructive
+        busy={remove.isPending}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onConfirm={() => {
+          setConfirming(false);
+          remove.mutate(publication.id, {
+            onSuccess: () => {
+              void navigate('/publications', { state: { deleted: true } });
+            },
+          });
+        }}
+      />
+    </Card>
   );
 }
 
@@ -66,6 +116,7 @@ function Detail({ publication }: { publication: PublicationDetail }): ReactNode 
           collectionHref={(id) => `/admin/collections/${String(id)}`}
         />
       </Card>
+      <DeletePanel publication={publication} />
     </Page>
   );
 }

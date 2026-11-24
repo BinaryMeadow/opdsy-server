@@ -29,7 +29,7 @@ internal sealed class EpubContentSource : IEpubContentSource
         }), cancellationToken);
 
     private static bool IsMobi(string fullPath) =>
-        Path.GetExtension(fullPath).Equals(".mobi", StringComparison.OrdinalIgnoreCase);
+        Path.GetExtension(fullPath).ToLowerInvariant() is ".mobi" or ".azw";
 
     private static T? Read<T>(Func<T?> action)
         where T : class

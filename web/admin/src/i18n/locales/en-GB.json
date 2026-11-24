@@ -75,6 +75,8 @@
     "userName": "User name",
     "password": "Password",
     "passwordlessHint": "No password on your account? Leave this blank. That works only on your home network.",
+    "rememberMe": "Remember me",
+    "rememberMeHint": "Stay signed in on this device for 30 days. Do not use this on a shared computer.",
     "submit": "Sign in",
     "signingIn": "Signing in",
     "refused": "The user name or password is incorrect, or the account is not an administrator.",
@@ -748,7 +750,13 @@
   "publication": {
     "added": "Added {{date}}",
     "unavailable": "All files for this publication have been missing since {{date}}.",
-    "files": "Files"
+    "files": "Files",
+    "dangerZone": "Delete",
+    "delete": "Delete book",
+    "deleteTitle": "Delete {{title}}?",
+    "deleteMessage": "The book's files are deleted from disk, and the book is removed from the server with everyone's reading progress, highlights, notes and bookmarks for it. This cannot be undone.",
+    "cannotDelete": "This book cannot be deleted here, because some of its files are in a filesystem or hybrid library. The server only deletes files from managed libraries.",
+    "deleted": "Book deleted."
   },
   "metadata": {
     "title": "Metadata",
