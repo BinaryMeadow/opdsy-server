@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Favourites are stored on the server for each user. `PUT` and `DELETE /opds/v2/publications/{id}/favourite` add and remove one, and a **Favourites** feed at `/opds/v2/favourites` (and `/opds/v1.2/favourites`) lists them. The root feed links to it for signed-in users.
+- The web library has a **Favourites** shelf on Home, a favourite button on each book page and a Favourites filter when browsing.
+- Highlights and notes are stored on the server for each user as W3C Web Annotations. `GET /opds/v2/annotations` lists them, `GET /opds/v2/publications/{id}/annotations` returns one book's set, and `PUT` and `DELETE /opds/v2/annotations/{uuid}` save and remove one. The newest edit wins.
+- The web library EPUB reader can highlight text in five colours, add a note to a highlight, and list and delete highlights from **Highlights and notes**. Highlights made in the OPDSy app appear in the browser and the other way round.
+- Data exports include favourites in `favourites.json` and highlights and notes in `annotations.json`. Older exports without them still import.
+
 ## [2.3.0] - 2026-11-23
 
 ### Added

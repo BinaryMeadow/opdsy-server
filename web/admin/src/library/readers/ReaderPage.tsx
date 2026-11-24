@@ -120,7 +120,15 @@ function Reader({ detail, kind, initial }: ReaderProps): ReactNode {
     );
   }
   if (epub.data !== undefined) {
-    return <EpubReader publicationId={id} title={title} book={epub.data} initial={initial} />;
+    return (
+      <EpubReader
+        publicationId={id}
+        title={title}
+        identifier={detail.identifier}
+        book={epub.data}
+        initial={initial}
+      />
+    );
   }
   return null;
 }

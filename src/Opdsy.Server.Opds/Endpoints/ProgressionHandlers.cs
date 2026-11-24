@@ -58,7 +58,7 @@ internal static class ProgressionHandlers
             return ProgressionProblems.UnsupportedMediaType();
         }
 
-        var body = await ReadBodyAsync(context.Request, cancellationToken);
+        var body = await RequestBodies.ReadAsync(context.Request, ProgressionValidator.MaximumBytes, cancellationToken);
         if (body is null)
         {
             return ProgressionProblems.InvalidPayload($"The body must be at most {ProgressionValidator.MaximumBytes} bytes.");
@@ -105,29 +105,6 @@ internal static class ProgressionHandlers
         return new ProgressionTarget(0, null, await queries.PublicationExistsAsync(id, cancellationToken)
             ? ProgressionProblems.IncorrectUser()
             : Problems.NotFound("The publication does not exist."));
-    }
-
-    private static async Task<byte[]?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        if (request.ContentLength > ProgressionValidator.MaximumBytes)
-        {
-            return null;
-        }
-
-        using var buffer = new MemoryStream();
-        var chunk = new byte[4096];
-        int read;
-        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            if (buffer.Length + read > ProgressionValidator.MaximumBytes)
-            {
-                return null;
-            }
-
-            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
-        }
-
-        return buffer.ToArray();
     }
 
     private sealed record ProgressionTarget(int UserId, int? NumberOfPages, IResult? Error);

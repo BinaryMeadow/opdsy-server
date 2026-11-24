@@ -319,6 +319,8 @@ export interface ImportSummary {
   settingsImported: number;
   metadataImported: number;
   progressImported: number;
+  favouritesImported: number;
+  annotationsImported: number;
   pending: number;
   warnings: string[];
 }

@@ -11,6 +11,9 @@ function shelfLink(shelf: WebShelf): string {
   if (shelf.key === 'continue') {
     return '/browse?status=reading';
   }
+  if (shelf.key === 'favourites') {
+    return '/browse?favourite=true';
+  }
   if (shelf.key === 'recent') {
     return '/browse?sort=added';
   }
@@ -22,6 +25,9 @@ function useShelfTitle(): (shelf: WebShelf) => string {
   return (shelf) => {
     if (shelf.key === 'continue') {
       return t('library.home.continue');
+    }
+    if (shelf.key === 'favourites') {
+      return t('library.home.favourites');
     }
     if (shelf.key === 'recent') {
       return t('library.home.recent');

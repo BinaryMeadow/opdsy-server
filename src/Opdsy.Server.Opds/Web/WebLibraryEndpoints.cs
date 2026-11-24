@@ -70,6 +70,7 @@ public static class WebLibraryEndpoints
         group.MapGet("/publications/{id:int}/progression", ProgressionHandlers.GetAsync);
         group.MapPut("/publications/{id:int}/progression", ProgressionHandlers.PutAsync);
         group.MapDelete("/publications/{id:int}/progression", ProgressionHandlers.DeleteAsync);
+        UserStateEndpoints.Map(group);
     }
 
     private static Task<WebHome> HomeAsync(WebLibraryService service, CancellationToken cancellationToken) => service.HomeAsync(cancellationToken);

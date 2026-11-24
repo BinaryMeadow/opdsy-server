@@ -26,6 +26,11 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
             FeedComposer.Navigation(urls.Collections(), CollectionsTitle, await queries.Collections().CountAsync(cancellationToken)),
             FeedComposer.Navigation(urls.Languages(), "Languages", (await queries.LanguagesAsync(cancellationToken)).Count),
         };
+        if (queries.Scope.UserId is not null)
+        {
+            navigation.Add(FeedComposer.Navigation(urls.Favourites(), PublicationFeeds.FavouritesTitle, await queries.Favourites().CountAsync(cancellationToken)));
+        }
+
         var feed = new OpdsFeed
         {
             Metadata = new FeedMetadata { Title = options.Value.Title, Modified = HttpCaching.Truncate(modified) },

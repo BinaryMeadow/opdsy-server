@@ -80,6 +80,8 @@ internal sealed class OpdsUrls(HttpRequest request)
 
     public string Reading() => Absolute(Root + "/reading");
 
+    public string Favourites() => Absolute(Root + "/favourites");
+
     public string CurrentPath() => origin + request.Path.ToUriComponent();
 
     public string AtomStart() => Absolute(AtomRoot);

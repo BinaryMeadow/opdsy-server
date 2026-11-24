@@ -88,6 +88,9 @@ function ActiveFilters({ state, facets, onChange }: ActiveProps): ReactNode {
     if (key === 'status' && state.status !== null) {
       return statusLabels[state.status];
     }
+    if (key === 'favourite') {
+      return t('library.filters.favourites');
+    }
     if (key === 'collection') {
       return t('library.filters.inCollection');
     }

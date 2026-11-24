@@ -46,10 +46,12 @@ An export is not a backup. A backup is a complete copy of the database for recov
 - `users.json`: users, roles, disabled state, library access and app passwords. Passwords and app passwords are stored only as the same PBKDF2 hashes the database holds; no password is ever written in clear.
 - `metadata.json`: metadata edits and their history, keyed by library name and the book's path inside the library.
 - `progress.json`: every user's reading position, keyed the same way.
+- `favourites.json`: every user's favourites, keyed the same way. Older exports without this file still import.
+- `annotations.json`: every user's highlights, notes and bookmarks, keyed the same way. Older exports without this file still import.
 
-Treat an export like a backup: it contains password hashes and reading history. Custom cover images are not included.
+Treat an export like a backup: it contains password hashes, reading history and notes. Custom cover images are not included.
 
-Import an archive from **Backups and data** or with `POST /api/admin/import` and the zip as the request body. Importing never overwrites: existing users, settings, access rules and edits are kept and only missing items are added, so importing the same archive twice changes nothing. Edits and reading positions for books the new server has not scanned yet are kept in `/config/transfer/pending.json` and applied when a scan finds the book.
+Import an archive from **Backups and data** or with `POST /api/admin/import` and the zip as the request body. Importing never overwrites: existing users, settings, access rules and edits are kept and only missing items are added, so importing the same archive twice changes nothing. Edits, reading positions, favourites and annotations for books the new server has not scanned yet are kept in `/config/transfer/pending.json` and applied when a scan finds the book.
 
 An import is rejected as a whole, with a list of the problems, when:
 

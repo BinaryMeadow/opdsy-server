@@ -37,9 +37,9 @@ public sealed partial class PendingTransferService(
                 return outcome.Remaining;
             },
             cancellationToken);
-        if (outcome is { } applied && (applied.Metadata > 0 || applied.Progress > 0))
+        if (outcome is { } applied && (applied.Metadata > 0 || applied.Progress > 0 || applied.Favourites > 0 || applied.Annotations > 0))
         {
-            LogApplied(applied.Metadata, applied.Progress, applied.Remaining.Metadata.Count + applied.Remaining.Progress.Count);
+            LogApplied(applied.Metadata, applied.Progress, applied.Favourites, applied.Annotations, applied.Remaining.Count);
         }
 
         return outcome;
@@ -74,8 +74,8 @@ public sealed partial class PendingTransferService(
 
     private void OnScanCompleted(object? sender, ScanResult result) => signals.Writer.TryWrite(result.LibraryId);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Imported {Metadata} metadata edits and {Progress} reading positions after a scan; {Remaining} still wait for their books")]
-    private partial void LogApplied(int metadata, int progress, int remaining);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Imported {Metadata} metadata edits, {Progress} reading positions, {Favourites} favourites and {Annotations} annotations after a scan; {Remaining} still wait for their books")]
+    private partial void LogApplied(int metadata, int progress, int favourites, int annotations, int remaining);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Pending imported data could not be applied")]
     private partial void LogFailed(Exception exception);

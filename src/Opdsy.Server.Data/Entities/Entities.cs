@@ -306,6 +306,28 @@ public sealed class ReadingProgress
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+public sealed class Favourite
+{
+    public int UserId { get; set; }
+    public User? User { get; set; }
+    public int PublicationId { get; set; }
+    public Publication? Publication { get; set; }
+    public DateTimeOffset AddedAt { get; set; }
+}
+
+public sealed class Annotation
+{
+    public int UserId { get; set; }
+    public User? User { get; set; }
+    public required string Id { get; set; }
+    public int PublicationId { get; set; }
+    public Publication? Publication { get; set; }
+    public required string Motivation { get; set; }
+    public DateTimeOffset Created { get; set; }
+    public DateTimeOffset Modified { get; set; }
+    public required string Document { get; set; }
+}
+
 public sealed class PageIndex
 {
     public int LibraryFileId { get; set; }

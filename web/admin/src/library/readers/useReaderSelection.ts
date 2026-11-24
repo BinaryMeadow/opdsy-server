@@ -1,12 +1,17 @@
 import type { RefObject } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SelectedText } from './selection';
 import { extractSelection } from './selection';
 
-export interface Anchored extends SelectedText {
+const MAX_HIGHLIGHT = 4000;
+
+export interface Anchored {
   x: number;
   y: number;
   above: boolean;
+  range: Range;
+  text: string;
+  word: SelectedText | null;
 }
 
 function anchor(frame: HTMLIFrameElement): Anchored | null {
@@ -14,35 +19,36 @@ function anchor(frame: HTMLIFrameElement): Anchored | null {
   if (selection === null || selection.isCollapsed || selection.rangeCount === 0) {
     return null;
   }
-  const picked = extractSelection(selection.toString());
-  if (picked === null) {
+  const text = selection.toString();
+  if (text.trim() === '' || text.length > MAX_HIGHLIGHT) {
     return null;
   }
-  const rect = selection.getRangeAt(0).getBoundingClientRect();
-  const height = frame.clientHeight;
-  const above = rect.bottom + 56 > height;
+  const range = selection.getRangeAt(0).cloneRange();
+  const rect = range.getBoundingClientRect();
+  const above = rect.bottom + 56 > frame.clientHeight;
   return {
-    ...picked,
     x: Math.min(
-      frame.clientWidth - 60,
-      Math.max(60, frame.offsetLeft + rect.left + rect.width / 2),
+      frame.clientWidth - 110,
+      Math.max(110, frame.offsetLeft + rect.left + rect.width / 2),
     ),
     y: frame.offsetTop + (above ? rect.top - 8 : rect.bottom + 8),
     above,
+    range,
+    text: text.trim(),
+    word: extractSelection(text),
   };
 }
 
-export function useSelectionDefine(
+export function useReaderSelection(
   frame: RefObject<HTMLIFrameElement | null>,
   loads: number,
-  enabled: boolean,
 ): [Anchored | null, () => void] {
   const [selected, setSelected] = useState<Anchored | null>(null);
   useEffect(() => {
     const element = frame.current;
     const doc = element?.contentDocument ?? null;
     const win = element?.contentWindow ?? null;
-    if (!enabled || element === null || doc === null || win === null) {
+    if (element === null || doc === null || win === null) {
       return undefined;
     }
     let timer = 0;
@@ -62,9 +68,10 @@ export function useSelectionDefine(
       doc.removeEventListener('selectionchange', onSelection);
       win.removeEventListener('scroll', onScroll);
     };
-  }, [frame, loads, enabled]);
-  const clear = useCallback(() => {
+  }, [frame, loads]);
+  const clear = (): void => {
+    frame.current?.contentWindow?.getSelection()?.removeAllRanges();
     setSelected(null);
-  }, []);
-  return [enabled ? selected : null, clear];
+  };
+  return [selected, clear];
 }

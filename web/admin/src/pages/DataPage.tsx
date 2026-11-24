@@ -201,6 +201,10 @@ function ImportResult({ summary }: { summary: ImportSummary }): ReactNode {
         <dd>{formatNumber(summary.metadataImported)}</dd>
         <dt>{t('data.import.progress')}</dt>
         <dd>{formatNumber(summary.progressImported)}</dd>
+        <dt>{t('data.import.favourites')}</dt>
+        <dd>{formatNumber(summary.favouritesImported)}</dd>
+        <dt>{t('data.import.annotations')}</dt>
+        <dd>{formatNumber(summary.annotationsImported)}</dd>
         <dt>{t('data.import.pending')}</dt>
         <dd>{formatNumber(summary.pending)}</dd>
       </dl>

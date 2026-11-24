@@ -112,6 +112,8 @@ export interface WebPublicationDetail {
   seriesItems: WebCard[];
   readers: WebReaders;
   preview: string | null;
+  favourite: boolean;
+  identifier: string;
 }
 
 export interface WebListing {

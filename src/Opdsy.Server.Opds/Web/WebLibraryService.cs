@@ -24,6 +24,16 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             shelves.Add(new WebShelf("continue", "Continue reading", null, await reading.CountAsync(cancellationToken), await cards.CardsAsync(readingIds, cancellationToken)));
         }
 
+        if (queries.Scope.UserId is not null)
+        {
+            var favourites = queries.Favourites();
+            var favouriteIds = await new KeyedQuerySource(queries.ByFavourited(favourites), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
+            if (favouriteIds.Count > 0)
+            {
+                shelves.Add(new WebShelf("favourites", "Favourites", null, await favourites.CountAsync(cancellationToken), await cards.CardsAsync(favouriteIds, cancellationToken)));
+            }
+        }
+
         var visible = queries.Visible();
         var recent = await new KeyedQuerySource(queries.ByAdded(visible), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
         if (recent.Count > 0)
@@ -197,6 +207,8 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         var preview = WebLibraryCards.Card(publication, progress.GetValueOrDefault(id));
         var card = preview with { Cover = WebLibraryCards.Cover(publication, DetailImages) };
         var files = publication.Files.Where(f => !f.IsMissing).ToList();
+        var favourite = queries.Scope.UserId is { } userId
+            && await queries.Db.Favourites.AnyAsync(f => f.UserId == userId && f.PublicationId == id, cancellationToken);
         return new WebPublicationDetail(
             card,
             publication.Subtitle,
@@ -213,7 +225,9 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
                 .Select(i => new WebNamed(i.CollectionId, i.Collection!.Name))],
             await SeriesItemsAsync(publication.SeriesId, cancellationToken),
             WebLibraryCards.Readers(files),
-            preview.Cover == card.Cover ? null : preview.Cover);
+            preview.Cover == card.Cover ? null : preview.Cover,
+            favourite,
+            publication.Identifier);
     }
 
     private static WebFile File(LibraryFile file) =>

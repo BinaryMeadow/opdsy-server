@@ -82,19 +82,9 @@
   margin-block-start: var(--space-2);
 }
 
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
 @media (width >= 768px) {
   .formGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 

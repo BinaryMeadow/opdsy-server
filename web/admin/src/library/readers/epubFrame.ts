@@ -1,4 +1,5 @@
 import { publicationPath } from '../api';
+import { highlightCss } from '../annotations/highlights';
 
 export const EPUB_THEMES = ['light', 'sepia', 'dark', 'black'] as const;
 
@@ -44,6 +45,7 @@ function readerCss(colours: ReaderColours, fontSize: number): string {
     'img, svg, video { max-width: 100% !important; height: auto !important; }',
     'pre { white-space: pre-wrap; }',
     '::highlight(opdsy-tts) { background-color: rgba(255, 196, 0, 0.45); color: inherit; }',
+    ...highlightCss(),
   ].join('\n');
 }
 

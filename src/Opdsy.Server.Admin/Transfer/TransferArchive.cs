@@ -17,8 +17,10 @@ public static class TransferArchive
     public const string UsersEntry = "users.json";
     public const string MetadataEntry = "metadata.json";
     public const string ProgressEntry = "progress.json";
+    public const string FavouritesEntry = "favourites.json";
+    public const string AnnotationsEntry = "annotations.json";
 
-    private static readonly string[] EntryNames = [ManifestEntry, ConfigurationEntry, UsersEntry, MetadataEntry, ProgressEntry];
+    private static readonly string[] EntryNames = [ManifestEntry, ConfigurationEntry, UsersEntry, MetadataEntry, ProgressEntry, FavouritesEntry, AnnotationsEntry];
 
     public static void Write(Stream destination, TransferContents contents)
     {
@@ -30,6 +32,8 @@ public static class TransferArchive
         WriteEntry(zip, UsersEntry, contents.Users, TransferJsonContext.Default.IReadOnlyListUserRecord);
         WriteEntry(zip, MetadataEntry, contents.Metadata, TransferJsonContext.Default.IReadOnlyListTransferMetadata);
         WriteEntry(zip, ProgressEntry, contents.Progress, TransferJsonContext.Default.IReadOnlyListTransferProgress);
+        WriteEntry(zip, FavouritesEntry, contents.Favourites, TransferJsonContext.Default.IReadOnlyListTransferFavourite);
+        WriteEntry(zip, AnnotationsEntry, contents.Annotations, TransferJsonContext.Default.IReadOnlyListTransferAnnotation);
     }
 
     public static TransferContents Read(Stream source)
@@ -65,7 +69,15 @@ public static class TransferArchive
                 ReadEntry(entries, ConfigurationEntry, TransferJsonContext.Default.TransferConfiguration, ref total),
                 ReadEntry(entries, UsersEntry, TransferJsonContext.Default.IReadOnlyListUserRecord, ref total),
                 ReadEntry(entries, MetadataEntry, TransferJsonContext.Default.IReadOnlyListTransferMetadata, ref total),
-                ReadEntry(entries, ProgressEntry, TransferJsonContext.Default.IReadOnlyListTransferProgress, ref total));
+                ReadEntry(entries, ProgressEntry, TransferJsonContext.Default.IReadOnlyListTransferProgress, ref total))
+            {
+                Favourites = entries.ContainsKey(FavouritesEntry)
+                    ? ReadEntry(entries, FavouritesEntry, TransferJsonContext.Default.IReadOnlyListTransferFavourite, ref total)
+                    : [],
+                Annotations = entries.ContainsKey(AnnotationsEntry)
+                    ? ReadEntry(entries, AnnotationsEntry, TransferJsonContext.Default.IReadOnlyListTransferAnnotation, ref total)
+                    : [],
+            };
         }
     }
 

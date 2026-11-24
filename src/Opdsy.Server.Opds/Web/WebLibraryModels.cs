@@ -68,7 +68,9 @@ public sealed record WebPublicationDetail(
     IReadOnlyList<WebNamed> Collections,
     IReadOnlyList<WebCard> SeriesItems,
     WebReaders Readers,
-    string? Preview);
+    string? Preview,
+    bool Favourite,
+    string Identifier);
 
 public sealed record WebSeries(int Id, string Name, int Total, IReadOnlyList<WebCard> Items);
 

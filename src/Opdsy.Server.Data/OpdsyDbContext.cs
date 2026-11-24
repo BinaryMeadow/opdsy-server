@@ -23,6 +23,8 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<ReadingProgress> ReadingProgress => Set<ReadingProgress>();
+    public DbSet<Favourite> Favourites => Set<Favourite>();
+    public DbSet<Annotation> Annotations => Set<Annotation>();
     public DbSet<PageIndex> PageIndexes => Set<PageIndex>();
     public DbSet<PageEntry> PageEntries => Set<PageEntry>();
     public DbSet<Collection> Collections => Set<Collection>();
@@ -244,6 +246,29 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
             e.Property(x => x.Modified).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
             e.HasIndex(x => new { x.UserId, x.UpdatedAt });
             e.HasIndex(x => new { x.UserId, x.IsFinished, x.UpdatedAt });
+            e.HasIndex(x => x.PublicationId);
+            e.HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Publication).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Favourite>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.PublicationId });
+            e.Property(x => x.AddedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.HasIndex(x => new { x.UserId, x.AddedAt });
+            e.HasIndex(x => x.PublicationId);
+            e.HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Publication).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Annotation>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.Id });
+            e.Property(x => x.Id).HasMaxLength(45);
+            e.Property(x => x.Motivation).HasMaxLength(16);
+            e.Property(x => x.Created).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.Property(x => x.Modified).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.HasIndex(x => new { x.UserId, x.PublicationId });
             e.HasIndex(x => x.PublicationId);
             e.HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Publication).WithMany().OnDelete(DeleteBehavior.Cascade);

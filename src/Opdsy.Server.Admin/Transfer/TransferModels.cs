@@ -28,19 +28,35 @@ public sealed record TransferProgress(
     bool IsFinished,
     DateTimeOffset Modified);
 
+public sealed record TransferFavourite(string UserName, string Library, string Path, DateTimeOffset AddedAt);
+
+public sealed record TransferAnnotation(string UserName, string Library, string Path, string Id, DateTimeOffset Modified, string Document);
+
 public sealed record TransferContents(
     TransferManifest Manifest,
     TransferConfiguration Configuration,
     IReadOnlyList<UserRecord> Users,
     IReadOnlyList<TransferMetadata> Metadata,
-    IReadOnlyList<TransferProgress> Progress);
+    IReadOnlyList<TransferProgress> Progress)
+{
+    public IReadOnlyList<TransferFavourite> Favourites { get; init; } = [];
+
+    public IReadOnlyList<TransferAnnotation> Annotations { get; init; } = [];
+}
 
 public sealed record PendingTransfer(IReadOnlyList<TransferMetadata> Metadata, IReadOnlyList<TransferProgress> Progress)
 {
     public static PendingTransfer Empty { get; } = new([], []);
 
+    public IReadOnlyList<TransferFavourite> Favourites { get; init; } = [];
+
+    public IReadOnlyList<TransferAnnotation> Annotations { get; init; } = [];
+
     [JsonIgnore]
-    public bool IsEmpty => Metadata.Count == 0 && Progress.Count == 0;
+    public int Count => Metadata.Count + Progress.Count + Favourites.Count + Annotations.Count;
+
+    [JsonIgnore]
+    public bool IsEmpty => Count == 0;
 }
 
 public sealed record ImportSummary(
@@ -50,6 +66,8 @@ public sealed record ImportSummary(
     int SettingsImported,
     int MetadataImported,
     int ProgressImported,
+    int FavouritesImported,
+    int AnnotationsImported,
     int Pending,
     IReadOnlyList<string> Warnings);
 
@@ -77,6 +95,8 @@ public sealed record UserProgressExport(string UserName, DateTimeOffset Exported
 [JsonSerializable(typeof(IReadOnlyList<UserRecord>))]
 [JsonSerializable(typeof(IReadOnlyList<TransferMetadata>))]
 [JsonSerializable(typeof(IReadOnlyList<TransferProgress>))]
+[JsonSerializable(typeof(IReadOnlyList<TransferFavourite>))]
+[JsonSerializable(typeof(IReadOnlyList<TransferAnnotation>))]
 [JsonSerializable(typeof(PendingTransfer))]
 [JsonSerializable(typeof(UserProgressExport))]
 internal sealed partial class TransferJsonContext : JsonSerializerContext;

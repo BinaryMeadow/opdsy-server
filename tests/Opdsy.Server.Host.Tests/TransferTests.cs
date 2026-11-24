@@ -42,6 +42,12 @@ public sealed class TransferTests
             var later = await PublicationIdAsync(admin, "Later");
             using var progress = await PutProgressionAsync(reader, existing, 0.5);
             Assert.True(progress.IsSuccessStatusCode);
+            using var favourite = await reader.PutAsync(new Uri($"/opds/v2/publications/{Id(existing)}/favourite", UriKind.Relative), null, Token);
+            using var laterFavourite = await reader.PutAsync(new Uri($"/opds/v2/publications/{Id(later)}/favourite", UriKind.Relative), null, Token);
+            Assert.Equal(HttpStatusCode.NoContent, favourite.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, laterFavourite.StatusCode);
+            using var annotation = await PutAnnotationAsync(reader, existing);
+            Assert.Equal(HttpStatusCode.Created, annotation.StatusCode);
             await EditTitleAsync(admin, existing, "Edited title");
             await EditTitleAsync(admin, later, "Later edited");
             using var settings = await admin.PutAsJsonAsync(new Uri("/api/admin/settings", UriKind.Relative), new { updateChecks = true }, Token);
@@ -69,7 +75,7 @@ public sealed class TransferTests
         }
 
         var text = ArchiveText(archive);
-        Assert.Equal(["configuration.json", "manifest.json", "metadata.json", "progress.json", "users.json"], text.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["annotations.json", "configuration.json", "favourites.json", "manifest.json", "metadata.json", "progress.json", "users.json"], text.Keys.Order(StringComparer.Ordinal));
         Assert.DoesNotContain(ReaderPassword, string.Concat(text.Values), StringComparison.Ordinal);
         Assert.DoesNotContain(AdminPassword, string.Concat(text.Values), StringComparison.Ordinal);
         Assert.DoesNotContain(appPassword, string.Concat(text.Values), StringComparison.Ordinal);
@@ -87,7 +93,9 @@ public sealed class TransferTests
         Assert.Equal(["admin"], summaryBody.RootElement.GetProperty("usersSkipped").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(1, summaryBody.RootElement.GetProperty("metadataImported").GetInt32());
         Assert.Equal(1, summaryBody.RootElement.GetProperty("progressImported").GetInt32());
-        Assert.Equal(1, summaryBody.RootElement.GetProperty("pending").GetInt32());
+        Assert.Equal(1, summaryBody.RootElement.GetProperty("favouritesImported").GetInt32());
+        Assert.Equal(1, summaryBody.RootElement.GetProperty("annotationsImported").GetInt32());
+        Assert.Equal(2, summaryBody.RootElement.GetProperty("pending").GetInt32());
 
         using var targetReader = target.CreateClient("reader", ReaderPassword);
         using var targetApp = target.CreateClient("reader", appPassword);
@@ -103,6 +111,10 @@ public sealed class TransferTests
         Assert.Equal(HttpStatusCode.OK, position.StatusCode);
         Assert.Equal(0.5, positionBody.RootElement.GetProperty("progression").GetDouble());
         Assert.True(targetAccessBody.RootElement.GetProperty("restricted").GetBoolean());
+        Assert.Equal(["Edited title"], await FavouriteTitlesAsync(targetReader));
+        using var annotations = JsonDocument.Parse(await targetReader.GetStringAsync(new Uri("/opds/v2/annotations", UriKind.Relative), Token));
+        var imported = Assert.Single(annotations.RootElement.GetProperty("first").GetProperty("items").EnumerateArray());
+        Assert.Equal("Moved", imported.GetProperty("body").GetProperty("value").GetString());
 
         WriteBook(targetBooks, "later.epub", "Later");
         using (await targetAdmin.PostAsync(new Uri("/api/admin/scans", UriKind.Relative), null, Token))
@@ -112,12 +124,16 @@ public sealed class TransferTests
         await WaitUntilAsync(async () => await TitleExistsAsync(targetAdmin, "Later edited"));
         await WaitUntilAsync(async () => !File.Exists(Path.Combine(target.ConfigDirectory, "transfer", "pending.json")) || (await File.ReadAllTextAsync(Path.Combine(target.ConfigDirectory, "transfer", "pending.json"), Token)).Contains("\"metadata\": []", StringComparison.Ordinal));
 
+        await WaitUntilAsync(async () => (await FavouriteTitlesAsync(targetReader)).Count == 2);
+
         using var again = await ImportAsync(targetAdmin, archive);
         using var againBody = JsonDocument.Parse(await again.Content.ReadAsStringAsync(Token));
         Assert.Equal(HttpStatusCode.OK, again.StatusCode);
         Assert.Equal(0, againBody.RootElement.GetProperty("usersImported").GetInt32());
         Assert.Equal(0, againBody.RootElement.GetProperty("metadataImported").GetInt32());
         Assert.Equal(0, againBody.RootElement.GetProperty("progressImported").GetInt32());
+        Assert.Equal(0, againBody.RootElement.GetProperty("favouritesImported").GetInt32());
+        Assert.Equal(0, againBody.RootElement.GetProperty("annotationsImported").GetInt32());
         Assert.Equal(0, againBody.RootElement.GetProperty("pending").GetInt32());
 
         using var audit = await targetAdmin.GetAsync(new Uri("/api/admin/audit", UriKind.Relative), Token);
@@ -156,6 +172,7 @@ public sealed class TransferTests
             Zip(Replaced("users.json", "{\"not\":\"a list\"}")),
             Zip(Replaced("progress.json", """[{"userName":"reader","library":"Books","path":"../../etc/passwd","document":null,"page":null,"progression":0.5,"isFinished":false,"modified":"2026-01-01T00:00:00Z"}]""")),
             Zip(Replaced("progress.json", """[{"userName":"reader","library":"Books","path":"existing.epub","document":null,"page":null,"progression":7,"isFinished":false,"modified":"2026-01-01T00:00:00Z"}]""")),
+            Zip(Valid().Append(("favourites.json", """[{"userName":"reader","library":"Books","path":"../secret.epub","addedAt":"2026-01-01T00:00:00Z"}]"""))),
             Zip(Replaced("configuration.json", """{"libraries":[],"settings":[{"key":"secret.thing","value":"x"}]}""")),
             Zip(Replaced("metadata.json", """[{"library":"Books","path":"existing.epub","override":null,"history":[{"kind":"exploded","override":null,"editedBy":null,"editedAt":"2026-01-01T00:00:00Z"}]}]""")),
         };
@@ -198,6 +215,25 @@ public sealed class TransferTests
         buffer.Position = 0;
         var error = Assert.Throws<Opdsy.Server.Admin.Transfer.TransferException>(() => Opdsy.Server.Admin.Transfer.TransferArchive.Read(buffer));
         Assert.Contains("users.json", error.Message, StringComparison.Ordinal);
+    }
+
+    private static async Task<HttpResponseMessage> PutAnnotationAsync(HttpClient client, int publicationId)
+    {
+        using var publication = JsonDocument.Parse(await client.GetStringAsync(new Uri($"/opds/v2/publications/{Id(publicationId)}", UriKind.Relative), Token));
+        var scope = publication.RootElement.GetProperty("metadata").GetProperty("identifier").GetString();
+        var id = Guid.NewGuid();
+        var created = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("O", CultureInfo.InvariantCulture);
+        var body = $$$"""{"@context":"http://www.w3.org/ns/anno.jsonld","id":"urn:uuid:{{{id}}}","type":"Annotation","created":"{{{created}}}","target":{"scope":"{{{scope}}}"},"body":{"type":"TextualBody","value":"Moved"}}""";
+        using var content = new StringContent(body, Encoding.UTF8, "application/ld+json");
+        return await client.PutAsync(new Uri($"/opds/v2/annotations/{id}", UriKind.Relative), content, Token);
+    }
+
+    private static async Task<List<string?>> FavouriteTitlesAsync(HttpClient client)
+    {
+        using var feed = JsonDocument.Parse(await client.GetStringAsync(new Uri("/opds/v2/favourites", UriKind.Relative), Token));
+        return feed.RootElement.TryGetProperty("publications", out var items)
+            ? [.. items.EnumerateArray().Select(p => p.GetProperty("metadata").GetProperty("title").GetString()).Order(StringComparer.Ordinal)]
+            : [];
     }
 
     private static string Id(int id) => id.ToString(CultureInfo.InvariantCulture);

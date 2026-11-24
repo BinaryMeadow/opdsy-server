@@ -84,6 +84,20 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, 
         return Visible().Where(p => progress.Any(r => r.PublicationId == p.Id));
     }
 
+    public IQueryable<KeyedRow> ByFavourited(IQueryable<Publication> publications)
+    {
+        var userId = scope.UserId ?? 0;
+        return db.Database.SqlQuery<KeyedRow>($"SELECT PublicationId AS Id, AddedAt AS Key FROM Favourites WHERE UserId = {userId}")
+            .Where(r => publications.Any(p => p.Id == r.Id));
+    }
+
+    public IQueryable<Publication> Favourites()
+    {
+        var userId = scope.UserId ?? 0;
+        var favourites = db.Favourites.Where(f => f.UserId == userId);
+        return Visible().Where(p => favourites.Any(f => f.PublicationId == p.Id));
+    }
+
     public IQueryable<int> SearchMatches(string match) =>
         db.Database.SqlQuery<int>($"SELECT rowid AS Value FROM PublicationSearch WHERE PublicationSearch MATCH {match}");
 

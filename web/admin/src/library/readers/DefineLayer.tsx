@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/client';
@@ -9,31 +9,55 @@ import { useDefinition, useInstalledDictionary } from './dictionary';
 import styles from './reader.module.css';
 import tools from './tools.module.css';
 import { useEscape, useReturnFocus } from './useEscape';
-import type { Anchored } from './useSelectionDefine';
-import { useSelectionDefine } from './useSelectionDefine';
+import type { Anchored } from './useReaderSelection';
+import { useReaderSelection } from './useReaderSelection';
 
-function DefineButton({ at, onDefine }: { at: Anchored; onDefine: () => void }): ReactNode {
+interface SelectionBarProps {
+  at: Anchored;
+  onHighlight: () => void;
+  onDefine: (() => void) | null;
+}
+
+function SelectionBar({ at, onHighlight, onDefine }: SelectionBarProps): ReactNode {
   const { t } = useTranslation();
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     ref.current?.style.setProperty('--define-x', `${String(at.x)}px`);
     ref.current?.style.setProperty('--define-y', `${String(at.y)}px`);
   }, [at.x, at.y]);
-  const label = at.phrase ?? at.word;
+  const keep = (event: MouseEvent): void => {
+    event.preventDefault();
+  };
+  const label = at.word === null ? '' : (at.word.phrase ?? at.word.word);
   return (
-    <button
+    <div
       ref={ref}
-      type="button"
-      className={cx(tools.defineButton, at.above && tools.defineAbove)}
-      aria-label={t('library.reader.defineWord', { word: label })}
-      onMouseDown={(event) => {
-        event.preventDefault();
-      }}
-      onClick={onDefine}
+      role="toolbar"
+      aria-label={t('library.reader.selection')}
+      className={cx(tools.selectionBar, at.above && tools.defineAbove)}
     >
-      <Icon name="dictionary" size={16} />
-      {t('library.reader.define')}
-    </button>
+      <button
+        type="button"
+        className={tools.selectionAction}
+        onMouseDown={keep}
+        onClick={onHighlight}
+      >
+        <Icon name="highlighter" size={16} />
+        {t('library.reader.highlight')}
+      </button>
+      {onDefine === null ? null : (
+        <button
+          type="button"
+          className={tools.selectionAction}
+          aria-label={t('library.reader.defineWord', { word: label })}
+          onMouseDown={keep}
+          onClick={onDefine}
+        >
+          <Icon name="dictionary" size={16} />
+          {t('library.reader.define')}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -133,35 +157,41 @@ function DefinitionPanel({ request, dictionary, frame, onClose }: PanelProps): R
   );
 }
 
-export function DefineLayer({
-  frame,
-  loads,
-}: {
+interface DefineLayerProps {
   frame: RefObject<HTMLIFrameElement | null>;
   loads: number;
-}): ReactNode {
+  onHighlight: (selected: Anchored) => void;
+}
+
+export function DefineLayer({ frame, loads, onHighlight }: DefineLayerProps): ReactNode {
   const dictionary = useInstalledDictionary();
   const installed = dictionary.data ?? null;
-  const [selected, clear] = useSelectionDefine(frame, loads, installed !== null);
+  const [selected, clear] = useReaderSelection(frame, loads);
   const [request, setRequest] = useState<DefinitionRequest | null>(null);
   const closePanel = useCallback(() => {
     setRequest(null);
   }, []);
-  if (installed === null) {
-    return null;
-  }
+  const word = selected?.word ?? null;
   return (
     <>
       {selected === null ? null : (
-        <DefineButton
+        <SelectionBar
           at={selected}
-          onDefine={() => {
-            setRequest({ word: selected.word, phrase: selected.phrase });
+          onHighlight={() => {
+            onHighlight(selected);
             clear();
           }}
+          onDefine={
+            installed === null || word === null
+              ? null
+              : () => {
+                  setRequest({ word: word.word, phrase: word.phrase });
+                  clear();
+                }
+          }
         />
       )}
-      {request === null ? null : (
+      {request === null || installed === null ? null : (
         <DefinitionPanel
           request={request}
           dictionary={installed}

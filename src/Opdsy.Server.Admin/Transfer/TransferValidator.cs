@@ -24,6 +24,8 @@ public static class TransferValidator
         errors.AddRange(UserTransfer.Validate(contents.Users));
         errors.AddRange(ValidateMetadata(contents.Metadata));
         errors.AddRange(ValidateProgress(contents.Progress));
+        errors.AddRange(ValidateFavourites(contents.Favourites));
+        errors.AddRange(ValidateAnnotations(contents.Annotations));
         return [.. errors.Take(MaxErrors)];
     }
 
@@ -85,6 +87,42 @@ public static class TransferValidator
                 || item.Progression is < 0 or > 1 or double.NaN || item.Page is < 0 || item.Document is { Length: > MaxPath })
             {
                 yield return $"Reading position {index} is not valid.";
+            }
+        }
+    }
+
+    private static IEnumerable<string> ValidateFavourites(IReadOnlyList<TransferFavourite> favourites)
+    {
+        if (favourites.Count > MaxProgress)
+        {
+            yield return "The archive has too many favourites.";
+            yield break;
+        }
+
+        for (var index = 0; index < favourites.Count; index++)
+        {
+            var item = favourites[index];
+            if (item is null || !IsName(item.UserName) || !IsName(item.Library) || !IsRelativePath(item.Path))
+            {
+                yield return $"Favourite {index} is not valid.";
+            }
+        }
+    }
+
+    private static IEnumerable<string> ValidateAnnotations(IReadOnlyList<TransferAnnotation> annotations)
+    {
+        if (annotations.Count > MaxProgress)
+        {
+            yield return "The archive has too many annotations.";
+            yield break;
+        }
+
+        for (var index = 0; index < annotations.Count; index++)
+        {
+            var item = annotations[index];
+            if (item is null || !IsName(item.UserName) || !IsName(item.Library) || !IsRelativePath(item.Path) || !TransferAnnotations.IsValid(item))
+            {
+                yield return $"Annotation {index} is not valid.";
             }
         }
     }

@@ -16,6 +16,7 @@ public sealed class WebQuery
     public string? Language { get; init; }
     public string? Status { get; init; }
     public int? Collection { get; init; }
+    public bool? Favourite { get; init; }
     public string? Folder { get; init; }
     public bool? Direct { get; init; }
     public string? Sort { get; init; }
@@ -106,6 +107,7 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
         }
 
         source = string.IsNullOrEmpty(filter.Query.Language) ? source : ByLanguage(source, filter.Query.Language);
+        source = filter.Query.Favourite == true ? ByFavourite(source) : source;
         return filter.Status is { } status ? ByStatus(source, status) : source;
     }
 
@@ -155,6 +157,13 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
             ReadStatus.Read => source.Where(p => progress.Any(r => r.PublicationId == p.Id && r.IsFinished)),
             _ => source.Where(p => progress.Any(r => r.PublicationId == p.Id && !r.IsFinished)),
         };
+    }
+
+    private IQueryable<Publication> ByFavourite(IQueryable<Publication> source)
+    {
+        var userId = queries.Scope.UserId ?? 0;
+        var favourites = queries.Db.Favourites.Where(f => f.UserId == userId);
+        return source.Where(p => favourites.Any(f => f.PublicationId == p.Id));
     }
 
     internal static string EscapeLike(string value) =>

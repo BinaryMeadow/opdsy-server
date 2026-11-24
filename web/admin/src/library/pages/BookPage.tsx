@@ -11,6 +11,7 @@ import { AddToCollection } from '../AddToCollection';
 import { Backdrop } from '../Backdrop';
 import { FixMatch } from '../FixMatch';
 import { publicationPath, useMarkProgress, usePublication } from '../api';
+import { FavouriteButton } from '../FavouriteButton';
 import styles from '../book.module.css';
 import { Cover, Shelf } from '../Cards';
 import { formatLabel } from '../formats';
@@ -194,6 +195,7 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
         <div className={styles.actions}>
           <ReadButtons detail={detail} />
           <MarkProgress detail={detail} />
+          <FavouriteButton detail={detail} />
           {admin ? (
             <>
               <a className={ui.button} href={`/admin/publications/${String(card.id)}`}>

@@ -17,6 +17,42 @@ namespace Opdsy.Server.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.Annotation", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Id")
+                        .HasMaxLength(45)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Created")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Modified")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Motivation")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PublicationId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "Id");
+
+                    b.HasIndex("PublicationId");
+
+                    b.HasIndex("UserId", "PublicationId");
+
+                    b.ToTable("Annotations");
+                });
+
             modelBuilder.Entity("Opdsy.Server.Data.Entities.AppPassword", b =>
                 {
                     b.Property<int>("Id")
@@ -176,6 +212,26 @@ namespace Opdsy.Server.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Contributors");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.Favourite", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PublicationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("AddedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "PublicationId");
+
+                    b.HasIndex("PublicationId");
+
+                    b.HasIndex("UserId", "AddedAt");
+
+                    b.ToTable("Favourites");
                 });
 
             modelBuilder.Entity("Opdsy.Server.Data.Entities.Image", b =>
@@ -863,6 +919,25 @@ namespace Opdsy.Server.Data.Migrations
                     b.ToTable("PublicationTag");
                 });
 
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.Annotation", b =>
+                {
+                    b.HasOne("Opdsy.Server.Data.Entities.Publication", "Publication")
+                        .WithMany()
+                        .HasForeignKey("PublicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Opdsy.Server.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Publication");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Opdsy.Server.Data.Entities.AppPassword", b =>
                 {
                     b.HasOne("Opdsy.Server.Data.Entities.User", "User")
@@ -891,6 +966,25 @@ namespace Opdsy.Server.Data.Migrations
                     b.Navigation("Collection");
 
                     b.Navigation("Publication");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.Favourite", b =>
+                {
+                    b.HasOne("Opdsy.Server.Data.Entities.Publication", "Publication")
+                        .WithMany()
+                        .HasForeignKey("PublicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Opdsy.Server.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Publication");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Opdsy.Server.Data.Entities.Image", b =>

@@ -15,6 +15,7 @@ export interface BrowseState {
   language: string | null;
   status: ReadStatus | null;
   collection: number | null;
+  favourite: 'true' | null;
   folder: string | null;
   sort: Sort | null;
   order: 'asc' | 'desc' | null;
@@ -27,7 +28,7 @@ export const PAGE_SIZE = 48;
 const NUMERIC = ['library', 'author', 'series', 'tag', 'collection'] as const;
 type NumericKey = (typeof NUMERIC)[number];
 
-export type FilterKey = NumericKey | 'format' | 'language' | 'status';
+export type FilterKey = NumericKey | 'format' | 'language' | 'status' | 'favourite';
 
 function positive(value: string | null): number | null {
   if (value === null || !/^\d{1,9}$/.test(value)) {
@@ -66,6 +67,7 @@ export function parseBrowse(params: URLSearchParams): BrowseState {
     format: text(params.get('format')),
     language: text(params.get('language')),
     status: oneOf(STATUSES, params.get('status')),
+    favourite: params.get('favourite') === 'true' ? 'true' : null,
     folder: numeric.library === null ? null : folderPath(params.get('folder')),
     sort: oneOf(SORTS, params.get('sort')),
     order: oneOf(['asc', 'desc'] as const, params.get('order')),
@@ -81,6 +83,7 @@ function entries(state: BrowseState): [string, string | number | null][] {
     ['format', state.format],
     ['language', state.language],
     ['status', state.status],
+    ['favourite', state.favourite],
     ['folder', state.folder],
     ['sort', state.sort],
     ['order', state.order],
@@ -124,6 +127,9 @@ export function withFilter(
   if (key === 'format' || key === 'language') {
     return { ...next, [key]: value === null ? null : String(value) };
   }
+  if (key === 'favourite') {
+    return { ...next, favourite: value === null ? null : 'true' };
+  }
   if (key === 'status') {
     return { ...next, status: oneOf(STATUSES, value === null ? null : String(value)) };
   }
@@ -131,7 +137,7 @@ export function withFilter(
 }
 
 export function activeFilters(state: BrowseState): FilterKey[] {
-  const keys: FilterKey[] = [...NUMERIC, 'format', 'language', 'status'];
+  const keys: FilterKey[] = [...NUMERIC, 'format', 'language', 'status', 'favourite'];
   return keys.filter((key) => state[key] !== null);
 }
 
@@ -145,6 +151,7 @@ export function clearFilters(state: BrowseState): BrowseState {
     tag: null,
     language: null,
     status: null,
+    favourite: null,
     collection: null,
     folder: null,
     page: 1,

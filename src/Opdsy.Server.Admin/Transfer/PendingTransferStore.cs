@@ -17,7 +17,7 @@ public sealed class PendingTransferStore(IOptions<LibraryOptions> options) : IDi
     public async Task<int> CountAsync(CancellationToken cancellationToken)
     {
         var pending = await ReadAsync(cancellationToken);
-        return pending.Metadata.Count + pending.Progress.Count;
+        return pending.Count;
     }
 
     public async Task<PendingTransfer> ReadAsync(CancellationToken cancellationToken)
@@ -45,7 +45,7 @@ public sealed class PendingTransferStore(IOptions<LibraryOptions> options) : IDi
         try
         {
             var current = await LoadAsync(cancellationToken);
-            await SaveAsync(new PendingTransfer([.. current.Metadata, .. additions.Metadata], [.. current.Progress, .. additions.Progress]), cancellationToken);
+            await SaveAsync(new PendingTransfer([.. current.Metadata, .. additions.Metadata], [.. current.Progress, .. additions.Progress]) { Favourites = [.. current.Favourites, .. additions.Favourites], Annotations = [.. current.Annotations, .. additions.Annotations] }, cancellationToken);
         }
         finally
         {

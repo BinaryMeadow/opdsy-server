@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -128,6 +129,75 @@ public sealed class WebLibraryEndpointTests
         Assert.Contains(unread.RootElement.GetProperty("items").EnumerateArray(), item => item.GetProperty("id").GetInt32() == dune);
         using var stillReading = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?status=reading"), Token));
         Assert.Empty(stillReading.RootElement.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Favourites_toggled_on_the_web_are_shared_with_opds()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        var dune = ids["Dune"];
+
+        using var before = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{dune}"), Token));
+        Assert.False(before.RootElement.GetProperty("favourite").GetBoolean());
+
+        using var added = await reader.PutAsync(Path($"/api/library/publications/{dune}/favourite"), null, Token);
+        Assert.Equal(HttpStatusCode.NoContent, added.StatusCode);
+        using var secret = await reader.PutAsync(Path($"/api/library/publications/{ids["Secret"]}/favourite"), null, Token);
+        Assert.Equal(HttpStatusCode.Forbidden, secret.StatusCode);
+
+        using var detail = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{dune}"), Token));
+        Assert.True(detail.RootElement.GetProperty("favourite").GetBoolean());
+        using var home = await JsonAsync(await reader.GetAsync(Path("/api/library/home"), Token));
+        var shelf = home.RootElement.GetProperty("shelves").EnumerateArray().Single(s => s.GetProperty("key").GetString() == "favourites");
+        Assert.Equal(["Dune"], shelf.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
+        using var filtered = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?favourite=true"), Token));
+        Assert.Equal(["Dune"], filtered.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
+
+        using var opdsClient = factory.CreateClient(Reader, ReaderPassword);
+        using var feed = await JsonAsync(await opdsClient.GetAsync(Path("/opds/v2/favourites"), Token));
+        Assert.Equal(["Dune"], feed.RootElement.GetProperty("publications").EnumerateArray().Select(p => p.GetProperty("metadata").GetProperty("title").GetString()));
+        using var adminFeed = await JsonAsync(await admin.GetAsync(Path("/opds/v2/favourites"), Token));
+        Assert.False(adminFeed.RootElement.TryGetProperty("publications", out var adminItems) && adminItems.GetArrayLength() > 0);
+
+        using var removed = await reader.DeleteAsync(Path($"/api/library/publications/{dune}/favourite"), Token);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        using var after = await JsonAsync(await reader.GetAsync(Path("/api/library/home"), Token));
+        Assert.DoesNotContain(after.RootElement.GetProperty("shelves").EnumerateArray(), s => s.GetProperty("key").GetString() == "favourites");
+        using var none = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?favourite=true"), Token));
+        Assert.Equal(0, none.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task Annotations_saved_on_the_web_are_shared_with_opds()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        var dune = ids["Dune"];
+        using var detail = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{dune}"), Token));
+        var scope = detail.RootElement.GetProperty("identifier").GetString();
+        var id = Guid.NewGuid();
+        var created = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("O", CultureInfo.InvariantCulture);
+        var body = $$$"""{"@context":"http://www.w3.org/ns/anno.jsonld","id":"urn:uuid:{{{id}}}","type":"Annotation","created":"{{{created}}}","target":{"scope":"{{{scope}}}","selector":[]},"body":{"type":"TextualBody","value":"Spice"}}""";
+
+        using var content = new StringContent(body, Encoding.UTF8, "application/ld+json");
+        using var saved = await reader.PutAsync(Path($"/api/library/annotations/{id}"), content, Token);
+        using var opdsClient = factory.CreateClient(Reader, ReaderPassword);
+        using var list = await JsonAsync(await opdsClient.GetAsync(Path("/opds/v2/annotations"), Token));
+        using var removed = await reader.DeleteAsync(Path($"/api/library/annotations/{id}"), Token);
+        using var empty = await JsonAsync(await opdsClient.GetAsync(Path($"/opds/v2/publications/{dune}/annotations"), Token));
+
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        var item = Assert.Single(list.RootElement.GetProperty("first").GetProperty("items").EnumerateArray());
+        Assert.Equal("Spice", item.GetProperty("body").GetProperty("value").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Empty(empty.RootElement.GetProperty("items").EnumerateArray());
     }
 
     [Fact]

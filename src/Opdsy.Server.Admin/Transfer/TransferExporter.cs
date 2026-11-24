@@ -17,7 +17,11 @@ public sealed class TransferExporter(OpdsyDbContext db, UserTransfer users, Meta
             await ConfigurationAsync(cancellationToken),
             await users.ExportAsync(cancellationToken),
             await MetadataAsync(locator, cancellationToken),
-            await ProgressAsync(locator, null, cancellationToken));
+            await ProgressAsync(locator, null, cancellationToken))
+        {
+            Favourites = await FavouritesAsync(locator, cancellationToken),
+            Annotations = await TransferAnnotations.ExportAsync(db, locator, cancellationToken),
+        };
     }
 
     public async Task<UserProgressExport?> UserProgressAsync(int userId, CancellationToken cancellationToken)
@@ -69,6 +73,17 @@ public sealed class TransferExporter(OpdsyDbContext db, UserTransfer users, Meta
                 r.Key.Path,
                 r.Record.Override,
                 [.. r.Record.History.Select(e => new TransferMetadataEdit(e.Kind, e.Override, e.EditedBy, e.EditedAt))]))];
+
+    private async Task<IReadOnlyList<TransferFavourite>> FavouritesAsync(PublicationLocator locator, CancellationToken cancellationToken)
+    {
+        var rows = await db.Favourites.AsNoTracking().OrderBy(f => f.UserId).ThenBy(f => f.PublicationId)
+            .Select(f => new { f.PublicationId, f.User!.UserName, f.AddedAt })
+            .ToListAsync(cancellationToken);
+        return [.. rows
+            .Select(f => (Row: f, Key: locator.KeyOf(f.PublicationId)))
+            .Where(f => f.Key is not null)
+            .Select(f => new TransferFavourite(f.Row.UserName, f.Key!.Library, f.Key.Path, f.Row.AddedAt))];
+    }
 
     private async Task<IReadOnlyList<TransferProgress>> ProgressAsync(PublicationLocator locator, int? userId, CancellationToken cancellationToken)
     {

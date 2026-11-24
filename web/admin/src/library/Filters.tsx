@@ -162,8 +162,12 @@ export function Filters({ id, open, state, facets, onChange }: FiltersProps): Re
     label: statusLabels[status],
     count: -1,
   }));
+  const favourites: WebFacetValue[] = [
+    { value: 'true', label: t('library.filters.favourites'), count: -1 },
+  ];
   const groups: [FilterKey, string, readonly WebFacetValue[], SearchableFacet | undefined][] = [
     ['status', t('library.filters.status'), statuses, undefined],
+    ['favourite', t('library.filters.favourite'), favourites, undefined],
     ['library', t('library.filters.library'), facets?.libraries ?? [], undefined],
     ['format', t('library.filters.format'), facets?.formats ?? [], undefined],
     ['author', t('library.filters.author'), facets?.authors ?? [], 'author'],

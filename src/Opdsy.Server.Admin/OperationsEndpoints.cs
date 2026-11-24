@@ -65,7 +65,7 @@ public static class OperationsEndpoints
         var buffer = new MemoryStream();
         TransferArchive.Write(buffer, contents);
         buffer.Position = 0;
-        await audit.WriteAsync(new AuditEntry(AuditEventTypes.DataExported, AuditActor.From(context), $"Exported {contents.Users.Count} users, {contents.Metadata.Count} metadata edits and {contents.Progress.Count} reading positions."), ct);
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.DataExported, AuditActor.From(context), $"Exported {contents.Users.Count} users, {contents.Metadata.Count} metadata edits, {contents.Progress.Count} reading positions and {contents.Favourites.Count} favourites."), ct);
         var stamp = time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
         return Results.File(buffer, TransferArchive.MediaType, $"opdsy-export-{stamp}.zip");
     }
@@ -92,7 +92,7 @@ public static class OperationsEndpoints
         try
         {
             var summary = await importer.ImportAsync(TransferArchive.Read(buffer), ct);
-            await audit.WriteAsync(new AuditEntry(AuditEventTypes.DataImported, AuditActor.From(context), $"Imported {summary.UsersImported} users, {summary.MetadataImported} metadata edits and {summary.ProgressImported} reading positions; {summary.Pending} pending."), ct);
+            await audit.WriteAsync(new AuditEntry(AuditEventTypes.DataImported, AuditActor.From(context), $"Imported {summary.UsersImported} users, {summary.MetadataImported} metadata edits, {summary.ProgressImported} reading positions, {summary.FavouritesImported} favourites and {summary.AnnotationsImported} annotations; {summary.Pending} pending."), ct);
             return TypedResults.Ok(summary);
         }
         catch (TransferException ex)

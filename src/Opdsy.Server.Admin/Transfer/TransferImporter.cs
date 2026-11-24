@@ -31,11 +31,11 @@ public sealed partial class TransferImporter(
         var settings = await ImportSettingsAsync(contents.Configuration.Settings, cancellationToken);
         var userResult = await users.ImportAsync(contents.Users, cancellationToken);
         await ApplyAccessFlagsAsync(contents.Configuration.Libraries, cancellationToken);
-        var outcome = await applier.ApplyAsync(new PendingTransfer(contents.Metadata, contents.Progress), cancellationToken);
+        var outcome = await applier.ApplyAsync(new PendingTransfer(contents.Metadata, contents.Progress) { Favourites = contents.Favourites, Annotations = contents.Annotations }, cancellationToken);
         await pending.MergeAsync(outcome.Remaining, cancellationToken);
         var waiting = await pending.CountAsync(cancellationToken);
-        LogImported(userResult.Imported, libraries, settings, outcome.Metadata, outcome.Progress, waiting);
-        return new ImportSummary(userResult.Imported, userResult.Skipped, libraries, settings, outcome.Metadata, outcome.Progress, waiting, warnings);
+        LogImported(userResult.Imported, libraries, settings, outcome.Metadata, outcome.Progress, outcome.Favourites, outcome.Annotations, waiting);
+        return new ImportSummary(userResult.Imported, userResult.Skipped, libraries, settings, outcome.Metadata, outcome.Progress, outcome.Favourites, outcome.Annotations, waiting, warnings);
     }
 
     private async Task<int> ImportLibrariesAsync(IReadOnlyList<TransferLibrary> libraries, List<string> warnings, CancellationToken cancellationToken)
@@ -98,8 +98,8 @@ public sealed partial class TransferImporter(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Imported {Users} users, {Libraries} libraries, {Settings} settings, {Metadata} metadata edits and {Progress} reading positions; {Pending} items wait for their books")]
-    private partial void LogImported(int users, int libraries, int settings, int metadata, int progress, int pending);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Imported {Users} users, {Libraries} libraries, {Settings} settings, {Metadata} metadata edits, {Progress} reading positions, {Favourites} favourites and {Annotations} annotations; {Pending} items wait for their books")]
+    private partial void LogImported(int users, int libraries, int settings, int metadata, int progress, int favourites, int annotations, int pending);
 }
 
 public sealed class TransferValidationException : Exception

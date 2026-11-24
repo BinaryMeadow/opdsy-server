@@ -34,5 +34,7 @@ Decisions D1 to D11 from the [implementation plan](../implementation-plan.md), o
 | [0028](0028-online-metadata.md)           | Online metadata                                     | Proposed |
 | [0029](0029-web-library.md)               | Web library and readers                             | Proposed |
 | [0030](0030-epub-resource-sandbox.md)     | EPUB resource sandbox                               | Proposed |
+| [0031](0031-favourites.md)                | Favourites                                          | Proposed |
+| [0032](0032-annotations.md)               | Highlights and notes                                | Proposed |
 
 Proposed records await the maintainer's confirmation before the tasks that depend on them start.

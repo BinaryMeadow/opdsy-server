@@ -195,6 +195,17 @@ export function useProgression(id: number): UseQueryResult<ProgressionDocument |
   });
 }
 
+export function useFavourite(id: number): UseMutationResult<unknown, Error, boolean> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (favourite: boolean) =>
+      favourite
+        ? api.put(publicationPath(id, '/favourite'))
+        : api.delete(publicationPath(id, '/favourite')),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['library'] }),
+  });
+}
+
 export function useMarkProgress(
   id: number,
 ): UseMutationResult<unknown, Error, ProgressionDocument | null> {

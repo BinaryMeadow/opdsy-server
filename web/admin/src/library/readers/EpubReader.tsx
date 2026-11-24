@@ -18,7 +18,10 @@ import { ChapterError, useChapterLoad } from './ChapterError';
 import { DefineLayer } from './DefineLayer';
 import { EpubToc } from './EpubToc';
 import { ReadAloudBar } from './ReadAloudBar';
-import { isElement, isNavigationKeyIgnored, linkAction } from './readerEvents';
+import { useChapterKeys } from './epubKeys';
+import { isElement, linkAction } from './readerEvents';
+import { AnnotationEditor, AnnotationList } from '../annotations/AnnotationPanels';
+import { useEpubAnnotations } from './useEpubAnnotations';
 import styles from './reader.module.css';
 import { ReaderShell } from './ReaderShell';
 import { oneOf, usePreference } from './usePreference';
@@ -27,6 +30,7 @@ import { useProgressionSaver } from './useProgressionSaver';
 interface EpubReaderProps {
   publicationId: number;
   title: string;
+  identifier: string;
   book: WebEpub;
   initial: ProgressionDocument | null;
 }
@@ -37,19 +41,6 @@ function defaultTheme(): EpubTheme {
 
 function isFontSize(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 70 && value <= 220;
-}
-
-function chapterKey(event: KeyboardEvent, rtl: boolean): number {
-  if (isNavigationKeyIgnored(event)) {
-    return 0;
-  }
-  if (event.key === 'ArrowRight') {
-    return rtl ? -1 : 1;
-  }
-  if (event.key === 'ArrowLeft') {
-    return rtl ? 1 : -1;
-  }
-  return 0;
 }
 
 function scrollToFraction(scroller: Element, fraction: number): void {
@@ -109,32 +100,6 @@ function wireFrame({ element, publicationId, spine, target, setPoint, onKey }: F
     }
   });
   doc.addEventListener('keydown', onKey);
-}
-
-function useChapterKeys(
-  rtl: boolean,
-  step: (delta: number) => void,
-): (event: KeyboardEvent) => void {
-  const onKeyRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
-  useEffect(() => {
-    onKeyRef.current = (event: KeyboardEvent): void => {
-      const delta = chapterKey(event, rtl);
-      if (delta !== 0) {
-        event.preventDefault();
-        step(delta);
-      }
-    };
-  }, [rtl, step]);
-  const listener = useCallback((event: KeyboardEvent): void => {
-    onKeyRef.current(event);
-  }, []);
-  useEffect(() => {
-    window.addEventListener('keydown', listener);
-    return () => {
-      window.removeEventListener('keydown', listener);
-    };
-  }, [listener]);
-  return listener;
 }
 
 function useEpubState(spine: WebEpub['spine'], initial: ProgressionDocument | null) {
@@ -212,6 +177,17 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
   const reader = useEpubReader(props);
   const { spine, point, target, theme, fontSize, tocOpen, setTocOpen, frame } = reader;
   const href = spine[target.index]?.href ?? '';
+  const progress = epubPosition(point, spine).progression;
+  const notes = useEpubAnnotations({
+    publicationId,
+    identifier: props.identifier,
+    frame,
+    loads: reader.loads,
+    chapter: point.index,
+    href,
+    progression: progress,
+    open: reader.open,
+  });
   const source = resourceUrl(
     publicationId,
     target.fragment === null ? href : `${href}#${target.fragment}`,
@@ -236,7 +212,7 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
     <ReaderShell
       publicationId={publicationId}
       title={title}
-      progress={epubPosition(point, spine).progression}
+      progress={progress}
       controls={
         <EpubControls
           theme={theme}
@@ -246,6 +222,10 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
           onFontSize={reader.setFontSize}
           onToggleToc={() => {
             setTocOpen(!tocOpen);
+          }}
+          notesOpen={notes.listOpen}
+          onToggleNotes={() => {
+            notes.setListOpen(!notes.listOpen);
           }}
           speechOpen={reader.speechOpen}
           onToggleSpeech={() => {
@@ -266,7 +246,27 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
         />
       ) : null}
       <div className={styles.epub}>
-        <DefineLayer frame={frame} loads={reader.loads} />
+        <DefineLayer frame={frame} loads={reader.loads} onHighlight={notes.create} />
+        {notes.listOpen ? (
+          <AnnotationList
+            annotations={notes.annotations}
+            onChoose={notes.jump}
+            onClose={() => {
+              notes.setListOpen(false);
+            }}
+          />
+        ) : null}
+        {notes.editing === null ? null : (
+          <AnnotationEditor
+            key={notes.editing.id}
+            annotation={notes.editing}
+            onSave={notes.update}
+            onDelete={notes.destroy}
+            onClose={() => {
+              notes.setEditing(null);
+            }}
+          />
+        )}
         {tocOpen ? (
           <EpubToc
             book={book}

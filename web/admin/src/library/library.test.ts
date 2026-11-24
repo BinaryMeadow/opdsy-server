@@ -168,6 +168,15 @@ describe('browse state', () => {
     expect(clearFilters(filtered).q).toBe('x');
   });
 
+  it('round trips the favourites filter', () => {
+    const state = parseBrowse(new URLSearchParams('favourite=true'));
+    expect(state.favourite).toBe('true');
+    expect(browseParams(state).toString()).toBe('favourite=true');
+    expect(activeFilters(state)).toEqual(['favourite']);
+    expect(withFilter(state, 'favourite', null).favourite).toBeNull();
+    expect(parseBrowse(new URLSearchParams('favourite=yes')).favourite).toBeNull();
+  });
+
   it('keeps a folder only within a library and drops it when the library changes', () => {
     const state = parseBrowse(new URLSearchParams('library=3&folder=/Amulet/Book%201/'));
     expect(state.folder).toBe('Amulet/Book 1');

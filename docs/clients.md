@@ -43,6 +43,8 @@ The server's feeds are checked by the automated [conformance suite](conformance.
 
 Progress you save in OPDSy is stored on the server with OPDS Progression. It puts the book in the **Continue reading** group of the OPDS 2.0 catalogue, and becomes the resume page (`pse:lastRead`) for comics in OPDS 1.2 apps that support Page Streaming.
 
+OPDSy also syncs favourites, highlights, notes and bookmarks with the server, so they appear in the web library and on your other devices.
+
 ## KOReader
 
 1. Open the top menu, then **Search** (magnifying glass) and **OPDS catalog**.

@@ -63,6 +63,10 @@
   margin-block: var(--space-2);
 }
 
+.favourited {
+  fill: currentcolor;
+}
+
 .actions a {
   text-decoration: none;
 }
