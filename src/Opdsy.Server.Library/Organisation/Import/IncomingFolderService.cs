@@ -34,6 +34,13 @@ public sealed partial class IncomingFolderService(
         ReturnSpecialDirectories = false,
     };
 
+    private static readonly EnumerationOptions EveryEntry = new()
+    {
+        IgnoreInaccessible = true,
+        AttributesToSkip = 0,
+        ReturnSpecialDirectories = false,
+    };
+
     private readonly ConcurrentDictionary<int, FolderState> states = new();
     private readonly SemaphoreSlim gate = new(1, 1);
 
@@ -133,12 +140,13 @@ public sealed partial class IncomingFolderService(
         var snapshot = Snapshot(path);
         var settled = force || snapshot == state.LastSeen;
         state.LastSeen = snapshot;
-        if (snapshot.Length == 0 || snapshot == state.LastProcessed)
+        if (snapshot.Length == 0 || (!force && snapshot == state.LastProcessed))
         {
             state.Settling = 0;
             if (snapshot.Length == 0)
             {
                 state.Waiting = [];
+                RemoveEmptyFolders(path);
             }
 
             return;
@@ -153,8 +161,8 @@ public sealed partial class IncomingFolderService(
         var result = await imports.ImportFolderAsync(libraryId, path, new OrganisationActor(ActorName, null), cancellationToken);
         RemoveEmptyFolders(path);
         state.Settling = 0;
-        state.LastProcessed = Snapshot(path);
-        state.LastSeen = state.LastProcessed;
+        state.LastProcessed = snapshot;
+        state.LastSeen = Snapshot(path);
         if (result.Value is not { } view)
         {
             state.Waiting = [new IncomingWaitingFile("", result.Error?.Message ?? "The incoming folder could not be filed.")];
@@ -192,8 +200,8 @@ public sealed partial class IncomingFolderService(
     private static string Snapshot(string root)
     {
         var lines = Directory.EnumerateFiles(root, "*", WalkOptions)
+            .Where(f => !IncomingClutter.IsInClutter(root, f))
             .Select(f => (File: f, Relative: Path.GetRelativePath(root, f)))
-            .Where(f => !f.Relative.Split(Path.DirectorySeparatorChar).Any(s => s.StartsWith('.')))
             .Select(f =>
             {
                 var info = new FileInfo(f.File);
@@ -211,13 +219,17 @@ public sealed partial class IncomingFolderService(
 
     private static void RemoveEmptyFolders(string root)
     {
-        foreach (var directory in Directory.EnumerateDirectories(root, "*", WalkOptions).OrderByDescending(d => d.Length))
+        var directories = Directory.EnumerateDirectories(root, "*", WalkOptions)
+            .Where(d => !IncomingClutter.IsInClutter(root, d))
+            .OrderByDescending(d => d.Length)
+            .ToList();
+        foreach (var directory in directories)
         {
             try
             {
-                if (!Directory.EnumerateFileSystemEntries(directory).Any())
+                if (Directory.EnumerateFileSystemEntries(directory, "*", EveryEntry).All(e => IncomingClutter.IsClutter(Path.GetFileName(e))))
                 {
-                    Directory.Delete(directory);
+                    Directory.Delete(directory, recursive: true);
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

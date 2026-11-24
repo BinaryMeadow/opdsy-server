@@ -60,7 +60,7 @@ public sealed class ImportPlanner(BookExtractor extractor)
         }
 
         return [.. Directory.EnumerateFiles(incoming.Root, "*", WalkOptions)
-            .Where(f => !Path.GetRelativePath(incoming.Root, f).Split(Path.DirectorySeparatorChar).Any(s => s.StartsWith('.')))
+            .Where(f => !IncomingClutter.IsInClutter(incoming.Root, f))
             .Where(incoming.Contains)
             .Select(f => Path.GetRelativePath(incoming.Root, f).Replace(Path.DirectorySeparatorChar, '/'))
             .Order(StringComparer.Ordinal)];

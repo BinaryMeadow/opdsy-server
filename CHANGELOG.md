@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.7.4] - 2026-11-24
+
+### Fixed
+
+- Empty folders were left behind in an incoming folder on Synology NAS drives. Synology keeps hidden `@eaDir` folders next to files copied from a Mac, so folders never looked empty, and the `@SynoEAStream` files inside them filled the "waiting" list as unsupported files. The incoming folder now ignores `@eaDir`, `#recycle`, `#snapshot`, `Thumbs.db`, `desktop.ini` and dot files, and removes folders that hold nothing else.
+- Books added or renamed in an incoming folder while a filing pass was running could be left there indefinitely, because the server treated them as already checked. They are now filed on the next check, and **Check now** always runs a fresh pass.
+
 ## [2.7.3] - 2026-11-24
 
 ### Fixed
