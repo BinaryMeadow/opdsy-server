@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Opdsy.Server.Data;
 
 namespace Opdsy.Server.Opds.Feeds;
 
@@ -56,12 +57,12 @@ internal static class FolderTree
             if (count > 0)
             {
                 var name = row.Path.Length == 0 ? row.LibraryName : row.Path[(row.Path.LastIndexOf('/') + 1)..];
-                var first = await files.Where(f => f.PublicationId != null).Select(f => f.RelativePath).OrderBy(p => p).FirstOrDefaultAsync(cancellationToken);
+                var first = await files.Where(f => f.PublicationId != null).Select(f => f.RelativePath).OrderBy(p => EF.Functions.Collate(p, NaturalCollation.Name)).FirstOrDefaultAsync(cancellationToken);
                 result.Add(new FolderFavouriteChild(row.LibraryId, row.Path, name, count, first));
             }
         }
 
-        return [.. result.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Path, StringComparer.Ordinal)];
+        return [.. result.OrderBy(r => r.Name, NaturalCollation.Comparer).ThenBy(r => r.Path, StringComparer.Ordinal)];
     }
 
     public static async Task<List<FolderChild>?> ChildrenAsync(CatalogueQueries queries, int libraryId, string folder, CancellationToken cancellationToken)
@@ -69,7 +70,7 @@ internal static class FolderTree
         var prefix = folder.Length == 0 ? "" : folder + "/";
         var rows = await Within(queries.VisibleFiles(), libraryId, folder)
             .GroupBy(f => f.FolderPath!)
-            .Select(g => new { Path = g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count(), First = g.Min(f => f.RelativePath) })
+            .Select(g => new { Path = g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count(), First = g.Min(f => EF.Functions.Collate(f.RelativePath, NaturalCollation.Name)) })
             .ToListAsync(cancellationToken);
         var counts = folder.Length == 0
             ? rows
@@ -82,7 +83,7 @@ internal static class FolderTree
         return [.. counts
             .Where(c => c.Path.Length > prefix.Length)
             .GroupBy(c => c.Path[prefix.Length..].Split('/')[0], StringComparer.Ordinal)
-            .Select(g => new FolderChild(g.Key, prefix + g.Key, g.Sum(c => c.Count), g.Select(c => c.First).Min(StringComparer.Ordinal)))
-            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Name, StringComparer.Ordinal)];
+            .Select(g => new FolderChild(g.Key, prefix + g.Key, g.Sum(c => c.Count), g.Select(c => c.First).Min(NaturalCollation.Comparer)))
+            .OrderBy(c => c.Name, NaturalCollation.Comparer)];
     }
 }

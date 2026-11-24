@@ -15,8 +15,12 @@ public static class DataServiceCollectionExtensions
         services.TryAddSingleton<CatalogueVersion>();
         services.TryAddSingleton<CatalogueCommandInterceptor>();
         services.TryAddSingleton<CatalogueTransactionInterceptor>();
+        services.TryAddSingleton<NaturalCollationInterceptor>();
         services.AddDbContext<OpdsyDbContext>((sp, o) => o.UseSqlite(BuildConnectionString(configDirectory(sp)))
-            .AddInterceptors(sp.GetRequiredService<CatalogueCommandInterceptor>(), sp.GetRequiredService<CatalogueTransactionInterceptor>()));
+            .AddInterceptors(
+                sp.GetRequiredService<CatalogueCommandInterceptor>(),
+                sp.GetRequiredService<CatalogueTransactionInterceptor>(),
+                sp.GetRequiredService<NaturalCollationInterceptor>()));
         services.AddScoped<DatabaseInitialiser>();
         services.TryAddSingleton(TimeProvider.System);
         return services;

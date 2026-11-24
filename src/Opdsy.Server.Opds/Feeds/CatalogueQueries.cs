@@ -65,7 +65,7 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, 
     }
 
     public static IQueryable<KeyedRow> ByTitle(IQueryable<Publication> publications) =>
-        publications.Select(p => new KeyedRow { Id = p.Id, Key = EF.Functions.Collate(p.SortTitle ?? p.Title, "NOCASE") });
+        publications.Select(p => new KeyedRow { Id = p.Id, Key = EF.Functions.Collate(p.SortTitle ?? p.Title, NaturalCollation.Name) });
 
     public IQueryable<KeyedRow> ByAdded(IQueryable<Publication> publications) =>
         db.Database.SqlQuery<KeyedRow>($"SELECT Id, Added AS Key FROM Publications").Where(r => publications.Any(p => p.Id == r.Id));
@@ -81,6 +81,13 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, 
     {
         var userId = scope.UserId ?? 0;
         var progress = db.ReadingProgress.Where(r => r.UserId == userId && !r.IsFinished);
+        return Visible().Where(p => progress.Any(r => r.PublicationId == p.Id));
+    }
+
+    public IQueryable<Publication> Finished()
+    {
+        var userId = scope.UserId ?? 0;
+        var progress = db.ReadingProgress.Where(r => r.UserId == userId && r.IsFinished);
         return Visible().Where(p => progress.Any(r => r.PublicationId == p.Id));
     }
 
@@ -204,7 +211,7 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, 
         return [.. rows
             .OrderBy(r => r.SeriesPosition is null)
             .ThenBy(r => r.SeriesPosition)
-            .ThenBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(r => r.Key, NaturalCollation.Comparer)
             .ThenBy(r => r.Id)
             .Select(r => r.Id)];
     }

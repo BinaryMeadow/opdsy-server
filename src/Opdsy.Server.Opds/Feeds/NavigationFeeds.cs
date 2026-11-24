@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Opdsy.Server.Data;
 using Opdsy.Server.Opds.Http;
 using Opdsy.Server.Opds.Models;
 
@@ -90,7 +91,7 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
     public Task<IResult> AuthorsAsync(HttpContext context, CancellationToken cancellationToken)
     {
         var files = queries.VisibleFiles();
-        var rows = queries.Authors().Select(c => new KeyedRow { Id = c.Id, Key = EF.Functions.Collate(c.SortAs ?? c.Name, "NOCASE") });
+        var rows = queries.Authors().Select(c => new KeyedRow { Id = c.Id, Key = EF.Functions.Collate(c.SortAs ?? c.Name, NaturalCollation.Name) });
         return PagedAsync(context, "Authors", rows, ids => queries.Db.Contributors.AsNoTracking()
             .Where(c => ids.Contains(c.Id))
             .Select(c => new NavigationEntry(c.Id, c.Name, c.Publications.Where(pc => files.Any(f => f.PublicationId == pc.PublicationId)).Select(pc => pc.PublicationId).Distinct().Count()))
@@ -100,7 +101,7 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
     public Task<IResult> SeriesAsync(HttpContext context, CancellationToken cancellationToken)
     {
         var files = queries.VisibleFiles();
-        var rows = queries.AllSeries().Select(s => new KeyedRow { Id = s.Id, Key = EF.Functions.Collate(s.SortAs ?? s.Name, "NOCASE") });
+        var rows = queries.AllSeries().Select(s => new KeyedRow { Id = s.Id, Key = EF.Functions.Collate(s.SortAs ?? s.Name, NaturalCollation.Name) });
         return PagedAsync(context, "Series", rows, ids => queries.Db.Series.AsNoTracking()
             .Where(s => ids.Contains(s.Id))
             .Select(s => new NavigationEntry(s.Id, s.Name, s.Publications.Count(p => files.Any(f => f.PublicationId == p.Id))))
@@ -110,7 +111,7 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
     public Task<IResult> TagsAsync(HttpContext context, CancellationToken cancellationToken)
     {
         var files = queries.VisibleFiles();
-        var rows = queries.Tags().Select(t => new KeyedRow { Id = t.Id, Key = EF.Functions.Collate(t.Name, "NOCASE") });
+        var rows = queries.Tags().Select(t => new KeyedRow { Id = t.Id, Key = EF.Functions.Collate(t.Name, NaturalCollation.Name) });
         return PagedAsync(context, "Tags", rows, ids => queries.Db.Tags.AsNoTracking()
             .Where(t => ids.Contains(t.Id))
             .Select(t => new NavigationEntry(t.Id, t.Name, t.Publications.Count(p => files.Any(f => f.PublicationId == p.Id))))
@@ -120,7 +121,7 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
     public Task<IResult> CollectionsAsync(HttpContext context, CancellationToken cancellationToken)
     {
         var files = queries.VisibleFiles();
-        var rows = queries.Collections().Select(c => new KeyedRow { Id = c.Id, Key = EF.Functions.Collate(c.Name, "NOCASE") });
+        var rows = queries.Collections().Select(c => new KeyedRow { Id = c.Id, Key = EF.Functions.Collate(c.Name, NaturalCollation.Name) });
         return PagedAsync(context, CollectionsTitle, rows, ids => queries.Db.Collections.AsNoTracking()
             .Where(c => ids.Contains(c.Id))
             .Select(c => new NavigationEntry(c.Id, c.Name, c.Items.Count(i => files.Any(f => f.PublicationId == i.PublicationId))))

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Opdsy.Server.Data;
 using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Opds.Feeds;
 
@@ -227,10 +228,10 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
             .ToListAsync(cancellationToken);
         return [.. rows
             .OrderBy(r => r.Series is null)
-            .ThenBy(r => r.Series, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.Series, NaturalCollation.Comparer)
             .ThenBy(r => r.SeriesPosition is null)
             .ThenBy(r => r.SeriesPosition)
-            .ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(r => r.Title, NaturalCollation.Comparer)
             .ThenBy(r => r.Id)
             .Select(r => r.Id)];
     }
