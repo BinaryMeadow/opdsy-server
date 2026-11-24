@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { To } from 'react-router';
 import { Link } from 'react-router';
 import type { IconName } from '../components/Icon';
 import { Icon } from '../components/Icon';
@@ -27,7 +28,7 @@ const BADGE_ICONS: Record<BadgeKind, IconName> = {
   collection: 'collection',
 };
 
-export function KindBadge({ kind }: { kind: string }): ReactNode {
+function KindBadge({ kind }: { kind: string }): ReactNode {
   const { t } = useTranslation();
   const badge: BadgeKind = kind === 'folder' ? 'folder' : (KIND_BADGES[kind] ?? 'book');
   return (
@@ -94,6 +95,56 @@ export function Cover({ card, eager = false }: CoverProps): ReactNode {
         />
       )}
     </div>
+  );
+}
+
+interface FolderCardProps {
+  name: string;
+  count: number;
+  cover: string | null;
+  favourite: boolean;
+  to: To;
+}
+
+function FolderCover({ name, cover, favourite }: Omit<FolderCardProps, 'count' | 'to'>): ReactNode {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={styles.cover}>
+      {cover === null || failed ? (
+        <div className={styles.placeholder} aria-hidden="true">
+          <span className={styles.placeholderTitle}>{name}</span>
+        </div>
+      ) : (
+        <img
+          src={cover}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            setFailed(true);
+          }}
+        />
+      )}
+      <KindBadge kind="folder" />
+      {favourite ? <FavouriteBadge /> : null}
+    </div>
+  );
+}
+
+export function FolderCard({ name, count, cover, favourite, to }: FolderCardProps): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <article className={styles.card}>
+      <Link
+        to={to}
+        className={styles.cardLink}
+        aria-label={t('library.folders.open', { name, count })}
+      >
+        <FolderCover name={name} cover={cover} favourite={favourite} />
+        <h3 className={styles.cardTitle}>{name}</h3>
+      </Link>
+      <p className={styles.cardMeta}>{t('library.browse.total', { count })}</p>
+    </article>
   );
 }
 
@@ -171,7 +222,7 @@ interface ShelfProps {
   to: string;
   total: number;
   cards: readonly WebCard[];
-  children?: ReactNode;
+  leading?: readonly ReactNode[];
 }
 
 function ShelfArrows({
@@ -211,9 +262,9 @@ function ShelfArrows({
   );
 }
 
-export function Shelf({ title, to, total, cards, children }: ShelfProps): ReactNode {
+export function Shelf({ title, to, total, cards, leading = [] }: ShelfProps): ReactNode {
   const { t } = useTranslation();
-  const { ref, ...arrows } = useRail(cards.length);
+  const { ref, ...arrows } = useRail(leading.length + cards.length);
   return (
     <section className={styles.shelf} aria-label={title}>
       <div className={styles.shelfHeader}>
@@ -228,9 +279,9 @@ export function Shelf({ title, to, total, cards, children }: ShelfProps): ReactN
           <ShelfArrows {...arrows} />
         </div>
       </div>
-      {children}
-      {cards.length > 0 ? (
+      {leading.length + cards.length > 0 ? (
         <div ref={ref} className={styles.rail}>
+          {leading}
           {cards.map((card, index) => (
             <BookCard key={card.id} card={card} eager={index < 6} />
           ))}

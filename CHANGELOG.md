@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Favourite folders on the web library Home Favourites shelf are now full folder covers, showing the cover of the first book in the folder and how many books it holds, instead of small chips. `/api/library/home` returns a `cover` for each favourite folder.
+
+### Fixed
+
+- EPUB and MOBI reading positions now match the OPDSy app. The web reader weighted every chapter equally, while the app weights chapters by size, so a position saved on one could open several chapters away on the other. The EPUB spine from `/api/library/publications/{id}/epub` now includes each chapter's `size` (for MOBI, measured the same way as the app), and the web reader uses it for `totalProgression`. Saved positions are also rounded up instead of to the nearest value, so they never fall back onto the previous page.
+
 ## [2.5.0] - 2026-11-24
 
 ### Added

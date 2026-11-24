@@ -49,7 +49,7 @@ public interface IAudiobookSource
     Task<AudioExcerptDescriptor?> ExcerptAsync(string fullPath, string mediaType, double seconds, CancellationToken cancellationToken);
 }
 
-public sealed record EpubBookSpineItem(string Href, string MediaType, bool Linear);
+public sealed record EpubBookSpineItem(string Href, string MediaType, bool Linear, long Size = 0);
 
 public sealed record EpubBookTocEntry(string Label, string Href, int Depth);
 

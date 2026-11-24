@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace Opdsy.Server.Metadata.Epub;
 
-public sealed record EpubSpineItem(string Href, string MediaType, bool Linear);
+public sealed record EpubSpineItem(string Href, string MediaType, bool Linear, long Size = 0);
 
 public sealed record EpubTocEntry(string Label, string Href, int Depth);
 
@@ -91,7 +91,7 @@ public sealed class EpubContentReader(FormatLimits limits)
         var spine = spineElement?.Elements(Opf + "itemref")
             .Select(r => (Ref: (string?)r.Attribute("idref"), Linear: !string.Equals((string?)r.Attribute("linear"), "no", StringComparison.OrdinalIgnoreCase)))
             .Where(r => r.Ref is not null && manifest.ContainsKey(r.Ref))
-            .Select(r => Spine(manifest[r.Ref!].Href, manifest[r.Ref!].Type, r.Linear))
+            .Select(r => Spine(manifest[r.Ref!].Href, manifest[r.Ref!].Type, r.Linear) with { Size = EntrySize(zip, manifest[r.Ref!].Href) })
             .ToList() ?? [];
         var title = package.Element(Opf + "metadata")?.Element(Dc + "title")?.Value.Trim();
         var direction = (string?)spineElement?.Attribute("page-progression-direction");
@@ -384,6 +384,9 @@ public sealed class EpubContentReader(FormatLimits limits)
     }
 
     private static EpubSpineItem Spine(string href, string? type, bool linear) => new(href, type ?? TypeOf(href), linear);
+
+    private static long EntrySize(ZipArchive zip, string href) =>
+        (zip.GetEntry(href) ?? zip.GetEntry(Uri.UnescapeDataString(href)))?.Length ?? 0;
 
     private static string TypeOf(string path) =>
         ExtensionTypes.TryGetValue(Path.GetExtension(path), out var type) ? type : "application/octet-stream";

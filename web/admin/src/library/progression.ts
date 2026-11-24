@@ -30,7 +30,7 @@ function clamp(value: number): number {
   if (!Number.isFinite(value) || value <= 0) {
     return 0;
   }
-  return value >= 1 ? 1 : Math.round(value * 1e6) / 1e6;
+  return value >= 1 ? 1 : Math.min(1, Math.ceil(value * 1e6 - 1e-6) / 1e6);
 }
 
 type RandomSource = Pick<Crypto, 'getRandomValues'> & Partial<Pick<Crypto, 'randomUUID'>>;
@@ -157,13 +157,30 @@ export interface EpubPoint {
   fraction: number;
 }
 
-export function epubPosition(point: EpubPoint, spine: readonly { href: string }[]): Position {
+export interface SpineWeight {
+  href: string;
+  linear?: boolean;
+  size?: number;
+}
+
+function spineWeights(spine: readonly SpineWeight[]): number[] {
+  const sizes = spine.map((item) =>
+    item.linear !== false && item.size !== undefined && item.size > 0 ? item.size : 0,
+  );
+  return sizes.some((size) => size > 0) ? sizes : spine.map(() => 1);
+}
+
+export function epubPosition(point: EpubPoint, spine: readonly SpineWeight[]): Position {
   const count = Math.max(1, spine.length);
   const fraction = clamp(point.fraction);
-  const total = clamp((point.index + fraction) / count);
+  const weights = spineWeights(spine);
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const before = weights.slice(0, point.index).reduce((a, b) => a + b, 0);
+  const total = sum > 0 ? clamp((before + fraction * (weights[point.index] ?? 0)) / sum) : 0;
+  const last = weights.findLastIndex((weight) => weight > 0);
   const href = spine[point.index]?.href ?? '';
   return {
-    progression: point.index >= count - 1 && fraction >= 0.999 ? 1 : total,
+    progression: point.index >= Math.max(last, count - 1) && fraction >= 0.999 ? 1 : total,
     references: href === '' ? [] : [href],
     locator: {
       href,
@@ -175,7 +192,7 @@ export function epubPosition(point: EpubPoint, spine: readonly { href: string }[
 
 export function epubPoint(
   document: ProgressionDocument | null,
-  spine: readonly { href: string }[],
+  spine: readonly SpineWeight[],
 ): EpubPoint {
   if (document === null || spine.length === 0) {
     return { index: 0, fraction: 0 };
@@ -185,9 +202,17 @@ export function epubPoint(
   if (locator !== undefined && byHref >= 0) {
     return { index: byHref, fraction: clamp(locator.locations.progression ?? 0) };
   }
-  const scaled = clamp(document.progression) * spine.length;
-  const index = Math.min(Math.floor(scaled), spine.length - 1);
-  return { index, fraction: clamp(scaled - index) };
+  const weights = spineWeights(spine);
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const target = clamp(document.progression) * sum;
+  let start = 0;
+  for (const [index, weight] of weights.entries()) {
+    if (weight > 0 && (target < start + weight || index === weights.findLastIndex((w) => w > 0))) {
+      return { index, fraction: clamp((target - start) / weight) };
+    }
+    start += weight;
+  }
+  return { index: 0, fraction: 0 };
 }
 
 export interface AudioPoint {

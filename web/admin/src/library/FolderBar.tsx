@@ -9,7 +9,7 @@ import ui from '../styles/ui.module.css';
 import { useFolderFavourite, useFolders, useWebLibraries } from './api';
 import styles from './browse.module.css';
 import book from './book.module.css';
-import { FavouriteBadge, KindBadge } from './Cards';
+import { FavouriteBadge, FolderCard } from './Cards';
 import lib from './library.module.css';
 import type { BrowseState } from './query';
 import { activeFilters, browseParams } from './query';
@@ -148,48 +148,18 @@ export function useFolderView(state: BrowseState): FolderView {
   };
 }
 
-function FolderCover({ folder }: { folder: WebFolder }): ReactNode {
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className={lib.cover}>
-      {folder.cover === null || failed ? (
-        <div className={lib.placeholder} aria-hidden="true">
-          <span className={lib.placeholderTitle}>{folder.name}</span>
-        </div>
-      ) : (
-        <img
-          src={folder.cover}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => {
-            setFailed(true);
-          }}
-        />
-      )}
-      <KindBadge kind="folder" />
-      {folder.favourite === true ? <FavouriteBadge /> : null}
-    </div>
-  );
-}
-
 function FolderGrid({ state, folders }: ListProps): ReactNode {
-  const { t } = useTranslation();
   return (
     <ul className={lib.grid}>
       {folders.map((folder) => (
         <li key={folder.path}>
-          <article className={lib.card}>
-            <Link
-              to={search(state, folder.path)}
-              className={lib.cardLink}
-              aria-label={t('library.folders.open', { name: folder.name, count: folder.count })}
-            >
-              <FolderCover folder={folder} />
-              <h3 className={lib.cardTitle}>{folder.name}</h3>
-            </Link>
-            <p className={lib.cardMeta}>{t('library.browse.total', { count: folder.count })}</p>
-          </article>
+          <FolderCard
+            name={folder.name}
+            count={folder.count}
+            cover={folder.cover}
+            favourite={folder.favourite === true}
+            to={search(state, folder.path)}
+          />
         </li>
       ))}
     </ul>

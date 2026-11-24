@@ -2,13 +2,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../components/EmptyState';
 import { QueryState } from '../../components/Feedback';
-import { formatNumber } from '../../components/format';
-import { Icon } from '../../components/Icon';
-import { Link } from 'react-router';
 import { useHome } from '../api';
-import browse from '../browse.module.css';
-import { FavouriteBadge, Shelf } from '../Cards';
-import lib from '../library.module.css';
+import { FolderCard, Shelf } from '../Cards';
 import { LibraryPage } from '../LibraryPage';
 import type { WebFavouriteFolder, WebShelf } from '../types';
 
@@ -18,31 +13,6 @@ export function folderLink(folder: WebFavouriteFolder): string {
     params.set('folder', folder.path);
   }
   return `/browse?${params.toString()}`;
-}
-
-function FavouriteFolders({ folders }: { folders: readonly WebFavouriteFolder[] }): ReactNode {
-  const { t } = useTranslation();
-  if (folders.length === 0) {
-    return null;
-  }
-  return (
-    <ul className={browse.folderList} aria-label={t('library.home.favouriteFolders')}>
-      {folders.map((folder) => (
-        <li key={`${String(folder.libraryId)}/${folder.path}`}>
-          <Link
-            className={browse.folderTile}
-            to={folderLink(folder)}
-            aria-label={t('library.folders.open', { name: folder.name, count: folder.count })}
-          >
-            <Icon name="folder" size={18} />
-            <span className={browse.folderName}>{folder.name}</span>
-            <FavouriteBadge small />
-            <span className={lib.count}>{formatNumber(folder.count)}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function shelfLink(shelf: WebShelf): string {
@@ -96,9 +66,21 @@ export function HomePage(): ReactNode {
                 to={shelfLink(shelf)}
                 total={shelf.total}
                 cards={shelf.items}
-              >
-                {shelf.key === 'favourites' ? <FavouriteFolders folders={data.folders} /> : null}
-              </Shelf>
+                leading={
+                  shelf.key === 'favourites'
+                    ? data.folders.map((folder) => (
+                        <FolderCard
+                          key={`${String(folder.libraryId)}/${folder.path}`}
+                          name={folder.name}
+                          count={folder.count}
+                          cover={folder.cover}
+                          favourite
+                          to={folderLink(folder)}
+                        />
+                      ))
+                    : []
+                }
+              />
             ))
           )
         }

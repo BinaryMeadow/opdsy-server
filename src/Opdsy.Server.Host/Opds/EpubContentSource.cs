@@ -17,7 +17,7 @@ internal sealed class EpubContentSource : IEpubContentSource
             return new EpubBookStructure(
                 structure.Title,
                 structure.Direction,
-                [.. structure.Spine.Select(s => new EpubBookSpineItem(s.Href, s.MediaType, s.Linear))],
+                [.. structure.Spine.Select(s => new EpubBookSpineItem(s.Href, s.MediaType, s.Linear, s.Size))],
                 [.. structure.Toc.Select(t => new EpubBookTocEntry(t.Label, t.Href, t.Depth))]);
         }), cancellationToken);
 

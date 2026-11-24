@@ -4,7 +4,7 @@ namespace Opdsy.Server.Opds.Feeds;
 
 internal sealed record FolderChild(string Name, string Path, int Count, string? First = null);
 
-internal sealed record FolderFavouriteChild(int LibraryId, string Path, string Name, int Count);
+internal sealed record FolderFavouriteChild(int LibraryId, string Path, string Name, int Count, string? First = null);
 
 internal static class FolderTree
 {
@@ -51,11 +51,13 @@ internal static class FolderTree
         var result = new List<FolderFavouriteChild>(rows.Count);
         foreach (var row in rows)
         {
-            var count = await Within(queries.VisibleFiles(), row.LibraryId, row.Path).Select(f => f.PublicationId).Distinct().CountAsync(cancellationToken);
+            var files = Within(queries.VisibleFiles(), row.LibraryId, row.Path);
+            var count = await files.Select(f => f.PublicationId).Distinct().CountAsync(cancellationToken);
             if (count > 0)
             {
                 var name = row.Path.Length == 0 ? row.LibraryName : row.Path[(row.Path.LastIndexOf('/') + 1)..];
-                result.Add(new FolderFavouriteChild(row.LibraryId, row.Path, name, count));
+                var first = await files.Where(f => f.PublicationId != null).Select(f => f.RelativePath).OrderBy(p => p).FirstOrDefaultAsync(cancellationToken);
+                result.Add(new FolderFavouriteChild(row.LibraryId, row.Path, name, count, first));
             }
         }
 

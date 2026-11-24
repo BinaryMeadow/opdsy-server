@@ -48,6 +48,7 @@ export interface WebFavouriteFolder {
   path: string;
   name: string;
   count: number;
+  cover: string | null;
 }
 
 export interface WebHome {
@@ -185,6 +186,6 @@ export interface WebEpub {
   fileId: number;
   title: string | null;
   direction: string | null;
-  spine: { index: number; href: string; mediaType: string; linear: boolean }[];
+  spine: { index: number; href: string; mediaType: string; linear: boolean; size: number }[];
   toc: { label: string; href: string; depth: number }[];
 }

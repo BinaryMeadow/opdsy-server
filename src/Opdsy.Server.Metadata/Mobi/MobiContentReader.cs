@@ -36,7 +36,7 @@ public sealed partial class MobiContentReader(FormatLimits limits)
     public EpubStructure ReadStructure(string path)
     {
         var book = Book(path);
-        return new EpubStructure(book.Title, null, [.. book.Parts.Select((_, i) => new EpubSpineItem(PartName(i), HtmlType, true))], book.Toc);
+        return new EpubStructure(book.Title, null, [.. book.Parts.Select((_, i) => new EpubSpineItem(PartName(i), HtmlType, true, book.Sizes[i]))], book.Toc);
     }
 
     public EpubResource? ReadResource(string path, string entryPath)
@@ -133,9 +133,11 @@ public sealed partial class MobiContentReader(FormatLimits limits)
         using var stream = BookFiles.OpenSync(path);
         var file = Open(stream);
         string html;
+        byte[] raw;
         try
         {
-            html = file.TextEncoding.GetString(InsertAnchors(MobiText.Read(file, limits.MaxPageBytes)));
+            raw = MobiText.Read(file, limits.MaxPageBytes);
+            html = file.TextEncoding.GetString(InsertAnchors(raw));
         }
         catch (Exception ex) when (ex is ArgumentException or DecoderFallbackException)
         {
@@ -144,8 +146,9 @@ public sealed partial class MobiContentReader(FormatLimits limits)
 
         var tocAnchor = TocPattern().Match(html) is { Success: true } toc ? AnchorId(toc.Groups[1].Value) : null;
         var title = file.FullName ?? string.Empty;
-        var documents = PageBreakPattern().Split(SelfClosingPattern().Replace(html, "<$1$2></$1>"))
-            .Select(chunk => Parser.ParseDocument(chunk))
+        var chunks = PageBreakPattern().Split(html);
+        var documents = chunks
+            .Select(chunk => Parser.ParseDocument(SelfClosingPattern().Replace(chunk, "<$1$2></$1>")))
             .ToList();
         documents.ForEach(Clean);
         var kept = documents.Where(HasContent).ToList();
@@ -153,6 +156,8 @@ public sealed partial class MobiContentReader(FormatLimits limits)
         {
             throw new InvalidBookException("The MOBI book has no readable text.");
         }
+
+        var sizes = PartSizes(documents, RawSectionSizes(raw, chunks.Length) ?? [.. chunks.Select(c => (long)file.TextEncoding.GetByteCount(c))]);
 
         var anchors = Anchors(documents, kept);
         foreach (var document in kept)
@@ -169,7 +174,43 @@ public sealed partial class MobiContentReader(FormatLimits limits)
         return new MobiBook(
             string.IsNullOrWhiteSpace(title) ? null : title,
             [.. kept.Select(d => Encoding.UTF8.GetBytes(Serialise(d, title)))],
+            sizes,
             tocEntries);
+    }
+
+    private static List<long> PartSizes(List<IHtmlDocument> documents, List<long> lengths)
+    {
+        var sizes = new List<long>();
+        long carried = 0;
+        for (var i = 0; i < documents.Count; i++)
+        {
+            if (HasContent(documents[i]))
+            {
+                sizes.Add(carried + lengths[i]);
+                carried = 0;
+            }
+            else if (sizes.Count > 0)
+            {
+                sizes[^1] += lengths[i];
+            }
+            else
+            {
+                carried += lengths[i];
+            }
+        }
+
+        return sizes;
+    }
+
+    private static List<long>? RawSectionSizes(byte[] raw, int count)
+    {
+        var starts = RawPageBreakPattern().Matches(Encoding.Latin1.GetString(raw)).Select(m => (long)m.Index).Prepend(0).ToList();
+        if (starts.Count != count)
+        {
+            return null;
+        }
+
+        return [.. starts.Select((start, i) => (i + 1 < starts.Count ? starts[i + 1] : raw.Length) - start)];
     }
 
     private static byte[] InsertAnchors(byte[] text)
@@ -437,13 +478,16 @@ public sealed partial class MobiContentReader(FormatLimits limits)
     [GeneratedRegex(@"<mbp:pagebreak\b[^>]*>(?:\s*</mbp:pagebreak>)?", RegexOptions.IgnoreCase)]
     private static partial Regex PageBreakPattern();
 
+    [GeneratedRegex(@"<\s*(?:mbp:)?pagebreak[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex RawPageBreakPattern();
+
     [GeneratedRegex(@"<(?!(?:img|br|hr|meta|link|input|col|area|base|wbr|param|source|track|embed)\b)([a-zA-Z][\w:]*)(\s[^<>]*?)?\s*/>")]
     private static partial Regex SelfClosingPattern();
 
     [GeneratedRegex(@"^-?\d+(\.\d+)?(em|pt|px|%)?$")]
     private static partial Regex LengthPattern();
 
-    private sealed record MobiBook(string? Title, IReadOnlyList<byte[]> Parts, List<EpubTocEntry> Toc);
+    private sealed record MobiBook(string? Title, IReadOnlyList<byte[]> Parts, IReadOnlyList<long> Sizes, List<EpubTocEntry> Toc);
 
     private readonly record struct BookKey(string Path, long Length, DateTime LastWrite);
 }

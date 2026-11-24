@@ -32,6 +32,13 @@ public sealed class MobiContentReaderTests : IDisposable
 
         Assert.Equal("A Mobi Book", structure.Title);
         Assert.Equal(["part0001.html", "part0002.html", "part0003.html", "part0004.html"], structure.Spine.Select(s => s.Href));
+        Assert.All(structure.Spine, s => Assert.True(s.Size > 0));
+        Assert.True(structure.Spine[2].Size > structure.Spine[3].Size);
+        var text = Positioned(Book);
+        var breaks = System.Text.RegularExpressions.Regex.Matches(text, "<mbp:pagebreak/>").Select(m => (long)m.Index).ToList();
+        Assert.Equal(
+            [breaks[0], breaks[1] - breaks[0], breaks[2] - breaks[1], Encoding.ASCII.GetByteCount(text) - breaks[2]],
+            structure.Spine.Select(s => s.Size));
         Assert.Equal(["Chapter One", "Chapter Two"], structure.Toc.Select(t => t.Label));
         Assert.Equal("part0003.html", structure.Toc[0].Href.Split('#')[0]);
         Assert.Equal("part0004.html", structure.Toc[1].Href.Split('#')[0]);

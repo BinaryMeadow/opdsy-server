@@ -266,6 +266,7 @@ public sealed class WebLibraryEndpointTests
         using var structure = await JsonAsync(await reader.GetAsync(Path(root), Token));
         var href = structure.RootElement.GetProperty("spine")[0].GetProperty("href").GetString();
         Assert.Equal("OEBPS/chapter1.xhtml", href);
+        Assert.True(structure.RootElement.GetProperty("spine")[0].GetProperty("size").GetInt64() > 0);
         Assert.Equal("Chapter 1", structure.RootElement.GetProperty("toc")[0].GetProperty("label").GetString());
 
         using var chapter = await reader.GetAsync(Path($"{root}/{href}"), Token);
@@ -429,6 +430,11 @@ public sealed class WebLibraryEndpointTests
         using var covered = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders"), Token));
         var cover = covered.RootElement.GetProperty("folders").EnumerateArray().Single().GetProperty("cover").GetString();
         Assert.StartsWith($"/api/library/publications/{ids["Dune"]}/images/", cover, StringComparison.Ordinal);
+        using (var home = await JsonAsync(await session.GetAsync(Path("/api/library/home"), Token)))
+        {
+            var starred = home.RootElement.GetProperty("folders").EnumerateArray().Single(f => f.GetProperty("path").GetString() == "Sci-Fi");
+            Assert.Equal(cover, starred.GetProperty("cover").GetString());
+        }
 
         using var unknown = await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Nope"), Token);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);

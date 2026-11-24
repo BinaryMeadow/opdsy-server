@@ -29,7 +29,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         {
             var favourites = queries.Favourites();
             var favouriteIds = await new KeyedQuerySource(queries.ByFavourited(favourites), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
-            folders.AddRange((await FolderTree.FavouritesAsync(queries, cancellationToken)).Select(f => new WebFavouriteFolder(f.LibraryId, f.Path, f.Name, f.Count)));
+            folders.AddRange(await FavouriteFoldersAsync(cancellationToken));
             if (favouriteIds.Count > 0 || folders.Count > 0)
             {
                 shelves.Add(new WebShelf("favourites", "Favourites", null, await favourites.CountAsync(cancellationToken), await cards.CardsAsync(favouriteIds, cancellationToken)));
@@ -55,6 +55,22 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         }
 
         return new WebHome(shelves, folders);
+    }
+
+    private async Task<List<WebFavouriteFolder>> FavouriteFoldersAsync(CancellationToken cancellationToken)
+    {
+        var favourites = await FolderTree.FavouritesAsync(queries, cancellationToken);
+        var covers = new Dictionary<(int, string), string?>();
+        foreach (var group in favourites.Where(f => f.First is not null).GroupBy(f => f.LibraryId))
+        {
+            var children = group.Select(f => new FolderChild(f.Name, f.Path, f.Count, f.First)).ToList();
+            foreach (var (path, cover) in await FolderCoversAsync(group.Key, children, cancellationToken))
+            {
+                covers[(group.Key, path)] = cover;
+            }
+        }
+
+        return [.. favourites.Select(f => new WebFavouriteFolder(f.LibraryId, f.Path, f.Name, f.Count, f.First is null ? null : covers.GetValueOrDefault((f.LibraryId, f.First))))];
     }
 
     public async Task<List<WebLibrarySummary>> LibrariesAsync(CancellationToken cancellationToken)

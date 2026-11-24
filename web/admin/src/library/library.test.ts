@@ -100,6 +100,36 @@ describe('progression mapping', () => {
     expect(epubPosition({ index: 3, fraction: 1 }, spine).progression).toBe(1);
   });
 
+  it('weights EPUB progression by section size like the app reader', () => {
+    const spine = [
+      { href: 'cover.xhtml', linear: false, size: 5000 },
+      { href: 'a.xhtml', linear: true, size: 1000 },
+      { href: 'b.xhtml', linear: true, size: 1000 },
+      { href: 'c.xhtml', linear: true, size: 8000 },
+    ];
+    const position = epubPosition({ index: 3, fraction: 0.5 }, spine);
+    expect(position.progression).toBe(0.6);
+    const fromApp = { ...stored(position), progression: 0.15 };
+    Reflect.deleteProperty(fromApp, 'locator');
+    expect(epubPoint(fromApp, spine)).toEqual({ index: 2, fraction: 0.5 });
+    expect(epubPoint({ ...fromApp, progression: 0.6 }, spine)).toEqual({ index: 3, fraction: 0.5 });
+    expect(epubPoint({ ...fromApp, progression: 1 }, spine)).toEqual({ index: 3, fraction: 1 });
+    expect(epubPosition({ index: 3, fraction: 1 }, spine).progression).toBe(1);
+  });
+
+  it('never rounds a stored position back into the previous page or section', () => {
+    const device = { id: 'd', name: 'Web' };
+    const comic = toDocument(comicPosition(7, 1, 3), device).progression;
+    expect(Math.floor(comic * 3)).toBe(1);
+    const spine = [
+      { href: 'a.xhtml', linear: true, size: 849686 },
+      { href: 'b.xhtml', linear: true, size: 130592 },
+    ];
+    const start = toDocument(epubPosition({ index: 1, fraction: 0 }, spine), device);
+    expect(start.progression).toBeGreaterThanOrEqual(849686 / 980278);
+    expect(toDocument({ progression: 0.5 }, device).progression).toBe(0.5);
+  });
+
   it('maps audiobook time across tracks', () => {
     const tracks = [
       { href: 't1', start: 0, duration: 100 },
@@ -226,9 +256,15 @@ describe('folder favourites', () => {
 
   it('links a favourite folder to the browse view', () => {
     expect(
-      folderLink({ libraryId: 2, path: 'Comics/Monstress', name: 'Monstress', count: 4 }),
+      folderLink({
+        libraryId: 2,
+        path: 'Comics/Monstress',
+        name: 'Monstress',
+        count: 4,
+        cover: null,
+      }),
     ).toBe('/browse?library=2&folder=Comics%2FMonstress');
-    expect(folderLink({ libraryId: 2, path: '', name: 'Comics', count: 9 })).toBe(
+    expect(folderLink({ libraryId: 2, path: '', name: 'Comics', count: 9, cover: null })).toBe(
       '/browse?library=2',
     );
   });

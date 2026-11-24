@@ -26,7 +26,7 @@ public sealed record WebPage<T>(int Total, int Skip, int Take, IReadOnlyList<T> 
 
 public sealed record WebShelf(string Key, string Title, int? LibraryId, int Total, IReadOnlyList<WebCard> Items);
 
-public sealed record WebFavouriteFolder(int LibraryId, string Path, string Name, int Count);
+public sealed record WebFavouriteFolder(int LibraryId, string Path, string Name, int Count, string? Cover = null);
 
 public sealed record WebHome(IReadOnlyList<WebShelf> Shelves, IReadOnlyList<WebFavouriteFolder> Folders);
 
@@ -93,7 +93,7 @@ public sealed record WebChapter(string Title, double Start);
 
 public sealed record WebAudiobook(double Duration, IReadOnlyList<WebTrack> Tracks, IReadOnlyList<WebChapter> Chapters);
 
-public sealed record WebEpubSpineItem(int Index, string Href, string MediaType, bool Linear);
+public sealed record WebEpubSpineItem(int Index, string Href, string MediaType, bool Linear, long Size);
 
 public sealed record WebEpubTocEntry(string Label, string Href, int Depth);
 

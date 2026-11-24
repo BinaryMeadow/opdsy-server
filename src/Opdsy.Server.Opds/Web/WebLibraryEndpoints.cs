@@ -214,7 +214,7 @@ public static class WebLibraryEndpoints
             file.Id,
             structure.Title,
             structure.Direction,
-            [.. structure.Spine.Select((s, i) => new WebEpubSpineItem(i, s.Href, s.MediaType, s.Linear))],
+            [.. structure.Spine.Select((s, i) => new WebEpubSpineItem(i, s.Href, s.MediaType, s.Linear, s.Size))],
             [.. structure.Toc.Select(t => new WebEpubTocEntry(t.Label, t.Href, t.Depth))]));
     }
 
