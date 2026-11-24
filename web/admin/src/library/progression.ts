@@ -1,3 +1,4 @@
+import { type RandomSource, uuid } from './uuid';
 export interface Locator {
   href: string;
   type?: string;
@@ -31,19 +32,6 @@ function clamp(value: number): number {
     return 0;
   }
   return value >= 1 ? 1 : Math.min(1, Math.ceil(value * 1e6 - 1e-6) / 1e6);
-}
-
-type RandomSource = Pick<Crypto, 'getRandomValues'> & Partial<Pick<Crypto, 'randomUUID'>>;
-
-function uuid(random: RandomSource): string {
-  if (typeof random.randomUUID === 'function') {
-    return random.randomUUID();
-  }
-  const bytes = Array.from(random.getRandomValues(new Uint8Array(16)));
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export function deviceId(

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { createBookmark, createPageBookmark, itemsOf, toDocument } from './model';
+import { describe, expect, it, vi } from 'vitest';
+import { createAnnotation, createBookmark, createPageBookmark, itemsOf, toDocument } from './model';
 
 const anchor = {
   scope: 'urn:isbn:1',
@@ -76,5 +76,19 @@ describe('bookmarks', () => {
     const [item] = itemsOf({ items: [{ ...toDocument(bookmark) }] });
     expect(item?.page).toBe(9);
     expect(item?.kind).toBe('bookmark');
+  });
+});
+
+describe('highlights', () => {
+  it('creates a highlight when the page is served over plain http', () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      const highlight = createAnnotation(anchor, 'yellow');
+      expect(highlight.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

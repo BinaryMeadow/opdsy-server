@@ -1,3 +1,5 @@
+import { uuid } from '../uuid';
+
 export const HIGHLIGHT_COLOURS = ['yellow', 'green', 'blue', 'pink', 'orange'] as const;
 
 export type HighlightColour = (typeof HIGHLIGHT_COLOURS)[number];
@@ -113,7 +115,7 @@ function newAnnotation(
   colour: HighlightColour,
 ): Omit<WebAnnotation, 'cfi' | 'page'> {
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
+  const id = uuid();
   const selector: Json[] = [{ type: 'FragmentSelector', ...anchor.fragment }];
   if (anchor.text !== '') {
     selector.push({ type: 'TextQuoteSelector', exact: anchor.text });
