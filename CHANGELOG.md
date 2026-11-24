@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-24
+
 ### Added
 
 - Favourites are stored on the server for each user. `PUT` and `DELETE /opds/v2/publications/{id}/favourite` add and remove one, and a **Favourites** feed at `/opds/v2/favourites` (and `/opds/v1.2/favourites`) lists them. The root feed links to it for signed-in users.
