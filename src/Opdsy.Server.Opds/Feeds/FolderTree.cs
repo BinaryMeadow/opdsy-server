@@ -4,9 +4,12 @@ namespace Opdsy.Server.Opds.Feeds;
 
 internal sealed record FolderChild(string Name, string Path, int Count, string? First = null);
 
+internal sealed record FolderFavouriteChild(int LibraryId, string Path, string Name, int Count);
+
 internal static class FolderTree
 {
     public const int MaximumPath = 1024;
+    public const int MaximumFavourites = 500;
 
     public static string? Normalise(string? path)
     {
@@ -34,6 +37,29 @@ internal static class FolderTree
 
         var prefix = folder + "/";
         return scoped.Where(f => f.FolderPath == folder || f.FolderPath!.StartsWith(prefix));
+    }
+
+    public static async Task<List<FolderFavouriteChild>> FavouritesAsync(CatalogueQueries queries, CancellationToken cancellationToken)
+    {
+        var userId = queries.Scope.UserId ?? 0;
+        var ids = queries.Scope.LibraryIds;
+        var rows = await queries.Db.FolderFavourites.AsNoTracking()
+            .Where(f => f.UserId == userId && ids.Contains(f.LibraryId))
+            .Select(f => new { f.LibraryId, f.Path, LibraryName = f.Library!.Name })
+            .Take(MaximumFavourites)
+            .ToListAsync(cancellationToken);
+        var result = new List<FolderFavouriteChild>(rows.Count);
+        foreach (var row in rows)
+        {
+            var count = await Within(queries.VisibleFiles(), row.LibraryId, row.Path).Select(f => f.PublicationId).Distinct().CountAsync(cancellationToken);
+            if (count > 0)
+            {
+                var name = row.Path.Length == 0 ? row.LibraryName : row.Path[(row.Path.LastIndexOf('/') + 1)..];
+                result.Add(new FolderFavouriteChild(row.LibraryId, row.Path, name, count));
+            }
+        }
+
+        return [.. result.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Path, StringComparer.Ordinal)];
     }
 
     public static async Task<List<FolderChild>?> ChildrenAsync(CatalogueQueries queries, int libraryId, string folder, CancellationToken cancellationToken)

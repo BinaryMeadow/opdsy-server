@@ -9,8 +9,11 @@ const URN = 'urn:uuid:';
 
 type Json = Record<string, unknown>;
 
+export type AnnotationKind = 'highlight' | 'bookmark';
+
 export interface WebAnnotation {
   id: string;
+  kind: AnnotationKind;
   cfi: string;
   text: string;
   colour: HighlightColour;
@@ -47,7 +50,7 @@ function selectorText(target: Json, type: string, key: string): string | null {
 }
 
 function fromDocument(document: unknown): WebAnnotation | null {
-  if (!isObject(document) || !isObject(document.target) || document.motivation === 'bookmarking') {
+  if (!isObject(document) || !isObject(document.target)) {
     return null;
   }
   const id = text(document.id);
@@ -59,6 +62,7 @@ function fromDocument(document: unknown): WebAnnotation | null {
   const body = isObject(document.body) ? document.body : {};
   return {
     id: id.slice(URN.length),
+    kind: document.motivation === 'bookmarking' ? 'bookmark' : 'highlight',
     cfi,
     text: selectorText(document.target, 'TextQuoteSelector', 'exact') ?? '',
     colour: isColour(body.color) ? body.color : 'yellow',
@@ -77,28 +81,26 @@ export interface NewHighlight {
   progression: number;
 }
 
-export function createAnnotation(highlight: NewHighlight, colour: HighlightColour): WebAnnotation {
+function newAnnotation(kind: AnnotationKind, anchor: NewHighlight, colour: HighlightColour) {
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
+  const selector: Json[] = [{ type: 'FragmentSelector', conformsTo: EPUB_CFI, value: anchor.cfi }];
+  if (anchor.text !== '') {
+    selector.push({ type: 'TextQuoteSelector', exact: anchor.text });
+  }
+  selector.push({ type: 'ProgressionSelector', value: anchor.progression });
   const document: Json = {
     '@context': CONTEXT,
     id: `${URN}${id}`,
     type: 'Annotation',
     created: now,
-    target: {
-      source: highlight.source,
-      scope: highlight.scope,
-      selector: [
-        { type: 'FragmentSelector', conformsTo: EPUB_CFI, value: highlight.cfi },
-        { type: 'TextQuoteSelector', exact: highlight.text },
-        { type: 'ProgressionSelector', value: highlight.progression },
-      ],
-    },
+    target: { source: anchor.source, scope: anchor.scope, selector },
   };
   return {
     id,
-    cfi: highlight.cfi,
-    text: highlight.text,
+    kind,
+    cfi: anchor.cfi,
+    text: anchor.text,
     colour,
     note: '',
     created: now,
@@ -107,7 +109,18 @@ export function createAnnotation(highlight: NewHighlight, colour: HighlightColou
   };
 }
 
+export function createAnnotation(highlight: NewHighlight, colour: HighlightColour): WebAnnotation {
+  return newAnnotation('highlight', highlight, colour);
+}
+
+export function createBookmark(anchor: NewHighlight): WebAnnotation {
+  return newAnnotation('bookmark', anchor, 'yellow');
+}
+
 export function toDocument(annotation: WebAnnotation): Json {
+  if (annotation.kind === 'bookmark') {
+    return { ...annotation.document, motivation: 'bookmarking', modified: annotation.modified };
+  }
   const body = isObject(annotation.document.body) ? annotation.document.body : {};
   const note = annotation.note.trim();
   return {

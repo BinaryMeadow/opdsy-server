@@ -34,6 +34,53 @@ internal static class FavouriteHandlers
         return TypedResults.NoContent();
     }
 
+    public static async Task<IResult> PutFolderAsync(int library, string? path, CatalogueQueries queries, TimeProvider time, CancellationToken cancellationToken)
+    {
+        if (queries.Scope.UserId is not { } userId)
+        {
+            return TypedResults.Challenge();
+        }
+
+        if (FolderTree.Normalise(path) is not { } folder)
+        {
+            return Problems.NotFound("The folder does not exist.");
+        }
+
+        if (!await queries.Libraries().AnyAsync(l => l.Id == library, cancellationToken))
+        {
+            return await queries.LibraryExistsAsync(library, cancellationToken)
+                ? Problems.Forbidden("You do not have access to this library.")
+                : Problems.NotFound("The library does not exist.");
+        }
+
+        if (await FolderTree.ChildrenAsync(queries, library, folder, cancellationToken) is null)
+        {
+            return Problems.NotFound("The folder does not exist.");
+        }
+
+        var added = time.GetUtcNow().UtcTicks;
+        await queries.Db.Database.ExecuteSqlAsync(
+            $"INSERT INTO FolderFavourites (UserId, LibraryId, Path, AddedAt) VALUES ({userId}, {library}, {folder}, {added}) ON CONFLICT (UserId, LibraryId, Path) DO NOTHING",
+            cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    public static async Task<IResult> DeleteFolderAsync(int library, string? path, CatalogueQueries queries, CancellationToken cancellationToken)
+    {
+        if (queries.Scope.UserId is not { } userId)
+        {
+            return TypedResults.Challenge();
+        }
+
+        if (FolderTree.Normalise(path) is not { } folder)
+        {
+            return Problems.NotFound("The folder does not exist.");
+        }
+
+        await queries.Db.FolderFavourites.Where(f => f.UserId == userId && f.LibraryId == library && f.Path == folder).ExecuteDeleteAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+
     private static async Task<FavouriteTarget> ResolveAsync(int id, CatalogueQueries queries, CancellationToken cancellationToken)
     {
         if (queries.Scope.UserId is not { } userId)

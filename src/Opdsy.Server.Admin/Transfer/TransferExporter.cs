@@ -21,6 +21,7 @@ public sealed class TransferExporter(OpdsyDbContext db, UserTransfer users, Meta
         {
             Favourites = await FavouritesAsync(locator, cancellationToken),
             Annotations = await TransferAnnotations.ExportAsync(db, locator, cancellationToken),
+            FolderFavourites = await FolderFavouritesAsync(cancellationToken),
         };
     }
 
@@ -84,6 +85,11 @@ public sealed class TransferExporter(OpdsyDbContext db, UserTransfer users, Meta
             .Where(f => f.Key is not null)
             .Select(f => new TransferFavourite(f.Row.UserName, f.Key!.Library, f.Key.Path, f.Row.AddedAt))];
     }
+
+    private async Task<IReadOnlyList<TransferFolderFavourite>> FolderFavouritesAsync(CancellationToken cancellationToken) =>
+        await db.FolderFavourites.AsNoTracking().OrderBy(f => f.UserId).ThenBy(f => f.LibraryId).ThenBy(f => f.Path)
+            .Select(f => new TransferFolderFavourite(f.User!.UserName, f.Library!.Name, f.Path, f.AddedAt))
+            .ToListAsync(cancellationToken);
 
     private async Task<IReadOnlyList<TransferProgress>> ProgressAsync(PublicationLocator locator, int? userId, CancellationToken cancellationToken)
     {

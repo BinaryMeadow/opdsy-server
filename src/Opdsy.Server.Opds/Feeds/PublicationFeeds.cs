@@ -104,10 +104,19 @@ internal sealed class PublicationFeeds(CatalogueQueries queries, IOptions<OpdsOp
             ? Task.FromResult<IResult>(TypedResults.Challenge())
             : ListAsync(context, new FeedDefinition(ContinueReadingTitle, queries.InProgress(), FeedSort.LastRead, FeedDefinition.ReadingSorts) { StatusFacet = false, UsesProgress = true }, cancellationToken);
 
-    public Task<IResult> FavouritesAsync(HttpContext context, CancellationToken cancellationToken) =>
-        queries.Scope.UserId is null
-            ? Task.FromResult<IResult>(TypedResults.Challenge())
-            : ListAsync(context, new FeedDefinition(FavouritesTitle, queries.Favourites(), FeedSort.Title, FeedDefinition.BrowseSorts) { UsesProgress = true }, cancellationToken);
+    public async Task<IResult> FavouritesAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        if (queries.Scope.UserId is null)
+        {
+            return TypedResults.Challenge();
+        }
+
+        var urls = new OpdsUrls(context.Request);
+        var folders = (await FolderTree.FavouritesAsync(queries, cancellationToken))
+            .Select(f => FeedComposer.Navigation(urls.LibraryFolder(f.LibraryId, f.Path), f.Name, f.Count))
+            .ToList();
+        return await ListAsync(context, new FeedDefinition(FavouritesTitle, queries.Favourites(), FeedSort.Title, FeedDefinition.BrowseSorts) { UsesProgress = true }, cancellationToken, navigation: folders);
+    }
 
     public Task<IResult> SearchAsync(HttpContext context, CancellationToken cancellationToken) =>
         ListAsync(context, new FeedDefinition("Search results", queries.Visible(), FeedSort.Relevance, FeedDefinition.SearchSorts), cancellationToken, search: true);

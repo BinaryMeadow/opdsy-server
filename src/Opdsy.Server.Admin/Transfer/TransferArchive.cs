@@ -19,8 +19,9 @@ public static class TransferArchive
     public const string ProgressEntry = "progress.json";
     public const string FavouritesEntry = "favourites.json";
     public const string AnnotationsEntry = "annotations.json";
+    public const string FolderFavouritesEntry = "folder-favourites.json";
 
-    private static readonly string[] EntryNames = [ManifestEntry, ConfigurationEntry, UsersEntry, MetadataEntry, ProgressEntry, FavouritesEntry, AnnotationsEntry];
+    private static readonly string[] EntryNames = [ManifestEntry, ConfigurationEntry, UsersEntry, MetadataEntry, ProgressEntry, FavouritesEntry, AnnotationsEntry, FolderFavouritesEntry];
 
     public static void Write(Stream destination, TransferContents contents)
     {
@@ -34,6 +35,7 @@ public static class TransferArchive
         WriteEntry(zip, ProgressEntry, contents.Progress, TransferJsonContext.Default.IReadOnlyListTransferProgress);
         WriteEntry(zip, FavouritesEntry, contents.Favourites, TransferJsonContext.Default.IReadOnlyListTransferFavourite);
         WriteEntry(zip, AnnotationsEntry, contents.Annotations, TransferJsonContext.Default.IReadOnlyListTransferAnnotation);
+        WriteEntry(zip, FolderFavouritesEntry, contents.FolderFavourites, TransferJsonContext.Default.IReadOnlyListTransferFolderFavourite);
     }
 
     public static TransferContents Read(Stream source)
@@ -76,6 +78,9 @@ public static class TransferArchive
                     : [],
                 Annotations = entries.ContainsKey(AnnotationsEntry)
                     ? ReadEntry(entries, AnnotationsEntry, TransferJsonContext.Default.IReadOnlyListTransferAnnotation, ref total)
+                    : [],
+                FolderFavourites = entries.ContainsKey(FolderFavouritesEntry)
+                    ? ReadEntry(entries, FolderFavouritesEntry, TransferJsonContext.Default.IReadOnlyListTransferFolderFavourite, ref total)
                     : [],
             };
         }

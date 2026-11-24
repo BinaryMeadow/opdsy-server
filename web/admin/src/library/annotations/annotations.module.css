@@ -101,6 +101,19 @@
   white-space: pre-wrap;
 }
 
+.bookmark {
+  --swatch: var(--color-accent);
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: var(--font-heading-weight);
+}
+
 .chapter {
   color: var(--color-text-muted);
   font-size: 13px;

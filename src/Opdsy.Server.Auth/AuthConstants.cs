@@ -59,6 +59,7 @@ public static class AuditEventTypes
     public const string UploadAccepted = "upload.accepted";
     public const string UploadRejected = "upload.rejected";
     public const string DuplicateDeleted = "duplicate.deleted";
+    public const string DuplicateAuthorsMerged = "duplicate.authors-merged";
     public const string MissingFilesCleared = "files.missing-cleared";
     public const string BackupCreated = "backup.created";
     public const string BackupDeleted = "backup.deleted";

@@ -25,6 +25,7 @@ export interface WebCard {
   cover: string | null;
   progress: WebProgress | null;
   unavailable: boolean;
+  favourite?: boolean;
 }
 
 export interface WebPage<T> {
@@ -42,6 +43,18 @@ export interface WebShelf {
   items: WebCard[];
 }
 
+export interface WebFavouriteFolder {
+  libraryId: number;
+  path: string;
+  name: string;
+  count: number;
+}
+
+export interface WebHome {
+  shelves: WebShelf[];
+  folders: WebFavouriteFolder[];
+}
+
 export interface WebLibrarySummary {
   id: number;
   name: string;
@@ -55,12 +68,14 @@ export interface WebFolder {
   path: string;
   count: number;
   cover: string | null;
+  favourite?: boolean;
 }
 
 export interface WebFolders {
   libraryId: number;
   path: string;
   folders: WebFolder[];
+  favourite?: boolean | null;
 }
 
 export interface WebFacetValue {

@@ -64,7 +64,8 @@ public sealed partial class CatalogueVersion
         foreach (Match match in WrittenTable().Matches(SeenMarker().Replace(commandText, string.Empty)))
         {
             var table = match.Groups["table"].Value;
-            if (string.Equals(table, "ReadingProgress", StringComparison.OrdinalIgnoreCase) || string.Equals(table, "Favourites", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(table, "ReadingProgress", StringComparison.OrdinalIgnoreCase) || string.Equals(table, "Favourites", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(table, "FolderFavourites", StringComparison.OrdinalIgnoreCase))
             {
                 flags |= ProgressFlag;
             }

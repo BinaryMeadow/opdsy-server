@@ -176,11 +176,21 @@ export function AnnotationList({ annotations, onChoose, onClose }: ListProps): R
             <li key={annotation.id}>
               <button
                 type="button"
-                className={cx(styles.tocItem, css.item, SWATCHES[annotation.colour])}
+                className={cx(
+                  styles.tocItem,
+                  css.item,
+                  annotation.kind === 'bookmark' ? css.bookmark : SWATCHES[annotation.colour],
+                )}
                 onClick={() => {
                   onChoose(annotation);
                 }}
               >
+                {annotation.kind === 'bookmark' ? (
+                  <span className={css.kind}>
+                    <Icon name="bookmark" size={14} />
+                    {t('library.reader.bookmark')}
+                  </span>
+                ) : null}
                 <span className={css.excerpt}>{annotation.text}</span>
                 {annotation.note === '' ? null : (
                   <span className={css.itemNote}>{annotation.note}</span>

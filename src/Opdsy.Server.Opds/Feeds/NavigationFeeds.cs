@@ -28,7 +28,8 @@ internal sealed class NavigationFeeds(CatalogueQueries queries, IOptions<OpdsOpt
         };
         if (queries.Scope.UserId is not null)
         {
-            navigation.Add(FeedComposer.Navigation(urls.Favourites(), PublicationFeeds.FavouritesTitle, await queries.Favourites().CountAsync(cancellationToken)));
+            var favourites = await queries.Favourites().CountAsync(cancellationToken) + (await FolderTree.FavouritesAsync(queries, cancellationToken)).Count;
+            navigation.Add(FeedComposer.Navigation(urls.Favourites(), PublicationFeeds.FavouritesTitle, favourites));
         }
 
         var feed = new OpdsFeed

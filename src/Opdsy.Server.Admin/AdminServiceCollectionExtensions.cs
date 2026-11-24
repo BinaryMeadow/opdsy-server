@@ -62,6 +62,7 @@ public static class AdminServiceCollectionExtensions
         services.AddOptions<UploadOptions>().BindConfiguration(UploadOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.TryAddScoped<UploadService>();
         services.TryAddScoped<DuplicateService>();
+        services.TryAddScoped<AuthorDuplicateService>();
         AddOnlineMetadata(services);
         return services;
     }

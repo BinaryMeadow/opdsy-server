@@ -16,7 +16,22 @@ internal sealed class WebLibraryCards(CatalogueQueries queries)
     {
         var publications = await queries.LoadAsync(ids, cancellationToken);
         var progress = await ProgressAsync(ids, cancellationToken);
-        return [.. publications.Select(p => Card(p, progress.GetValueOrDefault(p.Id)))];
+        var favourites = await FavouritesAsync(ids, cancellationToken);
+        return [.. publications.Select(p => Card(p, progress.GetValueOrDefault(p.Id)) with { Favourite = favourites.Contains(p.Id) })];
+    }
+
+    public async Task<HashSet<int>> FavouritesAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)
+    {
+        if (queries.Scope.UserId is not { } userId || ids.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await queries.Db.Favourites.AsNoTracking()
+            .Where(f => f.UserId == userId && ids.Contains(f.PublicationId))
+            .Select(f => f.PublicationId)
+            .ToListAsync(cancellationToken);
+        return [.. rows];
     }
 
     public async Task<Dictionary<int, WebProgress>> ProgressAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)

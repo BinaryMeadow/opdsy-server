@@ -24,6 +24,7 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<ReadingProgress> ReadingProgress => Set<ReadingProgress>();
     public DbSet<Favourite> Favourites => Set<Favourite>();
+    public DbSet<FolderFavourite> FolderFavourites => Set<FolderFavourite>();
     public DbSet<Annotation> Annotations => Set<Annotation>();
     public DbSet<PageIndex> PageIndexes => Set<PageIndex>();
     public DbSet<PageEntry> PageEntries => Set<PageEntry>();
@@ -259,6 +260,16 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
             e.HasIndex(x => x.PublicationId);
             e.HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Publication).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FolderFavourite>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.LibraryId, x.Path });
+            e.Property(x => x.Path).HasMaxLength(1024);
+            e.Property(x => x.AddedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.HasIndex(x => x.LibraryId);
+            e.HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Library).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Annotation>(e =>

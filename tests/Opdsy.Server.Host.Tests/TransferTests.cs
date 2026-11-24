@@ -46,6 +46,8 @@ public sealed class TransferTests
             using var laterFavourite = await reader.PutAsync(new Uri($"/opds/v2/publications/{Id(later)}/favourite", UriKind.Relative), null, Token);
             Assert.Equal(HttpStatusCode.NoContent, favourite.StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, laterFavourite.StatusCode);
+            using var folderFavourite = await reader.PutAsync(new Uri($"/opds/v2/favourites/folders/{Id(libraryId)}/", UriKind.Relative), null, Token);
+            Assert.Equal(HttpStatusCode.NoContent, folderFavourite.StatusCode);
             using var annotation = await PutAnnotationAsync(reader, existing);
             Assert.Equal(HttpStatusCode.Created, annotation.StatusCode);
             await EditTitleAsync(admin, existing, "Edited title");
@@ -75,7 +77,7 @@ public sealed class TransferTests
         }
 
         var text = ArchiveText(archive);
-        Assert.Equal(["annotations.json", "configuration.json", "favourites.json", "manifest.json", "metadata.json", "progress.json", "users.json"], text.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["annotations.json", "configuration.json", "favourites.json", "folder-favourites.json", "manifest.json", "metadata.json", "progress.json", "users.json"], text.Keys.Order(StringComparer.Ordinal));
         Assert.DoesNotContain(ReaderPassword, string.Concat(text.Values), StringComparison.Ordinal);
         Assert.DoesNotContain(AdminPassword, string.Concat(text.Values), StringComparison.Ordinal);
         Assert.DoesNotContain(appPassword, string.Concat(text.Values), StringComparison.Ordinal);
@@ -93,7 +95,7 @@ public sealed class TransferTests
         Assert.Equal(["admin"], summaryBody.RootElement.GetProperty("usersSkipped").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(1, summaryBody.RootElement.GetProperty("metadataImported").GetInt32());
         Assert.Equal(1, summaryBody.RootElement.GetProperty("progressImported").GetInt32());
-        Assert.Equal(1, summaryBody.RootElement.GetProperty("favouritesImported").GetInt32());
+        Assert.Equal(2, summaryBody.RootElement.GetProperty("favouritesImported").GetInt32());
         Assert.Equal(1, summaryBody.RootElement.GetProperty("annotationsImported").GetInt32());
         Assert.Equal(2, summaryBody.RootElement.GetProperty("pending").GetInt32());
 
@@ -112,6 +114,12 @@ public sealed class TransferTests
         Assert.Equal(0.5, positionBody.RootElement.GetProperty("progression").GetDouble());
         Assert.True(targetAccessBody.RootElement.GetProperty("restricted").GetBoolean());
         Assert.Equal(["Edited title"], await FavouriteTitlesAsync(targetReader));
+        using (var favourites = JsonDocument.Parse(await targetReader.GetStringAsync(new Uri("/opds/v2/favourites", UriKind.Relative), Token)))
+        {
+            var folder = Assert.Single(favourites.RootElement.GetProperty("navigation").EnumerateArray());
+            Assert.EndsWith($"/opds/v2/libraries/{Id(targetLibrary)}/folders", folder.GetProperty("href").GetString(), StringComparison.Ordinal);
+        }
+
         using var annotations = JsonDocument.Parse(await targetReader.GetStringAsync(new Uri("/opds/v2/annotations", UriKind.Relative), Token));
         var imported = Assert.Single(annotations.RootElement.GetProperty("first").GetProperty("items").EnumerateArray());
         Assert.Equal("Moved", imported.GetProperty("body").GetProperty("value").GetString());
@@ -173,6 +181,7 @@ public sealed class TransferTests
             Zip(Replaced("progress.json", """[{"userName":"reader","library":"Books","path":"../../etc/passwd","document":null,"page":null,"progression":0.5,"isFinished":false,"modified":"2026-01-01T00:00:00Z"}]""")),
             Zip(Replaced("progress.json", """[{"userName":"reader","library":"Books","path":"existing.epub","document":null,"page":null,"progression":7,"isFinished":false,"modified":"2026-01-01T00:00:00Z"}]""")),
             Zip(Valid().Append(("favourites.json", """[{"userName":"reader","library":"Books","path":"../secret.epub","addedAt":"2026-01-01T00:00:00Z"}]"""))),
+            Zip(Valid().Append(("folder-favourites.json", """[{"userName":"reader","library":"Books","path":"../secret","addedAt":"2026-01-01T00:00:00Z"}]"""))),
             Zip(Replaced("configuration.json", """{"libraries":[],"settings":[{"key":"secret.thing","value":"x"}]}""")),
             Zip(Replaced("metadata.json", """[{"library":"Books","path":"existing.epub","override":null,"history":[{"kind":"exploded","override":null,"editedBy":null,"editedAt":"2026-01-01T00:00:00Z"}]}]""")),
         };

@@ -224,6 +224,8 @@ export function EpubReader(props: EpubReaderProps): ReactNode {
             setTocOpen(!tocOpen);
           }}
           notesOpen={notes.listOpen}
+          bookmarked={notes.bookmarked}
+          onToggleBookmark={notes.toggleBookmark}
           onToggleNotes={() => {
             notes.setListOpen(!notes.listOpen);
           }}

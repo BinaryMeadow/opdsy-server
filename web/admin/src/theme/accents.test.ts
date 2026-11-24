@@ -43,6 +43,12 @@ describe('accent presets', () => {
     expect(declaration(selector, '--color-on-accent')?.toUpperCase()).toBe(preset.foreground);
   });
 
+  it.each(ACCENT_PRESETS)('$id has a chip that carries a white glyph', (preset) => {
+    const chip = declaration(`[data-accent='${preset.id}']`, '--color-accent-chip');
+    expect(chip).toBeDefined();
+    expect(contrastRatio(chip ?? '', '#FFFFFF')).toBeGreaterThanOrEqual(3);
+  });
+
   it.each(ACCENT_PRESETS)('$id has a light theme variant readable on light surfaces', (preset) => {
     const selector = `[data-theme='light'][data-accent='${preset.id}']`;
     const colour = declaration(selector, '--color-accent');

@@ -16,12 +16,12 @@ import type {
   WebFacets,
   WebFacetValue,
   WebFolders,
+  WebHome,
   WebLibrarySummary,
   WebListing,
   WebPage,
   WebPages,
   WebPublicationDetail,
-  WebShelf,
 } from './types';
 
 const ROOT = '/api/library';
@@ -54,10 +54,32 @@ export function useFolders(
   });
 }
 
-export function useHome(): UseQueryResult<{ shelves: WebShelf[] }> {
+export function useHome(): UseQueryResult<WebHome> {
   return useQuery({
     queryKey: ['library', 'home'],
-    queryFn: () => api.get<{ shelves: WebShelf[] }>(`${ROOT}/home`),
+    queryFn: () => api.get<WebHome>(`${ROOT}/home`),
+  });
+}
+
+export function folderFavouritePath(libraryId: number, path: string): string {
+  const segments = path
+    .split('/')
+    .filter((segment) => segment !== '')
+    .map((segment) => encodeURIComponent(segment));
+  return `${ROOT}/favourites/folders/${String(libraryId)}/${segments.join('/')}`;
+}
+
+export function useFolderFavourite(
+  libraryId: number,
+  path: string,
+): UseMutationResult<unknown, Error, boolean> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (favourite: boolean) =>
+      favourite
+        ? api.put(folderFavouritePath(libraryId, path))
+        : api.delete(folderFavouritePath(libraryId, path)),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['library'] }),
   });
 }
 

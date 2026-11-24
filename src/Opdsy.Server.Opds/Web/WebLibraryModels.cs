@@ -19,13 +19,16 @@ public sealed record WebCard(
     string? Language,
     string? Cover,
     WebProgress? Progress,
-    bool Unavailable);
+    bool Unavailable,
+    bool Favourite = false);
 
 public sealed record WebPage<T>(int Total, int Skip, int Take, IReadOnlyList<T> Items);
 
 public sealed record WebShelf(string Key, string Title, int? LibraryId, int Total, IReadOnlyList<WebCard> Items);
 
-public sealed record WebHome(IReadOnlyList<WebShelf> Shelves);
+public sealed record WebFavouriteFolder(int LibraryId, string Path, string Name, int Count);
+
+public sealed record WebHome(IReadOnlyList<WebShelf> Shelves, IReadOnlyList<WebFavouriteFolder> Folders);
 
 public sealed record WebLibrarySummary(
     int Id,
@@ -34,9 +37,9 @@ public sealed record WebLibrarySummary(
     [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.LibraryKind>))] Opdsy.Server.Data.Entities.LibraryKind Kind,
     [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Opdsy.Server.Data.Entities.OrganisationMode>))] Opdsy.Server.Data.Entities.OrganisationMode Organisation = Opdsy.Server.Data.Entities.OrganisationMode.Filesystem);
 
-public sealed record WebFolder(string Name, string Path, int Count, string? Cover = null);
+public sealed record WebFolder(string Name, string Path, int Count, string? Cover = null, bool Favourite = false);
 
-public sealed record WebFolders(int LibraryId, string Path, IReadOnlyList<WebFolder> Folders);
+public sealed record WebFolders(int LibraryId, string Path, IReadOnlyList<WebFolder> Folders, bool? Favourite = null);
 
 public sealed record WebFacetValue(string Value, string Label, int Count);
 

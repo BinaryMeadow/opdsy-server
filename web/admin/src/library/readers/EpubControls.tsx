@@ -12,11 +12,13 @@ interface EpubControlsProps {
   fontSize: number;
   tocOpen: boolean;
   notesOpen: boolean;
+  bookmarked: boolean;
   speechOpen: boolean;
   onTheme: (theme: EpubTheme) => void;
   onFontSize: (size: number) => void;
   onToggleToc: () => void;
   onToggleNotes: () => void;
+  onToggleBookmark: () => void;
   onToggleSpeech: () => void;
 }
 
@@ -32,11 +34,13 @@ export function EpubControls({
   fontSize,
   tocOpen,
   notesOpen,
+  bookmarked,
   speechOpen,
   onTheme,
   onFontSize,
   onToggleToc,
   onToggleNotes,
+  onToggleBookmark,
   onToggleSpeech,
 }: EpubControlsProps): ReactNode {
   const { t } = useTranslation();
@@ -59,6 +63,12 @@ export function EpubControls({
         label={t('library.reader.annotations')}
         pressed={notesOpen}
         onClick={onToggleNotes}
+      />
+      <ReaderButton
+        icon="bookmark"
+        label={bookmarked ? t('library.reader.removeBookmark') : t('library.reader.addBookmark')}
+        pressed={bookmarked}
+        onClick={onToggleBookmark}
       />
       {speechSupported() ? (
         <ReaderButton

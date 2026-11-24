@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -150,16 +151,34 @@ public sealed partial class DuplicateService(
                 p.Title,
                 Author = p.Contributors.Where(c => c.Role == ContributorRoles.Author).OrderBy(c => c.Position).Select(c => c.Contributor!.Name).FirstOrDefault(),
                 Hashes = p.Files.Where(f => !f.IsMissing).Select(f => f.ContentHash).ToList(),
+                Folder = p.Files.Where(f => !f.IsMissing).OrderBy(f => f.LibraryId).ThenBy(f => f.RelativePath).Select(f => new { f.LibraryId, f.RelativePath }).FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
         return [.. rows
-            .Select(r => new { Row = r, Key = Normalise(r.Title) + "|" + Normalise(r.Author), Files = string.Join(',', r.Hashes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) })
+            .Select(r => new { Row = r, Key = LikelyKey(r.Title, r.Author, r.Folder?.LibraryId, r.Folder?.RelativePath), Files = string.Join(',', r.Hashes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) })
             .Where(r => r.Key.Length > 1 && !r.Key.StartsWith('|'))
             .GroupBy(r => r.Key, StringComparer.Ordinal)
             .Where(g => g.Count() > 1 && g.Select(r => r.Files).Distinct(StringComparer.Ordinal).Count() > 1)
             .Select(g => new LikelyGroup(g.Key, g.First().Row.Title, g.First().Row.Author, [.. g.Select(r => r.Row.Id).Order()]))
             .OrderBy(g => g.Key, StringComparer.Ordinal)];
     }
+
+    internal static string LikelyKey(string? title, string? author, int? libraryId, string? relativePath)
+    {
+        var key = Normalise(title) + "|" + Normalise(author);
+        if (!IsIssueNumber(title) || libraryId is null)
+        {
+            return key;
+        }
+
+        var slash = relativePath?.LastIndexOf('/') ?? -1;
+        return $"{key}|{libraryId}:{(slash < 0 ? "" : relativePath![..slash])}";
+    }
+
+    internal static bool IsIssueNumber(string? title) => IssueNumber().IsMatch(Normalise(title));
+
+    [GeneratedRegex(@"^((issue|vol|volume|book|chapter|ch|part|no|number|tome|episode|ep|t)\s?)?\d+$", RegexOptions.CultureInvariant)]
+    private static partial Regex IssueNumber();
 
     private async Task<bool> HasDuplicateOnDiskAsync(LibraryFile file, CancellationToken cancellationToken)
     {

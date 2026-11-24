@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { folderFavouritePath } from './api';
+import { folderLink } from './pages/HomePage';
 import {
   audioPoint,
   audioPosition,
@@ -211,5 +213,23 @@ describe('comic navigation', () => {
     expect(swipeMove(-80, 5, true)).toBe('previous');
     expect(swipeMove(-20, 0, false)).toBeNull();
     expect(swipeMove(-80, 90, false)).toBeNull();
+  });
+});
+
+describe('folder favourites', () => {
+  it('encodes each folder segment in the favourite path', () => {
+    expect(folderFavouritePath(3, 'Comics/Non fiction & more')).toBe(
+      '/api/library/favourites/folders/3/Comics/Non%20fiction%20%26%20more',
+    );
+    expect(folderFavouritePath(3, '')).toBe('/api/library/favourites/folders/3/');
+  });
+
+  it('links a favourite folder to the browse view', () => {
+    expect(
+      folderLink({ libraryId: 2, path: 'Comics/Monstress', name: 'Monstress', count: 4 }),
+    ).toBe('/browse?library=2&folder=Comics%2FMonstress');
+    expect(folderLink({ libraryId: 2, path: '', name: 'Comics', count: 9 })).toBe(
+      '/browse?library=2',
+    );
   });
 });

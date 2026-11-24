@@ -11,6 +11,10 @@ internal static class DuplicateEndpoints
     public static void Map(RouteGroupBuilder admin)
     {
         admin.MapGet("/duplicates", ListAsync);
+        admin.MapGet("/duplicates/authors", async (int? skip, int? take, AuthorDuplicateService service, CancellationToken ct) =>
+            TypedResults.Ok(await service.ListAsync(skip ?? 0, take ?? 50, ct)));
+        admin.MapPost("/duplicates/authors/merge", async (AuthorMergeRequest? request, HttpContext context, AuthorDuplicateService service, CancellationToken ct) =>
+            CollectionEndpoints.ToResult(await service.MergeAsync(request, AuditActor.From(context), ct)));
         admin.MapDelete("/duplicates/files/{fileId:int}", async (int fileId, HttpContext context, DuplicateService service, CancellationToken ct) =>
         {
             var result = await service.DeleteAsync(fileId, AuditActor.From(context), ct);

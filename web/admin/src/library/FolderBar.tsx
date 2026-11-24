@@ -2,10 +2,14 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { ErrorMessage } from '../components/Feedback';
 import { formatNumber } from '../components/format';
 import { Icon } from '../components/Icon';
-import { useFolders, useWebLibraries } from './api';
+import ui from '../styles/ui.module.css';
+import { useFolderFavourite, useFolders, useWebLibraries } from './api';
 import styles from './browse.module.css';
+import book from './book.module.css';
+import { FavouriteBadge, KindBadge } from './Cards';
 import lib from './library.module.css';
 import type { BrowseState } from './query';
 import { activeFilters, browseParams } from './query';
@@ -68,6 +72,7 @@ function FolderList({ state, folders }: ListProps): ReactNode {
             >
               <Icon name="folder" size={18} />
               <span className={styles.folderName}>{folder.name}</span>
+              {folder.favourite === true ? <FavouriteBadge small /> : null}
               <span className={lib.count}>{formatNumber(folder.count)}</span>
             </Link>
           </li>
@@ -88,9 +93,38 @@ function FolderList({ state, folders }: ListProps): ReactNode {
   );
 }
 
+interface FavouriteFolderProps {
+  libraryId: number;
+  path: string;
+  favourite: boolean;
+}
+
+function FavouriteFolderButton({ libraryId, path, favourite }: FavouriteFolderProps): ReactNode {
+  const { t } = useTranslation();
+  const mutation = useFolderFavourite(libraryId, path);
+  return (
+    <>
+      <button
+        type="button"
+        className={ui.button}
+        aria-pressed={favourite}
+        disabled={mutation.isPending}
+        onClick={() => {
+          mutation.mutate(!favourite);
+        }}
+      >
+        <Icon name="heart" size={18} className={favourite ? book.favourited : undefined} />
+        {favourite ? t('library.folders.unfavourite') : t('library.folders.favourite')}
+      </button>
+      {mutation.isError ? <ErrorMessage error={mutation.error} /> : null}
+    </>
+  );
+}
+
 export interface FolderView {
   library: WebLibrarySummary | undefined;
   folders: readonly WebFolder[];
+  favourite: boolean | null;
   enabled: boolean;
   browsing: boolean;
   ready: boolean;
@@ -107,6 +141,7 @@ export function useFolderView(state: BrowseState): FolderView {
   return {
     library,
     folders: folders.data?.folders ?? [],
+    favourite: folders.data?.favourite ?? null,
     enabled,
     browsing,
     ready: state.library === null || libraries.data !== undefined || libraries.isError,
@@ -132,9 +167,8 @@ function FolderCover({ folder }: { folder: WebFolder }): ReactNode {
           }}
         />
       )}
-      <span className={styles.folderBadge} aria-hidden="true">
-        <Icon name="folder" size={16} />
-      </span>
+      <KindBadge kind="folder" />
+      {folder.favourite === true ? <FavouriteBadge /> : null}
     </div>
   );
 }
@@ -164,7 +198,7 @@ function FolderGrid({ state, folders }: ListProps): ReactNode {
 
 export function FolderBar({ state, view }: { state: BrowseState; view: FolderView }): ReactNode {
   const { t } = useTranslation();
-  const { library, folders, enabled, browsing } = view;
+  const { library, folders, enabled, browsing, favourite } = view;
   if (!enabled || library === undefined || (folders.length === 0 && state.folder === null)) {
     return null;
   }
@@ -178,7 +212,16 @@ export function FolderBar({ state, view }: { state: BrowseState; view: FolderVie
   }
   return (
     <nav className={styles.folders} aria-label={t('library.folders.label')}>
-      <Crumbs state={state} root={library.name} />
+      <div className={styles.folderHeader}>
+        <Crumbs state={state} root={library.name} />
+        {favourite === null ? null : (
+          <FavouriteFolderButton
+            libraryId={library.id}
+            path={state.folder ?? ''}
+            favourite={favourite}
+          />
+        )}
+      </div>
       {list}
     </nav>
   );

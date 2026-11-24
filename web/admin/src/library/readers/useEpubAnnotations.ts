@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAnnotations, useDeleteAnnotation, useSaveAnnotation } from '../annotations/api';
 import { cfiSpine, cfiToRange, rangeToCfi } from '../annotations/cfi';
 import type { PaintedHighlight } from '../annotations/highlights';
-import { highlightAt, paintHighlights } from '../annotations/highlights';
+import { caretAt, highlightAt, paintHighlights } from '../annotations/highlights';
 import type { WebAnnotation } from '../annotations/model';
-import { createAnnotation } from '../annotations/model';
+import { createAnnotation, createBookmark } from '../annotations/model';
 import type { Anchored } from './useReaderSelection';
 
 interface Options {
@@ -19,16 +19,74 @@ interface Options {
   open: (index: number) => void;
 }
 
-function scrollToCfi(frame: HTMLIFrameElement | null, cfi: string): boolean {
+const SNIPPET_LENGTH = 80;
+const PROBE_INSET = 24;
+
+function rangeTop(range: Range): number {
+  const rect = range.getBoundingClientRect();
+  if (rect.top !== 0 || rect.height !== 0 || !range.collapsed) {
+    return rect.top;
+  }
+  const node = range.startContainer;
+  const element = node instanceof Element ? node : node.parentElement;
+  return element?.getBoundingClientRect().top ?? 0;
+}
+
+function scrollToCfi(frame: HTMLIFrameElement | null, annotation: WebAnnotation): boolean {
   const doc = frame?.contentDocument ?? null;
-  const location = doc === null ? null : cfiToRange(doc, cfi);
+  const location = doc === null ? null : cfiToRange(doc, annotation.cfi);
   if (doc === null || location === null) {
     return false;
   }
   const scroller = doc.scrollingElement ?? doc.documentElement;
-  const rect = location.range.getBoundingClientRect();
-  scroller.scrollTop += rect.top - scroller.clientHeight / 3;
+  const offset = annotation.kind === 'bookmark' ? 0 : scroller.clientHeight / 3;
+  scroller.scrollTop += rangeTop(location.range) - offset;
   return true;
+}
+
+function visibleCaret(doc: Document): Range | null {
+  const scroller = doc.scrollingElement ?? doc.documentElement;
+  for (let y = PROBE_INSET; y < scroller.clientHeight; y += PROBE_INSET) {
+    const caret = caretAt(doc, PROBE_INSET, y);
+    if (caret !== null && caret.node.nodeType === Node.TEXT_NODE) {
+      const range = doc.createRange();
+      range.setStart(caret.node, caret.offset);
+      range.collapse(true);
+      return range;
+    }
+  }
+  return null;
+}
+
+function snippet(range: Range): string {
+  const text = range.startContainer.textContent ?? '';
+  const words = text.slice(range.startOffset).replace(/\s+/g, ' ').trim();
+  return words.length > SNIPPET_LENGTH ? `${words.slice(0, SNIPPET_LENGTH).trimEnd()}...` : words;
+}
+
+function bookmarkOnScreen(
+  frame: HTMLIFrameElement | null,
+  chapter: number,
+  bookmarks: readonly WebAnnotation[],
+): WebAnnotation | null {
+  const doc = frame?.contentDocument ?? null;
+  if (doc === null) {
+    return null;
+  }
+  const height = (doc.scrollingElement ?? doc.documentElement).clientHeight;
+  return (
+    bookmarks.find((bookmark) => {
+      if (cfiSpine(bookmark.cfi) !== chapter) {
+        return false;
+      }
+      const location = cfiToRange(doc, bookmark.cfi);
+      if (location === null) {
+        return false;
+      }
+      const top = rangeTop(location.range);
+      return top >= -PROBE_INSET && top < height;
+    }) ?? null
+  );
 }
 
 function useHighlightClicks(
@@ -68,6 +126,8 @@ interface EpubAnnotations {
   update: (annotation: WebAnnotation) => void;
   destroy: (annotation: WebAnnotation) => void;
   jump: (annotation: WebAnnotation) => void;
+  bookmarked: boolean;
+  toggleBookmark: () => void;
 }
 
 export function useEpubAnnotations(options: Options): EpubAnnotations {
@@ -78,8 +138,18 @@ export function useEpubAnnotations(options: Options): EpubAnnotations {
   const [editing, setEditing] = useState<WebAnnotation | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const painted = useRef<PaintedHighlight[]>([]);
-  const pending = useRef<string | null>(null);
+  const pending = useRef<WebAnnotation | null>(null);
   const data = list.data;
+  const [bookmark, setBookmark] = useState<WebAnnotation | null>(null);
+  useEffect(() => {
+    const bookmarks = (data ?? []).filter((item) => item.kind === 'bookmark');
+    const request = requestAnimationFrame(() => {
+      setBookmark(bookmarkOnScreen(frame.current, chapter, bookmarks));
+    });
+    return () => {
+      cancelAnimationFrame(request);
+    };
+  }, [frame, loads, chapter, data, progression]);
   useEffect(() => {
     const element = frame.current;
     if (element === null) {
@@ -118,13 +188,34 @@ export function useEpubAnnotations(options: Options): EpubAnnotations {
     },
     [remove],
   );
+  const toggleBookmark = (): void => {
+    if (bookmark !== null) {
+      remove.mutate(bookmark.id);
+      setBookmark(null);
+      return;
+    }
+    const doc = frame.current?.contentDocument ?? null;
+    const range = doc === null ? null : visibleCaret(doc);
+    if (range === null) {
+      return;
+    }
+    const created = createBookmark({
+      scope: identifier,
+      source: href,
+      cfi: rangeToCfi(range, chapter),
+      text: snippet(range),
+      progression,
+    });
+    save.mutate(created);
+    setBookmark(created);
+  };
   const jump = (annotation: WebAnnotation): void => {
     const spine = cfiSpine(annotation.cfi);
     setListOpen(false);
     if (spine === chapter) {
-      scrollToCfi(frame.current, annotation.cfi);
+      scrollToCfi(frame.current, annotation);
     } else if (spine !== null) {
-      pending.current = annotation.cfi;
+      pending.current = annotation;
       open(spine);
     }
   };
@@ -138,5 +229,7 @@ export function useEpubAnnotations(options: Options): EpubAnnotations {
     update,
     destroy,
     jump,
+    bookmarked: bookmark !== null,
+    toggleBookmark,
   };
 }

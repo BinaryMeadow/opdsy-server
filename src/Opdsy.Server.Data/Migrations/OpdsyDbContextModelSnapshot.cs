@@ -234,6 +234,28 @@ namespace Opdsy.Server.Data.Migrations
                     b.ToTable("Favourites");
                 });
 
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.FolderFavourite", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LibraryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Path")
+                        .HasMaxLength(1024)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("AddedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "LibraryId", "Path");
+
+                    b.HasIndex("LibraryId");
+
+                    b.ToTable("FolderFavourites");
+                });
+
             modelBuilder.Entity("Opdsy.Server.Data.Entities.Image", b =>
                 {
                     b.Property<int>("Id")
@@ -983,6 +1005,25 @@ namespace Opdsy.Server.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Publication");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Opdsy.Server.Data.Entities.FolderFavourite", b =>
+                {
+                    b.HasOne("Opdsy.Server.Data.Entities.Library", "Library")
+                        .WithMany()
+                        .HasForeignKey("LibraryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Opdsy.Server.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Library");
 
                     b.Navigation("User");
                 });

@@ -11,16 +11,43 @@ import shelf from './shelf.module.css';
 import type { WebCard } from './types';
 import { useRail } from './useRail';
 
-const KIND_ICONS: Record<string, IconName> = {
-  audiobook: 'kind-audiobooks',
-  comic: 'kind-comics',
-  pdf: 'kind-pdfs',
-  epub: 'kind-books',
+const KIND_BADGES: Record<string, BadgeKind> = {
+  audiobook: 'audiobook',
+  comic: 'comic',
   collection: 'collection',
 };
 
-function kindIcon(kind: string): IconName {
-  return KIND_ICONS[kind] ?? 'kind-books';
+type BadgeKind = 'book' | 'comic' | 'audiobook' | 'folder' | 'collection';
+
+const BADGE_ICONS: Record<BadgeKind, IconName> = {
+  book: 'book',
+  comic: 'comic',
+  audiobook: 'headphones',
+  folder: 'folder',
+  collection: 'collection',
+};
+
+export function KindBadge({ kind }: { kind: string }): ReactNode {
+  const { t } = useTranslation();
+  const badge: BadgeKind = kind === 'folder' ? 'folder' : (KIND_BADGES[kind] ?? 'book');
+  return (
+    <span className={styles.kindBadge} role="img" aria-label={t(`library.badges.${badge}`)}>
+      <Icon name={BADGE_ICONS[badge]} size={16} />
+    </span>
+  );
+}
+
+export function FavouriteBadge({ small = false }: { small?: boolean }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={small ? styles.favouriteChip : styles.favouriteBadge}
+      role="img"
+      aria-label={t('library.badges.favourite')}
+    >
+      <Icon name="heart-filled" size={small ? 13 : 15} />
+    </span>
+  );
 }
 
 export function authorNames(card: Pick<WebCard, 'authors'>): string {
@@ -41,7 +68,6 @@ export function Cover({ card, eager = false }: CoverProps): ReactNode {
       {card.cover === null || failed ? (
         <div className={styles.placeholder} aria-hidden="true">
           <span className={styles.placeholderTitle}>{card.title}</span>
-          <Icon name={kindIcon(card.kind)} size={28} className={styles.placeholderIcon} />
         </div>
       ) : (
         <img
@@ -54,6 +80,8 @@ export function Cover({ card, eager = false }: CoverProps): ReactNode {
           }}
         />
       )}
+      <KindBadge kind={card.kind} />
+      {card.favourite ? <FavouriteBadge /> : null}
       {card.progress?.finished === true ? (
         <span className={styles.badge}>{t('library.progress.finished')}</span>
       ) : null}
@@ -143,6 +171,7 @@ interface ShelfProps {
   to: string;
   total: number;
   cards: readonly WebCard[];
+  children?: ReactNode;
 }
 
 function ShelfArrows({
@@ -182,7 +211,7 @@ function ShelfArrows({
   );
 }
 
-export function Shelf({ title, to, total, cards }: ShelfProps): ReactNode {
+export function Shelf({ title, to, total, cards, children }: ShelfProps): ReactNode {
   const { t } = useTranslation();
   const { ref, ...arrows } = useRail(cards.length);
   return (
@@ -199,11 +228,14 @@ export function Shelf({ title, to, total, cards }: ShelfProps): ReactNode {
           <ShelfArrows {...arrows} />
         </div>
       </div>
-      <div ref={ref} className={styles.rail}>
-        {cards.map((card, index) => (
-          <BookCard key={card.id} card={card} eager={index < 6} />
-        ))}
-      </div>
+      {children}
+      {cards.length > 0 ? (
+        <div ref={ref} className={styles.rail}>
+          {cards.map((card, index) => (
+            <BookCard key={card.id} card={card} eager={index < 6} />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

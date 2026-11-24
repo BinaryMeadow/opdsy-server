@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { DuplicateFile, DuplicateGroup, DuplicateKind } from '../api/duplicates';
 import { useDeleteDuplicate, useDuplicates } from '../api/duplicates';
+import { AuthorDuplicates } from './AuthorDuplicates';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorMessage, QueryState, Status } from '../components/Feedback';
@@ -15,7 +16,9 @@ import { TableWrap } from '../components/TableWrap';
 import { formatLabel } from '../library/formats';
 import styles from '../styles/ui.module.css';
 
-const KINDS: readonly DuplicateKind[] = ['exact', 'likely'];
+type DuplicateTab = DuplicateKind | 'authors';
+
+const KINDS: readonly DuplicateTab[] = ['exact', 'likely', 'authors'];
 const TAKE = 25;
 
 interface GroupProps {
@@ -104,13 +107,7 @@ function Group({ group, onDelete }: GroupProps): ReactNode {
   );
 }
 
-function KindTabs({
-  kind,
-  onChange,
-}: {
-  kind: DuplicateKind;
-  onChange: (k: DuplicateKind) => void;
-}) {
+function KindTabs({ kind, onChange }: { kind: DuplicateTab; onChange: (k: DuplicateTab) => void }) {
   const { t } = useTranslation();
   return (
     <div className={styles.tabs} role="group" aria-label={t('duplicates.kind')}>
@@ -133,10 +130,10 @@ function KindTabs({
 
 export function DuplicatesPage(): ReactNode {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<DuplicateKind>('exact');
+  const [kind, setKind] = useState<DuplicateTab>('exact');
   const [skip, setSkip] = useState(0);
   const [pending, setPending] = useState<DuplicateFile | null>(null);
-  const groups = useDuplicates(kind, skip, TAKE);
+  const groups = useDuplicates(kind === 'authors' ? 'exact' : kind, skip, TAKE, kind !== 'authors');
   const remove = useDeleteDuplicate();
   return (
     <Page icon="duplicate" title={t('duplicates.title')} description={t('duplicates.description')}>
@@ -152,24 +149,28 @@ export function DuplicatesPage(): ReactNode {
         {remove.isError ? <ErrorMessage error={remove.error} /> : null}
         <Status tone="success" message={remove.isSuccess ? t('duplicates.deleted') : null} />
       </div>
-      <QueryState query={groups}>
-        {(page) =>
-          page.items.length === 0 ? (
-            <EmptyState
-              icon="duplicate"
-              title={t('duplicates.emptyTitle')}
-              message={t('duplicates.emptyMessage')}
-            />
-          ) : (
-            <>
-              {page.items.map((group) => (
-                <Group key={group.key} group={group} onDelete={setPending} />
-              ))}
-              <Pager total={page.total} skip={skip} take={TAKE} onChange={setSkip} />
-            </>
-          )
-        }
-      </QueryState>
+      {kind === 'authors' ? (
+        <AuthorDuplicates />
+      ) : (
+        <QueryState query={groups}>
+          {(page) =>
+            page.items.length === 0 ? (
+              <EmptyState
+                icon="duplicate"
+                title={t('duplicates.emptyTitle')}
+                message={t('duplicates.emptyMessage')}
+              />
+            ) : (
+              <>
+                {page.items.map((group) => (
+                  <Group key={group.key} group={group} onDelete={setPending} />
+                ))}
+                <Pager total={page.total} skip={skip} take={TAKE} onChange={setSkip} />
+              </>
+            )
+          }
+        </QueryState>
+      )}
       <ConfirmDialog
         open={pending !== null}
         title={t('duplicates.deleteTitle')}

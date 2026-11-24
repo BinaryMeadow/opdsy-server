@@ -30,6 +30,8 @@ public sealed record TransferProgress(
 
 public sealed record TransferFavourite(string UserName, string Library, string Path, DateTimeOffset AddedAt);
 
+public sealed record TransferFolderFavourite(string UserName, string Library, string Path, DateTimeOffset AddedAt);
+
 public sealed record TransferAnnotation(string UserName, string Library, string Path, string Id, DateTimeOffset Modified, string Document);
 
 public sealed record TransferContents(
@@ -42,6 +44,8 @@ public sealed record TransferContents(
     public IReadOnlyList<TransferFavourite> Favourites { get; init; } = [];
 
     public IReadOnlyList<TransferAnnotation> Annotations { get; init; } = [];
+
+    public IReadOnlyList<TransferFolderFavourite> FolderFavourites { get; init; } = [];
 }
 
 public sealed record PendingTransfer(IReadOnlyList<TransferMetadata> Metadata, IReadOnlyList<TransferProgress> Progress)
@@ -97,6 +101,7 @@ public sealed record UserProgressExport(string UserName, DateTimeOffset Exported
 [JsonSerializable(typeof(IReadOnlyList<TransferProgress>))]
 [JsonSerializable(typeof(IReadOnlyList<TransferFavourite>))]
 [JsonSerializable(typeof(IReadOnlyList<TransferAnnotation>))]
+[JsonSerializable(typeof(IReadOnlyList<TransferFolderFavourite>))]
 [JsonSerializable(typeof(PendingTransfer))]
 [JsonSerializable(typeof(UserProgressExport))]
 internal sealed partial class TransferJsonContext : JsonSerializerContext;

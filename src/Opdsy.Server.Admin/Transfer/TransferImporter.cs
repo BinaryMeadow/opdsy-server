@@ -32,10 +32,12 @@ public sealed partial class TransferImporter(
         var userResult = await users.ImportAsync(contents.Users, cancellationToken);
         await ApplyAccessFlagsAsync(contents.Configuration.Libraries, cancellationToken);
         var outcome = await applier.ApplyAsync(new PendingTransfer(contents.Metadata, contents.Progress) { Favourites = contents.Favourites, Annotations = contents.Annotations }, cancellationToken);
+        var folders = await ImportFolderFavouritesAsync(contents.FolderFavourites, cancellationToken);
         await pending.MergeAsync(outcome.Remaining, cancellationToken);
         var waiting = await pending.CountAsync(cancellationToken);
-        LogImported(userResult.Imported, libraries, settings, outcome.Metadata, outcome.Progress, outcome.Favourites, outcome.Annotations, waiting);
-        return new ImportSummary(userResult.Imported, userResult.Skipped, libraries, settings, outcome.Metadata, outcome.Progress, outcome.Favourites, outcome.Annotations, waiting, warnings);
+        var favourites = outcome.Favourites + folders;
+        LogImported(userResult.Imported, libraries, settings, outcome.Metadata, outcome.Progress, favourites, outcome.Annotations, waiting);
+        return new ImportSummary(userResult.Imported, userResult.Skipped, libraries, settings, outcome.Metadata, outcome.Progress, favourites, outcome.Annotations, waiting, warnings);
     }
 
     private async Task<int> ImportLibrariesAsync(IReadOnlyList<TransferLibrary> libraries, List<string> warnings, CancellationToken cancellationToken)
@@ -60,6 +62,35 @@ public sealed partial class TransferImporter(
             await coordinator.ApplyLibraryChangesAsync(cancellationToken);
         }
 
+        return added;
+    }
+
+    private async Task<int> ImportFolderFavouritesAsync(IReadOnlyList<TransferFolderFavourite> items, CancellationToken cancellationToken)
+    {
+        if (items.Count == 0)
+        {
+            return 0;
+        }
+
+        var userIds = await db.Users.AsNoTracking().Select(u => new { u.Id, u.UserName }).ToListAsync(cancellationToken);
+        var libraryIds = await db.Libraries.AsNoTracking().Select(l => new { l.Id, l.Name }).ToListAsync(cancellationToken);
+        var existing = (await db.FolderFavourites.AsNoTracking().Select(f => new { f.UserId, f.LibraryId, f.Path }).ToListAsync(cancellationToken))
+            .Select(f => (f.UserId, f.LibraryId, f.Path)).ToHashSet();
+        var added = 0;
+        foreach (var item in items)
+        {
+            var user = userIds.FirstOrDefault(u => string.Equals(u.UserName, item.UserName, StringComparison.OrdinalIgnoreCase));
+            var library = libraryIds.FirstOrDefault(l => string.Equals(l.Name, item.Library.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (user is null || library is null || !existing.Add((user.Id, library.Id, item.Path)))
+            {
+                continue;
+            }
+
+            db.FolderFavourites.Add(new FolderFavourite { UserId = user.Id, LibraryId = library.Id, Path = item.Path, AddedAt = item.AddedAt });
+            added++;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
         return added;
     }
 

@@ -26,6 +26,7 @@ public static class TransferValidator
         errors.AddRange(ValidateProgress(contents.Progress));
         errors.AddRange(ValidateFavourites(contents.Favourites));
         errors.AddRange(ValidateAnnotations(contents.Annotations));
+        errors.AddRange(ValidateFolderFavourites(contents.FolderFavourites));
         return [.. errors.Take(MaxErrors)];
     }
 
@@ -105,6 +106,24 @@ public static class TransferValidator
             if (item is null || !IsName(item.UserName) || !IsName(item.Library) || !IsRelativePath(item.Path))
             {
                 yield return $"Favourite {index} is not valid.";
+            }
+        }
+    }
+
+    private static IEnumerable<string> ValidateFolderFavourites(IReadOnlyList<TransferFolderFavourite> favourites)
+    {
+        if (favourites.Count > MaxProgress)
+        {
+            yield return "The archive has too many folder favourites.";
+            yield break;
+        }
+
+        for (var index = 0; index < favourites.Count; index++)
+        {
+            var item = favourites[index];
+            if (item is null || !IsName(item.UserName) || !IsName(item.Library) || item.Path is null || (item.Path.Length > 0 && !IsRelativePath(item.Path)))
+            {
+                yield return $"Folder favourite {index} is not valid.";
             }
         }
     }

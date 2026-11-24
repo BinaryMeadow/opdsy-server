@@ -51,6 +51,9 @@ export function paintHighlights(
     return [];
   }
   const painted = annotations.flatMap((annotation) => {
+    if (annotation.kind !== 'highlight') {
+      return [];
+    }
     const location = cfiToRange(doc, annotation.cfi);
     return location?.spine === spine ? [{ annotation, range: location.range }] : [];
   });
@@ -71,7 +74,7 @@ export function paintHighlights(
   return painted;
 }
 
-function caretAt(doc: Document, x: number, y: number): CaretPoint | null {
+export function caretAt(doc: Document, x: number, y: number): CaretPoint | null {
   const caret = doc as unknown as CaretDocument;
   const position = caret.caretPositionFromPoint?.(x, y) ?? null;
   if (position !== null) {

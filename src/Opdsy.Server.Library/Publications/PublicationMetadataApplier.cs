@@ -114,6 +114,13 @@ public static class PublicationMetadataApplier
         return contributor;
     }
 
+    public static async Task<Contributor?> ExistingContributorAsync(OpdsyDbContext db, string name, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        return await SimilarContributorAsync(db, name, cancellationToken)
+            ?? await db.Contributors.FirstOrDefaultAsync(c => c.Name == name, cancellationToken);
+    }
+
     private static async Task<Contributor?> SimilarContributorAsync(OpdsyDbContext db, string name, CancellationToken cancellationToken)
     {
         var key = ContributorNames.Key(name);

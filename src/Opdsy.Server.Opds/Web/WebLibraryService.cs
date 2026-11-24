@@ -17,6 +17,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
     public async Task<WebHome> HomeAsync(CancellationToken cancellationToken)
     {
         var shelves = new List<WebShelf>();
+        var folders = new List<WebFavouriteFolder>();
         var reading = queries.InProgress();
         var readingIds = await new KeyedQuerySource(queries.ByLastRead(reading), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
         if (readingIds.Count > 0)
@@ -28,7 +29,8 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         {
             var favourites = queries.Favourites();
             var favouriteIds = await new KeyedQuerySource(queries.ByFavourited(favourites), descending: true).OffsetAsync(0, ShelfSize, cancellationToken);
-            if (favouriteIds.Count > 0)
+            folders.AddRange((await FolderTree.FavouritesAsync(queries, cancellationToken)).Select(f => new WebFavouriteFolder(f.LibraryId, f.Path, f.Name, f.Count)));
+            if (favouriteIds.Count > 0 || folders.Count > 0)
             {
                 shelves.Add(new WebShelf("favourites", "Favourites", null, await favourites.CountAsync(cancellationToken), await cards.CardsAsync(favouriteIds, cancellationToken)));
             }
@@ -52,7 +54,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             }
         }
 
-        return new WebHome(shelves);
+        return new WebHome(shelves, folders);
     }
 
     public async Task<List<WebLibrarySummary>> LibrariesAsync(CancellationToken cancellationToken)
@@ -78,7 +80,19 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         }
 
         var covers = await FolderCoversAsync(libraryId, children, cancellationToken);
-        return Results.Ok(new WebFolders(libraryId, folder, [.. children.Select(c => new WebFolder(c.Name, c.Path, c.Count, c.First is null ? null : covers.GetValueOrDefault(c.First)))]));
+        bool? favourite = null;
+        var favourites = new HashSet<string>(StringComparer.Ordinal);
+        if (queries.Scope.UserId is { } userId)
+        {
+            var paths = children.Select(c => c.Path).Append(folder).ToList();
+            favourites.UnionWith(await queries.Db.FolderFavourites.AsNoTracking()
+                .Where(f => f.UserId == userId && f.LibraryId == libraryId && paths.Contains(f.Path))
+                .Select(f => f.Path)
+                .ToListAsync(cancellationToken));
+            favourite = favourites.Contains(folder);
+        }
+
+        return Results.Ok(new WebFolders(libraryId, folder, [.. children.Select(c => new WebFolder(c.Name, c.Path, c.Count, c.First is null ? null : covers.GetValueOrDefault(c.First), favourites.Contains(c.Path)))], favourite));
     }
 
     private async Task<Dictionary<string, string?>> FolderCoversAsync(int libraryId, List<FolderChild> children, CancellationToken cancellationToken)
@@ -205,10 +219,10 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         var publication = (await queries.LoadAsync([id], cancellationToken)).Single();
         var progress = await cards.ProgressAsync([id], cancellationToken);
         var preview = WebLibraryCards.Card(publication, progress.GetValueOrDefault(id));
-        var card = preview with { Cover = WebLibraryCards.Cover(publication, DetailImages) };
         var files = publication.Files.Where(f => !f.IsMissing).ToList();
         var favourite = queries.Scope.UserId is { } userId
             && await queries.Db.Favourites.AnyAsync(f => f.UserId == userId && f.PublicationId == id, cancellationToken);
+        var card = preview with { Cover = WebLibraryCards.Cover(publication, DetailImages), Favourite = favourite };
         return new WebPublicationDetail(
             card,
             publication.Subtitle,

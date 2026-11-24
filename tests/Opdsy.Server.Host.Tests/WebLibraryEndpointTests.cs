@@ -156,6 +156,9 @@ public sealed class WebLibraryEndpointTests
         Assert.Equal(["Dune"], shelf.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
         using var filtered = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?favourite=true"), Token));
         Assert.Equal(["Dune"], filtered.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
+        Assert.True(filtered.RootElement.GetProperty("items")[0].GetProperty("favourite").GetBoolean());
+        using var all = await JsonAsync(await reader.GetAsync(Path("/api/library/publications"), Token));
+        Assert.Equal(["Dune"], all.RootElement.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("favourite").GetBoolean()).Select(i => i.GetProperty("title").GetString()));
 
         using var opdsClient = factory.CreateClient(Reader, ReaderPassword);
         using var feed = await JsonAsync(await opdsClient.GetAsync(Path("/opds/v2/favourites"), Token));
@@ -386,6 +389,17 @@ public sealed class WebLibraryEndpointTests
         using var root = await WaitForFoldersAsync(session, id);
         var top = root.RootElement.GetProperty("folders").EnumerateArray().Single();
         Assert.Equal(("Sci-Fi", "Sci-Fi", 1), (top.GetProperty("name").GetString(), top.GetProperty("path").GetString(), top.GetProperty("count").GetInt32()));
+        Assert.False(top.GetProperty("favourite").GetBoolean());
+        using (var favourite = await session.PutAsync(Path($"/api/library/favourites/folders/{id}/Sci-Fi"), null, Token))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, favourite.StatusCode);
+        }
+
+        using (var starred = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders"), Token)))
+        {
+            Assert.True(starred.RootElement.GetProperty("folders")[0].GetProperty("favourite").GetBoolean());
+        }
+
         using var nested = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Sci-Fi"), Token));
         Assert.Equal(["Sci-Fi/Classics"], nested.RootElement.GetProperty("folders").EnumerateArray().Select(f => f.GetProperty("path").GetString()));
 

@@ -315,6 +315,16 @@ public sealed class Favourite
     public DateTimeOffset AddedAt { get; set; }
 }
 
+public sealed class FolderFavourite
+{
+    public int UserId { get; set; }
+    public User? User { get; set; }
+    public int LibraryId { get; set; }
+    public Library? Library { get; set; }
+    public required string Path { get; set; }
+    public DateTimeOffset AddedAt { get; set; }
+}
+
 public sealed class Annotation
 {
     public int UserId { get; set; }

@@ -22,3 +22,11 @@ public sealed record DuplicateFile(
     bool CanDelete);
 
 public sealed record DuplicateGroup(DuplicateKind Kind, string Key, string? Title, string? Author, long TotalBytes, IReadOnlyList<DuplicateFile> Files);
+
+public sealed record AuthorDuplicateVariant(int Id, string Name, int Publications);
+
+public sealed record AuthorDuplicateGroup(string Key, string Suggested, int TotalPublications, IReadOnlyList<AuthorDuplicateVariant> Variants);
+
+public sealed record AuthorMergeRequest(IReadOnlyList<int>? ContributorIds, string? Name);
+
+public sealed record AuthorMergeResult(int Publications);

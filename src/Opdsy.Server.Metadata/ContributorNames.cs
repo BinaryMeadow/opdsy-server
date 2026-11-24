@@ -49,6 +49,37 @@ public static class ContributorNames
         return builder.ToString();
     }
 
+    public static string OrderlessKey(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "";
+        }
+
+        var words = new List<string>();
+        var builder = new StringBuilder(name.Length);
+        foreach (var c in name.Normalize(NormalizationForm.FormD))
+        {
+            if (char.IsLetterOrDigit(c))
+            {
+                builder.Append(char.ToLowerInvariant(c));
+            }
+            else if (char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark && c != '\'' && c != '\u2019' && builder.Length > 0)
+            {
+                words.Add(builder.ToString());
+                builder.Clear();
+            }
+        }
+
+        if (builder.Length > 0)
+        {
+            words.Add(builder.ToString());
+        }
+
+        words.Sort(StringComparer.Ordinal);
+        return string.Join(' ', words);
+    }
+
     public static string? Surname(string? name)
     {
         var words = name?.Split([' ', '.'], StringSplitOptions.RemoveEmptyEntries);

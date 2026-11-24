@@ -301,6 +301,7 @@
     "home": {
       "continue": "Continue reading",
       "favourites": "Favourites",
+      "favouriteFolders": "Favourite folders",
       "recent": "Recently added",
       "seeAll": "See all {{count}}",
       "emptyTitle": "No books yet",
@@ -393,7 +394,9 @@
       "open_other": "Open folder {{name}}, {{count}} books",
       "all_one": "Show all {{count}} folder",
       "all_other": "Show all {{count}} folders",
-      "fewer": "Show fewer folders"
+      "fewer": "Show fewer folders",
+      "favourite": "Add folder to favourites",
+      "unfavourite": "Remove folder from favourites"
     },
     "book": {
       "readMore": "Read more",
@@ -535,9 +538,12 @@
       "note": "Note",
       "saveNote": "Save note",
       "deleteHighlight": "Delete highlight",
-      "annotations": "Highlights and notes",
-      "closeAnnotations": "Close highlights and notes",
-      "noAnnotations": "No highlights yet. Select some text to highlight it or add a note.",
+      "annotations": "Highlights, notes and bookmarks",
+      "closeAnnotations": "Close highlights, notes and bookmarks",
+      "noAnnotations": "Nothing saved yet. Select some text to highlight it or add a note, or bookmark this page.",
+      "bookmark": "Bookmark",
+      "addBookmark": "Bookmark this page",
+      "removeBookmark": "Remove bookmark",
       "annotationChapter": "Chapter {{chapter}}",
       "definitionLoading": "Looking up {{word}}",
       "definitionMissing": "No definition was found for {{word}}.",
@@ -573,6 +579,14 @@
       "matches": "Already matches",
       "applied": "Match applied",
       "settings": "Open the metadata settings"
+    },
+    "badges": {
+      "favourite": "Favourite",
+      "book": "Book",
+      "comic": "Comic",
+      "audiobook": "Audiobook",
+      "folder": "Folder",
+      "collection": "Collection"
     }
   },
   "libraries": {
@@ -1113,11 +1127,13 @@
     "kind": "Duplicate type",
     "tabs": {
       "exact": "Exact copies",
-      "likely": "Likely duplicates"
+      "likely": "Likely duplicates",
+      "authors": "Authors"
     },
     "explain": {
       "exact": "Files with identical contents. Deleting extra copies is safe.",
-      "likely": "Different files that share a title and author, such as another edition or format. Check before deleting."
+      "likely": "Different files that share a title and author, such as another edition or format. Check before deleting.",
+      "authors": "Authors whose names match once word order is ignored, such as \"Mortimer, Ian\" and \"Ian Mortimer\". Pick the name to keep and every book is updated to use it."
     },
     "kinds": {
       "Exact": "Exact",
@@ -1138,7 +1154,19 @@
     "delete": "Delete file",
     "deleted": "File deleted.",
     "emptyTitle": "No duplicates found",
-    "emptyMessage": "Nothing to tidy up. Duplicates appear here after a scan finds them."
+    "emptyMessage": "Nothing to tidy up. Duplicates appear here after a scan finds them.",
+    "authors": {
+      "keep": "Name to keep",
+      "books_one": "{{count}} book",
+      "books_other": "{{count}} books",
+      "suggested": "Most used",
+      "mergeHint": "Books using the other names are changed to \"{{name}}\". The change is saved as a metadata edit, so it survives rescans and can be undone from each book's history.",
+      "merge": "Use \"{{name}}\"",
+      "merged_one": "{{count}} book updated.",
+      "merged_other": "{{count}} books updated.",
+      "emptyTitle": "No duplicate authors found",
+      "emptyMessage": "Every author name is unique, even with first and last names swapped."
+    }
   },
   "suggestions": {
     "title": "Metadata suggestions",

@@ -12,6 +12,8 @@ internal static class UserStateEndpoints
     {
         group.MapPut("/publications/{id:int}/favourite", FavouriteHandlers.PutAsync);
         group.MapDelete("/publications/{id:int}/favourite", FavouriteHandlers.DeleteAsync);
+        group.MapPut("/favourites/folders/{library:int}/{**path}", FavouriteHandlers.PutFolderAsync);
+        group.MapDelete("/favourites/folders/{library:int}/{**path}", FavouriteHandlers.DeleteFolderAsync);
         group.MapMethods("/annotations", ReadMethods, AnnotationHandlers.ListAsync);
         group.MapPut("/annotations/{id:guid}", AnnotationHandlers.PutAsync);
         group.MapDelete("/annotations/{id:guid}", AnnotationHandlers.DeleteAsync);

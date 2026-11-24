@@ -80,6 +80,81 @@ public sealed class FavouriteTests
         Assert.Null(FavouritesCount(root));
     }
 
+    [Fact]
+    public async Task Folders_can_be_favourited_and_appear_as_navigation()
+    {
+        await using var host = await StartAsync();
+        var comics = await LibraryIdAsync(host, "Comics");
+        await host.SeedAsync(async db =>
+        {
+            var file = await db.LibraryFiles.SingleAsync(f => f.RelativePath == "book-00001.epub", Token);
+            file.FolderPath = "Monstress";
+            await db.SaveChangesAsync(Token);
+        });
+
+        using var added = await SendFolderAsync(host, HttpMethod.Put, comics, "Monstress");
+        using var again = await SendFolderAsync(host, HttpMethod.Put, comics, "Monstress");
+        using var missing = await SendFolderAsync(host, HttpMethod.Put, comics, "Nowhere");
+        using var feed = await PaginationTests.GetAsync(host, "/opds/v2/favourites");
+        using var root = await PaginationTests.GetAsync(host, "/opds/v2");
+        using var atom = await host.Client.GetAsync(new Uri("/opds/v1.2/favourites", UriKind.Relative), Token);
+        host.Access.UserId = 2;
+        using var other = await PaginationTests.GetAsync(host, "/opds/v2/favourites");
+        host.Access.UserId = 1;
+        using var removed = await SendFolderAsync(host, HttpMethod.Delete, comics, "Monstress");
+        using var after = await PaginationTests.GetAsync(host, "/opds/v2/favourites");
+
+        Assert.Equal(HttpStatusCode.NoContent, added.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        var navigation = Assert.Single(Navigation(feed));
+        Assert.Equal("Monstress", navigation.GetProperty("title").GetString());
+        Assert.Equal($"http://localhost/opds/v2/libraries/{comics}/folders/Monstress", navigation.GetProperty("href").GetString());
+        Assert.Equal(1, FavouritesCount(root));
+        Assert.Contains("<title>Monstress</title>", await atom.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        Assert.Empty(Navigation(other));
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Empty(Navigation(after));
+    }
+
+    [Fact]
+    public async Task Folder_favourites_respect_library_access()
+    {
+        await using var host = await StartAsync();
+        var comics = await LibraryIdAsync(host, "Comics");
+        var secret = await LibraryIdAsync(host, "Secret");
+        host.Access.LibraryIds = new HashSet<int> { comics };
+        await host.SeedAsync(async db =>
+        {
+            await db.LibraryFiles.ExecuteUpdateAsync(f => f.SetProperty(x => x.FolderPath, ""), Token);
+        });
+
+        using var root = await SendFolderAsync(host, HttpMethod.Put, comics, "");
+        using var hidden = await SendFolderAsync(host, HttpMethod.Put, secret, "");
+        using var missing = await SendFolderAsync(host, HttpMethod.Put, 999, "");
+        using var feed = await PaginationTests.GetAsync(host, "/opds/v2/favourites");
+        host.Access.UserId = null;
+        host.Access.IsAnonymous = true;
+        using var anonymous = await SendFolderAsync(host, HttpMethod.Put, comics, "");
+
+        Assert.Equal(HttpStatusCode.NoContent, root.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, hidden.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal("Comics", Assert.Single(Navigation(feed)).GetProperty("title").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+    }
+
+    private static JsonElement[] Navigation(JsonDocument feed) =>
+        feed.RootElement.TryGetProperty("navigation", out var navigation)
+            ? [.. navigation.EnumerateArray().Where(n => n.GetProperty("href").GetString()!.Contains("/folders", StringComparison.Ordinal))]
+            : [];
+
+    private static async Task<HttpResponseMessage> SendFolderAsync(OpdsTestHost host, HttpMethod method, int library, string path)
+    {
+        using var request = new HttpRequestMessage(method, new Uri($"/opds/v2/favourites/folders/{library}/{path}", UriKind.Relative));
+        return await host.Client.SendAsync(request, Token);
+    }
+
     private static string?[] Titles(JsonDocument feed) =>
         feed.RootElement.TryGetProperty("publications", out var publications)
             ? [.. publications.EnumerateArray().Select(p => p.GetProperty("metadata").GetProperty("title").GetString())]

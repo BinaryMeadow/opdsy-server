@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Opdsy.Server.Admin.Duplicates;
+using Opdsy.Server.Metadata;
 using Opdsy.Server.Testing;
 
 namespace Opdsy.Server.Host.Tests;
@@ -115,6 +116,116 @@ public sealed class DuplicateEndpointTests
         Assert.Equal("emma|jane austen", likely.GetProperty("key").GetString());
     }
 
+    [Fact]
+    public async Task Numbered_issues_only_match_within_their_own_folder()
+    {
+        using var books = new TestDirectory("opdsy-duplicates-");
+        foreach (var series in new[] { "Amulet", "Descender" })
+        {
+            Directory.CreateDirectory(books.Combine("comics", series));
+            Book("01", "Unknown").WriteTo(books.Combine("comics", series, "01.epub"));
+        }
+
+        Book("Emma", "Jane Austen").WriteTo(books.Combine("comics", "Amulet", "emma.epub"));
+        Book("EMMA!", "jane  austen").WriteTo(books.Combine("comics", "Descender", "emma.epub"));
+        await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
+        {
+            ["Opdsy:Setup:AdminUser"] = Admin,
+            ["Opdsy:Setup:AdminPassword"] = AdminPassword,
+            ["Opdsy:BooksDirectory"] = books.Path,
+            ["Opdsy:Scanning:WatcherEnabled"] = "false",
+            ["Opdsy:Libraries:0:Name"] = "Comics",
+            ["Opdsy:Libraries:0:Path"] = "comics",
+        });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+
+        var keys = await WaitForLikelyKeysAsync(admin, 1);
+
+        Assert.Equal(["emma|jane austen"], keys);
+    }
+
+    [Theory]
+    [InlineData("01", true)]
+    [InlineData("#3", true)]
+    [InlineData("Issue 004", true)]
+    [InlineData("Vol. 2", true)]
+    [InlineData("Dune", false)]
+    [InlineData("1984", true)]
+    [InlineData("Catch-22", false)]
+    public void Bare_issue_numbers_are_recognised(string title, bool expected) =>
+        Assert.Equal(expected, DuplicateService.IsIssueNumber(title));
+
+    [Fact]
+    public void Numbered_titles_are_keyed_by_folder_and_other_titles_are_not()
+    {
+        Assert.Equal("01||3:Adult Comics/Descender", DuplicateService.LikelyKey("01", null, 3, "Adult Comics/Descender/01.pdf"));
+        Assert.Equal("01||3:", DuplicateService.LikelyKey("01", null, 3, "01.pdf"));
+        Assert.Equal("dune|frank herbert", DuplicateService.LikelyKey("Dune", "Frank Herbert", 3, "Sci-fi/Dune.epub"));
+    }
+
+    [Fact]
+    public async Task Authors_with_swapped_names_are_listed_and_merged_into_the_most_used_variant()
+    {
+        using var books = new TestDirectory("opdsy-duplicates-");
+        Directory.CreateDirectory(books.Combine("shelf"));
+        Book("A Time Traveller's Guide", "Ian Mortimer").WriteTo(books.Combine("shelf", "guide.epub"));
+        Book("The Perfect King", "Ian Mortimer").WriteTo(books.Combine("shelf", "king.epub"));
+        Book("Millennium", "Mortimer, Ian").WriteTo(books.Combine("shelf", "millennium.epub"));
+        Book("Emma", "Jane Austen").WriteTo(books.Combine("shelf", "emma.epub"));
+        await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
+        {
+            ["Opdsy:Setup:AdminUser"] = Admin,
+            ["Opdsy:Setup:AdminPassword"] = AdminPassword,
+            ["Opdsy:BooksDirectory"] = books.Path,
+            ["Opdsy:Scanning:WatcherEnabled"] = "false",
+            ["Opdsy:Libraries:0:Name"] = "Shelf",
+            ["Opdsy:Libraries:0:Path"] = "shelf",
+        });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var group = await WaitForAuthorGroupAsync(admin);
+
+        Assert.Equal("ian mortimer", group.GetProperty("key").GetString());
+        Assert.Equal("Ian Mortimer", group.GetProperty("suggested").GetString());
+        var variants = group.GetProperty("variants").EnumerateArray().ToList();
+        Assert.Equal(["Ian Mortimer", "Mortimer, Ian"], variants.Select(v => v.GetProperty("name").GetString()));
+        Assert.Equal([2, 1], variants.Select(v => v.GetProperty("publications").GetInt32()));
+        var ids = variants.Select(v => v.GetProperty("id").GetInt32()).ToArray();
+
+        using var wrong = await admin.PostAsJsonAsync(Path("/api/admin/duplicates/authors/merge"), new { contributorIds = ids, name = "Jane Austen" }, Token);
+        using var merged = await admin.PostAsJsonAsync(Path("/api/admin/duplicates/authors/merge"), new { contributorIds = ids, name = "Ian Mortimer" }, Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        Assert.Contains(AuthorDuplicateService.NotDuplicates, await wrong.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, merged.StatusCode);
+        using (var result = JsonDocument.Parse(await merged.Content.ReadAsStringAsync(Token)))
+        {
+            Assert.Equal(1, result.RootElement.GetProperty("publications").GetInt32());
+        }
+
+        using var after = JsonDocument.Parse(await admin.GetStringAsync(Path("/api/admin/duplicates/authors"), Token));
+        Assert.Equal(0, after.RootElement.GetProperty("total").GetInt32());
+        var publications = await admin.GetStringAsync(Path("/api/admin/publications?q=Millennium"), Token);
+        Assert.Contains("Ian Mortimer", publications, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mortimer, Ian", publications, StringComparison.Ordinal);
+        Assert.Contains("duplicate.authors-merged", await admin.GetStringAsync(Path("/api/admin/audit"), Token), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Mortimer, Ian", "ian mortimer")]
+    [InlineData("Ian  Mortimer", "ian mortimer")]
+    [InlineData("Mortimer Ian", "ian mortimer")]
+    [InlineData("O’Brien, Flann", "flann obrien")]
+    [InlineData("Brontë, Charlotte", "bronte charlotte")]
+    [InlineData(null, "")]
+    public void Author_names_match_regardless_of_word_order(string? value, string expected) =>
+        Assert.Equal(expected, ContributorNames.OrderlessKey(value));
+
+    [Fact]
+    public void Merging_replaces_only_the_matching_author_and_keeps_the_order() =>
+        Assert.Equal(
+            ["Jane Doe", "Ian Mortimer"],
+            AuthorDuplicateService.Replace(["Jane Doe", "Mortimer, Ian", "Ian Mortimer"], "ian mortimer", "Ian Mortimer"));
+
     [Theory]
     [InlineData("  Émma:  A Novel! ", "emma a novel")]
     [InlineData("L'Étranger", "l etranger")]
@@ -160,6 +271,42 @@ public sealed class DuplicateEndpointTests
         builder.Authors.Clear();
         builder.Authors.Add(new EpubAuthor(author));
         return builder;
+    }
+
+    private static async Task<List<string?>> WaitForLikelyKeysAsync(HttpClient client, int expected)
+    {
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            using var page = JsonDocument.Parse(await client.GetStringAsync(Path("/api/admin/duplicates?kind=likely"), Token));
+            var items = page.RootElement.GetProperty("items");
+            if (items.GetArrayLength() >= expected)
+            {
+                await Task.Delay(300, Token);
+                using var settled = JsonDocument.Parse(await client.GetStringAsync(Path("/api/admin/duplicates?kind=likely"), Token));
+                return [.. settled.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("key").GetString())];
+            }
+
+            await Task.Delay(100, Token);
+        }
+
+        throw new TimeoutException("The library was not scanned in time.");
+    }
+
+    private static async Task<JsonElement> WaitForAuthorGroupAsync(HttpClient client)
+    {
+        for (var attempt = 0; attempt < 150; attempt++)
+        {
+            using var page = JsonDocument.Parse(await client.GetStringAsync(Path("/api/admin/duplicates/authors"), Token));
+            var items = page.RootElement.GetProperty("items");
+            if (items.GetArrayLength() == 1 && items[0].GetProperty("totalPublications").GetInt32() == 3)
+            {
+                return items[0].Clone();
+            }
+
+            await Task.Delay(100, Token);
+        }
+
+        throw new TimeoutException("The library was not scanned in time.");
     }
 
     private static async Task<(JsonElement Exact, JsonElement Likely)> WaitForDuplicatesAsync(HttpClient client, int expectedCopies = 3)

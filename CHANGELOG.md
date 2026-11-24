@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Folders can be favourited. `PUT` and `DELETE /opds/v2/favourites/folders/{library}/{path}` add and remove one, folder favourites appear in the Favourites feed and on the web library Favourites shelf, and the web library has a favourite button on each folder. Data exports include them in `folder-favourites.json`.
+- The Duplicates screen has an **Authors** tab that finds the same author written in different ways, such as "Mortimer, Ian" and "Ian Mortimer", and suggests the spelling used by the most books. Choosing a name updates every book that uses another spelling, as a metadata edit that survives rescans and can be undone.
+- Web library covers now show the same badges as the OPDSy app: a book, comic, audiobook or folder icon in the top left, and an accent heart in the bottom right on favourite books and folders. `/api/library/publications`, the Home shelves and `/api/library/libraries/{id}/folders` return a `favourite` flag for each item.
+- The web library EPUB reader can bookmark a page. The bookmark button marks or unmarks the page you are on, and **Highlights, notes and bookmarks** lists bookmarks with your highlights and opens one at its place. Bookmarks sync with the OPDSy app as Web Annotations with the `bookmarking` motivation.
+
+### Fixed
+
+- Likely duplicates no longer list numbered comic issues from different series. Books titled only with an issue number, such as `01` or `Issue 4`, are only grouped with books in the same folder.
+
 ## [2.4.0] - 2026-11-24
 
 ### Added
