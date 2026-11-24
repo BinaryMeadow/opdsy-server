@@ -255,6 +255,25 @@ public sealed class ProgressionTests
     }
 
     [Fact]
+    public async Task Finished_feed_lists_finished_books_until_their_progress_is_cleared()
+    {
+        await using var host = await StartAsync();
+
+        using var reading = await PutAsync(host, 1, Document("2025-01-02T03:04:05Z", 0.4));
+        using var before = await PaginationTests.GetAsync(host, "/opds/v2/finished");
+        using var finished = await PutAsync(host, 1, Document("2025-01-02T03:05:05Z", 1));
+        using var feed = await PaginationTests.GetAsync(host, "/opds/v2/finished");
+        using var cleared = await host.Client.DeleteAsync(new Uri("/opds/v2/publications/1/progression", UriKind.Relative), Token);
+        using var after = await PaginationTests.GetAsync(host, "/opds/v2/finished");
+
+        Assert.Empty(PaginationTests.Publications(before));
+        Assert.Equal(["Panels"], PaginationTests.Publications(feed));
+        Assert.Equal("Finished", feed.RootElement.GetProperty("metadata").GetProperty("title").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, cleared.StatusCode);
+        Assert.Empty(PaginationTests.Publications(after));
+    }
+
+    [Fact]
     public async Task Continue_reading_lists_the_most_recent_first_and_is_bounded()
     {
         await using var host = await StartAsync(extraBooks: ContinueReadingGroup.Size + 2);

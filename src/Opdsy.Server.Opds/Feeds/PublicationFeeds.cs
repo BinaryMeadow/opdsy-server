@@ -12,6 +12,8 @@ internal sealed class PublicationFeeds(CatalogueQueries queries, IOptions<OpdsOp
     public const string RecentTitle = "Recently added";
     public const string ContinueReadingTitle = "Continue reading";
 
+    public const string FinishedTitle = "Finished";
+
     public const string FavouritesTitle = "Favourites";
 
     public async Task<IResult> LibraryAsync(HttpContext context, int id, CancellationToken cancellationToken)
@@ -103,6 +105,11 @@ internal sealed class PublicationFeeds(CatalogueQueries queries, IOptions<OpdsOp
         queries.Scope.UserId is null
             ? Task.FromResult<IResult>(TypedResults.Challenge())
             : ListAsync(context, new FeedDefinition(ContinueReadingTitle, queries.InProgress(), FeedSort.LastRead, FeedDefinition.ReadingSorts) { StatusFacet = false, UsesProgress = true }, cancellationToken);
+
+    public Task<IResult> FinishedAsync(HttpContext context, CancellationToken cancellationToken) =>
+        queries.Scope.UserId is null
+            ? Task.FromResult<IResult>(TypedResults.Challenge())
+            : ListAsync(context, new FeedDefinition(FinishedTitle, queries.Finished(), FeedSort.LastRead, FeedDefinition.ReadingSorts) { StatusFacet = false, UsesProgress = true }, cancellationToken);
 
     public async Task<IResult> FavouritesAsync(HttpContext context, CancellationToken cancellationToken)
     {

@@ -53,6 +53,7 @@ public static class OpdsServiceCollectionExtensions
         group.MapMethods("/publications/{id:int}/audiobook/package", ReadMethods, AudiobookHandlers.PackageAsync).WithMetadata(new OpdsMediaTypeMetadata(OpdsMediaTypes.AudiobookPackage));
         group.MapMethods("/publications/{id:int}/progression", ReadMethods, ProgressionHandlers.GetAsync).WithMetadata(new OpdsMediaTypeMetadata(OpdsMediaTypes.Progression));
         group.MapPut("/publications/{id:int}/progression", ProgressionHandlers.PutAsync).WithMetadata(new OpdsMediaTypeMetadata(OpdsMediaTypes.Progression));
+        group.MapDelete("/publications/{id:int}/progression", ProgressionHandlers.DeleteAsync);
         UserStateEndpoints.Map(group);
         MapAtom(endpoints, searchRateLimitPolicy, pageRateLimitPolicy);
         return group;
@@ -93,6 +94,7 @@ public static class OpdsServiceCollectionExtensions
         Feed(group, "/languages/{code}", acquisition, (HttpContext c, string code, PublicationFeeds f, CancellationToken ct) => f.LanguageAsync(c, code, ct));
         Feed(group, "/recent", acquisition, (HttpContext c, PublicationFeeds f, CancellationToken ct) => f.RecentAsync(c, ct));
         Feed(group, "/reading", acquisition, (HttpContext c, PublicationFeeds f, CancellationToken ct) => f.ReadingAsync(c, ct));
+        Feed(group, "/finished", acquisition, (HttpContext c, PublicationFeeds f, CancellationToken ct) => f.FinishedAsync(c, ct));
         Feed(group, "/favourites", acquisition, (HttpContext c, PublicationFeeds f, CancellationToken ct) => f.FavouritesAsync(c, ct));
         var search = Feed(group, "/search", acquisition, (HttpContext c, PublicationFeeds f, CancellationToken ct) => f.SearchAsync(c, ct));
         if (searchRateLimitPolicy is not null)
