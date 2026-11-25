@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cx } from '../components/format';
 import { Icon } from '../components/Icon';
 import { useDebounced } from '../hooks/useDebounced';
+import { PAGE_SIZES, usePageSize, usePreferences } from '../store/preferences';
 import ui from '../styles/ui.module.css';
 import styles from './browse.module.css';
 import type { BrowseState, Sort } from './query';
@@ -42,6 +43,35 @@ function SearchBox({ value, onSearch }: SearchProps): ReactNode {
         }}
       />
     </div>
+  );
+}
+
+function PageSizeSelect({ onChange }: { onChange: () => void }): ReactNode {
+  const { t } = useTranslation();
+  const id = useId();
+  const pageSize = usePageSize();
+  const setPageSize = usePreferences((state) => state.setPageSize);
+  return (
+    <>
+      <label htmlFor={id} className={ui.visuallyHidden}>
+        {t('library.pageSize.label')}
+      </label>
+      <select
+        id={id}
+        className={styles.select}
+        value={pageSize}
+        onChange={(event) => {
+          setPageSize(Number(event.target.value));
+          onChange();
+        }}
+      >
+        {PAGE_SIZES.map((size) => (
+          <option key={size} value={size}>
+            {t('library.pageSize.option', { count: size })}
+          </option>
+        ))}
+      </select>
+    </>
   );
 }
 
@@ -127,6 +157,11 @@ export function BrowseToolbar({
         >
           <Icon name={descending ? 'sort-descending' : 'sort-ascending'} size={18} />
         </button>
+        <PageSizeSelect
+          onChange={() => {
+            onChange({ ...state, page: 1 });
+          }}
+        />
         <div className={styles.segmented} role="group" aria-label={t('library.view.label')}>
           {(['grid', 'table'] as const).map((view) => (
             <button

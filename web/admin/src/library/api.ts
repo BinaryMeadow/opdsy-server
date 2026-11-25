@@ -142,20 +142,21 @@ export function usePublication(id: number): UseQueryResult<WebPublicationDetail>
   });
 }
 
-function listing<T extends WebListing>(kind: string, id: number, skip: number) {
+function listing<T extends WebListing>(kind: string, id: number, skip: number, take: number) {
   return {
-    queryKey: ['library', kind, id, skip],
-    queryFn: () => api.get<T>(`${ROOT}/${kind}/${String(id)}?skip=${String(skip)}&take=48`),
+    queryKey: ['library', kind, id, skip, take],
+    queryFn: () =>
+      api.get<T>(`${ROOT}/${kind}/${String(id)}?skip=${String(skip)}&take=${String(take)}`),
     placeholderData: keepPreviousData,
   };
 }
 
-export function useSeries(id: number): UseQueryResult<WebListing> {
-  return useQuery(listing<WebListing>('series', id, 0));
+export function useSeries(id: number, skip: number, take: number): UseQueryResult<WebListing> {
+  return useQuery(listing<WebListing>('series', id, skip, take));
 }
 
-export function useAuthor(id: number, skip: number): UseQueryResult<WebAuthor> {
-  return useQuery(listing<WebAuthor>('authors', id, skip));
+export function useAuthor(id: number, skip: number, take: number): UseQueryResult<WebAuthor> {
+  return useQuery(listing<WebAuthor>('authors', id, skip, take));
 }
 
 export function useCollections(): UseQueryResult<WebCollectionSummary[]> {
@@ -165,8 +166,12 @@ export function useCollections(): UseQueryResult<WebCollectionSummary[]> {
   });
 }
 
-export function useCollection(id: number, skip: number): UseQueryResult<WebCollectionDetail> {
-  return useQuery(listing<WebCollectionDetail>('collections', id, skip));
+export function useCollection(
+  id: number,
+  skip: number,
+  take: number,
+): UseQueryResult<WebCollectionDetail> {
+  return useQuery(listing<WebCollectionDetail>('collections', id, skip, take));
 }
 
 export function usePages(id: number, enabled: boolean): UseQueryResult<WebPages> {

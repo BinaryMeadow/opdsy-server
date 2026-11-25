@@ -82,8 +82,15 @@ public static class WebLibraryEndpoints
 
     private static Task<List<WebCollectionSummary>> CollectionsAsync(WebLibraryService service, CancellationToken cancellationToken) => service.CollectionsAsync(cancellationToken);
 
-    private static async Task<IResult> SeriesAsync(int id, WebLibraryService service, CancellationToken cancellationToken) =>
-        await service.SeriesAsync(id, cancellationToken) is { } series ? Results.Ok(series) : Problems.NotFound("The series does not exist.");
+    private static async Task<IResult> SeriesAsync(int id, int? skip, int? take, WebLibraryService service, CancellationToken cancellationToken)
+    {
+        if (skip is < 0 || take is < 1 or > WebLibraryFilters.MaximumTake)
+        {
+            return Problems.BadRequest(WebLibraryFilters.PagingError);
+        }
+
+        return await service.SeriesAsync(id, skip ?? 0, take, cancellationToken) is { } series ? Results.Ok(series) : Problems.NotFound("The series does not exist.");
+    }
 
     private static async Task<IResult> PublicationsAsync([AsParameters] WebQuery query, WebLibraryService service, CancellationToken cancellationToken) =>
         WebLibraryFilters.TryParse(query, out var filter) is { } error
@@ -119,7 +126,7 @@ public static class WebLibraryEndpoints
     {
         if (skip is < 0 || take is < 1 or > WebLibraryFilters.MaximumTake)
         {
-            return Problems.BadRequest("skip must be zero or more and take must be between 1 and 100.");
+            return Problems.BadRequest(WebLibraryFilters.PagingError);
         }
 
         return await service.AuthorAsync(id, skip ?? 0, take ?? 50, cancellationToken) is { } author ? Results.Ok(author) : Problems.NotFound("The author does not exist.");
@@ -129,7 +136,7 @@ public static class WebLibraryEndpoints
     {
         if (skip is < 0 || take is < 1 or > WebLibraryFilters.MaximumTake)
         {
-            return Problems.BadRequest("skip must be zero or more and take must be between 1 and 100.");
+            return Problems.BadRequest(WebLibraryFilters.PagingError);
         }
 
         return await service.CollectionAsync(id, skip ?? 0, take ?? 50, cancellationToken) is { } collection ? Results.Ok(collection) : Problems.NotFound("The collection does not exist.");

@@ -19,16 +19,10 @@ import { Filters, useStatusLabels } from '../Filters';
 import { FolderBar, useFolderView } from '../FolderBar';
 import { LibraryPage } from '../LibraryPage';
 import type { BrowseState, FilterKey } from '../query';
-import {
-  activeFilters,
-  browseParams,
-  clearFilters,
-  PAGE_SIZE,
-  parseBrowse,
-  withFilter,
-} from '../query';
+import { activeFilters, browseParams, clearFilters, parseBrowse, withFilter } from '../query';
 import type { WebFacets } from '../types';
 import { withIds } from '../../hooks/selection';
+import { usePageSize } from '../../store/preferences';
 
 function useSelection(): [
   Set<number>,
@@ -182,9 +176,9 @@ function BrowseResults({ results, view, selection, hasFolders }: ResultsProps): 
   );
 }
 
-function useBrowseResults(state: BrowseState, skip: number) {
+function useBrowseResults(state: BrowseState, skip: number, take: number) {
   const folderView = useFolderView(state);
-  const results = useBrowse(state, skip, PAGE_SIZE, {
+  const results = useBrowse(state, skip, take, {
     direct: folderView.browsing,
     enabled: folderView.ready,
   });
@@ -204,8 +198,13 @@ export function BrowsePage(): ReactNode {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const state = parseBrowse(params);
-  const skip = (state.page - 1) * PAGE_SIZE;
-  const { folderView, results, hasFolders, total, covers } = useBrowseResults(state, skip);
+  const pageSize = usePageSize();
+  const skip = (state.page - 1) * pageSize;
+  const { folderView, results, hasFolders, total, covers } = useBrowseResults(
+    state,
+    skip,
+    pageSize,
+  );
   const facets = useFacets(state);
   const session = useSession();
   const admin = isAdmin(session.data);
@@ -254,9 +253,9 @@ export function BrowsePage(): ReactNode {
         <Pager
           total={results.data?.total ?? 0}
           skip={skip}
-          take={PAGE_SIZE}
+          take={pageSize}
           onChange={(next) => {
-            update({ ...state, page: Math.floor(next / PAGE_SIZE) + 1 });
+            update({ ...state, page: Math.floor(next / pageSize) + 1 });
             window.scrollTo({ top: 0 });
           }}
         />

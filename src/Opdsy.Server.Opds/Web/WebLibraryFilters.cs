@@ -30,7 +30,9 @@ internal sealed record WebFilter(SearchPlan Plan, WebQuery Query, ReadStatus? St
 
 internal sealed class WebLibraryFilters(CatalogueQueries queries)
 {
-    public const int MaximumTake = 100;
+    public const int MaximumTake = 200;
+
+    public static readonly string PagingError = $"skip must be zero or more and take must be between 1 and {MaximumTake}.";
     private const int MaximumText = 256;
 
     public static string? TryParse(WebQuery query, out WebFilter filter)
@@ -43,7 +45,7 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
 
         if (query.Skip is < 0 || query.Take is < 1 or > MaximumTake)
         {
-            return "skip must be zero or more and take must be between 1 and 100.";
+            return PagingError;
         }
 
         if (ParseFolder(query, out var folder) is { } folderError)

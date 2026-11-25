@@ -451,6 +451,45 @@ public sealed class WebLibraryEndpointTests
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
     }
 
+    [Fact]
+    public async Task Series_pages_and_lists_accept_up_to_two_hundred_items()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        Directory.CreateDirectory(books.Combine("library", "Saga"));
+        foreach (var (title, index) in new[] { ("Saga One", "1"), ("Saga Two", "2"), ("Saga Three", "3") })
+        {
+            new EpubBuilder { Title = title, CalibreSeries = ("Saga", index) }.WriteTo(books.Combine("library", "Saga", $"{title}.epub"));
+        }
+
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var id = await WaitForTitleAsync(admin, "Saga Three");
+        using var session = await SignInAsync(factory, Admin, AdminPassword);
+        using var detail = await JsonAsync(await session.GetAsync(Path($"/api/library/publications/{id}"), Token));
+        var series = detail.RootElement.GetProperty("card").GetProperty("series").GetProperty("id").GetInt32();
+
+        async Task<(int Total, string?[] Titles)> SeriesAsync(string query)
+        {
+            using var body = await JsonAsync(await session.GetAsync(Path($"/api/library/series/{series}{query}"), Token));
+            return (body.RootElement.GetProperty("total").GetInt32(), [.. body.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString())]);
+        }
+
+        var all = await SeriesAsync("");
+        Assert.Equal(3, all.Total);
+        Assert.Equal(["Saga One", "Saga Two", "Saga Three"], all.Titles);
+        var page = await SeriesAsync("?skip=1&take=1");
+        Assert.Equal(3, page.Total);
+        Assert.Equal(["Saga Two"], page.Titles);
+
+        using var largest = await session.GetAsync(Path("/api/library/publications?take=200"), Token);
+        Assert.Equal(HttpStatusCode.OK, largest.StatusCode);
+        foreach (var path in new[] { "/api/library/publications?take=201", $"/api/library/series/{series}?take=201", $"/api/library/series/{series}?skip=-1" })
+        {
+            using var rejected = await session.GetAsync(Path(path), Token);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        }
+    }
+
     private static async Task<JsonDocument> WaitForFoldersAsync(HttpClient client, int libraryId)
     {
         for (var attempt = 0; attempt < 50; attempt++)

@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **Books per page** in the web library: pick 24, 48, 96, 144 or 192 books per page from the browse toolbar or **Settings** > **Appearance**. The choice is saved for each browser and also applies to author, series and collection pages. Series pages now have a pager, and the web library API accepts `take` up to 200.
+
 ### Fixed
 
 - **Likely duplicates** no longer lists an audiobook with the e-book of the same title, such as an MP3 audiobook and a MOBI of the same book. Audiobooks are now only grouped with other audiobooks.

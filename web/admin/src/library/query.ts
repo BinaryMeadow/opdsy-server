@@ -23,8 +23,6 @@ export interface BrowseState {
   view: View;
 }
 
-export const PAGE_SIZE = 48;
-
 const NUMERIC = ['library', 'author', 'series', 'tag', 'collection'] as const;
 type NumericKey = (typeof NUMERIC)[number];
 

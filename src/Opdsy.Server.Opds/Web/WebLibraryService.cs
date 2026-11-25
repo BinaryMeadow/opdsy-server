@@ -274,7 +274,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         return await cards.CardsAsync([.. ids.Take(SeriesLimit)], cancellationToken);
     }
 
-    public async Task<WebSeries?> SeriesAsync(int id, CancellationToken cancellationToken)
+    public async Task<WebSeries?> SeriesAsync(int id, int skip, int? take, CancellationToken cancellationToken)
     {
         var series = await queries.AllSeries().Where(s => s.Id == id).Select(s => new { s.Id, s.Name }).FirstOrDefaultAsync(cancellationToken);
         if (series is null)
@@ -283,7 +283,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         }
 
         var ids = await CatalogueQueries.SeriesOrderAsync(queries.Visible().Where(p => p.SeriesId == id), cancellationToken);
-        return new WebSeries(series.Id, series.Name, ids.Count, await cards.CardsAsync([.. ids.Take(SeriesLimit)], cancellationToken));
+        return new WebSeries(series.Id, series.Name, ids.Count, await cards.CardsAsync([.. ids.Skip(skip).Take(take ?? SeriesLimit)], cancellationToken));
     }
 
     public async Task<WebAuthor?> AuthorAsync(int id, int skip, int take, CancellationToken cancellationToken)

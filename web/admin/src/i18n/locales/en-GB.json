@@ -382,6 +382,10 @@
       "grid": "Covers",
       "table": "Table"
     },
+    "pageSize": {
+      "label": "Books per page",
+      "option": "{{count}} per page"
+    },
     "browse": {
       "title": "Browse",
       "total_one": "{{count}} book",
@@ -946,7 +950,9 @@
     "language": "Language",
     "languageHint": "Untranslated text is shown in English (UK).",
     "parallax": "Moving backgrounds",
-    "parallaxHint": "Show softly blurred covers behind the web library that drift as you scroll, when browsing a library and on a book page. Saved for this browser only."
+    "parallaxHint": "Show softly blurred covers behind the web library that drift as you scroll, when browsing a library and on a book page. Saved for this browser only.",
+    "pageSize": "Books per page",
+    "pageSizeHint": "How many books, comics and audiobooks the web library shows on each page when browsing, and on author, series and collection pages. Saved for this browser only."
   },
   "updates": {
     "title": "Updates",

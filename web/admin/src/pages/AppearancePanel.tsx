@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SELECTABLE_LANGUAGES } from '../i18n/languages';
-import { usePreferences } from '../store/preferences';
+import { PAGE_SIZES, usePageSize, usePreferences } from '../store/preferences';
 import styles from '../styles/ui.module.css';
 import { ACCENT_PRESETS } from '../theme/accents';
 import { Checkbox, Field } from '../components/Field';
@@ -77,6 +77,33 @@ function ParallaxChoice(): ReactNode {
   );
 }
 
+function PageSizeChoice(): ReactNode {
+  const { t } = useTranslation();
+  const pageSize = usePageSize();
+  const setPageSize = usePreferences((state) => state.setPageSize);
+  return (
+    <Field label={t('appearance.pageSize')} hint={t('appearance.pageSizeHint')}>
+      {({ id, describedBy }) => (
+        <select
+          id={id}
+          className={styles.input}
+          aria-describedby={describedBy}
+          value={pageSize}
+          onChange={(event) => {
+            setPageSize(Number(event.target.value));
+          }}
+        >
+          {PAGE_SIZES.map((size) => (
+            <option key={size} value={size}>
+              {t('library.pageSize.option', { count: size })}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
 export function AppearancePanel(): ReactNode {
   return (
     <div className={styles.stack}>
@@ -85,6 +112,9 @@ export function AppearancePanel(): ReactNode {
         <LanguageChoice />
       </div>
       <ParallaxChoice />
+      <div className={appearanceStyles.language}>
+        <PageSizeChoice />
+      </div>
     </div>
   );
 }

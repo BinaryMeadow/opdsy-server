@@ -12,16 +12,16 @@ import { BookGrid, Cover } from '../Cards';
 import styles from '../library.module.css';
 import { LibraryPage } from '../LibraryPage';
 import type { WebCard, WebListing } from '../types';
-
-const TAKE = 48;
+import { usePageSize } from '../../store/preferences';
 
 interface ListingProps {
   listing: WebListing;
-  skip?: number;
-  onPage?: (skip: number) => void;
+  skip: number;
+  take: number;
+  onPage: (skip: number) => void;
 }
 
-function Listing({ listing, skip = 0, onPage }: ListingProps): ReactNode {
+function Listing({ listing, skip, take, onPage }: ListingProps): ReactNode {
   const { t } = useTranslation();
   if (listing.items.length === 0) {
     return (
@@ -35,9 +35,7 @@ function Listing({ listing, skip = 0, onPage }: ListingProps): ReactNode {
   return (
     <>
       <BookGrid cards={listing.items} />
-      {onPage === undefined ? null : (
-        <Pager total={listing.total} skip={skip} take={TAKE} onChange={onPage} />
-      )}
+      <Pager total={listing.total} skip={skip} take={take} onChange={onPage} />
     </>
   );
 }
@@ -61,7 +59,9 @@ function BrowseLink({ to }: { to: string }): ReactNode {
 export function SeriesPage(): ReactNode {
   const { t } = useTranslation();
   const id = Number(useParams().id);
-  const query = useSeries(id);
+  const take = usePageSize();
+  const [skip, setSkip] = useState(0);
+  const query = useSeries(id, skip, take);
   return (
     <LibraryPage
       eyebrow={t('library.series.eyebrow')}
@@ -74,7 +74,7 @@ export function SeriesPage(): ReactNode {
       actions={<BrowseLink to={`/browse?series=${String(id)}&sort=series`} />}
     >
       <QueryState query={query} lines={6}>
-        {(listing) => <Listing listing={listing} />}
+        {(listing) => <Listing listing={listing} skip={skip} take={take} onPage={setSkip} />}
       </QueryState>
     </LibraryPage>
   );
@@ -83,8 +83,9 @@ export function SeriesPage(): ReactNode {
 export function AuthorPage(): ReactNode {
   const { t } = useTranslation();
   const id = Number(useParams().id);
+  const take = usePageSize();
   const [skip, setSkip] = useState(0);
-  const query = useAuthor(id, skip);
+  const query = useAuthor(id, skip, take);
   const author = query.data;
   return (
     <LibraryPage
@@ -98,7 +99,7 @@ export function AuthorPage(): ReactNode {
       {author?.photo ? <img className={styles.authorPhoto} src={author.photo} alt="" /> : null}
       {author?.biography ? <p className={styles.bio}>{author.biography}</p> : null}
       <QueryState query={query} lines={6}>
-        {(listing) => <Listing listing={listing} skip={skip} onPage={setSkip} />}
+        {(listing) => <Listing listing={listing} skip={skip} take={take} onPage={setSkip} />}
       </QueryState>
     </LibraryPage>
   );
@@ -107,8 +108,9 @@ export function AuthorPage(): ReactNode {
 export function CollectionPage(): ReactNode {
   const { t } = useTranslation();
   const id = Number(useParams().id);
+  const take = usePageSize();
   const [skip, setSkip] = useState(0);
-  const query = useCollection(id, skip);
+  const query = useCollection(id, skip, take);
   const collection = query.data;
   return (
     <LibraryPage
@@ -118,7 +120,7 @@ export function CollectionPage(): ReactNode {
       actions={<BrowseLink to={`/browse?collection=${String(id)}&view=table`} />}
     >
       <QueryState query={query} lines={6}>
-        {(listing) => <Listing listing={listing} skip={skip} onPage={setSkip} />}
+        {(listing) => <Listing listing={listing} skip={skip} take={take} onPage={setSkip} />}
       </QueryState>
     </LibraryPage>
   );
