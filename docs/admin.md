@@ -65,7 +65,7 @@ Below the drop area, the **Incoming folder** card shows the library's incoming f
 Three lists help you find copies:
 
 - **Exact** duplicates are files with identical content, found from the content hash every scan already keeps.
-- **Likely** duplicates are books whose title and first author match once accents, case and punctuation are ignored, in any format, so an EPUB and a PDF of the same book are grouped. Books titled only with an issue number, such as `01` or `Issue 4`, are only grouped with books in the same folder, so numbered comics in different series folders are not listed.
+- **Likely** duplicates are books whose title and first author match once accents, case and punctuation are ignored, in any format, so an EPUB and a PDF of the same book are grouped. Audiobooks are only grouped with other audiobooks, so an audiobook and the e-book it was read from are not listed. Books titled only with an issue number, such as `01` or `Issue 4`, are only grouped with books in the same folder, so numbered comics in different series folders are not listed.
 - **Authors** are author names that match once accents, case, punctuation and word order are ignored, such as "Mortimer, Ian" and "Ian Mortimer".
 
 The Duplicates screen has a tab for each list. Each group shows its files with their library, path, format and size; the delete button asks for confirmation and is turned off for a copy that cannot be deleted.

@@ -152,10 +152,11 @@ public sealed partial class DuplicateService(
                 Author = p.Contributors.Where(c => c.Role == ContributorRoles.Author).OrderBy(c => c.Position).Select(c => c.Contributor!.Name).FirstOrDefault(),
                 Hashes = p.Files.Where(f => !f.IsMissing).Select(f => f.ContentHash).ToList(),
                 Folder = p.Files.Where(f => !f.IsMissing).OrderBy(f => f.LibraryId).ThenBy(f => f.RelativePath).Select(f => new { f.LibraryId, f.RelativePath }).FirstOrDefault(),
+                MediaTypes = p.Files.Where(f => !f.IsMissing).Select(f => f.MediaType).ToList(),
             })
             .ToListAsync(cancellationToken);
         return [.. rows
-            .Select(r => new { Row = r, Key = LikelyKey(r.Title, r.Author, r.Folder?.LibraryId, r.Folder?.RelativePath), Files = string.Join(',', r.Hashes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) })
+            .Select(r => new { Row = r, Key = LikelyKey(r.Title, r.Author, r.Folder?.LibraryId, r.Folder?.RelativePath) + (r.MediaTypes.Any(MediaTypes.IsAudio) ? "|audio" : ""), Files = string.Join(',', r.Hashes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)) })
             .Where(r => r.Key.Length > 1 && !r.Key.StartsWith('|'))
             .GroupBy(r => r.Key, StringComparer.Ordinal)
             .Where(g => g.Count() > 1 && g.Select(r => r.Files).Distinct(StringComparer.Ordinal).Count() > 1)

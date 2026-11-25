@@ -144,6 +144,30 @@ public sealed class DuplicateEndpointTests
         Assert.Equal(["emma|jane austen"], keys);
     }
 
+    [Fact]
+    public async Task Audiobooks_are_not_likely_duplicates_of_the_same_book_in_print()
+    {
+        using var books = new TestDirectory("opdsy-duplicates-");
+        Book("Emma", "Jane Austen").WriteTo(books.Combine("books", "emma.epub"));
+        Book("EMMA!", "jane  austen").WriteTo(books.Combine("books", "Classics", "emma.epub"));
+        new AudioBuilder { Title = "Chapter 1", Album = "Emma", Artist = "Jane Austen", TrackNumber = 1, Frames = 40 }.WriteTo(books.Combine("books", "Emma Audio", "01.mp3"));
+        new AudioBuilder { Title = "Chapter 1", Album = "Emma", Artist = "Jane Austen", TrackNumber = 1, Frames = 60 }.WriteTo(books.Combine("books", "Emma Unabridged", "01.mp3"));
+        await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
+        {
+            ["Opdsy:Setup:AdminUser"] = Admin,
+            ["Opdsy:Setup:AdminPassword"] = AdminPassword,
+            ["Opdsy:BooksDirectory"] = books.Path,
+            ["Opdsy:Scanning:WatcherEnabled"] = "false",
+            ["Opdsy:Libraries:0:Name"] = "Books",
+            ["Opdsy:Libraries:0:Path"] = "books",
+        });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+
+        var keys = await WaitForLikelyKeysAsync(admin, 2);
+
+        Assert.Equal(["emma|jane austen", "emma|jane austen|audio"], keys);
+    }
+
     [Theory]
     [InlineData("01", true)]
     [InlineData("#3", true)]
