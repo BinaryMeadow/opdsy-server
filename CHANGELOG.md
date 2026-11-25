@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.7.6] - 2026-11-25
+
+### Fixed
+
+- The web reader's Contents panel no longer lists internal file names such as `part0001.html` for books without a table of contents. Each section is now labelled "Chapter N", matching the reader's footer.
+
 ## [2.7.5] - 2026-11-24
 
 ### Added

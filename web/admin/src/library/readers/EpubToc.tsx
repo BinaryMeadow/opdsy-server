@@ -30,8 +30,13 @@ export function EpubToc({ book, current, onChoose, onClose }: EpubTocProps): Rea
     book.toc.length > 0
       ? book.toc
       : book.spine
-          .filter((item) => item.linear)
-          .map((item) => ({ label: item.href, href: item.href, depth: 0 }));
+          .map((item, index) => ({
+            label: t('library.reader.contentsChapter', { chapter: index + 1 }),
+            href: item.href,
+            depth: 0,
+            linear: item.linear,
+          }))
+          .filter((item) => item.linear);
   const active = entries.reduce(
     (found, entry, index) =>
       spineIndex(book.spine, entry.href) <= current && spineIndex(book.spine, entry.href) >= 0

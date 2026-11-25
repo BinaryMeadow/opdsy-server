@@ -499,6 +499,7 @@
       "tracks": "Tracks",
       "chapters": "Chapters",
       "contents": "Contents",
+      "contentsChapter": "Chapter {{chapter}}",
       "closeContents": "Close contents",
       "textSize": "Text size",
       "smaller": "Smaller text",
