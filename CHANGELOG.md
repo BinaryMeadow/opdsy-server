@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- The web library browse toolbar's sort menu, sort order button, page size menu and **Filters** button are now see-through like the search box and filters, instead of solid.
 - **Likely duplicates** no longer lists an audiobook with the e-book of the same title, such as an MP3 audiobook and a MOBI of the same book. Audiobooks are now only grouped with other audiobooks.
 
 ## [2.7.6] - 2026-11-25

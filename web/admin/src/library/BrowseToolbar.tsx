@@ -117,7 +117,7 @@ export function BrowseToolbar({
       <div className={styles.toolbarRow}>
         <button
           type="button"
-          className={cx(ui.button, styles.filtersButton)}
+          className={cx(styles.ghostButton, styles.filtersButton)}
           aria-expanded={filtersOpen}
           aria-controls={filtersId}
           onClick={onToggleFilters}
@@ -148,7 +148,7 @@ export function BrowseToolbar({
         </select>
         <button
           type="button"
-          className={ui.button}
+          className={styles.ghostButton}
           aria-label={descending ? t('library.sort.descending') : t('library.sort.ascending')}
           title={descending ? t('library.sort.descending') : t('library.sort.ascending')}
           onClick={() => {
