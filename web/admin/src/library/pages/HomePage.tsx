@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../components/EmptyState';
 import { QueryState } from '../../components/Feedback';
 import { useHome } from '../api';
+import { RandomBackdrop } from '../Backdrop';
 import { FolderCard, Shelf } from '../Cards';
 import { LibraryPage } from '../LibraryPage';
-import type { WebFavouriteFolder, WebShelf } from '../types';
+import type { WebFavouriteFolder, WebHome, WebShelf } from '../types';
 
 export function folderLink(folder: WebFavouriteFolder): string {
   const params = new URLSearchParams({ library: String(folder.libraryId) });
@@ -44,12 +45,23 @@ function useShelfTitle(): (shelf: WebShelf) => string {
   };
 }
 
+function homeCovers(data: WebHome | undefined): (string | null)[] {
+  if (data === undefined) {
+    return [];
+  }
+  return [
+    ...data.shelves.flatMap((shelf) => shelf.items.map((card) => card.cover)),
+    ...data.folders.map((folder) => folder.cover),
+  ];
+}
+
 export function HomePage(): ReactNode {
   const { t } = useTranslation();
   const home = useHome();
   const title = useShelfTitle();
   return (
     <LibraryPage title={t('nav.home')} hideHeading>
+      <RandomBackdrop area="home" covers={homeCovers(home.data)} />
       <QueryState query={home} lines={6}>
         {(data) =>
           data.shelves.length === 0 ? (

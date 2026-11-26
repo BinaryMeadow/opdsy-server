@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { usePreferences } from '../store/preferences';
+import type { BackdropArea } from '../store/preferences';
+import { useBackdrop } from '../store/preferences';
 import styles from './Backdrop.module.css';
 
 const DRIFT = 0.4;
@@ -78,25 +79,41 @@ function Layer({ src, preview }: { src: string; preview: string | null }): React
 }
 
 export function Backdrop({
+  area,
   src,
   preview = null,
 }: {
+  area: BackdropArea;
   src: string | null;
   preview?: string | null;
 }): ReactNode {
-  const enabled = usePreferences((state) => state.parallax);
+  const enabled = useBackdrop(area);
   return enabled && src !== null ? <Layer key={src} src={src} preview={preview} /> : null;
 }
 
 const THUMBNAIL = /\/images\/thumbnail-\d+(?=\?|$)/;
 
-function RandomPick({ choices }: { choices: readonly string[] }): ReactNode {
+function RandomPick({
+  area,
+  choices,
+}: {
+  area: BackdropArea;
+  choices: readonly string[];
+}): ReactNode {
   const [pick] = useState(() => choices[Math.floor(Math.random() * choices.length)] ?? null);
   const full = pick?.replace(THUMBNAIL, '/images/cover') ?? null;
-  return <Backdrop src={full} preview={full === pick ? null : pick} />;
+  return <Backdrop area={area} src={full} preview={full === pick ? null : pick} />;
 }
 
-export function RandomBackdrop({ covers }: { covers: readonly (string | null)[] }): ReactNode {
+export function RandomBackdrop({
+  area,
+  covers,
+}: {
+  area: BackdropArea;
+  covers: readonly (string | null)[];
+}): ReactNode {
   const choices = covers.filter((cover): cover is string => cover !== null);
-  return choices.length === 0 ? null : <RandomPick key={choices.join('|')} choices={choices} />;
+  return choices.length === 0 ? null : (
+    <RandomPick key={choices.join('|')} area={area} choices={choices} />
+  );
 }

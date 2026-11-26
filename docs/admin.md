@@ -133,7 +133,7 @@ Turn the check off on the Settings screen, or for the whole server with `Opdsy:U
 - The interface is translated into the OPDSy app's languages. Text that has not been translated yet is shown in English (UK). Arabic, Persian, Hebrew and Urdu use right-to-left layouts.
 - Every screen works with a keyboard alone: a skip link leads past the navigation, focus is always visible, and tables that scroll sideways on narrow screens can be scrolled with the arrow keys.
 - Layouts work from 320 pixels wide.
-- **Moving backgrounds** under **Settings** > **Appearance** turns the drifting cover background in the web library on or off. Browsing a library shows a random book from the list; a book's page shows its own cover. It is saved for each browser, and is still when the system asks for reduced motion.
+- **Moving backgrounds** under **Settings** > **Appearance** turns the drifting cover background in the web library on or off for each area: **Home**, **Browsing a library** and **Book pages**. Home and browsing show a random cover from the page; a book's page shows its own cover. It is saved for each browser, and is still when the system asks for reduced motion.
 - **Books per page** under **Settings** > **Appearance** sets how many books the web library shows on each page: 24, 48, 96, 144 or 192 (48 by default). It applies to browsing and to author, series and collection pages, and is saved for each browser. Readers change it with **Per page** in the web library's browse toolbar.
 
 ## API reference

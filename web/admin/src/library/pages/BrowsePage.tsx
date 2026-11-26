@@ -220,7 +220,7 @@ export function BrowsePage(): ReactNode {
   const selectable = admin && state.view === 'table';
   return (
     <LibraryPage title={t('library.browse.title')}>
-      <RandomBackdrop covers={covers} />
+      <RandomBackdrop area="browse" covers={covers} />
       <BrowseToolbar
         state={state}
         total={total}

@@ -4,9 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.7.10] - 2026-11-26
+
 ### Added
 
 - **Books per page** in the web library: pick 24, 48, 96, 144 or 192 books per page from the browse toolbar or **Settings** > **Appearance**. The choice is saved for each browser and also applies to author, series and collection pages. Series pages now have a pager, and the web library API accepts `take` up to 200.
+- The web library home page now has a moving cover background, picked at random from its shelves. **Moving backgrounds** in **Settings** > **Appearance** now has a separate toggle for **Home**, **Browsing a library** and **Book pages**. A browser that had moving backgrounds turned off keeps them off everywhere.
 
 ### Fixed
 

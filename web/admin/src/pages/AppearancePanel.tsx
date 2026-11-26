@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SELECTABLE_LANGUAGES } from '../i18n/languages';
-import { PAGE_SIZES, usePageSize, usePreferences } from '../store/preferences';
+import { BACKDROP_AREAS, PAGE_SIZES, usePageSize, usePreferences } from '../store/preferences';
 import styles from '../styles/ui.module.css';
 import { ACCENT_PRESETS } from '../theme/accents';
 import { Checkbox, Field } from '../components/Field';
@@ -63,17 +63,28 @@ function LanguageChoice(): ReactNode {
   );
 }
 
-function ParallaxChoice(): ReactNode {
+function BackdropChoice(): ReactNode {
   const { t } = useTranslation();
-  const parallax = usePreferences((state) => state.parallax);
-  const setParallax = usePreferences((state) => state.setParallax);
+  const hintId = useId();
+  const backdrops = usePreferences((state) => state.backdrops);
+  const setBackdrop = usePreferences((state) => state.setBackdrop);
   return (
-    <Checkbox
-      label={t('appearance.parallax')}
-      hint={t('appearance.parallaxHint')}
-      checked={parallax}
-      onChange={setParallax}
-    />
+    <fieldset className={appearanceStyles.fieldset} aria-describedby={hintId}>
+      <legend className={styles.label}>{t('appearance.parallax')}</legend>
+      <span id={hintId} className={styles.hint}>
+        {t('appearance.parallaxHint')}
+      </span>
+      {BACKDROP_AREAS.map((area) => (
+        <Checkbox
+          key={area}
+          label={t(`appearance.backdrops.${area}`)}
+          checked={backdrops[area]}
+          onChange={(enabled) => {
+            setBackdrop(area, enabled);
+          }}
+        />
+      ))}
+    </fieldset>
   );
 }
 
@@ -111,7 +122,7 @@ export function AppearancePanel(): ReactNode {
       <div className={appearanceStyles.language}>
         <LanguageChoice />
       </div>
-      <ParallaxChoice />
+      <BackdropChoice />
       <div className={appearanceStyles.language}>
         <PageSizeChoice />
       </div>
