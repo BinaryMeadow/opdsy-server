@@ -513,7 +513,7 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Equal(hobbit, Assert.Single(edited.RootElement.GetProperty("items").EnumerateArray()).GetProperty("id").GetInt32());
 
         await EnableAsync(admin, "openlibrary", "googlebooks");
-        await RunSuggestionScanAsync(admin, expected: 1);
+        await RunSuggestionScanAsync(admin, expected: 2);
         using var rescanned = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
         Assert.Equal(0, rescanned.RootElement.GetProperty("total").GetInt32());
     }
@@ -539,7 +539,7 @@ public sealed class OnlineMetadataEndpointTests
             Assert.Equal(HttpStatusCode.OK, apply.StatusCode);
         }
 
-        await RunSuggestionScanAsync(admin, expected: 1);
+        await RunSuggestionScanAsync(admin, expected: 2);
 
         using var pending = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
         Assert.Equal(0, pending.RootElement.GetProperty("total").GetInt32());
@@ -547,6 +547,31 @@ public sealed class OnlineMetadataEndpointTests
         var item = Assert.Single(applied.RootElement.GetProperty("items").EnumerateArray());
         Assert.Equal(hobbit, item.GetProperty("publicationId").GetInt32());
         Assert.Equal("openlibrary", item.GetProperty("provider").GetString());
+    }
+
+    [Fact]
+    public async Task Suggestion_scans_add_confident_ratings_without_asking()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, "openlibrary", "googlebooks");
+
+        var scan = await RunSuggestionScanAsync(admin);
+        Assert.Equal(1, scan.Rated);
+
+        using var detail = await JsonAsync(await admin.GetAsync(Path($"/api/admin/publications/{Id(hobbit)}"), Token));
+        var rating = detail.RootElement.GetProperty("metadata").GetProperty("effective").GetProperty("rating");
+        Assert.Equal(4.5, rating.GetProperty("value").GetDouble());
+        Assert.Equal(1203, rating.GetProperty("count").GetInt32());
+        using var list = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
+        var item = Assert.Single(list.RootElement.GetProperty("items").EnumerateArray());
+        Assert.DoesNotContain("rating", item.GetProperty("fields").EnumerateArray().Select(f => f.GetString()));
+
+        var again = await RunSuggestionScanAsync(admin);
+        Assert.Equal(0, again.Rated);
     }
 
     [Fact]
@@ -638,7 +663,7 @@ public sealed class OnlineMetadataEndpointTests
         throw new TimeoutException("New books were not checked for suggestions.");
     }
 
-    private static async Task RunSuggestionScanAsync(HttpClient admin, int expected = 2)
+    private static async Task<(int Processed, int Rated)> RunSuggestionScanAsync(HttpClient admin, int expected = 2)
     {
         using (var started = await admin.PostAsJsonAsync(Path("/api/admin/metadata/suggestions/scan"), new { }, Token))
         {
@@ -651,7 +676,7 @@ public sealed class OnlineMetadataEndpointTests
             if (body.RootElement.GetProperty("status").GetString() == "completed")
             {
                 Assert.Equal(expected, body.RootElement.GetProperty("processed").GetInt32());
-                return;
+                return (expected, body.RootElement.GetProperty("rated").GetInt32());
             }
 
             await Task.Delay(100, Token);

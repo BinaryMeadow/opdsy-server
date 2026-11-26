@@ -86,6 +86,7 @@ export interface SuggestionScan {
   processed: number;
   found: number;
   failed: number;
+  rated: number;
   startedAt: string | null;
   completedAt: string | null;
 }

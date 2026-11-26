@@ -148,6 +148,9 @@ export function SuggestionScanCard({ enabled }: { enabled: boolean }): ReactNode
                 count: state.found,
               })}
             </p>
+            {state.rated > 0 ? (
+              <p className={styles.muted}>{t('suggestions.scan.rated', { count: state.rated })}</p>
+            ) : null}
           </div>
         )}
         {start.isError ? <ErrorMessage error={start.error} /> : null}

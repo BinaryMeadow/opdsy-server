@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-11-26
+
+### Changed
+
+- Suggestion scans, including the check of new books, now add a missing rating straight away when the match scores at least the automatic filling threshold, instead of asking you to approve it. The rating comes from the first agreeing provider that has one, in the rating's preference order. Other fields still wait for review, edited or locked ratings are left alone, and the scan reports how many ratings it added. Books whose suggestion was already applied are checked again until they have a rating.
+
 ## [2.8.0] - 2026-11-26
 
 ### Added

@@ -10,12 +10,13 @@ using Opdsy.Server.Auth.Audit;
 using Opdsy.Server.Auth.Users;
 using Opdsy.Server.Data;
 using Opdsy.Server.Library.Scanning;
+using Opdsy.Server.Metadata.Online;
 
 namespace Opdsy.Server.Admin.OnlineMetadata;
 
 public sealed record SuggestionScanRequest(int? LibraryId);
 
-public sealed record SuggestionScanView(string Status, int? LibraryId, int Total, int Processed, int Found, int Failed, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, string? RequestedBy);
+public sealed record SuggestionScanView(string Status, int? LibraryId, int Total, int Processed, int Found, int Failed, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, string? RequestedBy, int Rated = 0);
 
 public static class SuggestionScanStatus
 {
@@ -34,6 +35,7 @@ public sealed partial class MetadataSuggestionScanner(
 {
     private readonly Channel<Run> queue = Channel.CreateUnbounded<Run>(new UnboundedChannelOptions { SingleReader = true });
     public const string ImportActor = "import";
+    public const string RatingActor = "ratings";
 
     private readonly Lock gate = new();
     private Run? current;
@@ -101,7 +103,7 @@ public sealed partial class MetadataSuggestionScanner(
         return await db.Publications.AsNoTracking()
             .Where(p => p.UnavailableSince == null && p.Files.Any(f => !f.IsMissing && (libraryId == null || f.LibraryId == libraryId)))
             .Matchable(catalogue.SubfolderMatchingSkipped)
-            .Where(p => !db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Applied))
+            .Where(p => p.Rating == null || !db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Applied))
             .OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
     }
 
@@ -152,7 +154,7 @@ public sealed partial class MetadataSuggestionScanner(
 
             if (!matchable.Contains(id))
             {
-                run.Record(false, failed: false);
+                run.Record(false, failed: false, rated: false);
                 continue;
             }
 
@@ -162,13 +164,16 @@ public sealed partial class MetadataSuggestionScanner(
                 var lookup = scope.ServiceProvider.GetRequiredService<MetadataLookupService>();
                 var suggestions = scope.ServiceProvider.GetRequiredService<MetadataSuggestionService>();
                 var draft = await lookup.SuggestAsync(id, stoppingToken);
-                await suggestions.RecordAsync(id, draft, stoppingToken);
-                run.Record(draft is not null, failed: false);
+                var rated = draft?.Rating is { } rating
+                    && (await lookup.ApplyCandidateAsync(id, rating, [MetadataFields.Rating], new AuditActor(null, RatingActor, null), stoppingToken)).Value?.Applied.Count > 0;
+                var suggested = draft is { Fields.Count: > 0 };
+                await suggestions.RecordAsync(id, suggested ? draft : null, stoppingToken);
+                run.Record(suggested, failed: false, rated);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 LogItemFailed(ex, id);
-                run.Record(false, failed: true);
+                run.Record(false, failed: true, rated: false);
             }
         }
 
@@ -181,7 +186,7 @@ public sealed partial class MetadataSuggestionScanner(
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
         var found = await db.Publications.AsNoTracking().Where(p => ids.Contains(p.Id)).Matchable(catalogue.SubfolderMatchingSkipped)
-            .Where(p => !db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Applied)).Select(p => p.Id).ToListAsync(cancellationToken);
+            .Where(p => p.Rating == null || !db.MetadataSuggestions.Any(m => m.PublicationId == p.Id && m.Status == SuggestionStatus.Applied)).Select(p => p.Id).ToListAsync(cancellationToken);
         return [.. found];
     }
 
@@ -201,6 +206,7 @@ public sealed partial class MetadataSuggestionScanner(
         private int processed;
         private int found;
         private int failed;
+        private int rated;
         private DateTimeOffset? startedAt;
         private DateTimeOffset? completedAt;
 
@@ -238,11 +244,12 @@ public sealed partial class MetadataSuggestionScanner(
             }
         }
 
-        public void Record(bool suggested, bool failed)
+        public void Record(bool suggested, bool failed, bool rated)
         {
             lock (gate)
             {
                 processed++;
+                this.rated += rated ? 1 : 0;
                 found += suggested ? 1 : 0;
                 this.failed += failed ? 1 : 0;
             }
@@ -261,7 +268,7 @@ public sealed partial class MetadataSuggestionScanner(
         {
             lock (gate)
             {
-                return new SuggestionScanView(status, libraryId, Ids.Count, processed, found, failed, startedAt, completedAt, requestedBy);
+                return new SuggestionScanView(status, libraryId, Ids.Count, processed, found, failed, startedAt, completedAt, requestedBy, rated);
             }
         }
     }

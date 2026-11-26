@@ -21,7 +21,7 @@ public enum AutoFillMode
 
 public sealed record AutoFillOutcome(string Status, double? Score, string? Provider, IReadOnlyList<string> Fields, bool CoverUpdated, string? Message);
 
-public sealed record SuggestionDraft(MetadataCandidate Candidate, double Score, IReadOnlyList<string> Fields);
+public sealed record SuggestionDraft(MetadataCandidate Candidate, double Score, IReadOnlyList<string> Fields, MetadataCandidate? Rating = null);
 
 public static class AutoFillStatus
 {
@@ -153,9 +153,20 @@ public sealed class MetadataLookupService(
         var best = Preferred(result.Candidates, top, snapshot);
 
         candidates.Remember(publicationId, [best.Candidate]);
+        var rating = RatingPick(result.Candidates, best, context, snapshot);
         var fields = SuggestedFields(best.Candidate, context);
-        return fields.Count == 0 ? null : new SuggestionDraft(best.Candidate, best.Score, fields);
+        if (rating is not null)
+        {
+            fields.Remove(MetadataFields.Rating);
+        }
+
+        return fields.Count == 0 && rating is null ? null : new SuggestionDraft(best.Candidate, best.Score, fields, rating);
     }
+
+    internal static MetadataCandidate? RatingPick(IReadOnlyList<ScoredCandidate> ranked, ScoredCandidate best, PublicationContext context, OnlineMetadataSnapshot snapshot) =>
+        best.Score >= snapshot.AutoFillThreshold && Eligible(MetadataFields.Rating, AutoFillMode.FillEmpty, context)
+            ? Pick(MetadataFields.Rating, AgreeingGroup(ranked, best, snapshot.AutoFillThreshold), snapshot)
+            : null;
 
     internal static List<string> SuggestedFields(MetadataCandidate candidate, PublicationContext context)
     {
