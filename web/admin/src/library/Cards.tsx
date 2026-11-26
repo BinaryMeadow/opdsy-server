@@ -10,6 +10,7 @@ import ui from '../styles/ui.module.css';
 import styles from './library.module.css';
 import shelf from './shelf.module.css';
 import type { WebCard } from './types';
+import { Rating } from './Rating';
 import { useRail } from './useRail';
 
 const KIND_BADGES: Record<string, BadgeKind> = {
@@ -157,9 +158,10 @@ interface BookCardProps {
   card: WebCard;
   select?: SelectProps | undefined;
   eager?: boolean;
+  note?: string | undefined;
 }
 
-function BookCard({ card, select, eager = false }: BookCardProps): ReactNode {
+function BookCard({ card, select, eager = false, note }: BookCardProps): ReactNode {
   const { t } = useTranslation();
   const meta = card.series === null ? authorNames(card) : seriesLabel(card, t);
   return (
@@ -180,6 +182,12 @@ function BookCard({ card, select, eager = false }: BookCardProps): ReactNode {
         <h3 className={styles.cardTitle}>{card.title}</h3>
       </Link>
       {meta === '' ? null : <p className={styles.cardMeta}>{meta}</p>}
+      {card.rating ? (
+        <p className={styles.cardMeta}>
+          <Rating rating={card.rating} compact />
+        </p>
+      ) : null}
+      {note === undefined ? null : <p className={styles.cardNote}>{note}</p>}
     </article>
   );
 }
@@ -223,6 +231,7 @@ interface ShelfProps {
   total: number;
   cards: readonly WebCard[];
   leading?: readonly ReactNode[];
+  notes?: ReadonlyMap<number, string>;
 }
 
 function ShelfArrows({
@@ -262,7 +271,7 @@ function ShelfArrows({
   );
 }
 
-export function Shelf({ title, to, total, cards, leading = [] }: ShelfProps): ReactNode {
+export function Shelf({ title, to, total, cards, leading = [], notes }: ShelfProps): ReactNode {
   const { t } = useTranslation();
   const { ref, ...arrows } = useRail(leading.length + cards.length);
   return (
@@ -283,7 +292,7 @@ export function Shelf({ title, to, total, cards, leading = [] }: ShelfProps): Re
         <div ref={ref} className={styles.rail}>
           {leading}
           {cards.map((card, index) => (
-            <BookCard key={card.id} card={card} eager={index < 6} />
+            <BookCard key={card.id} card={card} eager={index < 6} note={notes?.get(card.id)} />
           ))}
         </div>
       ) : null}

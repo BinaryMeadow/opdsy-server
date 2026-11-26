@@ -56,7 +56,9 @@ public static class MetadataFixtures
               "publisher": ["Allen & Unwin"],
               "language": ["eng"],
               "cover_i": 8406786,
-              "subject": ["Fantasy"]
+              "subject": ["Fantasy"],
+              "ratings_average": 4.256,
+              "ratings_count": 812
             },
             {
               "key": "/works/OL1W",
@@ -90,6 +92,8 @@ public static class MetadataFixtures
                   { "type": "ISBN_13", "identifier": "9780261103344" }
                 ],
                 "pageCount": 320,
+                "averageRating": 4.5,
+                "ratingsCount": 1203,
                 "categories": ["Fiction / Fantasy / Epic"],
                 "imageLinks": { "thumbnail": "http://books.google.com/books/content?id=pD6arNyKyi8C&printsec=frontcover&img=1&zoom=1&edge=curl" },
                 "language": "en",
@@ -114,6 +118,8 @@ public static class MetadataFixtures
               "releaseDate": "2012-09-18T07:00:00Z",
               "genres": ["Fantasy", "Books"],
               "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Publication/100x100bb.jpg",
+              "averageUserRating": 4.5,
+              "userRatingCount": 96,
               "trackViewUrl": "https://books.apple.com/gb/book/the-hobbit/id471295345"
             }
           ]
@@ -128,6 +134,7 @@ public static class MetadataFixtures
               "wrapperType": "audiobook",
               "collectionId": 1234567,
               "collectionName": "The Hobbit (Unabridged)",
+              "averageUserRating": 9,
               "artistName": "J.R.R. Tolkien",
               "primaryGenreName": "Sci-Fi & Fantasy",
               "releaseDate": "2012-09-18T07:00:00Z",
@@ -228,6 +235,8 @@ public static class MetadataFixtures
                   "description": "A reluctant hobbit goes on an adventure.",
                   "slug": "the-hobbit",
                   "release_year": 1937,
+                  "rating": 4.31,
+                  "ratings_count": 2741,
                   "contributions": [{ "author": { "name": "J.R.R. Tolkien" } }],
                   "book_series": [{ "position": 0, "series": { "name": "Middle-earth" } }]
                 }
@@ -253,6 +262,8 @@ public static class MetadataFixtures
                       "isbns": ["9780261103344", "0261103342"],
                       "series_names": ["Middle-earth"],
                       "genres": ["Fantasy", "Classics"],
+                      "rating": 4.3,
+                      "ratings_count": 2741.0,
                       "slug": "the-hobbit",
                       "image": { "url": "https://assets.hardcover.app/books/hobbit.jpg" }
                     }

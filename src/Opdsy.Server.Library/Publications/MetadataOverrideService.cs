@@ -139,7 +139,11 @@ public sealed class MetadataOverrideService(OpdsyDbContext db, TimeProvider time
     private static string WriteOverride(Publication publication, MetadataOverride value, DateTimeOffset now)
     {
         publication.MetadataOverride ??= new PublicationMetadataOverride { Metadata = "{}" };
-        publication.MetadataOverride.Metadata = LibraryJsonContext.Write(value with { Description = DescriptionSanitiser.Sanitise(value.Description) });
+        publication.MetadataOverride.Metadata = LibraryJsonContext.Write(value with
+        {
+            Description = DescriptionSanitiser.Sanitise(value.Description),
+            Rating = value.Rating is { } rating ? BookRating.Create(rating.Value, rating.Count, rating.Source) : null,
+        });
         publication.MetadataOverride.UpdatedAt = now;
         return publication.MetadataOverride.Metadata;
     }

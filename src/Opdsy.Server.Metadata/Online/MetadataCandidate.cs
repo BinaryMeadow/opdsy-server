@@ -37,6 +37,7 @@ public sealed record MetadataCandidate
     public string? Isbn10 { get; init; }
     public string? Asin { get; init; }
     public int? PageCount { get; init; }
+    public BookRating? Rating { get; init; }
     public Uri? CoverUrl { get; init; }
     public Uri? SourceUrl { get; init; }
     public MediaKinds MediaKind { get; init; } = MediaKinds.Book;
@@ -68,9 +69,10 @@ public static class MetadataFields
     public const string Language = "language";
     public const string Series = "series";
     public const string Tags = "tags";
+    public const string Rating = "rating";
     public const string Cover = "cover";
 
-    public static IReadOnlyList<string> All { get; } = [Title, Subtitle, Authors, Description, Publisher, Published, Language, Series, Tags, Cover];
+    public static IReadOnlyList<string> All { get; } = [Title, Subtitle, Authors, Description, Publisher, Published, Language, Series, Tags, Rating, Cover];
 
     public static bool IsKnown(string? field) => field is not null && All.Contains(field, StringComparer.Ordinal);
 }

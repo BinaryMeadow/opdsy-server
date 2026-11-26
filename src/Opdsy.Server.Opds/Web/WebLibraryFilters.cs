@@ -186,7 +186,7 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
         var take = filter.Query.Take ?? 50;
         var sort = (filter.Query.Sort ?? (filter.Plan.Match is null ? "title" : "relevance")).ToLowerInvariant();
         var descending = string.Equals(filter.Query.Order, "desc", StringComparison.OrdinalIgnoreCase)
-            || (filter.Query.Order is null && sort is "added" or "published");
+            || (filter.Query.Order is null && sort is "added" or "published" or "rating");
         if (sort is "series" or "relevance")
         {
             var ordered = sort == "relevance" && filter.Plan.Match is { } match
@@ -204,6 +204,7 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
         {
             "added" => queries.ByAdded(source),
             "published" => ByPublished(source),
+            "rating" => ByRating(source),
             "author" => ByAuthor(source),
             _ => CatalogueQueries.ByTitle(source),
         };
@@ -215,6 +216,9 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
 
     private IQueryable<KeyedRow> ByPublished(IQueryable<Publication> source) =>
         queries.Db.Database.SqlQuery<KeyedRow>($"SELECT Id, COALESCE(Published, '') AS Key FROM Publications").Where(r => source.Any(p => p.Id == r.Id));
+
+    private IQueryable<KeyedRow> ByRating(IQueryable<Publication> source) =>
+        queries.Db.Database.SqlQuery<KeyedRow>($"SELECT Id, COALESCE(printf('%05.2f', Rating), '') AS Key FROM Publications").Where(r => source.Any(p => p.Id == r.Id));
 
     private IQueryable<KeyedRow> ByAuthor(IQueryable<Publication> source) =>
         queries.Db.Database.SqlQuery<KeyedRow>(

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../components/EmptyState';
 import { QueryState } from '../../components/Feedback';
@@ -6,6 +7,7 @@ import { useHome } from '../api';
 import { RandomBackdrop } from '../Backdrop';
 import { FolderCard, Shelf } from '../Cards';
 import { LibraryPage } from '../LibraryPage';
+import { RecommendedShelf } from '../Recommended';
 import type { WebFavouriteFolder, WebHome, WebShelf } from '../types';
 
 export function folderLink(folder: WebFavouriteFolder): string {
@@ -55,6 +57,10 @@ function homeCovers(data: WebHome | undefined): (string | null)[] {
   ];
 }
 
+function recommendedAt(shelves: readonly WebShelf[]): number {
+  return shelves[0]?.key === 'continue' ? 1 : 0;
+}
+
 export function HomePage(): ReactNode {
   const { t } = useTranslation();
   const home = useHome();
@@ -71,28 +77,30 @@ export function HomePage(): ReactNode {
               message={t('library.home.emptyMessage')}
             />
           ) : (
-            data.shelves.map((shelf) => (
-              <Shelf
-                key={`${shelf.key}-${String(shelf.libraryId)}`}
-                title={title(shelf)}
-                to={shelfLink(shelf)}
-                total={shelf.total}
-                cards={shelf.items}
-                leading={
-                  shelf.key === 'favourites'
-                    ? data.folders.map((folder) => (
-                        <FolderCard
-                          key={`${String(folder.libraryId)}/${folder.path}`}
-                          name={folder.name}
-                          count={folder.count}
-                          cover={folder.cover}
-                          favourite
-                          to={folderLink(folder)}
-                        />
-                      ))
-                    : []
-                }
-              />
+            data.shelves.map((shelf, index) => (
+              <Fragment key={`${shelf.key}-${String(shelf.libraryId)}`}>
+                {index === recommendedAt(data.shelves) ? <RecommendedShelf /> : null}
+                <Shelf
+                  title={title(shelf)}
+                  to={shelfLink(shelf)}
+                  total={shelf.total}
+                  cards={shelf.items}
+                  leading={
+                    shelf.key === 'favourites'
+                      ? data.folders.map((folder) => (
+                          <FolderCard
+                            key={`${String(folder.libraryId)}/${folder.path}`}
+                            name={folder.name}
+                            count={folder.count}
+                            cover={folder.cover}
+                            favourite
+                            to={folderLink(folder)}
+                          />
+                        ))
+                      : []
+                  }
+                />
+              </Fragment>
             ))
           )
         }

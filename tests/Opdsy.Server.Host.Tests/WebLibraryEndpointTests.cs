@@ -10,6 +10,7 @@ namespace Opdsy.Server.Host.Tests;
 public sealed class WebLibraryEndpointTests
 {
     private const string Admin = "admin";
+    private static readonly string[] JaneWriterBooks = ["Dune", "Emma", "Persuasion"];
     private const string AdminPassword = "correct horse battery";
     private const string Reader = "bob";
     private const string ReaderPassword = "bob's long secret phrase";
@@ -55,6 +56,106 @@ public sealed class WebLibraryEndpointTests
         using var adminSession = await SignInAsync(factory, Admin, AdminPassword);
         using var adminSees = await JsonAsync(await adminSession.GetAsync(Path("/api/library/publications"), Token));
         Assert.Equal(3, adminSees.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task Cards_carry_ratings_and_sort_by_rating()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        using (var edit = await admin.PutAsJsonAsync(Path($"/api/admin/publications/{ids["Emma"]}/metadata"), new { rating = new { value = 4.5, count = 10, source = "Test" } }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        }
+
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        using var best = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?sort=rating"), Token));
+        using var worst = await JsonAsync(await reader.GetAsync(Path("/api/library/publications?sort=rating&order=asc"), Token));
+
+        var items = best.RootElement.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(["Emma", "Dune"], items.Select(i => i.GetProperty("title").GetString()));
+        var rating = items[0].GetProperty("rating");
+        Assert.Equal(4.5, rating.GetProperty("value").GetDouble());
+        Assert.Equal(10, rating.GetProperty("count").GetInt32());
+        Assert.Equal("Test", rating.GetProperty("source").GetString());
+        Assert.Equal(JsonValueKind.Null, items[1].GetProperty("rating").ValueKind);
+        Assert.Equal(["Dune", "Emma"], worst.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()));
+    }
+
+    [Fact]
+    public async Task Recommendations_pick_unread_well_rated_books_with_reasons_and_variety()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        WriteBook(books, "Foundation", "Isaac Asimov", ("Foundation", "1"));
+        WriteBook(books, "Foundation and Empire", "Isaac Asimov", ("Foundation", "2"));
+        WriteBook(books, "Second Foundation", "Isaac Asimov", ("Foundation", "3"));
+        WriteBook(books, "Neuromancer", "William Gibson");
+        WriteBook(books, "Count Zero", "William Gibson");
+        WriteBook(books, "Persuasion", "Jane Writer");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        foreach (var title in new[] { "Foundation", "Foundation and Empire", "Second Foundation", "Neuromancer", "Count Zero", "Persuasion" })
+        {
+            ids[title] = await WaitForTitleAsync(admin, title);
+        }
+
+        foreach (var (title, value) in new[] { ("Dune", 4.9), ("Emma", 4.5), ("Persuasion", 4.7), ("Secret", 5.0), ("Neuromancer", 4.8), ("Count Zero", 4.1), ("Second Foundation", 4.9), ("Foundation", 5.0) })
+        {
+            int? count = title == "Foundation" ? 1 : 500;
+            using var edit = await admin.PutAsJsonAsync(Path($"/api/admin/publications/{ids[title]}/metadata"), new { rating = new { value, count } }, Token);
+            Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        }
+
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+        var fresh = await RecommendationsAsync(reader);
+        Assert.InRange(fresh.Count, 1, 6);
+        Assert.All(fresh.Values, reasons => Assert.Contains("rating", reasons));
+        Assert.DoesNotContain("Secret", fresh.Keys);
+        Assert.DoesNotContain("Foundation", fresh.Keys);
+        Assert.Equal(2, fresh.Keys.Count(JaneWriterBooks.Contains));
+        Assert.Contains("Neuromancer", fresh.Keys);
+
+        await ProgressAsync(reader, ids["Foundation"], 1);
+        await ProgressAsync(reader, ids["Neuromancer"], 0.3);
+        var later = await RecommendationsAsync(reader);
+        Assert.Equal(["series:Foundation", "author:Isaac Asimov"], later["Foundation and Empire"]);
+        Assert.DoesNotContain("Second Foundation", later.Keys);
+        Assert.DoesNotContain("Foundation", later.Keys);
+        Assert.DoesNotContain("Neuromancer", later.Keys);
+        Assert.Equal(["rating"], later["Count Zero"]);
+    }
+
+    private static void WriteBook(TestDirectory books, string title, string author, (string Name, string Index)? series = null)
+    {
+        var builder = new EpubBuilder { Title = title, CalibreSeries = series };
+        builder.Authors.Clear();
+        builder.Authors.Add(new EpubAuthor(author, author));
+        builder.WriteTo(books.Combine("library", $"{title}.epub"));
+    }
+
+    private static async Task<Dictionary<string, List<string>>> RecommendationsAsync(HttpClient reader)
+    {
+        using var body = await JsonAsync(await reader.GetAsync(Path("/api/library/recommendations"), Token));
+        return body.RootElement.EnumerateArray().ToDictionary(
+            r => r.GetProperty("card").GetProperty("title").GetString()!,
+            r => r.GetProperty("reasons").EnumerateArray().Select(Reason).ToList());
+    }
+
+    private static string Reason(JsonElement reason)
+    {
+        var kind = reason.GetProperty("kind").GetString()!;
+        return reason.GetProperty("name").GetString() is { } name ? $"{kind}:{name}" : kind;
+    }
+
+    private static async Task ProgressAsync(HttpClient reader, int id, double progression)
+    {
+        var document = JsonSerializer.Serialize(new { modified = DateTimeOffset.UtcNow.ToString("O"), device = new { id = "urn:opdsy:web:test", name = "Web" }, progression });
+        using var content = new StringContent(document, Encoding.UTF8, "application/json");
+        using var saved = await reader.PutAsync(Path($"/api/library/publications/{id}/progression"), content, Token);
+        Assert.True(saved.IsSuccessStatusCode);
     }
 
     [Fact]

@@ -19,6 +19,7 @@ using Opdsy.Server.Auth.Audit;
 using Opdsy.Server.Auth.Users;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Publications;
+using Opdsy.Server.Metadata;
 
 namespace Opdsy.Server.Admin;
 
@@ -101,7 +102,9 @@ public static class AdminEndpoints
         admin.MapGet("/publications/{id:int}", async (int id, PublicationAdminService service, CancellationToken ct) =>
             await service.GetAsync(id, ct) is { } detail ? Results.Ok(detail) : PublicationNotFound());
         admin.MapPut("/publications/{id:int}/metadata", async (int id, MetadataOverride? request, HttpContext context, MetadataOverrideService service, CancellationToken ct) =>
-            request is null ? BodyRequired() : OkOrNotFound(await service.SetAsync(id, request, UserName(context), ct)));
+            request is null ? BodyRequired()
+                : !BookRating.IsValid(request.Rating) ? Results.Problem("A rating must be above 0 and at most 5, with a positive count and a source of up to 64 characters.", statusCode: StatusCodes.Status400BadRequest, title: "Invalid rating")
+                : OkOrNotFound(await service.SetAsync(id, request, UserName(context), ct)));
         admin.MapDelete("/publications/{id:int}/metadata", async (int id, HttpContext context, MetadataOverrideService service, CancellationToken ct) =>
             OkOrNotFound(await service.ClearAsync(id, UserName(context), ct)));
         admin.MapGet("/publications/{id:int}/metadata/history", async (int id, MetadataOverrideService service, CancellationToken ct) =>

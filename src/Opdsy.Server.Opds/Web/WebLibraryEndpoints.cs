@@ -43,7 +43,7 @@ public static class WebLibraryEndpoints
 
     private static void MapBrowse(RouteGroupBuilder group)
     {
-        group.MapGet("/home", HomeAsync);
+        WebHomeEndpoints.Map(group);
         group.MapGet("/libraries", LibrariesAsync);
         group.MapGet("/libraries/{id:int}/folders", FoldersAsync);
         group.MapGet("/publications", PublicationsAsync);
@@ -72,8 +72,6 @@ public static class WebLibraryEndpoints
         group.MapDelete("/publications/{id:int}/progression", ProgressionHandlers.DeleteAsync);
         UserStateEndpoints.Map(group);
     }
-
-    private static Task<WebHome> HomeAsync(WebLibraryService service, CancellationToken cancellationToken) => service.HomeAsync(cancellationToken);
 
     private static Task<List<WebLibrarySummary>> LibrariesAsync(WebLibraryService service, CancellationToken cancellationToken) => service.LibrariesAsync(cancellationToken);
 

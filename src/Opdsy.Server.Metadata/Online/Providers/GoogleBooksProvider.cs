@@ -96,6 +96,7 @@ public sealed class GoogleBooksProvider : IMetadataProvider
             Isbn13 = isbn13,
             Isbn10 = isbn10,
             PageCount = info.Int("pageCount"),
+            Rating = info.Rating("averageRating", "ratingsCount", Info.Name),
             CoverUrl = ProviderValues.SafeImage(image?.Replace("&edge=curl", "", StringComparison.Ordinal), Info),
             SourceUrl = ProviderValues.SafeLink(info.Str("infoLink") ?? info.Str("canonicalVolumeLink")),
             MatchedByIdentifier = isbn is not null && (isbn == isbn13 || isbn == Isbn.Normalise(isbn10)),

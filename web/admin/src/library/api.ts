@@ -17,6 +17,7 @@ import type {
   WebFacetValue,
   WebFolders,
   WebHome,
+  WebRecommendation,
   WebLibrarySummary,
   WebListing,
   WebPage,
@@ -58,6 +59,14 @@ export function useHome(): UseQueryResult<WebHome> {
   return useQuery({
     queryKey: ['library', 'home'],
     queryFn: () => api.get<WebHome>(`${ROOT}/home`),
+  });
+}
+
+export function useRecommendations(enabled: boolean): UseQueryResult<WebRecommendation[]> {
+  return useQuery({
+    queryKey: ['library', 'recommendations'],
+    queryFn: () => api.get<WebRecommendation[]>(`${ROOT}/recommendations`),
+    enabled,
   });
 }
 

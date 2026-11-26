@@ -105,6 +105,9 @@ public sealed class Publication
     public int? NumberOfPages { get; set; }
     public double? Duration { get; set; }
     public string? ReadingProgression { get; set; }
+    public double? Rating { get; set; }
+    public int? RatingCount { get; set; }
+    public string? RatingSource { get; set; }
     public PublicationAccessibility? Accessibility { get; set; }
     public List<PublicationGroup> Groups { get; set; } = [];
     public ICollection<LibraryFile> Files { get; } = [];

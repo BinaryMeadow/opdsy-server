@@ -266,6 +266,17 @@
   -webkit-line-clamp: 2;
 }
 
+.cardNote {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .cardMeta {
   overflow: hidden;
   margin: 0;

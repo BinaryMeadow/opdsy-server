@@ -47,6 +47,30 @@ describe('metadata drafts', () => {
     expect(draftProblem(draft)).toBeNull();
   });
 
+  it('validates ratings and keeps provider details when the value is unchanged', () => {
+    const draft = draftFromOverride(null);
+    expect(draftProblem({ ...draft, rating: '6' })).toBe('rating');
+    expect(draftProblem({ ...draft, rating: '0' })).toBe('rating');
+    expect(draftProblem({ ...draft, rating: '4.5' })).toBeNull();
+
+    const previous = { rating: { value: 4.2, count: 90, source: 'Hardcover' } };
+    const rated = { ...metadata, rating: { value: 3, source: 'Calibre' } };
+    const kept = overrideFromDraft(draftFromPublication(rated, previous), rated, previous);
+    const typed = overrideFromDraft(
+      { ...draftFromPublication(rated, previous), rating: '4' },
+      rated,
+      previous,
+    );
+    const same = overrideFromDraft(
+      { ...draftFromPublication(rated, previous), rating: '3' },
+      rated,
+      previous,
+    );
+    expect(kept.rating).toEqual(previous.rating);
+    expect(typed.rating).toEqual({ value: 4 });
+    expect(same.rating).toBeNull();
+  });
+
   it('describes extracted values', () => {
     expect(extractedValue(metadata, 'authors')).toBe('Ada');
     expect(extractedValue(metadata, 'series')).toBe('Saga');

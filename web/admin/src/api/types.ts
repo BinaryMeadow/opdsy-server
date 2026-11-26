@@ -1,3 +1,5 @@
+import type { BookRating, MetadataOverride } from './override';
+
 export type Role = 'admin' | 'reader';
 export type OrganisationMode = 'Filesystem' | 'Managed' | 'Hybrid';
 export type LibraryKind = 'Mixed' | 'Books' | 'Comics' | 'Audiobooks' | 'Pdfs';
@@ -145,20 +147,7 @@ export interface BookMetadata {
   published: string | null;
   series: { name: string; position: number | null } | null;
   subjects: { name: string }[];
-}
-
-export interface MetadataOverride {
-  title?: string | null;
-  sortTitle?: string | null;
-  subtitle?: string | null;
-  authors?: string[] | null;
-  language?: string | null;
-  publisher?: string | null;
-  description?: string | null;
-  published?: string | null;
-  series?: string | null;
-  seriesPosition?: number | null;
-  tags?: string[] | null;
+  rating?: BookRating | null;
 }
 
 export interface PublicationDetail {

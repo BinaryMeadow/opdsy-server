@@ -18,6 +18,7 @@ import { formatLabel } from '../formats';
 import { deviceId, toDocument } from '../progression';
 import { LibraryPage } from '../LibraryPage';
 import type { WebPublicationDetail, WebReaders } from '../types';
+import { Rating } from '../Rating';
 import { BookFacts, BookTags } from './BookFacts';
 
 type ReaderKind = keyof WebReaders;
@@ -190,6 +191,11 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
             </Link>
           </p>
         )}
+        {card.rating ? (
+          <p>
+            <Rating rating={card.rating} />
+          </p>
+        ) : null}
         <Progress detail={detail} />
         {card.unavailable ? <p className={ui.notice}>{t('library.book.unavailable')}</p> : null}
         <div className={styles.actions}>

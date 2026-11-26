@@ -304,6 +304,25 @@ public sealed class AdminApiTests
         Assert.Equal(HttpStatusCode.BadRequest, badState.StatusCode);
     }
 
+    [Theory]
+    [InlineData(5.5, null)]
+    [InlineData(0, null)]
+    [InlineData(4, 0)]
+    public async Task Out_of_range_ratings_are_rejected(double value, int? count)
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForLibraryAsync(admin);
+        using var search = await admin.GetAsync(new Uri("/api/admin/publications?q=Exist", UriKind.Relative), Token);
+        using var searchBody = JsonDocument.Parse(await search.Content.ReadAsStringAsync(Token));
+        var id = searchBody.RootElement.GetProperty("items")[0].GetProperty("id").GetInt32();
+
+        using var edit = await admin.PutAsJsonAsync(new Uri($"/api/admin/publications/{Id(id)}/metadata", UriKind.Relative), new { rating = new { value, count } }, Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, edit.StatusCode);
+    }
+
     [Fact]
     public async Task Missing_and_unindexed_files_are_listed()
     {

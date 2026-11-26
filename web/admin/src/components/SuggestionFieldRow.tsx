@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { MetadataSuggestion, MetadataValues } from '../api/metadata';
 import styles from '../styles/ui.module.css';
 import { CoverPreview } from './CoverPreview';
-import { plainText } from './format';
+import { formatRating, plainText } from './format';
 import type { Draft } from './suggestionEdits';
 
 const DESCRIPTION_PREVIEW = 220;
@@ -25,6 +25,8 @@ function display(field: string, values: MetadataValues): string {
         : `${values.series}${values.seriesPosition === null ? '' : ` #${String(values.seriesPosition)}`}`;
     case 'description':
       return trimmed(values.description);
+    case 'rating':
+      return values.rating ? formatRating(values.rating) : '';
     case 'title':
     case 'subtitle':
     case 'publisher':
@@ -180,7 +182,7 @@ export function FieldRow({
         {current === '' ? t('suggestions.empty') : current}
       </td>
       <td className={selected ? undefined : styles.muted}>
-        {editing && selected ? (
+        {editing && selected && field !== 'rating' ? (
           <Editor field={field} draft={draft} invalid={invalid} onDraft={onDraft} />
         ) : (
           display(field, suggestion.proposed)

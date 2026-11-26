@@ -3,12 +3,23 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Paged } from '../components/Pager';
 import { useHistory, useMetadataAction } from '../api/publications';
-import type { MetadataEdit, MetadataOverride } from '../api/types';
+import type { MetadataOverride } from '../api/override';
+import type { MetadataEdit } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, QueryState } from '../components/Feedback';
-import { formatDateTime } from '../components/format';
+import { formatDateTime, formatRating } from '../components/format';
 import styles from '../styles/ui.module.css';
 import { Icon } from '../components/Icon';
+
+function summariseValue(key: string, value: unknown): string {
+  if (Array.isArray(value)) {
+    return value.join(', ');
+  }
+  if (key === 'rating' && typeof value === 'object' && value !== null && 'value' in value) {
+    return formatRating(value as { value: number; count?: number | null });
+  }
+  return String(value);
+}
 
 function summarise(override: MetadataOverride | null): string {
   if (override === null) {
@@ -16,7 +27,7 @@ function summarise(override: MetadataOverride | null): string {
   }
   return Object.entries(override)
     .filter(([, value]) => value !== null && value !== undefined)
-    .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : String(value)}`)
+    .map(([key, value]) => `${key}: ${summariseValue(key, value)}`)
     .join('; ');
 }
 

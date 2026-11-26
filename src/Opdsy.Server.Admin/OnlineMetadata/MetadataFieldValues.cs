@@ -25,6 +25,7 @@ internal static class MetadataFieldValues
         MetadataFields.Language => string.IsNullOrWhiteSpace(candidate.Language),
         MetadataFields.Series => string.IsNullOrWhiteSpace(candidate.Series),
         MetadataFields.Tags => candidate.Tags.Count == 0,
+        MetadataFields.Rating => candidate.Rating is null,
         MetadataFields.Cover => candidate.CoverUrl is null,
         _ => true,
     };
@@ -40,6 +41,7 @@ internal static class MetadataFieldValues
         MetadataFields.Language => string.IsNullOrWhiteSpace(current.Language),
         MetadataFields.Series => string.IsNullOrWhiteSpace(current.Series),
         MetadataFields.Tags => current.Tags.Count == 0,
+        MetadataFields.Rating => current.Rating is null,
         _ => true,
     };
 
@@ -59,6 +61,7 @@ internal static class MetadataFieldValues
                 MetadataFields.Language => value with { Language = c.Language },
                 MetadataFields.Series => value with { Series = c.Series, SeriesPosition = c.SeriesPosition },
                 MetadataFields.Tags => value with { Tags = c.Tags },
+                MetadataFields.Rating => value with { Rating = c.Rating },
                 _ => value,
             };
         }
@@ -77,7 +80,8 @@ internal static class MetadataFieldValues
         metadata.Series?.Name,
         metadata.Series?.Position,
         [.. metadata.Subjects.Select(s => s.Name)],
-        null);
+        null,
+        metadata.Rating);
 
     public static MetadataValues Values(MetadataCandidate candidate) => new(
         candidate.Title,
@@ -90,7 +94,8 @@ internal static class MetadataFieldValues
         candidate.Series,
         candidate.SeriesPosition,
         candidate.Tags,
-        candidate.CoverUrl);
+        candidate.CoverUrl,
+        candidate.Rating);
 
     public static MetadataQuery Query(BookMetadata effective, MediaKinds kind, string? defaultLanguage = null) => new()
     {
@@ -119,6 +124,7 @@ internal static class MetadataFieldValues
         MetadataFields.Language => value.Language is not null,
         MetadataFields.Series => value.Series is not null || value.SeriesPosition is not null,
         MetadataFields.Tags => value.Tags is not null,
+        MetadataFields.Rating => value.Rating is not null,
         _ => false,
     };
 
@@ -133,6 +139,7 @@ internal static class MetadataFieldValues
         MetadataFields.Language => string.Equals(candidate.Language, current.Language, StringComparison.OrdinalIgnoreCase),
         MetadataFields.Series => string.Equals(candidate.Series, current.Series, StringComparison.Ordinal) && candidate.SeriesPosition == current.SeriesPosition,
         MetadataFields.Tags => candidate.Tags.SequenceEqual(current.Tags, StringComparer.Ordinal),
+        MetadataFields.Rating => candidate.Rating == current.Rating,
         _ => false,
     };
 }

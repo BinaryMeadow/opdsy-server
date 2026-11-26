@@ -63,7 +63,8 @@ internal sealed class WebLibraryCards(CatalogueQueries queries)
             publication.Language,
             Cover(publication, CardImages),
             progress,
-            publication.UnavailableSince is not null || files.Count == 0);
+            publication.UnavailableSince is not null || files.Count == 0,
+            Rating: publication.Rating is { } rating ? new WebRating(rating, publication.RatingCount, publication.RatingSource) : null);
     }
 
     public static string? Cover(Publication publication, string[] order)

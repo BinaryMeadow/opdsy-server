@@ -6,6 +6,8 @@ public sealed record WebNamed(int Id, string Name);
 
 public sealed record WebProgress(double Progression, bool Finished, DateTimeOffset Modified);
 
+public sealed record WebRating(double Value, int? Count, string? Source);
+
 public sealed record WebCard(
     int Id,
     string Title,
@@ -20,7 +22,8 @@ public sealed record WebCard(
     string? Cover,
     WebProgress? Progress,
     bool Unavailable,
-    bool Favourite = false);
+    bool Favourite = false,
+    WebRating? Rating = null);
 
 public sealed record WebPage<T>(int Total, int Skip, int Take, IReadOnlyList<T> Items);
 

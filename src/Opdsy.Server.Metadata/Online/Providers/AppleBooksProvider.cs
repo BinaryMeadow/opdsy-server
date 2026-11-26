@@ -83,6 +83,7 @@ public sealed class AppleBooksProvider : IMetadataProvider
             Tags = genres.Count > 0 ? [.. genres.Where(g => !string.Equals(g, "Books", StringComparison.OrdinalIgnoreCase))] : result.Str("primaryGenreName") is { } genre ? [genre] : [],
             CoverUrl = ProviderValues.SafeImage(artwork?.Replace("100x100bb", "600x600bb", StringComparison.Ordinal).Replace("60x60bb", "600x600bb", StringComparison.Ordinal), Info),
             SourceUrl = ProviderValues.SafeLink(result.Str("trackViewUrl") ?? result.Str("collectionViewUrl")),
+            Rating = result.Rating("averageUserRating", "userRatingCount", Info.Name),
             MediaKind = audio ? MediaKinds.Audiobook : MediaKinds.Book,
             MatchedByIdentifier = identifier,
         };

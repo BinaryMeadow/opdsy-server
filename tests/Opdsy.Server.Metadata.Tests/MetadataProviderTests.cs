@@ -88,6 +88,9 @@ public sealed class MetadataProviderTests
         Assert.Equal(1937, results[0].Published?.Year);
         Assert.Equal(MetadataFixtures.HobbitIsbn13, results[0].Isbn13);
         Assert.Contains("Bilbo", results[0].Description, StringComparison.Ordinal);
+        Assert.Equal(new BookRating(4.26, 812, "Open Library"), results[0].Rating);
+        Assert.Null(results[1].Rating);
+        Assert.Contains("ratings_average", harness.Handler.Requests.Last(r => r.AbsolutePath == "/search.json").Query, StringComparison.Ordinal);
         Assert.Equal(1, harness.Handler.Count("/isbn/9780000000002.json"));
     }
 
@@ -154,6 +157,7 @@ public sealed class MetadataProviderTests
         Assert.Equal(MetadataFixtures.HobbitIsbn13, book.Isbn13);
         Assert.Equal(MetadataFixtures.HobbitIsbn10, book.Isbn10);
         Assert.Equal(["Fiction", "Fantasy", "Epic"], book.Tags);
+        Assert.Equal(new BookRating(4.5, 1203, "Google Books"), book.Rating);
         Assert.DoesNotContain("<script", book.Description, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(Uri.UriSchemeHttps, book.CoverUrl?.Scheme);
         Assert.DoesNotContain("edge=curl", book.CoverUrl?.AbsoluteUri, StringComparison.Ordinal);
@@ -195,6 +199,8 @@ public sealed class MetadataProviderTests
         Assert.Equal("1234567", audio.CandidateId);
         Assert.Equal(MediaKinds.Audiobook, audio.MediaKind);
         Assert.Equal(["Sci-Fi & Fantasy"], audio.Tags);
+        Assert.Equal(new BookRating(4.5, 96, "Apple Books"), ebook.Rating);
+        Assert.Null(audio.Rating);
     }
 
     [Fact]
@@ -343,6 +349,8 @@ public sealed class MetadataProviderTests
         Assert.Equal("377938", search.CandidateId);
         Assert.Equal(MetadataFixtures.HobbitIsbn13, search.Isbn13);
         Assert.Equal(1937, search.Published?.Year);
+        Assert.Equal(new BookRating(4.31, 2741, "Hardcover"), edition.Rating);
+        Assert.Equal(new BookRating(4.3, 2741, "Hardcover"), search.Rating);
         Assert.All(harness.Handler.AuthorizationHeaders, h => Assert.Equal("Bearer hc-token", h));
         Assert.All(harness.Handler.Bodies, b => Assert.Contains("\"variables\"", b, StringComparison.Ordinal));
     }

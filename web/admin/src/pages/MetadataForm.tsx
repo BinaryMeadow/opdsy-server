@@ -29,8 +29,9 @@ interface FieldProps {
 
 function MetadataField({ field, draft, extracted, error, onChange }: FieldProps): ReactNode {
   const { t } = useTranslation();
-  const hint =
+  const source =
     extracted === '' ? t('metadata.noExtracted') : t('metadata.extracted', { value: extracted });
+  const hint = field === 'rating' ? `${t('metadata.ratingHint')} ${source}` : source;
   return (
     <Field label={t(`metadata.fields.${field}`)} hint={hint} error={error}>
       {({ id, describedBy, invalid }) =>
@@ -51,7 +52,7 @@ function MetadataField({ field, draft, extracted, error, onChange }: FieldProps)
             className={styles.input}
             aria-describedby={describedBy}
             aria-invalid={invalid}
-            inputMode={field === 'seriesPosition' ? 'decimal' : undefined}
+            inputMode={field === 'seriesPosition' || field === 'rating' ? 'decimal' : undefined}
             value={draft[field]}
             onChange={(event) => {
               onChange({ ...draft, [field]: event.target.value });

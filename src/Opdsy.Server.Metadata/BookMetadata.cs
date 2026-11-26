@@ -23,6 +23,7 @@ public sealed partial record BookMetadata
     public BookAccessibility? Accessibility { get; init; }
     public IReadOnlyList<BookChapter> Chapters { get; init; } = [];
     public BookTrack? Track { get; init; }
+    public BookRating? Rating { get; init; }
 
     public IEnumerable<BookContributor> GetAuthors() =>
         Contributors.Where(c => c.Role == ContributorRoles.Author);
@@ -52,6 +53,30 @@ public sealed record BookSeries(string Name, decimal? Position = null);
 public sealed record BookGroup(string Name, string Kind = CollectionKinds.Collection, decimal? Position = null);
 
 public sealed record BookChapter(string Title, double Start);
+
+public sealed record BookRating(double Value, int? Count = null, string? Source = null)
+{
+    public const double Maximum = 5;
+    public const int MaxCount = 100_000_000;
+    public const int MaxSource = 64;
+
+    public static bool IsValid(BookRating? value) =>
+        value is null || (value.Value is > 0 and <= Maximum && value.Count is null or (> 0 and <= MaxCount) && value.Source is not { Length: > MaxSource });
+
+    public static BookRating? Create(double? value, int? count = null, string? source = null)
+    {
+        if (value is not { } v || double.IsNaN(v) || v <= 0 || v > Maximum || count is <= 0)
+        {
+            return null;
+        }
+
+        var name = source?.Trim();
+        return new BookRating(
+            Math.Round(v, 2, MidpointRounding.AwayFromZero),
+            count is > MaxCount ? MaxCount : count,
+            string.IsNullOrEmpty(name) ? null : name.Length > MaxSource ? name[..MaxSource] : name);
+    }
+}
 
 public sealed record BookTrack(int? Disc, int? Number, string? Album, bool HasArtwork)
 {

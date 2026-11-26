@@ -108,6 +108,7 @@ public static class MetadataPreferences
         [MetadataFields.Language] = [GB, OL, AX, HC, AB, CV],
         [MetadataFields.Series] = [HC, AX, CV, OL, GB, AB],
         [MetadataFields.Tags] = [HC, GB, OL, AX, AB, CV],
+        [MetadataFields.Rating] = [HC, GB, OL, AB, AX, CV],
         [MetadataFields.Cover] = [OL, HC, AX, CV, AB, GB],
     };
 

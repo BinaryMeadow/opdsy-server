@@ -79,6 +79,20 @@ public sealed class ComicArchiveReaderTests : IDisposable
         Assert.Equal((41, 61), TestImages.Measure(result.Cover!));
     }
 
+    [Theory]
+    [InlineData("4.25", 4.25)]
+    [InlineData("7", null)]
+    public async Task Community_rating_is_read_from_comic_info(string content, double? expected)
+    {
+        var builder = ComicBuilder.WithPages(ComicFormat.Zip, "1.png");
+        builder.ComicInfo = $"<ComicInfo><Title>Rated</Title><CommunityRating>{content}</CommunityRating></ComicInfo>";
+        var path = builder.WriteTo(directory.Combine("rated.cbz"));
+
+        var result = await reader.ReadAsync(path, Ct);
+
+        Assert.Equal(expected, result.Metadata.Rating?.Value);
+    }
+
     [Fact]
     public async Task Front_cover_page_from_comic_info_is_preferred()
     {

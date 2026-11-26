@@ -29,6 +29,7 @@ internal static class EpubMetadataMapper
             Collections = [.. Collections(source, refinements)],
             ReadingProgression = Progression(package.Spine?.PageProgressionDirection),
             Accessibility = EpubAccessibilityMapper.Map(source),
+            Rating = CalibreRating(Meta(source, "calibre:rating")),
         };
     }
 
@@ -130,6 +131,9 @@ internal static class EpubMetadataMapper
         EpubPageProgressionDirection.RIGHT_TO_LEFT => ReadingProgressions.RightToLeft,
         _ => null,
     };
+
+    private static BookRating? CalibreRating(string? value) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var rating) ? BookRating.Create(rating / 2, source: "Calibre") : null;
 
     private static decimal? ParsePosition(string? value) =>
         decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var position) && position is >= -999_999 and <= 999_999 ? decimal.Round(position, 3) : null;

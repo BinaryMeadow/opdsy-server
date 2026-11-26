@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initialiseI18n } from '../i18n';
 import { Cover } from './Cards';
+import { Rating } from './Rating';
 import type { WebCard } from './types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -58,5 +59,22 @@ describe('Cover badges', () => {
       root.render(<Cover card={card({ favourite: true })} />);
     });
     expect(labels()).toEqual(['Comic', 'Favourite']);
+  });
+});
+
+describe('Rating', () => {
+  it('gives the stars a text equivalent with count and source', () => {
+    void act(() => {
+      root.render(<Rating rating={{ value: 4.5, count: 1203, source: 'Hardcover' }} />);
+    });
+    expect(host.textContent).toContain('Rated 4.5 out of 5 from 1,203 ratings (Hardcover)');
+    expect(host.querySelector('[aria-hidden="true"]')?.className).toMatch(/fill9/);
+  });
+
+  it('omits the count when it is unknown', () => {
+    void act(() => {
+      root.render(<Rating rating={{ value: 4, count: null, source: null }} compact />);
+    });
+    expect(host.querySelector('[title]')?.getAttribute('title')).toBe('Rated 4.0 out of 5');
   });
 });

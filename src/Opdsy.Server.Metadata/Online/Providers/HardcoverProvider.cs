@@ -10,7 +10,7 @@ public sealed class HardcoverProvider : IMetadataProvider
     private const string EditionQuery =
         "query Edition($isbn: String!) { editions(where: {_or: [{isbn_13: {_eq: $isbn}}, {isbn_10: {_eq: $isbn}}]}, limit: 1) "
         + "{ id title subtitle isbn_13 isbn_10 release_date pages publisher { name } image { url } "
-        + "book { id title subtitle description slug release_year contributions { author { name } } book_series { position series { name } } } } }";
+        + "book { id title subtitle description slug release_year rating ratings_count contributions { author { name } } book_series { position series { name } } } } }";
 
     private const string SearchQuery =
         "query Search($q: String!) { search(query: $q, query_type: \"Book\", per_page: 5, page: 1) { results } }";
@@ -154,6 +154,7 @@ public sealed class HardcoverProvider : IMetadataProvider
             Isbn13 = Isbn.Normalise(edition.Str("isbn_13")) ?? isbn,
             Isbn10 = edition.Str("isbn_10"),
             PageCount = edition.Int("pages"),
+            Rating = book.Rating("rating", "ratings_count", Info.Name),
             CoverUrl = ProviderValues.SafeImage(edition.Obj("image")?.Str("url"), Info),
             SourceUrl = BookLink(book.Str("slug")),
             MatchedByIdentifier = true,
@@ -190,6 +191,7 @@ public sealed class HardcoverProvider : IMetadataProvider
             Series = series,
             SeriesPosition = position,
             Tags = document.Strings("genres", 10),
+            Rating = document.Rating("rating", "ratings_count", Info.Name),
             Isbn13 = isbns.Where(i => i.Length == 13).Select(Isbn.Normalise).FirstOrDefault(i => i is not null),
             Isbn10 = isbns.FirstOrDefault(i => i.Length == 10),
             CoverUrl = ProviderValues.SafeImage(document.Obj("image")?.Str("url"), Info),

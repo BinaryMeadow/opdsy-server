@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { api } from './client';
+import type { BookRating } from './override';
 import type { Paged } from './types';
 
 export interface MetadataProviderSettings {
@@ -54,6 +55,7 @@ export interface MetadataValues {
   seriesPosition: number | null;
   tags: string[];
   coverUrl: string | null;
+  rating?: BookRating | null;
 }
 
 export type SuggestionTarget = 'server' | 'file';

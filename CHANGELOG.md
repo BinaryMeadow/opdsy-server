@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.7.11] - 2026-11-26
+
+### Added
+
+- **Ratings.** Books now have a rating from 0 to 5, with the number of ratings and where it came from. Scans read Calibre ratings from EPUB files and `CommunityRating` from comics, and online metadata fills ratings in from Google Books, Open Library, Hardcover and Apple Books. Administrators can edit, lock and roll back a rating like any other field. The web library shows ratings as stars on covers and book pages and can sort by rating.
+- **Recommended for you** on the web library home page: up to 6 books you have not started, each with a reason (next in a series you read, more from an author you finished, or highly rated). It shows at most one book per series and two per author, rotates daily, and gives ratings from few votes less weight. Turn it off in **Settings** > **Appearance** > **Recommendations**.
+
 ## [2.7.10] - 2026-11-26
 
 ### Added

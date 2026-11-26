@@ -27,6 +27,13 @@ export function formatNumber(value: number): string {
 
 const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
 
+export function formatRating(rating: { value: number; count?: number | null }): string {
+  const value = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(
+    rating.value,
+  );
+  return rating.count ? `${value} / 5 (${formatNumber(rating.count)})` : `${value} / 5`;
+}
+
 export function formatBytes(value: number | null | undefined): string {
   if (value === null || value === undefined) {
     return '';

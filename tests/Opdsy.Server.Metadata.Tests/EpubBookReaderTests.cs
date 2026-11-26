@@ -65,6 +65,22 @@ public sealed class EpubBookReaderTests : IDisposable
         Assert.Equal((300, 450), TestImages.Measure(result.Cover));
     }
 
+    [Theory]
+    [InlineData("9", 4.5)]
+    [InlineData("0", null)]
+    [InlineData("12", null)]
+    [InlineData("high", null)]
+    public async Task Calibre_rating_is_halved_onto_a_five_point_scale(string content, double? expected)
+    {
+        var builder = EpubBuilder.Epub2();
+        builder.ExtraMetadata.Add($"<meta name=\"calibre:rating\" content=\"{content}\"/>");
+
+        var result = await ReadAsync(builder);
+
+        Assert.Equal(expected, result.Metadata.Rating?.Value);
+        Assert.Equal(expected is null ? null : "Calibre", result.Metadata.Rating?.Source);
+    }
+
     [Fact]
     public async Task Cover_can_be_read_on_its_own()
     {

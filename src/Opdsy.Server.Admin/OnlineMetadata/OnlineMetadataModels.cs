@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Opdsy.Server.Library.Publications;
+using Opdsy.Server.Metadata;
 using Opdsy.Server.Metadata.Online;
 
 namespace Opdsy.Server.Admin.OnlineMetadata;
@@ -17,7 +18,8 @@ public sealed record MetadataValues(
     string? Series,
     decimal? SeriesPosition,
     IReadOnlyList<string> Tags,
-    Uri? CoverUrl);
+    Uri? CoverUrl,
+    BookRating? Rating = null);
 
 public sealed record FieldComparison(string Field, bool Locked, bool Overridden, bool CurrentEmpty, bool CandidateEmpty, bool Changed);
 

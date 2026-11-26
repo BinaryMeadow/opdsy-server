@@ -100,12 +100,14 @@ export function BrowseToolbar({
     author: t('library.sort.author'),
     added: t('library.sort.added'),
     published: t('library.sort.published'),
+    rating: t('library.sort.rating'),
     series: t('library.sort.series'),
   };
   const sorts = SORTS.filter((sort) => sort !== 'relevance' || state.q.trim() !== '');
   const sort = state.sort ?? (state.q.trim() === '' ? 'title' : 'relevance');
   const descending =
-    (state.order ?? (sort === 'added' || sort === 'published' ? 'desc' : 'asc')) === 'desc';
+    (state.order ??
+      (sort === 'added' || sort === 'published' || sort === 'rating' ? 'desc' : 'asc')) === 'desc';
   return (
     <div className={styles.toolbar}>
       <SearchBox

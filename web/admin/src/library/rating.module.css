@@ -1,0 +1,75 @@
+.rating,
+.compact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rating {
+  font-size: 15px;
+}
+
+.compact {
+  font-size: 12px;
+}
+
+.stars {
+  color: var(--color-accent);
+  letter-spacing: 1px;
+}
+
+.rating .stars {
+  background: linear-gradient(
+    90deg,
+    var(--color-accent) var(--rating-fill),
+    color-mix(in srgb, var(--color-text-muted) 40%, transparent) var(--rating-fill)
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+.fill0 {
+  --rating-fill: 0%;
+}
+
+.fill1 {
+  --rating-fill: 10%;
+}
+
+.fill2 {
+  --rating-fill: 20%;
+}
+
+.fill3 {
+  --rating-fill: 30%;
+}
+
+.fill4 {
+  --rating-fill: 40%;
+}
+
+.fill5 {
+  --rating-fill: 50%;
+}
+
+.fill6 {
+  --rating-fill: 60%;
+}
+
+.fill7 {
+  --rating-fill: 70%;
+}
+
+.fill8 {
+  --rating-fill: 80%;
+}
+
+.fill9 {
+  --rating-fill: 90%;
+}
+
+.fill10 {
+  --rating-fill: 100%;
+}

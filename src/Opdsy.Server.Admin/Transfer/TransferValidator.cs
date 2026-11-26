@@ -1,5 +1,6 @@
 using Opdsy.Server.Auth.Transfer;
 using Opdsy.Server.Library.Publications;
+using Opdsy.Server.Metadata;
 
 namespace Opdsy.Server.Admin.Transfer;
 
@@ -152,7 +153,8 @@ public static class TransferValidator
     private static bool IsOverride(MetadataOverride? value) =>
         value is null || (Texts(value).All(t => t is not { Length: > MaxText })
             && (value.Authors?.Count ?? 0) <= MaxListItems
-            && (value.Tags?.Count ?? 0) <= MaxListItems);
+            && (value.Tags?.Count ?? 0) <= MaxListItems
+            && BookRating.IsValid(value.Rating));
 
     private static IEnumerable<string?> Texts(MetadataOverride value) =>
         [value.Title, value.SortTitle, value.Subtitle, value.Language, value.Publisher, value.Description, value.Series, .. value.Authors ?? [], .. value.Tags ?? []];

@@ -29,6 +29,7 @@ public static class PublicationMetadataApplier
         publication.Duration = metadata.Duration is > 0 and < double.MaxValue ? metadata.Duration : null;
         publication.ReadingProgression = metadata.ReadingProgression is ReadingProgressions.LeftToRight or ReadingProgressions.RightToLeft ? metadata.ReadingProgression : null;
         publication.Accessibility = Accessibility(metadata.Accessibility);
+        ApplyRating(publication, metadata.Rating);
         publication.Groups = [.. metadata.Collections.Select(c => (Name: Limit(c.Name), c.Kind, c.Position)).Where(c => c.Name is not null).Take(20).Select(c => new PublicationGroup { Name = c.Name!, Kind = c.Kind, Position = c.Position })];
 
         if (db.Entry(publication).State != EntityState.Added)
@@ -39,6 +40,14 @@ public static class PublicationMetadataApplier
 
         await ApplyContributorsAsync(db, publication, metadata.Contributors, cancellationToken);
         await ApplyTagsAsync(db, publication, metadata.Subjects, cancellationToken);
+    }
+
+    private static void ApplyRating(Publication publication, BookRating? value)
+    {
+        var rating = value is null ? null : BookRating.Create(value.Value, value.Count, value.Source);
+        publication.Rating = rating?.Value;
+        publication.RatingCount = rating?.Count;
+        publication.RatingSource = rating?.Source;
     }
 
     private static async Task ApplyContributorsAsync(OpdsyDbContext db, Publication publication, IReadOnlyList<BookContributor> contributors, CancellationToken cancellationToken)

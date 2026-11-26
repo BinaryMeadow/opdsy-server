@@ -47,6 +47,28 @@ public sealed class MetadataOverrideTests
     }
 
     [Fact]
+    public async Task Rating_override_is_normalised_written_to_columns_and_cleared()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        var builder = EpubBuilder.Epub2();
+        builder.ExtraMetadata.Add("<meta name=\"calibre:rating\" content=\"6\"/>");
+        harness.AddBook("a.epub", builder);
+        await harness.ScanAsync();
+        var id = (await harness.PublicationsAsync()).Single().Id;
+        Assert.Equal(3, (await harness.PublicationsAsync()).Single().Rating);
+
+        var view = await WithServiceAsync(harness, s => s.SetAsync(id, new MetadataOverride { Rating = new BookRating(4.666, 120, "  Goodreads  ") }, Ct));
+        var publication = (await harness.PublicationsAsync()).Single();
+
+        Assert.Equal(new BookRating(4.67, 120, "Goodreads"), view!.Effective.Rating);
+        Assert.Equal((4.67, 120, "Goodreads"), (publication.Rating, publication.RatingCount, publication.RatingSource));
+
+        await WithServiceAsync(harness, s => s.ClearAsync(id, Ct));
+        publication = (await harness.PublicationsAsync()).Single();
+        Assert.Equal((3d, (int?)null, "Calibre"), (publication.Rating!.Value, publication.RatingCount, publication.RatingSource));
+    }
+
+    [Fact]
     public async Task Clearing_override_restores_extracted_metadata()
     {
         await using var harness = await LibraryHarness.CreateAsync();

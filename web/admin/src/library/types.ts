@@ -11,6 +11,12 @@ export interface WebProgress {
   modified: string;
 }
 
+export interface WebRating {
+  value: number;
+  count: number | null;
+  source: string | null;
+}
+
 export interface WebCard {
   id: number;
   title: string;
@@ -26,6 +32,7 @@ export interface WebCard {
   progress: WebProgress | null;
   unavailable: boolean;
   favourite?: boolean;
+  rating?: WebRating | null;
 }
 
 export interface WebPage<T> {
@@ -49,6 +56,16 @@ export interface WebFavouriteFolder {
   name: string;
   count: number;
   cover: string | null;
+}
+
+export interface WebReason {
+  kind: 'rating' | 'series' | 'author';
+  name: string | null;
+}
+
+export interface WebRecommendation {
+  card: WebCard;
+  reasons: WebReason[];
 }
 
 export interface WebHome {

@@ -17,6 +17,7 @@ public sealed class OnlineMetadataEndpointTests
     private const string GoogleKey = "google-secret-key-1234";
 
     private static readonly string[] PublisherField = ["publisher"];
+    private static readonly string[] RatingField = ["rating"];
     private static readonly string[] OpenLibraryOnly = ["openlibrary"];
     private static readonly string[] GooglePriority = ["googlebooks", "hardcover"];
     private static readonly string[] RepeatedPriority = ["hardcover", "hardcover"];
@@ -222,6 +223,38 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Contains("metadata.locks-changed", audit, StringComparison.Ordinal);
         Assert.All(fake.Requests, u => Assert.Equal(Uri.UriSchemeHttps, u.Scheme));
         Assert.DoesNotContain(fake.Requests, u => u.Host is not ("openlibrary.org" or "covers.openlibrary.org" or "www.googleapis.com"));
+    }
+
+    [Fact]
+    public async Task Provider_ratings_are_compared_and_applied()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, "googlebooks");
+        var path = $"/api/admin/publications/{Id(hobbit)}";
+
+        using var search = await JsonAsync(await admin.PostAsJsonAsync(Path(path + "/metadata/search"), new { }, Token));
+        var google = search.RootElement.GetProperty("candidates").EnumerateArray().Single();
+        var rating = google.GetProperty("fields").EnumerateArray().Single(f => f.GetProperty("field").GetString() == "rating");
+        Assert.True(rating.GetProperty("currentEmpty").GetBoolean());
+        Assert.True(rating.GetProperty("changed").GetBoolean());
+
+        using var apply = await admin.PostAsJsonAsync(Path(path + "/metadata/apply"), new
+        {
+            provider = "googlebooks",
+            candidateId = google.GetProperty("candidateId").GetString(),
+            fields = RatingField,
+        }, Token);
+        Assert.Equal(HttpStatusCode.OK, apply.StatusCode);
+
+        using var detail = await JsonAsync(await admin.GetAsync(Path(path), Token));
+        var effective = detail.RootElement.GetProperty("metadata").GetProperty("effective").GetProperty("rating");
+        Assert.Equal(4.5, effective.GetProperty("value").GetDouble());
+        Assert.Equal(1203, effective.GetProperty("count").GetInt32());
+        Assert.Equal("Google Books", effective.GetProperty("source").GetString());
     }
 
     [Fact]

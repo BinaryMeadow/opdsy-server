@@ -308,7 +308,8 @@
       "emptyTitle": "No books yet",
       "emptyMessage": "Books appear here once a library you can access has been scanned.",
       "back": "Scroll back",
-      "forward": "Scroll forward"
+      "forward": "Scroll forward",
+      "recommended": "Recommended for you"
     },
     "progress": {
       "finished": "Finished",
@@ -373,6 +374,7 @@
       "author": "Author",
       "added": "Date added",
       "published": "Date published",
+      "rating": "Rating",
       "series": "Series order",
       "ascending": "Ascending",
       "descending": "Descending"
@@ -597,6 +599,18 @@
       "audiobook": "Audiobook",
       "folder": "Folder",
       "collection": "Collection"
+    },
+    "rating": {
+      "label": "Rated {{value}} out of 5",
+      "labelCount_one": "Rated {{value}} out of 5 from {{total}} rating",
+      "labelCount_other": "Rated {{value}} out of 5 from {{total}} ratings",
+      "source": "{{rating}} ({{source}})"
+    },
+    "recommendation": {
+      "rating": "Highly rated",
+      "series": "Next in {{name}}",
+      "author": "More from {{name}}",
+      "separator": " · "
     }
   },
   "libraries": {
@@ -782,12 +796,15 @@
       "publisher": "Publisher",
       "published": "Published",
       "tags": "Tags",
+      "rating": "Rating",
       "description": "Description"
     },
     "invalid": {
       "seriesPosition": "Enter a number, for example 2 or 2.5.",
-      "published": "Use the format 2024-01-31."
-    }
+      "published": "Use the format 2024-01-31.",
+      "rating": "Enter a number above 0 and up to 5, for example 4.5."
+    },
+    "ratingHint": "Out of 5. Filled from the file or an online source, or type your own."
   },
   "history": {
     "title": "Edit history",
@@ -957,7 +974,9 @@
       "book": "Book pages"
     },
     "pageSize": "Books per page",
-    "pageSizeHint": "How many books, comics and audiobooks the web library shows on each page when browsing, and on author, series and collection pages. Saved for this browser only."
+    "pageSizeHint": "How many books, comics and audiobooks the web library shows on each page when browsing, and on author, series and collection pages. Saved for this browser only.",
+    "recommendations": "Show recommendations on the home page",
+    "recommendationsHint": "A short \"Recommended for you\" shelf of up to six unread books, picked from ratings, series you are reading and authors you have finished. Saved for this browser only."
   },
   "updates": {
     "title": "Updates",

@@ -90,6 +90,12 @@ internal static class Json
         return value.ValueKind == JsonValueKind.String && int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
     }
 
+    public static double? Double(this JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) ? number : null;
+
+    public static BookRating? Rating(this JsonElement element, string value, string count, string source) =>
+        BookRating.Create(element.Double(value), element.Int(count) ?? (int?)element.Double(count), source);
+
     public static decimal? Decimal(string? value) =>
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) && parsed is >= 0 and < 100000 ? parsed / 1.0000000000000000000000000000m : null;
 

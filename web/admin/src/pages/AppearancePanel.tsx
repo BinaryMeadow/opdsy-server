@@ -88,6 +88,20 @@ function BackdropChoice(): ReactNode {
   );
 }
 
+function RecommendationsChoice(): ReactNode {
+  const { t } = useTranslation();
+  const enabled = usePreferences((state) => state.recommendations);
+  const setEnabled = usePreferences((state) => state.setRecommendations);
+  return (
+    <Checkbox
+      label={t('appearance.recommendations')}
+      hint={t('appearance.recommendationsHint')}
+      checked={enabled}
+      onChange={setEnabled}
+    />
+  );
+}
+
 function PageSizeChoice(): ReactNode {
   const { t } = useTranslation();
   const pageSize = usePageSize();
@@ -123,6 +137,7 @@ export function AppearancePanel(): ReactNode {
         <LanguageChoice />
       </div>
       <BackdropChoice />
+      <RecommendationsChoice />
       <div className={appearanceStyles.language}>
         <PageSizeChoice />
       </div>

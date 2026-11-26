@@ -17,6 +17,7 @@ public sealed record MetadataOverride
     public string? Series { get; init; }
     public decimal? SeriesPosition { get; init; }
     public IReadOnlyList<string>? Tags { get; init; }
+    public BookRating? Rating { get; init; }
 }
 
 public sealed record PublicationMetadataView(BookMetadata Extracted, MetadataOverride? Override, BookMetadata Effective);
@@ -43,6 +44,7 @@ public static class EffectiveMetadata
             Published = value.Published ?? extracted.Published,
             Series = MergeSeries(extracted.Series, value),
             Subjects = value.Tags is null ? extracted.Subjects : [.. value.Tags.Select(t => new BookSubject(t))],
+            Rating = value.Rating ?? extracted.Rating,
         };
     }
 

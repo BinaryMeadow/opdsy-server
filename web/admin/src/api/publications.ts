@@ -2,11 +2,11 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { api, request } from './client';
 import { keys } from './keys';
+import type { MetadataOverride } from './override';
 import type {
   FileListItem,
   FileState,
   MetadataEdit,
-  MetadataOverride,
   Paged,
   PublicationDetail,
   PublicationListItem,

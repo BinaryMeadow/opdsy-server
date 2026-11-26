@@ -1,4 +1,12 @@
-export const SORTS = ['relevance', 'title', 'author', 'added', 'published', 'series'] as const;
+export const SORTS = [
+  'relevance',
+  'title',
+  'author',
+  'added',
+  'published',
+  'rating',
+  'series',
+] as const;
 export const STATUSES = ['unread', 'reading', 'read'] as const;
 
 export type Sort = (typeof SORTS)[number];

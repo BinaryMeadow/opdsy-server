@@ -61,8 +61,12 @@ internal static class ComicInfoMapper
             Collections = [.. Collections(info)],
             ReadingProgression = IsRightToLeft(info) ? ReadingProgressions.RightToLeft : null,
             NumberOfPages = pageCount > 0 ? pageCount : PageCount(info),
+            Rating = CommunityRating(Value(info, "CommunityRating")),
         };
     }
+
+    private static BookRating? CommunityRating(string? value) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var rating) ? BookRating.Create(rating, source: "ComicInfo") : null;
 
     private static string? SeriesTitle(string? series, string? number) =>
         series is null ? null : number is null ? series : $"{series} #{number}";

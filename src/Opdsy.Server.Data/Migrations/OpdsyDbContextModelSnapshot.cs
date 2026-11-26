@@ -669,6 +669,16 @@ namespace Opdsy.Server.Data.Migrations
                     b.Property<string>("Publisher")
                         .HasColumnType("TEXT");
 
+                    b.Property<double?>("Rating")
+                        .HasColumnType("REAL");
+
+                    b.Property<int?>("RatingCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RatingSource")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ReadingProgression")
                         .HasMaxLength(8)
                         .HasColumnType("TEXT");
@@ -703,6 +713,8 @@ namespace Opdsy.Server.Data.Migrations
                     b.HasIndex("Language");
 
                     b.HasIndex("Modified");
+
+                    b.HasIndex("Rating");
 
                     b.HasIndex("SeriesId");
 

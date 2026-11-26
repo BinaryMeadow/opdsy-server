@@ -5,7 +5,7 @@ namespace Opdsy.Server.Metadata.Online.Providers;
 public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProvider
 {
     private const string Api = "https://openlibrary.org";
-    private const string SearchFields = "key,title,subtitle,author_name,first_publish_year,isbn,publisher,language,cover_i,subject";
+    private const string SearchFields = "key,title,subtitle,author_name,first_publish_year,isbn,publisher,language,cover_i,subject,ratings_average,ratings_count";
 
     public MetadataProviderInfo Info { get; } = new()
     {
@@ -250,6 +250,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             Published = ProviderValues.FromYear(doc.Int("first_publish_year")),
             Language = LanguageMatch.Prefer(doc.Strings("language", 50), language),
             Tags = doc.Strings("subject", 10),
+            Rating = doc.Rating("ratings_average", "ratings_count", Info.Name),
             Isbn13 = isbns.Where(i => i.Length == 13).Select(Isbn.Normalise).FirstOrDefault(i => i is not null),
             Isbn10 = isbns.FirstOrDefault(i => i.Length == 10),
             CoverUrl = cover > 0 ? new Uri($"https://covers.openlibrary.org/b/id/{cover}-L.jpg?default=false") : null,

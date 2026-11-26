@@ -22,11 +22,13 @@ interface PreferencesState {
   locale: string | null;
   backdrops: Backdrops;
   pageSize: number;
+  recommendations: boolean;
   setTheme: (theme: ThemePreference) => void;
   setAccent: (accent: string) => void;
   setLocale: (locale: string) => void;
   setBackdrop: (area: BackdropArea, enabled: boolean) => void;
   setPageSize: (pageSize: number) => void;
+  setRecommendations: (enabled: boolean) => void;
 }
 
 export const usePreferences = create<PreferencesState>()(
@@ -37,6 +39,7 @@ export const usePreferences = create<PreferencesState>()(
       locale: null,
       backdrops: ALL_BACKDROPS,
       pageSize: DEFAULT_PAGE_SIZE,
+      recommendations: true,
       setTheme: (theme) => {
         set({ theme });
       },
@@ -55,6 +58,9 @@ export const usePreferences = create<PreferencesState>()(
         if (isPageSize(pageSize)) {
           set({ pageSize });
         }
+      },
+      setRecommendations: (recommendations) => {
+        set({ recommendations });
       },
     }),
     {
@@ -83,6 +89,7 @@ export const usePreferences = create<PreferencesState>()(
         locale: state.locale,
         backdrops: state.backdrops,
         pageSize: state.pageSize,
+        recommendations: state.recommendations,
       }),
     },
   ),
