@@ -10,4 +10,4 @@ We aim to acknowledge reports within 5 working days and to agree a disclosure da
 
 ## Supported versions
 
-Until version 1.0, only the latest release receives security fixes.
+Only the latest release receives security fixes. Upgrade to it before reporting, if you can, and see [upgrading](docs/upgrading.md) for how.

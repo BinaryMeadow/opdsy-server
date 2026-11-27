@@ -1,10 +1,38 @@
+<div align="center">
+
+<img src="branding/opdsy/logo.png" alt="OPDSy Server logo" width="120" height="120">
+
 # OPDSy Server
 
-A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue server for your ebooks, comics and audiobooks. It speaks OPDS 2.0 first, with OPDS 1.2 for older readers, and works with any conformant client. [OPDSy](https://binarymeadow.com/apps/opdsy/) is the reference client.
+**Your ebooks, comics, audiobooks and PDFs, served to every reading app.**
 
-> **Status:** release candidate for 1.0. Container images are not published yet, so Docker builds the image from this repository. See the [implementation plan](docs/implementation-plan.md) for progress and the [acceptance review](docs/acceptance/acceptance-1.0.md) for what has and has not been checked. The [manual tests](docs/acceptance/manual-tests.md) list checks a person can run to exercise every feature of 2.0.
+A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue server with a web library, reading progress sync and optional online metadata, in a single Docker container.
 
-## Goals
+[![Latest release](https://img.shields.io/github/v/release/BinaryMeadow/opdsy-server?label=release&color=4c9a2a)](https://github.com/BinaryMeadow/opdsy-server/releases/latest)
+[![Container image](https://img.shields.io/badge/image-ghcr.io-2496ed?logo=docker&logoColor=white)](https://github.com/BinaryMeadow/opdsy-server/pkgs/container/opdsy-server)
+[![Licence](https://img.shields.io/github/license/BinaryMeadow/opdsy-server?color=blue)](LICENSE)
+[![OPDS 2.0](https://img.shields.io/badge/OPDS-2.0%20%7C%201.2-orange)](docs/conformance.md)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+
+[Website](https://www.binarymeadow.com/apps/opdsy-server/) · [Screenshots](https://www.binarymeadow.com/apps/opdsy-server/#screenshots) · [Quick start](docs/quick-start.md) · [Documentation](#documentation) · [OPDSy app](https://www.binarymeadow.com/apps/opdsy/)
+
+<a href="https://www.binarymeadow.com/apps/opdsy-server/"><img src="https://www.binarymeadow.com/screenshots/opdsy-server/01-web-library.jpg" alt="The OPDSy Server web library home page, with shelves for continue reading, recommendations and recently added books" width="860"></a>
+
+</div>
+
+## Why OPDSy Server
+
+It speaks OPDS 2.0 first, with OPDS 1.2 for older readers, and works with any conformant client, such as KOReader, Thorium, Panels and Chunky. [OPDSy](https://www.binarymeadow.com/apps/opdsy/) is the reference client. More screenshots are on the [Binary Meadow website](https://www.binarymeadow.com/apps/opdsy-server/).
+
+|                                   |                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 📚 **Every format**               | EPUB, PDF, CBZ, CBR and CB7 comics, and audiobooks, in libraries of their own or mixed together.                                                |
+| 🌐 **Web library**                | Browse and read in the browser, listen to audiobooks, and pick up where you left off in the OPDSy app.                                          |
+| 🔎 **Metadata that fixes itself** | Optional matching against Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, with **Fix match**, field locks and undo. |
+| 👨‍👩‍👧 **Made for a household**       | Users with roles, per-library access, app passwords for reading apps, and reader accounts for the local network.                                |
+| 🔒 **Private by design**          | A single container with no external database, running as a non-root user. No telemetry, and online lookups are off until you turn them on.      |
+
+## Features
 
 - Strict conformance to OPDS 2.0, the Readium Web Publication Manifest, Authentication for OPDS 1.0 and OPDS Progression, proven by an automated [conformance suite](docs/conformance.md).
 - Filesystem, managed and hybrid library organisation.
@@ -21,15 +49,14 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 You need Docker with the Compose plugin. On a trusted home network:
 
 ```sh
-git clone https://github.com/BinaryMeadow/opdsy-server.git
-cd opdsy-server
-BOOKS_PATH=/path/to/books OPDSY_ALLOW_LOCAL_HTTP=true \
-  docker compose -f deploy/docker-compose.yml up -d --build
+curl -fsSLO https://raw.githubusercontent.com/BinaryMeadow/opdsy-server/main/deploy/docker-compose.yml
+BOOKS_PATH=/path/to/books OPDSY_ALLOW_LOCAL_HTTP=true docker compose pull
+BOOKS_PATH=/path/to/books OPDSY_ALLOW_LOCAL_HTTP=true docker compose up -d
 ```
 
-The first build takes a few minutes. Then open `http://localhost:8080/admin`, create the administrator, add a library and start the first scan, and add `http://<server address>:8080/opds/v2` (OPDS 2.0) or `/opds/v1.2` (OPDS 1.2) to your reading app with an app password created under **App passwords** on your user's page (**Users**, then your user name). `OPDSY_ALLOW_LOCAL_HTTP=true` allows passwords over plain HTTP from local addresses only; use [HTTPS through a reverse proxy](docs/reverse-proxy.md) for anything else.
+The image `ghcr.io/binarymeadow/opdsy-server` is built for `linux/amd64` and `linux/arm64`. Then open `http://localhost:8080/admin`, create the administrator, add a library and start the first scan, and add `http://<server address>:8080/opds/v2` (OPDS 2.0) or `/opds/v1.2` (OPDS 1.2) to your reading app with an app password created under **App passwords** on your user's page (**Users**, then your user name). `OPDSY_ALLOW_LOCAL_HTTP=true` allows passwords over plain HTTP from local addresses only; use [HTTPS through a reverse proxy](docs/reverse-proxy.md) for anything else.
 
-The [quick start](docs/quick-start.md) explains each step.
+The [quick start](docs/quick-start.md) explains each step, including building the image yourself.
 
 ## Documentation
 
@@ -80,6 +107,10 @@ dotnet tool restore         # dotnet-ef
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and coding standards.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, follow the [code of conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## Licence
 

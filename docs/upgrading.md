@@ -10,15 +10,14 @@ Backups and restores are described in the [operations guide](operations.md#backu
 
 ## Upgrading
 
-Container images are not published yet, so an upgrade builds the new version from the repository:
+Pull the new image and recreate the container:
 
 ```sh
-git fetch --tags
-git checkout v1.1.0
-docker compose -f deploy/docker-compose.yml up -d --build
+docker compose -f deploy/docker-compose.yml pull
+docker compose -f deploy/docker-compose.yml up -d
 ```
 
-Once images are published, `docker compose -f deploy/docker-compose.yml pull` followed by `up -d` does the same; pin a version such as `ghcr.io/binarymeadow/opdsy-server:1.1` in the Compose file if you do not want `latest`.
+With `latest` this moves to the newest release. If you pinned a version such as `ghcr.io/binarymeadow/opdsy-server:2.9.0` in the Compose file, change the tag first. If you build the image yourself, check out the release tag (`git fetch --tags && git checkout v2.9.0`) and run `up -d --build` instead.
 
 On start-up the server applies any database migrations. Before the first migration it copies the database to `/config/opdsy.db.pre-<migration>-<time>.bak` and logs `Database backed up to ... before migrating`. If the search index format changed, it is rebuilt before the server starts answering. Check that `/health/ready` answers `200` and browse a library before deleting the `.bak` file.
 
@@ -29,7 +28,7 @@ Settings that are removed or renamed are listed in the release notes. The server
 An older version does not understand a database that a newer version has migrated, so a rollback always restores the database from before the upgrade:
 
 1. Stop the server: `docker compose -f deploy/docker-compose.yml stop opdsy-server`.
-2. Go back to the old version: `git checkout v1.0.0`, then `docker compose -f deploy/docker-compose.yml build`.
+2. Go back to the old version: set the image in the Compose file to the old tag, for example `ghcr.io/binarymeadow/opdsy-server:2.8.1`, and run `docker compose -f deploy/docker-compose.yml pull`. If you build the image yourself, run `git checkout v2.8.1`, then `docker compose -f deploy/docker-compose.yml build`.
 3. Restore the copy taken before the migration, or your own backup, with the old version:
 
    ```sh

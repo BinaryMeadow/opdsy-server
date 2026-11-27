@@ -2,24 +2,29 @@
 
 This guide gets a server running with Docker Compose and your books in a reading app in about five minutes. It uses plain HTTP on your home network; follow the [reverse proxy and HTTPS guide](reverse-proxy.md) before you open the server to the internet.
 
-You need Docker with the Compose plugin (`docker compose version` prints a version) and a folder of books. The first build of the image downloads the .NET and Node.js build images and takes a few minutes; later starts take seconds.
+You need Docker with the Compose plugin (`docker compose version` prints a version) and a folder of books. The image is published to the GitHub Container Registry as `ghcr.io/binarymeadow/opdsy-server` for `linux/amd64` and `linux/arm64`.
 
-## 1. Get the code
+## 1. Get the Compose file
 
-Container images are not published yet, so Compose builds the image from the repository:
+Download the Compose file into a new folder:
 
 ```sh
-git clone https://github.com/BinaryMeadow/opdsy-server.git
-cd opdsy-server
+mkdir opdsy-server && cd opdsy-server
+curl -fsSLO https://raw.githubusercontent.com/BinaryMeadow/opdsy-server/main/deploy/docker-compose.yml
 ```
+
+It uses the `latest` image. To stay on one version, change the image to a release tag such as `ghcr.io/binarymeadow/opdsy-server:2.9.0`.
+
+To build the image yourself instead, clone the repository (`git clone https://github.com/BinaryMeadow/opdsy-server.git`) and add `-f deploy/docker-compose.yml` and `--build` to the commands below. The first build takes a few minutes.
 
 ## 2. Start the server
 
 Point `BOOKS_PATH` at your books folder. `OPDSY_ALLOW_LOCAL_HTTP=true` lets you sign in over plain HTTP from your own network (loopback and private addresses); without it, every request that carries a password must use HTTPS and the set-up wizard answers `HTTPS required`.
 
 ```sh
-BOOKS_PATH=/path/to/books OPDSY_ALLOW_LOCAL_HTTP=true \
-  docker compose -f deploy/docker-compose.yml up -d --build
+export BOOKS_PATH=/path/to/books OPDSY_ALLOW_LOCAL_HTTP=true
+docker compose pull
+docker compose up -d
 ```
 
 The books folder is mounted read-only. It only needs to be readable by user `1654`, or by the user you choose with `OPDSY_UID` and `OPDSY_GID` (see [running as your own user](operations.md#running-as-your-own-user)).
@@ -59,4 +64,4 @@ On the **Users** screen, select your user name and create an app password for ea
 - [Upgrading, rolling back and uninstalling](upgrading.md), and [backups](operations.md#backups).
 - [Troubleshooting](troubleshooting.md) if something does not work.
 
-To stop the server, run `docker compose -f deploy/docker-compose.yml down`. Your database and settings stay in the `opdsy-config` volume, which Docker names `deploy_opdsy-config` because the Compose file is in the `deploy` folder.
+To stop the server, run `docker compose down` in the same folder. Your database and settings stay in the `opdsy-config` volume, which Docker names `<folder>_opdsy-config` after the folder that holds the Compose file (`opdsy-server_opdsy-config` above, or `deploy_opdsy-config` when you run it from a clone).

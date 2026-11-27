@@ -13,4 +13,4 @@ Add no workflow files while private. `./verify.sh` (or `verify.ps1`) is the gate
 
 ## Consequences
 
-Workflows mirroring `verify.sh` are added when the repository goes public.
+Workflows mirroring `verify.sh` are added when the repository goes public. One exception was made before then: `docker-latest.yml` builds and publishes the container image to GHCR on pushes to `main`; `verify.sh` remains the gate for changes.

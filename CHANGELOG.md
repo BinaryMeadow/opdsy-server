@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The format foll
 
 - The audiobook player keeps tall covers inside the square artwork area, so the cover is no longer clipped under the header and the playback controls stay visible on smaller screens.
 
+### Changed
+
+- The README, quick start and upgrading guide now use the published container image, `ghcr.io/binarymeadow/opdsy-server`, instead of building it from the repository.
+
 ## [2.9.0] - 2026-11-27
 
 ### Added
