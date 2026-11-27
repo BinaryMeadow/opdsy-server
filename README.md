@@ -10,11 +10,11 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 
 [![Latest release](https://img.shields.io/github/v/release/BinaryMeadow/opdsy-server?label=release&color=4c9a2a)](https://github.com/BinaryMeadow/opdsy-server/releases/latest)
 [![Container image](https://img.shields.io/badge/image-ghcr.io-2496ed?logo=docker&logoColor=white)](https://github.com/BinaryMeadow/opdsy-server/pkgs/container/opdsy-server)
-[![Licence](https://img.shields.io/github/license/BinaryMeadow/opdsy-server?color=blue)](LICENSE)
+[![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 [![OPDS 2.0](https://img.shields.io/badge/OPDS-2.0%20%7C%201.2-orange)](docs/conformance.md)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 
-[Website](https://www.binarymeadow.com/apps/opdsy-server/) · [Screenshots](https://www.binarymeadow.com/apps/opdsy-server/#screenshots) · [Quick start](docs/quick-start.md) · [Documentation](#documentation) · [OPDSy app](https://www.binarymeadow.com/apps/opdsy/)
+[Website](https://www.binarymeadow.com/apps/opdsy-server/) · [Screenshots](https://www.binarymeadow.com/apps/opdsy-server/#screenshots) · [Quick start](docs/quick-start.md) · [Documentation](#documentation) · [OPDSy for Android](https://play.google.com/store/apps/details?id=com.opdsy) · [OPDSy for iPhone](https://apps.apple.com/app/opdsy/id6827915459)
 
 <a href="https://www.binarymeadow.com/apps/opdsy-server/"><img src="https://www.binarymeadow.com/screenshots/opdsy-server/01-web-library.jpg" alt="The OPDSy Server web library home page, with shelves for continue reading, recommendations and recently added books" width="860"></a>
 
@@ -22,15 +22,16 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 
 ## Why OPDSy Server
 
-It speaks OPDS 2.0 first, with OPDS 1.2 for older readers, and works with any conformant client, such as KOReader, Thorium, Panels and Chunky. [OPDSy](https://www.binarymeadow.com/apps/opdsy/) is the reference client. More screenshots are on the [Binary Meadow website](https://www.binarymeadow.com/apps/opdsy-server/).
+It speaks OPDS 2.0 first, with OPDS 1.2 for older readers, and works with any conformant client, such as KOReader, Thorium, Panels and Chunky. [OPDSy](https://www.binarymeadow.com/apps/opdsy/) is the reference client, available on [Android](https://play.google.com/store/apps/details?id=com.opdsy) and [iPhone and iPad](https://apps.apple.com/app/opdsy/id6827915459). More screenshots are on the [Binary Meadow website](https://www.binarymeadow.com/apps/opdsy-server/).
 
-|                                   |                                                                                                                                                 |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 📚 **Every format**               | EPUB, PDF, CBZ, CBR and CB7 comics, and audiobooks, in libraries of their own or mixed together.                                                |
-| 🌐 **Web library**                | Browse and read in the browser, listen to audiobooks, and pick up where you left off in the OPDSy app.                                          |
-| 🔎 **Metadata that fixes itself** | Optional matching against Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, with **Fix match**, field locks and undo. |
-| 👨‍👩‍👧 **Made for a household**       | Users with roles, per-library access, app passwords for reading apps, and reader accounts for the local network.                                |
-| 🔒 **Private by design**          | A single container with no external database, running as a non-root user. No telemetry, and online lookups are off until you turn them on.      |
+|                                   |                                                                                                                                                                             |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 📚 **Every format**               | EPUB, PDF, CBZ, CBR and CB7 comics, and audiobooks, in libraries of their own or mixed together.                                                                            |
+| 🌐 **Web library**                | Browse and read in the browser, listen to audiobooks, and pick up where you left off in the OPDSy app.                                                                      |
+| 🔎 **Metadata that fixes itself** | Optional matching against Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, with **Fix match**, field locks and undo.                             |
+| 🗂️ **Your folders, or managed**   | Keep your own folder structure, let the server file books by author and series, or regroup chosen folders with rules. Each library picks its own mode, so you can mix them. |
+| 👨‍👩‍👧 **Made for a household**       | Accounts for everyone, including kids' accounts that only see the libraries you choose and can sign in without a password at home. App passwords for reading apps.          |
+| 🔒 **Private by design**          | A single container with no external database, running as a non-root user. No telemetry, and online lookups are off until you turn them on.                                  |
 
 ## Features
 
