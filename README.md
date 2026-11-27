@@ -22,7 +22,7 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 
 ## Why OPDSy Server
 
-It speaks OPDS 2.0 first, with OPDS 1.2 for older readers, and works with any conformant client, such as KOReader, Thorium, Panels and Chunky. [OPDSy](https://www.binarymeadow.com/apps/opdsy/) is the reference client, available on [Android](https://play.google.com/store/apps/details?id=com.opdsy) and [iPhone and iPad](https://apps.apple.com/app/opdsy/id6827915459). More screenshots are on the [Binary Meadow website](https://www.binarymeadow.com/apps/opdsy-server/).
+[OPDSy](https://www.binarymeadow.com/apps/opdsy/) is its reading app, available on [Android](https://play.google.com/store/apps/details?id=com.opdsy) and [iPhone and iPad](https://apps.apple.com/app/opdsy/id6827915459), and adds synced favourites, highlights, notes and bookmarks. The server speaks OPDS 2.0 first, with OPDS 1.2 for older readers, so it also works with any other OPDS app. More screenshots are on the [Binary Meadow website](https://www.binarymeadow.com/apps/opdsy-server/).
 
 |                                   |                                                                                                                                                                             |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,7 +67,7 @@ The [quick start](docs/quick-start.md) explains each step, including building th
 | [Configuration reference](docs/configuration.md)              | Every setting and environment variable.                                       |
 | [Library organisation](docs/library-organisation.md)          | Filesystem, managed and hybrid modes, with examples.                          |
 | [Reverse proxy and HTTPS](docs/reverse-proxy.md)              | Caddy with Docker Compose, other proxies and trusted proxy settings.          |
-| [Reading apps](docs/clients.md)                               | Adding the server to OPDSy, KOReader, Thorium, Panels, Chunky and others.     |
+| [Reading apps](docs/clients.md)                               | Adding the server to OPDSy, or any other OPDS app.                            |
 | [Admin interface](docs/admin.md)                              | The set-up wizard and every screen.                                           |
 | [Web library](docs/web-library.md)                            | Browsing and reading in the browser, progress sync and turning it off.        |
 | [Operations](docs/operations.md)                              | Backups, restore, export and import, health checks, metrics and Docker users. |

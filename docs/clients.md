@@ -1,6 +1,6 @@
 # Adding the server to reading apps
 
-OPDSy Server works with any app that reads OPDS catalogues. It has no app-specific code: every app gets the same standard feeds. This page lists the details each app needs and the steps for common apps.
+OPDSy Server is built alongside [OPDSy](https://binarymeadow.com/apps/opdsy/), the reading app for Android, iPhone and iPad, and works best with it. It also works with any other app that reads OPDS catalogues, because every app gets the same standard feeds. This page lists the details every app needs, how to connect OPDSy and what to look for in other apps.
 
 ## What every app needs
 
@@ -18,72 +18,29 @@ Apps that support [Authentication for OPDS](https://drafts.opds.io/authenticatio
 
 What each format looks like in an app depends on the app: EPUB, PDF, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, Markdown, plain text, MP3 and M4B files can always be downloaded. Comics can also be streamed page by page by apps that support OPDS Page Streaming (OPDS 1.2) or DiViNa manifests (OPDS 2.0), and audiobooks played from their manifests by apps that support Readium audiobooks.
 
-## Tested status
-
-The server's feeds are checked by the automated [conformance suite](conformance.md) on every run of the quality gate. **None of the apps below has been tried against this release yet**; the steps follow each app's own documentation and menus as of early 2026 and may differ in your version. Reports, with app version and results, are welcome.
-
-| App                         | Platform              | Feed to use | Tested |
-| --------------------------- | --------------------- | ----------- | ------ |
-| OPDSy                       | Android, iOS          | OPDS 2.0    | No     |
-| KOReader                    | E-readers, Android    | OPDS 1.2    | No     |
-| Thorium Reader              | Windows, macOS, Linux | OPDS 2.0    | No     |
-| Panels                      | iOS, iPadOS           | OPDS 1.2    | No     |
-| Chunky Comic Reader         | iPadOS                | OPDS 1.2    | No     |
-| Moon+ Reader                | Android               | OPDS 1.2    | No     |
-| PocketBook                  | PocketBook e-readers  | OPDS 1.2    | No     |
-| Any other OPDS 1.x or 2 app | Any                   | Either      | No     |
-
 ## OPDSy
 
-[OPDSy](https://binarymeadow.com/apps/opdsy/) reads OPDS 2.0, signs in through the authentication document, streams comics from DiViNa manifests, plays audiobooks and syncs reading progress with OPDS Progression.
+[OPDSy](https://binarymeadow.com/apps/opdsy/) is the reading app made for OPDSy Server. It is available for [Android](https://play.google.com/store/apps/details?id=com.opdsy) and for [iPhone and iPad](https://apps.apple.com/app/opdsy/id6827915459). It reads OPDS 2.0, signs in through the authentication document, streams comics from DiViNa manifests and plays audiobooks.
 
 1. In the admin interface, open **Settings** and find **Connect a reading app**, then copy the OPDS 2.0 address.
 2. In OPDSy, add a catalogue and paste or type the address.
 3. When OPDSy shows the sign-in screen from the server, enter your user name and an app password.
 
-Progress you save in OPDSy is stored on the server with OPDS Progression. It puts the book in the **Continue reading** group of the OPDS 2.0 catalogue, and becomes the resume page (`pse:lastRead`) for comics in OPDS 1.2 apps that support Page Streaming.
+### What OPDSy adds
 
-OPDSy also syncs favourites, highlights, notes and bookmarks with the server, so they appear in the web library and on your other devices.
+OPDSy uses server features that other OPDS apps do not, so your reading follows you between OPDSy, the [web library](web-library.md) and your other devices:
 
-## KOReader
+| Feature                         | What it does                                                                                                                                                                                             |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading progress                | Saved on the server with OPDS Progression. The book appears in **Continue reading** in the OPDS 2.0 catalogue and the web library, and comics resume at the same page (`pse:lastRead`) in OPDS 1.2 apps. |
+| Favourites                      | Favourite books and folders are saved on the server and shown in the web library.                                                                                                                        |
+| Highlights, notes and bookmarks | Saved on the server, so they appear in the web reader and on your other devices.                                                                                                                         |
 
-1. Open the top menu, then **Search** (magnifying glass) and **OPDS catalog**.
-2. Tap the **+** button and enter a name, the OPDS 1.2 address, your user name and an app password.
-3. Open the new catalogue to browse, search and download. Comics can be streamed page by page with **Stream** when the app offers it.
+The automated [conformance suite](conformance.md) checks the feeds OPDSy and other apps use on every run of the quality gate.
 
-## Thorium Reader
+## Other OPDS apps
 
-1. Open **Catalogs** and choose **Add OPDS feed**.
-2. Enter a name and the OPDS 2.0 address. Thorium also reads the OPDS 1.2 address.
-3. Open the catalogue; Thorium shows the server's sign-in form. Enter your user name and an app password.
-
-## Panels
-
-1. Open **Library**, then **Connect** or **Add source**, and choose **OPDS**.
-2. Enter the OPDS 1.2 address, your user name and an app password.
-3. Browse the catalogue. Panels can stream comics page by page and download them.
-
-## Chunky Comic Reader
-
-1. Open the **Servers** list and add a new server of type **OPDS**.
-2. Enter the OPDS 1.2 address, your user name and an app password.
-3. Browse the catalogue and download comics.
-
-## Moon+ Reader
-
-1. Open the menu, then **Net Library**, and choose **Add**.
-2. Enter a name and the OPDS 1.2 address. When Moon+ Reader asks for credentials, enter your user name and an app password.
-3. Browse the catalogue and download books.
-
-## PocketBook
-
-On PocketBook e-readers with network library support:
-
-1. Open **Library** or **Network library**, then **OPDS catalogs**, and choose **Add catalog**.
-2. Enter a name and the OPDS 1.2 address, then your user name and an app password.
-3. Browse the catalogue and download books.
-
-## Any other app
+Any app that reads OPDS 1.x or OPDS 2.0 catalogues can browse, search and download from the server. Other apps do not sync favourites, highlights, notes or bookmarks, and progress syncs only if the app supports OPDS Progression.
 
 Look for "OPDS", "catalog", "network library" or "online library" in the app's settings. Try the OPDS 2.0 address first if the app mentions OPDS 2, otherwise the OPDS 1.2 address. If the app has no user name and password fields and does not ask for them, it cannot sign in; [anonymous access](security.md#library-access) can be allowed for a library, but only do that for books you are happy for anyone on the network to read.
 

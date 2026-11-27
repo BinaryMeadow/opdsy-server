@@ -52,7 +52,7 @@ The dashboard then shows the library scanning. A few thousand books take a minut
 
 On the **Users** screen, select your user name and create an app password for each device under **App passwords**. Copy it straight away; it is shown only once. In the reading app, add an OPDS catalogue with:
 
-- the address `http://<server address>:8080/opds/v2` for OPDS 2.0 apps such as [OPDSy](https://binarymeadow.com/apps/opdsy/) and Thorium, or `http://<server address>:8080/opds/v1.2` for OPDS 1.2 apps such as KOReader;
+- the address `http://<server address>:8080/opds/v2` for [OPDSy](https://binarymeadow.com/apps/opdsy/) and other OPDS 2.0 apps, or `http://<server address>:8080/opds/v1.2` for apps that only read OPDS 1.2;
 - your user name and the app password.
 
 **Connect a reading app** in **Settings** shows both addresses with copy buttons. [Adding the server to reading apps](clients.md) has steps for each app.
