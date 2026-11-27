@@ -13,6 +13,9 @@ public sealed class FilenameMetadataParserTests
     [InlineData("Vol 2 - Unleashed.cbz", "Unleashed", "")]
     [InlineData("Book 4.5 - Extra.epub", "Extra", "")]
     [InlineData("50 Cent - From Pieces to Weight.epub", "From Pieces to Weight", "50 Cent")]
+    [InlineData("Christopher Hinz/Paratwa 2 - Ash Ock.epub", "Ash Ock", "")]
+    [InlineData("Retrieval Artist 15.1 - Sole Survivor.epub", "Sole Survivor", "")]
+    [InlineData("Cornwell, Bernard - Warlord 01 - The Winter King.mobi", "Warlord 01 - The Winter King", "Bernard Cornwell")]
     public void Filename_fills_missing_metadata_but_folders_are_not_authors(string path, string title, string authors)
     {
         var metadata = FilenameMetadataParser.Parse(path);

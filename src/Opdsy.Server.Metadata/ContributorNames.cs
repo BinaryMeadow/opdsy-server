@@ -22,7 +22,7 @@ public static partial class ContributorNames
     }
 
     public static bool IsSoftwareCredit(string? name) =>
-        name is not null && (SoftwareCredit().IsMatch(name) || name.Contains("://", StringComparison.Ordinal));
+        name is not null && (SoftwareCredit().IsMatch(name) || WebAddress().IsMatch(name));
 
     private static BookContributor Uninvert(BookContributor contributor)
     {
@@ -128,6 +128,9 @@ public static partial class ContributorNames
         && words.Count(w => w.Any(char.IsLetter)) >= 2
         && !words.Any(w => w.Equals("and", StringComparison.OrdinalIgnoreCase));
 
-    [GeneratedRegex(@"^(?:(?:calibre|epubmerge|jutoh|ecore|scrivener|sigil|ScribdMpubToEpubConverter)\b|HASH\(0x[0-9a-f]+\);?$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:(?:calibre|epubmerge|jutoh|ecore|scrivener|sigil|ScribdMpubToEpubConverter|smashwords|ebook architects)\b|HASH\(0x[0-9a-f]+\);?$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SoftwareCredit();
+
+    [GeneratedRegex(@"://|@|\b[a-z0-9-]+\.(?:com|net|org|co\.uk)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WebAddress();
 }

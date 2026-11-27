@@ -15,13 +15,13 @@ public static partial class FilenameMetadataParser
         }
 
         var author = match.Groups["author"].Value;
-        return NumberPattern().IsMatch(author) ? Build(match.Groups["title"].Value, []) : Build(match.Groups["title"].Value, SplitAuthors(author));
+        return NumberPattern().IsMatch(author) || SeriesPositionPattern().IsMatch(author) ? Build(match.Groups["title"].Value, []) : Build(match.Groups["title"].Value, SplitAuthors(author));
     }
 
     private static BookMetadata Build(string title, IEnumerable<string> authors) => new()
     {
         Title = title.Trim(),
-        Contributors = [.. authors.Select(a => new BookContributor(a, ContributorRoles.Author))],
+        Contributors = ContributorNames.Clean([.. authors.Select(a => new BookContributor(a, ContributorRoles.Author))]),
     };
 
     private static IEnumerable<string> SplitAuthors(string value) =>
@@ -34,6 +34,9 @@ public static partial class FilenameMetadataParser
 
     [GeneratedRegex(@"^(?:#|no\.?|vol(?:ume)?\.?|book|part|issue|chapter|ch\.?|t\.?)?\s*\d+(?:\.\d+)?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, 1000)]
     private static partial Regex NumberPattern();
+
+    [GeneratedRegex(@"\s\d+(?:\.\d+)?$", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex SeriesPositionPattern();
 
     [GeneratedRegex(@"\s*(?:&|;|\band\b)\s*", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex AuthorSeparatorPattern();

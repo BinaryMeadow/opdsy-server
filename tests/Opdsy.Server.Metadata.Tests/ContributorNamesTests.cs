@@ -32,7 +32,7 @@ public sealed class ContributorNamesTests
     [InlineData("Martin Luther King, Jr.", "Martin Luther King, Jr.")]
     [InlineData("J.K. Rowling, Mary GrandPré", "J.K. Rowling, Mary GrandPré")]
     [InlineData("Seven Kennings, 3", "Seven Kennings, 3")]
-    [InlineData("Smashwords, Inc.", "Smashwords, Inc.")]
+    [InlineData("Acme Media, Inc.", "Acme Media, Inc.")]
     [InlineData("Pueblo, Colorado Has the Answers", "Pueblo, Colorado Has the Answers")]
     [InlineData("de la Cruz, Melissa", "Melissa de la Cruz")]
     public void Clean_puts_inverted_names_in_reading_order(string value, string expected)
@@ -51,6 +51,11 @@ public sealed class ContributorNamesTests
             new BookContributor("https://example.com/converter", ContributorRoles.Contributor),
             new BookContributor("epubmerge", ContributorRoles.Contributor),
             new BookContributor("ScribdMpubToEpubConverter", ContributorRoles.Contributor),
+            new BookContributor("Smashwords, Inc.", ContributorRoles.Contributor),
+            new BookContributor("eBook Architects, LLC", ContributorRoles.Contributor),
+            new BookContributor("toepub.com", ContributorRoles.Contributor),
+            new BookContributor("Library - zens/shutterstock.com", ContributorRoles.Contributor),
+            new BookContributor("kindle@abovethetreeline.com", ContributorRoles.Author),
             new BookContributor("HASH(0x291da48);", ContributorRoles.Author),
             new BookContributor("UNKNOWN", ContributorRoles.Author),
             new BookContributor("Unknown author", ContributorRoles.Author),

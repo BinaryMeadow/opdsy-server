@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.9.9] - 2026-11-27
+
+### Fixed
+
+- When a book has no author in its metadata, the file name no longer gives it an author taken from a series, such as `Paratwa 2` in `Paratwa 2 - Ash Ock.epub`, and an author from the file name written surname first, such as `Cornwell, Bernard`, is put in reading order like any other.
+- Credits for ebook producers and distributors (Smashwords, eBook Architects), web addresses and email addresses, such as `toepub.com` or a stock image credit, are no longer listed as contributors. Ebooks are read again on the next scan to apply this.
+
 ## [2.9.8] - 2026-11-27
 
 ### Fixed
