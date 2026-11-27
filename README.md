@@ -8,7 +8,7 @@
 
 A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue server with a web library, reading progress sync and optional online metadata, in a single Docker container.
 
-[![Latest release](https://img.shields.io/github/v/release/BinaryMeadow/opdsy-server?label=release&color=4c9a2a)](https://github.com/BinaryMeadow/opdsy-server/releases/latest)
+[![Latest release](https://img.shields.io/badge/release-v2.9.0-4c9a2a)](https://github.com/BinaryMeadow/opdsy-server/releases/latest)
 [![Container image](https://img.shields.io/badge/image-ghcr.io-2496ed?logo=docker&logoColor=white)](https://github.com/BinaryMeadow/opdsy-server/pkgs/container/opdsy-server)
 [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 [![OPDS 2.0](https://img.shields.io/badge/OPDS-2.0%20%7C%201.2-orange)](docs/conformance.md)
