@@ -194,7 +194,7 @@ public sealed class DuplicateEndpointTests
         Directory.CreateDirectory(books.Combine("shelf"));
         Book("A Time Traveller's Guide", "Ian Mortimer").WriteTo(books.Combine("shelf", "guide.epub"));
         Book("The Perfect King", "Ian Mortimer").WriteTo(books.Combine("shelf", "king.epub"));
-        Book("Millennium", "Mortimer, Ian").WriteTo(books.Combine("shelf", "millennium.epub"));
+        Book("Millennium", "Mortimer Ian").WriteTo(books.Combine("shelf", "millennium.epub"));
         Book("Emma", "Jane Austen").WriteTo(books.Combine("shelf", "emma.epub"));
         await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
         {
@@ -211,7 +211,7 @@ public sealed class DuplicateEndpointTests
         Assert.Equal("ian mortimer", group.GetProperty("key").GetString());
         Assert.Equal("Ian Mortimer", group.GetProperty("suggested").GetString());
         var variants = group.GetProperty("variants").EnumerateArray().ToList();
-        Assert.Equal(["Ian Mortimer", "Mortimer, Ian"], variants.Select(v => v.GetProperty("name").GetString()));
+        Assert.Equal(["Ian Mortimer", "Mortimer Ian"], variants.Select(v => v.GetProperty("name").GetString()));
         Assert.Equal([2, 1], variants.Select(v => v.GetProperty("publications").GetInt32()));
         var ids = variants.Select(v => v.GetProperty("id").GetInt32()).ToArray();
 
@@ -230,7 +230,7 @@ public sealed class DuplicateEndpointTests
         Assert.Equal(0, after.RootElement.GetProperty("total").GetInt32());
         var publications = await admin.GetStringAsync(Path("/api/admin/publications?q=Millennium"), Token);
         Assert.Contains("Ian Mortimer", publications, StringComparison.Ordinal);
-        Assert.DoesNotContain("Mortimer, Ian", publications, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mortimer Ian", publications, StringComparison.Ordinal);
         Assert.Contains("duplicate.authors-merged", await admin.GetStringAsync(Path("/api/admin/audit"), Token), StringComparison.Ordinal);
     }
 

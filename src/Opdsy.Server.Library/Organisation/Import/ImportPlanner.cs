@@ -173,7 +173,13 @@ public sealed class ImportPlanner(BookExtractor extractor)
         {
             var name = segments[^1] + (n == 1 ? "" : $" ({n})") + extension;
             var target = folder.Length == 0 ? name : folder + "/" + name;
-            if (context.Claim(target))
+            if (context.IsIdenticalAt(target, source))
+            {
+                context.Add(source, null, title, $"An identical copy is already in the library at {target}.");
+                return;
+            }
+
+            if (context.Claim(target, source))
             {
                 context.Add(source, target, title, context.Reject(target));
                 return;
@@ -211,7 +217,7 @@ public sealed class ImportPlanner(BookExtractor extractor)
 
     private sealed class PlanContext(ImportPlanRequest request, PathGuard incoming)
     {
-        private readonly HashSet<string> claimed = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string?> claimed = new(StringComparer.OrdinalIgnoreCase);
 
         public ImportPlanRequest Request => request;
 
@@ -219,9 +225,9 @@ public sealed class ImportPlanner(BookExtractor extractor)
 
         public string FullSource(string source) => Path.Combine(incoming.Root, source);
 
-        public bool Claim(string target)
+        public bool Claim(string target, string? source = null)
         {
-            if (claimed.Contains(target))
+            if (claimed.ContainsKey(target))
             {
                 return false;
             }
@@ -232,8 +238,49 @@ public sealed class ImportPlanner(BookExtractor extractor)
                 return false;
             }
 
-            claimed.Add(target);
+            claimed[target] = source;
             return true;
+        }
+
+        public bool IsIdenticalAt(string target, string source)
+        {
+            var existing = claimed.TryGetValue(target, out var planned)
+                ? planned is null ? null : FullSource(planned)
+                : ImportPaths.Resolve(request.Root.Guard, target);
+            return existing is not null && File.Exists(existing) && SameContent(existing, FullSource(source));
+        }
+
+        private static bool SameContent(string first, string second)
+        {
+            try
+            {
+                if (new FileInfo(first).Length != new FileInfo(second).Length)
+                {
+                    return false;
+                }
+
+                using var a = File.OpenRead(first);
+                using var b = File.OpenRead(second);
+                var left = new byte[81920];
+                var right = new byte[81920];
+                while (true)
+                {
+                    var read = a.ReadAtLeast(left, left.Length, throwOnEndOfStream: false);
+                    if (read != b.ReadAtLeast(right, right.Length, throwOnEndOfStream: false) || !left.AsSpan(0, read).SequenceEqual(right.AsSpan(0, read)))
+                    {
+                        return false;
+                    }
+
+                    if (read == 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         private static bool ExistsIgnoringCase(string full)

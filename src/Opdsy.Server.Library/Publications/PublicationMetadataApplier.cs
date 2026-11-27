@@ -139,7 +139,8 @@ public static class PublicationMetadataApplier
             return null;
         }
 
-        var candidates = await db.Contributors.Where(c => c.Name.Contains(surname)).OrderBy(c => c.Id).Take(500).ToListAsync(cancellationToken);
+        var pattern = "%" + surname.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+        var candidates = await db.Contributors.Where(c => EF.Functions.Like(c.Name, pattern, "\\")).OrderBy(c => c.Id).Take(500).ToListAsync(cancellationToken);
         return candidates.Find(c => ContributorNames.Key(c.Name) == key)
             ?? db.Contributors.Local.Where(c => c.Id == 0).FirstOrDefault(c => ContributorNames.Key(c.Name) == key);
     }

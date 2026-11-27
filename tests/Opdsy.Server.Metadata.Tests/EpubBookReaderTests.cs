@@ -94,6 +94,54 @@ public sealed class EpubBookReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task Generated_placeholder_covers_are_treated_as_no_cover()
+    {
+        var path = directory.Combine("placeholder.epub");
+        var builder = EpubBuilder.Epub2();
+        builder.Cover = TestImages.CalibrePlaceholder();
+        builder.WriteTo(path);
+
+        var result = await reader.ReadAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(builder.Title, result.Metadata.Title);
+        Assert.Null(result.Cover);
+        Assert.Null(await reader.ReadCoverAsync(path, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Malformed_table_of_contents_does_not_hide_the_package_metadata()
+    {
+        var builder = EpubBuilder.Epub2();
+        builder.Title = "A Murder of Clones";
+        builder.Authors.Clear();
+        builder.Authors.Add(new EpubAuthor("Kristine Kathryn Rusch"));
+        builder.RawNcx = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+              <navMap><navPoint id="n1" playOrder="1"><navLabel><text>Clones & Copies</text></navLabel><content src="chapter1.xhtml"/></navPoint></navMap>
+            </ncx>
+            """;
+
+        var result = await ReadAsync(builder);
+
+        Assert.Equal("A Murder of Clones", result.Metadata.Title);
+        Assert.Equal("Kristine Kathryn Rusch", result.Metadata.GetAuthors().Single().Name);
+    }
+
+    [Fact]
+    public async Task Duplicate_manifest_items_do_not_hide_the_package_metadata()
+    {
+        var builder = EpubBuilder.Epub2();
+        const string ncx = """<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>""";
+        builder.RawOpf = builder.Opf().Replace(ncx, ncx + """<item id="ncx" href="toc2.ncx" media-type="application/x-dtbncx+xml"/>""", StringComparison.Ordinal);
+
+        var result = await ReadAsync(builder);
+
+        Assert.Equal(builder.Title, result.Metadata.Title);
+        Assert.Equal("Jane Writer", result.Metadata.GetAuthors().Single().Name);
+    }
+
+    [Fact]
     public async Task Missing_metadata_yields_empty_fields()
     {
         var result = await ReadAsync(EpubBuilder.WithoutMetadata());

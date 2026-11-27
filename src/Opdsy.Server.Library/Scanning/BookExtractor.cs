@@ -12,14 +12,19 @@ public sealed record ExtractedBook(string MediaType, BookMetadata Metadata, byte
 
 public sealed partial class BookExtractor(BookReaderRegistry readers, IOptions<LibraryOptions> options, ILogger<BookExtractor> logger)
 {
-    public const int CurrentExtractionVersion = 12;
+    public const int CurrentExtractionVersion = 13;
+    public const int EbookExtractionVersion = 13;
+    public const int PartExtractionVersion = 12;
     public const int BaseExtractionVersion = 11;
     public const int MaxErrorLength = 500;
+
+    private static readonly HashSet<string> EbookExtensions = new(StringComparer.OrdinalIgnoreCase) { ".epub", ".mobi", ".azw", ".azw3" };
 
     public bool IsSupported(string relativePath) => readers.IsSupported(relativePath);
 
     public static bool IsCurrent(string relativePath, int version) =>
-        version >= (AudiobookGrouper.IsPart(relativePath) ? CurrentExtractionVersion : BaseExtractionVersion);
+        version >= (EbookExtensions.Contains(Path.GetExtension(relativePath)) ? EbookExtractionVersion
+            : AudiobookGrouper.IsPart(relativePath) ? PartExtractionVersion : BaseExtractionVersion);
 
     public async Task<ExtractedBook?> ExtractAsync(string fullPath, string relativePath, CancellationToken cancellationToken)
     {
@@ -34,7 +39,7 @@ public sealed partial class BookExtractor(BookReaderRegistry readers, IOptions<L
         try
         {
             var result = await reader.ReadAsync(fullPath, cancellationToken).WaitAsync(options.Value.Formats.ExtractionTimeout, cancellationToken);
-            return new ExtractedBook(mediaType, result.Metadata.WithFallback(fallback), result.Cover);
+            return new ExtractedBook(mediaType, (result.Metadata with { Contributors = ContributorNames.Clean(result.Metadata.Contributors) }).WithFallback(fallback), result.Cover);
         }
         catch (InvalidBookException ex)
         {

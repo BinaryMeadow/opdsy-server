@@ -72,6 +72,8 @@ The Duplicates screen has a tab for each list. Each group shows its files with t
 
 You can delete a copy from a managed library while another copy in its group still exists. Copies in filesystem and hybrid libraries are listed but cannot be deleted from the server. Every delete is written to the audit log and the library is rescanned. A deleted file cannot be restored from the server.
 
+Scans already treat names that differ only in spacing, punctuation, accents or capital letters as one author, put names written surname first (`Lackey, Mercedes`) in reading order, and ignore Calibre production credits and placeholders such as `Unknown`. The Authors tab is for the spellings left over.
+
 On the Authors tab, each group lists every spelling with its number of books, and the spelling used by the most books is selected as **Most used**. Choose the name to keep and select **Use**. Every book with another spelling is changed to that name as a metadata edit, so the fix survives rescans and can be undone from the book's history. Nothing is changed in the book files. Libraries added in the interface are stored in `libraries.json` in the config directory, and changes to them, including organisation settings, apply straight away without a restart.
 
 ## Deleting books

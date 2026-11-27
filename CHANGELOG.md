@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- EPUB and Kindle books whose cover is a Calibre generated placeholder, or a picture of a page of text, are now treated as having no cover, so online metadata can fill in a real one. Ebooks are read again on the next scan to apply this.
+- EPUB books with a malformed or missing table of contents, duplicate manifest entries or missing content files are read properly instead of failing with "The EPUB could not be read." and taking their title and author from the file name.
+- Authors are tidied when books are scanned: names written surname first, such as `Lackey, Mercedes`, are put in reading order (the original is kept as the sort name), lists separated by semicolons become separate authors, and Calibre production credits and placeholder names such as `Unknown` are dropped. Names that differ only in capital letters, such as `Seanan Mcguire` and `Seanan McGuire`, now resolve to the same author. Ebooks are read again on the next scan to apply this.
+- Uploading a book that is byte for byte identical to one already in the library, or to another file in the same upload, now skips it instead of filing a `(2)` copy.
 - The audiobook player keeps tall covers inside the square artwork area, so the cover is no longer clipped under the header and the playback controls stay visible on smaller screens.
 
 ### Changed

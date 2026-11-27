@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Xml.Linq;
+using Opdsy.Server.Metadata.Covers;
 using VersOne.Epub;
 using VersOne.Epub.Options;
 
@@ -64,7 +65,7 @@ public sealed class EpubBookReader(FormatLimits limits) : IBookReader
         stream.Position = 0;
         try
         {
-            return await EpubReader.OpenBookAsync(stream, new EpubReaderOptions(EpubReaderOptionsPreset.RELAXED))
+            return await EpubReader.OpenBookAsync(stream, ReaderOptions())
                 ?? throw new InvalidBookException("The EPUB could not be opened.");
         }
         catch (Exception ex) when (ex is EpubReaderException or InvalidDataException or System.Xml.XmlException or InvalidOperationException or ArgumentException or IOException)
@@ -73,12 +74,34 @@ public sealed class EpubBookReader(FormatLimits limits) : IBookReader
         }
     }
 
+    private static EpubReaderOptions ReaderOptions()
+    {
+        var options = new EpubReaderOptions(EpubReaderOptionsPreset.RELAXED);
+        options.Epub2NcxReaderOptions.IgnoreTocFileIsNotValidXmlError = true;
+        options.Epub2NcxReaderOptions.IgnoreTocFileIsTooLargeError = true;
+        options.Epub3NavDocumentReaderOptions.IgnoreNavFileIsNotValidXmlError = true;
+        options.Epub3NavDocumentReaderOptions.IgnoreNavFileIsTooLargeError = true;
+        options.Epub2NcxReaderOptions.IgnoreMissingTocFileError = true;
+        options.Epub2NcxReaderOptions.IgnoreMissingTocManifestItemError = true;
+        options.Epub3NavDocumentReaderOptions.IgnoreMissingNavFileError = true;
+        options.Epub3NavDocumentReaderOptions.IgnoreMissingNavManifestItemError = true;
+        options.Epub3NavDocumentReaderOptions.SkipNavsWithMissingOlElements = true;
+        options.PackageReaderOptions.SkipDuplicateManifestItemIds = true;
+        options.PackageReaderOptions.SkipDuplicateManifestHrefs = true;
+        options.ContentReaderOptions.IgnoreMissingFileError = true;
+        options.ContentReaderOptions.SkipItemsWithDuplicateHrefs = true;
+        options.ContentReaderOptions.SkipItemsWithDuplicateFilePaths = true;
+        options.ContentReaderOptions.SkipItemsWithDuplicateUrls = true;
+        options.SpineReaderOptions.IgnoreMissingContentFiles = true;
+        return options;
+    }
+
     private async Task<byte[]?> ReadCoverAsync(EpubBookRef book)
     {
         try
         {
             var cover = await book.ReadCoverAsync();
-            return cover is { Length: > 0 } && cover.Length <= limits.MaxCoverBytes ? cover : null;
+            return cover is { Length: > 0 } && cover.Length <= limits.MaxCoverBytes && !PlaceholderCoverDetector.IsPlaceholder(cover) ? cover : null;
         }
         catch (Exception ex) when (ex is EpubReaderException or InvalidDataException or IOException or InvalidOperationException)
         {

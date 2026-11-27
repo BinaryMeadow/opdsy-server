@@ -29,6 +29,7 @@ public sealed class EpubBuilder
     public string Body { get; set; } = "Hello.";
     public string? RawOpf { get; set; }
     public string? RawContainer { get; set; }
+    public string? RawNcx { get; set; }
     public List<(string Name, byte[] Data)> ExtraEntries { get; } = [];
     public List<string> ExtraMetadata { get; } = [];
     public string? PageProgression { get; set; }
@@ -67,7 +68,7 @@ public sealed class EpubBuilder
             Add(zip, "META-INF/container.xml", RawContainer ?? ContainerXml);
             Add(zip, "OEBPS/content.opf", RawOpf ?? Opf());
             Add(zip, "OEBPS/chapter1.xhtml", Chapter());
-            Add(zip, Version == 3 ? "OEBPS/nav.xhtml" : "OEBPS/toc.ncx", Version == 3 ? Nav : Ncx());
+            Add(zip, Version == 3 ? "OEBPS/nav.xhtml" : "OEBPS/toc.ncx", Version == 3 ? Nav : RawNcx ?? Ncx());
             if (Cover is not null)
             {
                 Add(zip, "OEBPS/images/cover" + Extension(CoverMediaType), Cover);

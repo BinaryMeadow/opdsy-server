@@ -53,11 +53,11 @@ public sealed class ImportTests
     {
         await using var harness = await ImportHarness.CreateAsync();
         var import = await ImportHarness.ForAsync(harness);
-        var existing = import.Harness.AddBook("Frank Herbert/Dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert"));
+        var existing = import.Harness.AddBook("Frank Herbert/Dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert", tag: "existing"));
         var existingBytes = await File.ReadAllBytesAsync(existing, Ct);
-        import.Add("a/dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert"));
-        import.Add("b/dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert"));
-        import.Add("c/DUNE.epub", OrganisationFolderTests.Book("dune", "Frank Herbert"));
+        import.Add("a/dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert", tag: "a"));
+        import.Add("b/dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert", tag: "b"));
+        import.Add("c/DUNE.epub", OrganisationFolderTests.Book("dune", "Frank Herbert", tag: "c"));
 
         var result = await import.ImportAsync();
 
@@ -65,6 +65,30 @@ public sealed class ImportTests
         Assert.Equal(["Frank Herbert/Dune (2).epub", "Frank Herbert/Dune (3).epub", "Frank Herbert/dune (4).epub"], targets);
         Assert.Equal(existingBytes, await File.ReadAllBytesAsync(existing, Ct));
         Assert.Equal(4, Directory.GetFiles(import.Harness.Book("Frank Herbert")).Length);
+    }
+
+    [Fact]
+    public async Task Identical_copies_are_skipped_instead_of_filed_with_a_suffix()
+    {
+        await using var harness = await ImportHarness.CreateAsync();
+        var import = await ImportHarness.ForAsync(harness);
+        var existing = import.Harness.AddBook("Frank Herbert/Dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert"));
+        import.Add("a/dune.epub", null);
+        File.Copy(existing, Path.Combine(import.Source, "a/dune.epub"), overwrite: true);
+        import.Add("b/emma.epub", OrganisationFolderTests.Book("Emma", "Jane Austen"));
+        import.Add("c/emma.epub", null);
+        File.Copy(Path.Combine(import.Source, "b/emma.epub"), Path.Combine(import.Source, "c/emma.epub"), overwrite: true);
+
+        var result = await import.ImportAsync();
+
+        var items = result.Items.ToDictionary(i => i.Source);
+        Assert.Equal(ImportItemState.Skipped, items["a/dune.epub"].State);
+        Assert.Contains("Frank Herbert/Dune.epub", items["a/dune.epub"].Detail, StringComparison.Ordinal);
+        Assert.Equal("Jane Austen/Emma.epub", items["b/emma.epub"].Target);
+        Assert.Equal(ImportItemState.Skipped, items["c/emma.epub"].State);
+        Assert.Single(Directory.GetFiles(import.Harness.Book("Frank Herbert")));
+        Assert.Single(Directory.GetFiles(import.Harness.Book("Jane Austen")));
+        Assert.True(File.Exists(Path.Combine(import.Source, "a/dune.epub")));
     }
 
     [Fact]

@@ -55,6 +55,7 @@ Feed links pointing to `http://` or to an internal host name behind a proxy mean
 ## Covers are missing
 
 - **The book has no cover.** EPUBs need a cover image declared in the package; comics use the page ComicInfo.xml marks as the front cover, or else their first page, and PDFs their first page. Set a custom cover from the publication's screen in the admin interface.
+- **The cover was a generated placeholder.** Calibre's generated covers (a white page with the title, a Calibre logo and a version footer) and covers that are just a picture of a page of text are ignored, so the book shows as having no cover. Run a metadata bulk job that fills only empty fields to fetch a real cover, or set a custom cover.
 - **Unsupported image format.** Covers are decoded with SkiaSharp, which cannot read AVIF or JPEG XL, so a book whose cover uses one of them has no cover. Set a custom cover instead.
 - **Cache removed or full.** Covers and thumbnails are cached in `/config/cache` and regenerated from the book when missing, so deleting the cache is safe. If covers disappear and reappear, the cache limit `Opdsy__Cache__SizeLimitMegabytes` (default 4096) is too small for the library. Covers cost about 650 KB a book, so 1,500 comics need about 1 GB. An evicted cover is rendered again from the book, which makes browsing slow.
 - **The app caches old covers.** Many apps keep covers they have already downloaded. Refresh or re-add the catalogue in the app.

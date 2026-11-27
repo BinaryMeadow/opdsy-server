@@ -1,4 +1,5 @@
 using System.Text;
+using Opdsy.Server.Metadata.Covers;
 
 namespace Opdsy.Server.Metadata.Mobi;
 
@@ -33,7 +34,8 @@ public sealed class MobiBookReader(FormatLimits limits) : IBookReader
             using var stream = BookFiles.OpenSync(path);
             var file = MobiFile.Open(stream, limits);
             var metadata = MobiMetadataMapper.Map(file);
-            return new BookReadResult(metadata, withCover ? file.ReadCover() : null);
+            var cover = withCover ? file.ReadCover() : null;
+            return new BookReadResult(metadata, PlaceholderCoverDetector.IsPlaceholder(cover) ? null : cover);
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or OverflowException or DecoderFallbackException)
         {

@@ -70,6 +70,32 @@ public sealed class LibraryScannerTests
     }
 
     [Fact]
+    public async Task Inverted_and_differently_cased_names_resolve_to_the_same_contributor()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        var first = EpubBuilder.Epub3();
+        first.Title = "Discount Armageddon";
+        first.Authors.Clear();
+        first.Authors.Add(new EpubAuthor("Seanan McGuire"));
+        first.Contributors.Add(new EpubAuthor("calibre (7.4.0) [http://calibre-ebook.com]", null, "bkp"));
+        harness.AddBook("a/Discount Armageddon.epub", first);
+        await harness.ScanAsync();
+
+        var second = EpubBuilder.Epub3();
+        second.Title = "Midnight Blue-Light Special";
+        second.Authors.Clear();
+        second.Authors.Add(new EpubAuthor("Mcguire, Seanan"));
+        harness.AddBook("b/Midnight Blue-Light Special.epub", second);
+        await harness.ScanAsync();
+
+        var publications = await harness.PublicationsAsync();
+        var contributors = publications.SelectMany(p => p.Contributors).ToList();
+        Assert.Single(contributors.Select(c => c.ContributorId).Distinct());
+        Assert.Equal("Seanan McGuire", contributors[0].Contributor!.Name);
+        Assert.All(publications, p => Assert.Equal("author", p.Contributors.Single().Role));
+    }
+
+    [Fact]
     public async Task Rescan_without_changes_is_stable()
     {
         await using var harness = await LibraryHarness.CreateAsync();

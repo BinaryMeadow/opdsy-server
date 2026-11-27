@@ -131,7 +131,7 @@ Books uploaded in the admin interface, or with `POST /api/admin/libraries/{id}/u
 
 For example, with the template above, an uploaded `dune.epub` by Frank Herbert in the series Dune Chronicles is filed as `Frank Herbert/Dune Chronicles/Dune.epub`.
 
-**Collisions.** An existing file is never overwritten. If the target name is taken, on disk or by another book in the same upload, the next free name is used: `Dune (2).epub`, `Dune (3).epub` and so on, in the order of the source paths, ignoring case.
+**Collisions.** An existing file is never overwritten. If the target name is taken, on disk or by another book in the same upload, the next free name is used: `Dune (2).epub`, `Dune (3).epub` and so on, in the order of the source paths, ignoring case. A file whose contents are identical to the book already at the target, or to another file in the same upload, is skipped instead, so uploading the same book twice does not create a `(2)` copy.
 
 **The journal.** Each upload is stored in the config directory under `organisation/batches/{batchId}` while it runs: the plan, and a journal that records each move before it starts and again when it has finished. Each record is flushed to disk before the file is moved. When the upload finishes, the batch and the staging folder are removed. If the server stops part way through, it reads the journal at the next start-up, works out where every unfinished file is, and marks the batch interrupted. When a move between disks was cut short and the file exists in both places, the copy that is not complete is removed. Files that were not moved stay in the `.opdsy-uploads` folder and can be uploaded again.
 

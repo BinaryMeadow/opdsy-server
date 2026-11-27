@@ -114,6 +114,23 @@ public sealed class FormatScanTests
     }
 
     [Fact]
+    public async Task Only_ebooks_are_re_extracted_for_the_placeholder_cover_check()
+    {
+        await using var harness = await LibraryHarness.CreateAsync();
+        harness.AddBook("book.epub", new EpubBuilder { Title = "Ebook" });
+        new PdfBuilder { Title = "Pdf Book" }.WriteTo(harness.Book("doc.pdf"));
+        await harness.ScanAsync();
+        await harness.QueryAsync(db => db.LibraryFiles.ExecuteUpdateAsync(s => s.SetProperty(f => f.ExtractionVersion, BookExtractor.EbookExtractionVersion - 1), Ct));
+
+        var result = await harness.ScanAsync();
+
+        Assert.Equal(1, result.Counters.Updated);
+        var versions = (await harness.FilesAsync()).ToDictionary(f => f.RelativePath, f => f.ExtractionVersion);
+        Assert.Equal(BookExtractor.CurrentExtractionVersion, versions["book.epub"]);
+        Assert.Equal(BookExtractor.EbookExtractionVersion - 1, versions["doc.pdf"]);
+    }
+
+    [Fact]
     public async Task Files_from_an_older_extractor_are_re_extracted_on_the_next_scan()
     {
         await using var harness = await LibraryHarness.CreateAsync();
