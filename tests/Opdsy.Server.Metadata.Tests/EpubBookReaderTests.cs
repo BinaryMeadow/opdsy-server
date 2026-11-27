@@ -129,6 +129,27 @@ public sealed class EpubBookReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task Incomplete_table_of_contents_does_not_hide_the_package_metadata()
+    {
+        var builder = EpubBuilder.Epub2();
+        builder.RawNcx = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+              <head><meta name="dtb:uid" content="book"/></head>
+              <navMap>
+                <navPoint id="n1" playOrder="0" class="chapter"><navLabel><text>Cover</text></navLabel></navPoint>
+                <navPoint id="n2" playOrder="1" class="chapter"><navLabel><text>Chapter 1</text></navLabel><content src="chapter1.xhtml"/></navPoint>
+              </navMap>
+            </ncx>
+            """;
+
+        var result = await ReadAsync(builder);
+
+        Assert.Equal(builder.Title, result.Metadata.Title);
+        Assert.Equal("Jane Writer", result.Metadata.GetAuthors().Single().Name);
+    }
+
+    [Fact]
     public async Task Duplicate_manifest_items_do_not_hide_the_package_metadata()
     {
         var builder = EpubBuilder.Epub2();

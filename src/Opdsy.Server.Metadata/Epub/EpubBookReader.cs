@@ -83,6 +83,8 @@ public sealed class EpubBookReader(FormatLimits limits) : IBookReader
         options.Epub3NavDocumentReaderOptions.IgnoreNavFileIsTooLargeError = true;
         options.Epub2NcxReaderOptions.IgnoreMissingTocFileError = true;
         options.Epub2NcxReaderOptions.IgnoreMissingTocManifestItemError = true;
+        options.Epub2NcxReaderOptions.IgnoreMissingContentForNavigationPoints = true;
+        options.Epub2NcxReaderOptions.IgnoreMissingDocTitleElementError = true;
         options.Epub3NavDocumentReaderOptions.IgnoreMissingNavFileError = true;
         options.Epub3NavDocumentReaderOptions.IgnoreMissingNavManifestItemError = true;
         options.Epub3NavDocumentReaderOptions.SkipNavsWithMissingOlElements = true;
