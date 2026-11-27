@@ -46,6 +46,9 @@ public sealed class OnlineMatchingTests
     [InlineData("Dog Man: A Graphic Novel (Dog Man #1)", "Dog Man", "Dog Man", "1")]
     [InlineData("Catch-22", "Catch-22", null, null)]
     [InlineData("A Novel", "A Novel", null, null)]
+    [InlineData("The Hobbit (Unabridged)", "The Hobbit", null, null)]
+    [InlineData("Mort [Abridged Edition] (Discworld, Book 4)", "Mort", "Discworld", "4")]
+    [InlineData("Unabridged Lives", "Unabridged Lives", null, null)]
     public void Retail_titles_lose_promotions_and_give_up_their_series(string input, string title, string? series, string? position)
     {
         var parts = RetailTitle.Parse(input);

@@ -31,6 +31,8 @@ export interface MetadataSettings {
   enabled: boolean;
   allowedByConfiguration: boolean;
   checkNewEnabled: boolean;
+  autoFillEnabled: boolean;
+  autoFillThreshold: number;
   providers: MetadataProviderSettings[];
   priority: string[];
   priorityCustomised: boolean;
@@ -39,6 +41,8 @@ export interface MetadataSettings {
 export interface MetadataSettingsUpdate {
   enabled?: boolean;
   checkNewEnabled?: boolean;
+  autoFillEnabled?: boolean;
+  autoFillThreshold?: number;
   providers?: Record<string, { enabled?: boolean; apiKey?: string }>;
   priority?: string[];
 }
@@ -87,6 +91,7 @@ export interface SuggestionScan {
   found: number;
   failed: number;
   rated: number;
+  matched: number;
   startedAt: string | null;
   completedAt: string | null;
 }

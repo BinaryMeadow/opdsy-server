@@ -36,7 +36,7 @@ public static partial class RetailTitle
 
     private static (string Value, string? Series, decimal? Position) Strip(string text)
     {
-        var value = text;
+        var value = Edition().Replace(text, "");
         string? series = null;
         decimal? position = null;
         var marker = SeriesMarker().Match(value);
@@ -61,6 +61,9 @@ public static partial class RetailTitle
 
     [GeneratedRegex(@"\s*[:\-]\s*(?:from|by)\s+(?:the\s+)?(?:(?:#\s*1|new\s+york\s+times|international|award[\s-]winning)\s+)*(?:bestselling\s+)?(?:creators?|authors?|illustrators?)\s+of\b.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Promotion();
+
+    [GeneratedRegex(@"\s*[\(\[]\s*(?:un)?abridged(?:\s+(?:edition|version|audiobook))?\s*[\)\]]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Edition();
 
     [GeneratedRegex(@"\s*[\(\[](?<series>[^\(\)\[\]#]+?)\s*(?:#|,?\s*(?:book|vol\.?|volume|no\.?|number)\s*)\s*(?<position>\d{1,4}(?:\.\d{1,2})?)\s*[\)\]]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex SeriesMarker();

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLibraries } from '../api/libraries';
-import type { MetadataSettings } from '../api/metadata';
+import type { MetadataSettings, SuggestionScan } from '../api/metadata';
 import {
   useCancelSuggestionScan,
   useStartSuggestionScan,
@@ -11,12 +11,60 @@ import {
 } from '../api/metadata';
 import styles from '../styles/ui.module.css';
 import { ErrorMessage } from './Feedback';
-import { Checkbox } from './Field';
+import { Checkbox, Field } from './Field';
 import { Icon } from './Icon';
 import { LibraryPicker } from './LibraryPicker';
 import { ProviderApiKey } from './ProviderApiKey';
 import { ProviderPriority } from './ProviderPriority';
 import { Card } from './Page';
+import { percent } from './SuggestionCard';
+
+const MATCH_THRESHOLDS = [0.7, 0.8, 0.85, 0.9, 0.95] as const;
+
+function AutoMatchSettings({ settings }: { settings: MetadataSettings }): ReactNode {
+  const { t } = useTranslation();
+  const update = useUpdateMetadataSettings();
+  const thresholds = MATCH_THRESHOLDS.some((value) => value === settings.autoFillThreshold)
+    ? MATCH_THRESHOLDS
+    : [...MATCH_THRESHOLDS, settings.autoFillThreshold].sort((a, b) => a - b);
+  return (
+    <>
+      <Checkbox
+        label={t('suggestions.settings.autoMatch')}
+        hint={t('suggestions.settings.autoMatchHint')}
+        checked={settings.autoFillEnabled}
+        disabled={update.isPending}
+        onChange={(autoFillEnabled) => {
+          update.mutate({ autoFillEnabled });
+        }}
+      />
+      {settings.autoFillEnabled ? (
+        <Field
+          label={t('suggestions.settings.autoMatchThreshold')}
+          hint={t('suggestions.settings.autoMatchThresholdHint')}
+        >
+          {({ id }) => (
+            <select
+              id={id}
+              className={styles.input}
+              value={String(settings.autoFillThreshold)}
+              disabled={update.isPending}
+              onChange={(event) => {
+                update.mutate({ autoFillThreshold: Number(event.target.value) });
+              }}
+            >
+              {thresholds.map((value) => (
+                <option key={value} value={String(value)}>
+                  {t('suggestions.atLeast', { value: percent(value) })}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      ) : null}
+    </>
+  );
+}
 
 export function MetadataSettingsCard({ settings }: { settings: MetadataSettings }): ReactNode {
   const { t } = useTranslation();
@@ -52,6 +100,7 @@ export function MetadataSettingsCard({ settings }: { settings: MetadataSettings 
             }}
           />
         ) : null}
+        {settings.enabled ? <AutoMatchSettings settings={settings} /> : null}
         {settings.enabled ? (
           <fieldset className={styles.fieldset}>
             <legend className={styles.label}>{t('suggestions.settings.providers')}</legend>
@@ -132,29 +181,37 @@ export function SuggestionScanCard({ enabled }: { enabled: boolean }): ReactNode
           ) : null}
         </div>
         {enabled ? null : <p className={styles.hint}>{t('suggestions.scan.disabled')}</p>}
-        {state === undefined || state.status === 'idle' ? null : (
-          <div className={styles.stack}>
-            <progress
-              className={styles.progress}
-              max={Math.max(state.total, 1)}
-              value={state.processed}
-              aria-label={t('suggestions.scan.progressLabel')}
-            />
-            <p className={styles.muted} role="status">
-              {t(`suggestions.scan.states.${state.status}`, {
-                processed: state.processed,
-                total: state.total,
-                found: state.found,
-                count: state.found,
-              })}
-            </p>
-            {state.rated > 0 ? (
-              <p className={styles.muted}>{t('suggestions.scan.rated', { count: state.rated })}</p>
-            ) : null}
-          </div>
-        )}
+        {state === undefined || state.status === 'idle' ? null : <ScanProgress state={state} />}
         {start.isError ? <ErrorMessage error={start.error} /> : null}
       </div>
     </Card>
+  );
+}
+
+function ScanProgress({ state }: { state: SuggestionScan }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.stack}>
+      <progress
+        className={styles.progress}
+        max={Math.max(state.total, 1)}
+        value={state.processed}
+        aria-label={t('suggestions.scan.progressLabel')}
+      />
+      <p className={styles.muted} role="status">
+        {t(`suggestions.scan.states.${state.status}`, {
+          processed: state.processed,
+          total: state.total,
+          found: state.found,
+          count: state.found,
+        })}
+      </p>
+      {state.matched > 0 ? (
+        <p className={styles.muted}>{t('suggestions.scan.matched', { count: state.matched })}</p>
+      ) : null}
+      {state.rated > 0 ? (
+        <p className={styles.muted}>{t('suggestions.scan.rated', { count: state.rated })}</p>
+      ) : null}
+    </div>
   );
 }

@@ -220,6 +220,20 @@ public sealed class MetadataProviderTests
     }
 
     [Fact]
+    public async Task Apple_books_leaves_audiobooks_out_of_ebook_matches()
+    {
+        using var harness = new MetadataHarness();
+        harness.Handler.OnJson("media=ebook", """{ "results": [{ "wrapperType": "audiobook", "collectionId": 2, "collectionName": "The Hobbit (Unabridged)", "artistName": "J. R. R. Tolkien" }, { "wrapperType": "ebook", "trackId": 1, "trackName": "The Hobbit", "artistName": "J. R. R. Tolkien" }] }""");
+        var provider = new AppleBooksProvider();
+        var query = new MetadataQuery { Title = "The Hobbit", Authors = ["J. R. R. Tolkien"] };
+
+        var book = Assert.Single(await provider.SearchAsync(query, harness.Context(provider.Info.Id), Ct));
+
+        Assert.Equal("1", book.CandidateId);
+        Assert.Equal(MediaKinds.Book, book.MediaKind);
+    }
+
+    [Fact]
     public async Task Google_books_strips_retail_decorations_and_takes_the_series_from_the_title()
     {
         using var harness = new MetadataHarness();

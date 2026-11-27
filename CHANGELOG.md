@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-11-27
+
+### Added
+
+- Match books automatically: a new setting on the Metadata screen that applies suggestion matches at or above a chosen score (85% by default) straight away, instead of waiting for review. Fields you edited or locked are never changed, weaker matches stay as suggestions, and the next scan clears pending suggestions that now qualify. Books added by a scan are checked the same way.
+
+### Fixed
+
+- Apple Books no longer suggests the audiobook edition of an ebook, and edition labels such as "(Unabridged)" and "(Abridged)" are removed from titles from every provider.
+
 ## [2.8.1] - 2026-11-26
 
 ### Changed

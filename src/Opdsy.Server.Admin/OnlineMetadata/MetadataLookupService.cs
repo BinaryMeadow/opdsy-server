@@ -21,7 +21,7 @@ public enum AutoFillMode
 
 public sealed record AutoFillOutcome(string Status, double? Score, string? Provider, IReadOnlyList<string> Fields, bool CoverUpdated, string? Message);
 
-public sealed record SuggestionDraft(MetadataCandidate Candidate, double Score, IReadOnlyList<string> Fields, MetadataCandidate? Rating = null);
+public sealed record SuggestionDraft(MetadataCandidate Candidate, double Score, IReadOnlyList<string> Fields, MetadataCandidate? Rating = null, IReadOnlyList<string>? MatchFields = null);
 
 public static class AutoFillStatus
 {
@@ -160,7 +160,9 @@ public sealed class MetadataLookupService(
             fields.Remove(MetadataFields.Rating);
         }
 
-        return fields.Count == 0 && rating is null ? null : new SuggestionDraft(best.Candidate, best.Score, fields, rating);
+        return fields.Count == 0 && rating is null
+            ? null
+            : new SuggestionDraft(best.Candidate, best.Score, fields, rating, [.. fields.Where(f => !Overridden(f, context.View.Override))]);
     }
 
     internal static MetadataCandidate? RatingPick(IReadOnlyList<ScoredCandidate> ranked, ScoredCandidate best, PublicationContext context, OnlineMetadataSnapshot snapshot) =>

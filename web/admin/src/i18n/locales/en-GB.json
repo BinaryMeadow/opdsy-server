@@ -1227,7 +1227,11 @@
       "needsKey": "Add an API key below to turn this on",
       "terms": "{{name}} terms of use",
       "checkNew": "Check new books when they are added",
-      "checkNewHint": "After a scan, upload or incoming folder adds books, they are looked up and any suggestions are listed below."
+      "checkNewHint": "After a scan, upload or incoming folder adds books, they are looked up and any suggestions are listed below.",
+      "autoMatch": "Match books automatically",
+      "autoMatchHint": "Like Plex, confident matches are applied straight away instead of waiting for review. Fields you edited or locked are never changed, weaker matches stay below for review, and you can use Fix match or the edit history to correct a wrong match.",
+      "autoMatchThreshold": "Apply matches scoring at least",
+      "autoMatchThresholdHint": "Lower values match more books but make wrong matches more likely."
     },
     "keys": {
       "label": "{{name}} API key",
@@ -1247,13 +1251,15 @@
     },
     "scan": {
       "title": "Find suggestions",
-      "description": "Checks every publication in the chosen library and records a suggestion when a confident match improves its metadata. Ratings from matches at or above the automatic filling threshold are added straight away, without a suggestion. Files are not changed by a scan.",
+      "description": "Checks every publication in the chosen library and records a suggestion when a confident match improves its metadata. With automatic matching on, matches at or above its threshold are applied straight away. Ratings from those matches are always added without a suggestion. Files are not changed by a scan.",
       "start": "Scan for suggestions",
       "cancel": "Stop scan",
       "disabled": "Turn on online metadata and at least one provider to find suggestions.",
       "progressLabel": "Scan progress",
       "rated_one": "Added {{count}} rating from confident matches",
       "rated": "Added {{count}} ratings from confident matches",
+      "matched_one": "Matched {{count}} book automatically",
+      "matched": "Matched {{count}} books automatically",
       "states": {
         "running_one": "Checked {{processed}} of {{total}}, {{found}} suggestion so far",
         "running": "Checked {{processed}} of {{total}}, {{found}} suggestions so far",

@@ -173,18 +173,7 @@ public sealed partial class MetadataJobRunner(
             .Select(f => new { Id = f.PublicationId!.Value, f.Publication!.Added })
             .ToListAsync(cancellationToken);
         var ids = rows.Where(r => r.Added >= scan.StartedAt).Select(r => r.Id).Distinct().Order().ToList();
-        if (!snapshot.AutoFillEnabled)
-        {
-            suggestions.QueueNew(result.LibraryId, ids);
-            return;
-        }
-
-        foreach (var chunk in ids.Chunk(MaxPublications))
-        {
-            var job = Enqueue(chunk, AutoFillMode.FillEmpty, "scan", AutoFillActor);
-            job.CheckAfter = snapshot.CheckNewEnabled ? result.LibraryId : null;
-            LogAutoFillQueued(job.Id, chunk.Length, result.LibraryId);
-        }
+        suggestions.QueueNew(result.LibraryId, ids);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -261,10 +250,6 @@ public sealed partial class MetadataJobRunner(
         job.Finish(MetadataJobStatus.Completed, time.GetUtcNow());
         LogJobCompleted(job.Id, job.Ids.Count, job.AppliedCount);
         Trim();
-        if (job.CheckAfter is { } libraryId)
-        {
-            suggestions.QueueNew(libraryId, job.Ids);
-        }
     }
 
     private void OnScanCompleted(object? sender, ScanResult result) =>
@@ -279,9 +264,6 @@ public sealed partial class MetadataJobRunner(
                 LogAutoFillFailed(ex, result.LibraryId);
             }
         });
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Queued online metadata auto-fill job {JobId} for {Count} new publications in library {LibraryId}")]
-    private partial void LogAutoFillQueued(string jobId, int count, int libraryId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Online metadata job {JobId} finished: {Count} publications, {Applied} updated")]
     private partial void LogJobCompleted(string jobId, int count, int applied);
@@ -305,7 +287,6 @@ public sealed partial class MetadataJobRunner(
         public long Sequence { get; } = sequence;
         public string Status { get; private set; } = MetadataJobStatus.Queued;
         public volatile bool CancelRequested;
-        public int? CheckAfter { get; set; }
         private DateTimeOffset? startedAt;
         private DateTimeOffset? completedAt;
 

@@ -575,6 +575,46 @@ public sealed class OnlineMetadataEndpointTests
     }
 
     [Fact]
+    public async Task Automatic_matching_applies_confident_suggestions_and_keeps_admin_edits()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (hobbit, _) = await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, "openlibrary", "googlebooks");
+        var path = $"/api/admin/publications/{Id(hobbit)}";
+        using (var edit = await admin.PutAsJsonAsync(Path(path + "/metadata"), new { publisher = "My Press" }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        }
+
+        var manual = await RunSuggestionScanAsync(admin);
+        Assert.Equal(0, manual.Matched);
+        using (var pending = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token)))
+        {
+            Assert.Equal(1, pending.RootElement.GetProperty("total").GetInt32());
+        }
+
+        using (var on = await admin.PutAsJsonAsync(Path("/api/admin/metadata/settings"), new { autoFillEnabled = true }, Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, on.StatusCode);
+        }
+
+        var scan = await RunSuggestionScanAsync(admin);
+        Assert.Equal(1, scan.Matched);
+
+        using var left = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?minScore=0"), Token));
+        Assert.Equal(0, left.RootElement.GetProperty("total").GetInt32());
+        using var applied = await JsonAsync(await admin.GetAsync(Path("/api/admin/metadata/suggestions?status=applied"), Token));
+        Assert.Equal(hobbit, Assert.Single(applied.RootElement.GetProperty("items").EnumerateArray()).GetProperty("publicationId").GetInt32());
+        using var detail = await JsonAsync(await admin.GetAsync(Path(path), Token));
+        var effective = detail.RootElement.GetProperty("metadata").GetProperty("effective");
+        Assert.Equal("My Press", effective.GetProperty("publisher").GetString());
+        Assert.False(string.IsNullOrEmpty(effective.GetProperty("description").GetString()));
+    }
+
+    [Fact]
     public async Task Libraries_can_leave_books_in_sub_folders_out_of_suggestion_scans()
     {
         using var books = new TestDirectory("opdsy-online-");
@@ -663,7 +703,7 @@ public sealed class OnlineMetadataEndpointTests
         throw new TimeoutException("New books were not checked for suggestions.");
     }
 
-    private static async Task<(int Processed, int Rated)> RunSuggestionScanAsync(HttpClient admin, int expected = 2)
+    private static async Task<(int Processed, int Rated, int Matched)> RunSuggestionScanAsync(HttpClient admin, int expected = 2)
     {
         using (var started = await admin.PostAsJsonAsync(Path("/api/admin/metadata/suggestions/scan"), new { }, Token))
         {
@@ -676,7 +716,7 @@ public sealed class OnlineMetadataEndpointTests
             if (body.RootElement.GetProperty("status").GetString() == "completed")
             {
                 Assert.Equal(expected, body.RootElement.GetProperty("processed").GetInt32());
-                return (expected, body.RootElement.GetProperty("rated").GetInt32());
+                return (expected, body.RootElement.GetProperty("rated").GetInt32(), body.RootElement.GetProperty("matched").GetInt32());
             }
 
             await Task.Delay(100, Token);

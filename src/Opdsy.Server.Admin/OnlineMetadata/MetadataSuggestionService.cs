@@ -330,6 +330,14 @@ public sealed class MetadataSuggestionService(
         return AdminResult.Ok<MetadataSuggestionView?>(null);
     }
 
+    public async Task<bool> MatchAsync(int publicationId, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(actor);
+        var suggestion = await db.MetadataSuggestions.FirstOrDefaultAsync(s => s.PublicationId == publicationId && s.Status == SuggestionStatus.Pending, cancellationToken);
+        return suggestion is not null && fields.Count > 0 && (await ApplyAsync(suggestion, SuggestionTargets.Server, fields, actor, cancellationToken)).Succeeded;
+    }
+
     private async Task<AdminResult<MetadataSuggestionApplyView>> ApplyAsync(MetadataSuggestion suggestion, string target, IReadOnlyList<string> fields, AuditActor actor, CancellationToken cancellationToken, MetadataSuggestionEdits? edits = null)
     {
         var stored = Read(suggestion);

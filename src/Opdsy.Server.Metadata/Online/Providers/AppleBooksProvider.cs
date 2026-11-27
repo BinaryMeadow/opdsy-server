@@ -27,7 +27,7 @@ public sealed class AppleBooksProvider : IMetadataProvider
         var audio = query.MediaKind == MediaKinds.Audiobook;
         if (query.Isbn is not null && !audio)
         {
-            var found = await GetAsync($"{Api}/lookup?isbn={query.Isbn}", context, true, cancellationToken);
+            var found = await GetAsync($"{Api}/lookup?isbn={query.Isbn}", context, true, audio, cancellationToken);
             if (found.Count > 0)
             {
                 return found;
@@ -41,7 +41,7 @@ public sealed class AppleBooksProvider : IMetadataProvider
 
         var term = query.Authors.Count > 0 && string.IsNullOrWhiteSpace(query.FreeText) ? $"{query.SearchText} {query.Authors[0]}" : query.SearchText;
         var media = audio ? "audiobook" : "ebook";
-        return await GetAsync($"{Api}/search?term={ProviderValues.Escape(term)}&media={media}&entity={media}&limit=5", context, false, cancellationToken);
+        return await GetAsync($"{Api}/search?term={ProviderValues.Escape(term)}&media={media}&entity={media}&limit=5", context, false, audio, cancellationToken);
     }
 
     public async Task TestAsync(ProviderContext context, CancellationToken cancellationToken)
@@ -51,10 +51,11 @@ public sealed class AppleBooksProvider : IMetadataProvider
         using var document = await context.Http.GetJsonAsync(Info, new MetadataRequest(new Uri(url), url) { AllowNotFound = false }, context.Policy, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<MetadataCandidate>> GetAsync(string url, ProviderContext context, bool identifier, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<MetadataCandidate>> GetAsync(string url, ProviderContext context, bool identifier, bool audio, CancellationToken cancellationToken)
     {
         using var document = await context.Http.GetJsonAsync(Info, new MetadataRequest(new Uri(url), url), context.Policy, cancellationToken);
-        return document is null ? [] : [.. document.RootElement.Arr("results").Take(5).Select(r => Parse(r, identifier)).OfType<MetadataCandidate>()];
+        var kind = audio ? MediaKinds.Audiobook : MediaKinds.Book;
+        return document is null ? [] : [.. document.RootElement.Arr("results").Take(5).Select(r => Parse(r, identifier)).OfType<MetadataCandidate>().Where(c => c.MediaKind == kind)];
     }
 
     private MetadataCandidate? Parse(JsonElement result, bool identifier)
