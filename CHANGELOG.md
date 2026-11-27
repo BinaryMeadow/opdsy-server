@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The audiobook player keeps tall covers inside the square artwork area, so the cover is no longer clipped under the header and the playback controls stay visible on smaller screens.
+
 ## [2.9.0] - 2026-11-27
 
 ### Added
