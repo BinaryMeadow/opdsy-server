@@ -12,8 +12,8 @@ public sealed record ExtractedBook(string MediaType, BookMetadata Metadata, byte
 
 public sealed partial class BookExtractor(BookReaderRegistry readers, IOptions<LibraryOptions> options, ILogger<BookExtractor> logger)
 {
-    public const int CurrentExtractionVersion = 15;
-    public const int EbookExtractionVersion = 15;
+    public const int CurrentExtractionVersion = 16;
+    public const int EbookExtractionVersion = 16;
     public const int PartExtractionVersion = 12;
     public const int BaseExtractionVersion = 11;
     public const int MaxErrorLength = 500;

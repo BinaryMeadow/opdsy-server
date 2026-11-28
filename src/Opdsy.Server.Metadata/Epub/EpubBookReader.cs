@@ -103,13 +103,22 @@ public sealed class EpubBookReader(FormatLimits limits) : IBookReader
         try
         {
             var cover = await book.ReadCoverAsync();
-            return cover is { Length: > 0 } && cover.Length <= limits.MaxCoverBytes && !PlaceholderCoverDetector.IsPlaceholder(cover) ? cover : null;
+            if (cover is not { Length: > 0 })
+            {
+                cover = await EpubCoverFinder.FindAsync(book);
+                return IsUsable(cover) && CoverImageProcessor.LooksLikeCover(cover!) ? cover : null;
+            }
+
+            return IsUsable(cover) ? cover : null;
         }
         catch (Exception ex) when (ex is EpubReaderException or InvalidDataException or IOException or InvalidOperationException)
         {
             return null;
         }
     }
+
+    private bool IsUsable(byte[]? cover) =>
+        cover is { Length: > 0 } && cover.Length <= limits.MaxCoverBytes && !PlaceholderCoverDetector.IsPlaceholder(cover);
 
     private static ZipArchive OpenZip(Stream stream)
     {

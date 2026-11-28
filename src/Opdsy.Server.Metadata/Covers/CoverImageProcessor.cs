@@ -42,6 +42,14 @@ public static class CoverImageProcessor
         return new ProcessedCover(full, [.. thumbnailWidths.Select(w => Resize(bitmap, w))]);
     }
 
+    public static bool LooksLikeCover(byte[] source, int minWidth = 200, int minHeight = 250)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        using var data = SKData.CreateCopy(source);
+        using var codec = SKCodec.Create(data);
+        return codec is not null && codec.Info.Width >= minWidth && codec.Info.Height >= minHeight && codec.Info.Height >= codec.Info.Width;
+    }
+
     public static (int Width, int Height) ScaledSize(int width, int height, int targetWidth)
     {
         var scaledWidth = Math.Clamp(targetWidth, 1, width);

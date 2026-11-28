@@ -1,3 +1,4 @@
+using System.Text;
 using Opdsy.Server.Metadata.Epub;
 using Opdsy.Server.Testing;
 
@@ -107,6 +108,55 @@ public sealed class EpubBookReaderTests : IDisposable
         Assert.Null(result.Cover);
         Assert.Null(await reader.ReadCoverAsync(path, TestContext.Current.CancellationToken));
     }
+
+    [Theory]
+    [InlineData("Images/Jacket%20Art.jpg", "Images/Jacket Art.jpg", 300, 450, "", true)]
+    [InlineData("Images/art.jpg", "Images/art.jpg", 450, 300, "", false)]
+    [InlineData("Images/art.jpg", "Images/art.jpg", 300, 450, "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty more", false)]
+    public async Task Undeclared_covers_come_from_an_image_only_first_page(string src, string entry, int width, int height, string text, bool found)
+    {
+        var path = directory.Combine("undeclared.epub");
+        var builder = EpubBuilder.Epub2();
+        builder.RawOpf = UndeclaredCoverOpf($"""<item id="art" href="{src}" media-type="image/jpeg"/>""");
+        builder.ExtraEntries.Add(("OEBPS/Text/front.xhtml", Encoding.UTF8.GetBytes($"""<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Front</title></head><body><p>{text}</p><img src="../{src}" alt="Cover"/></body></html>""")));
+        builder.ExtraEntries.Add(($"OEBPS/{entry}", TestImages.Png(width, height)));
+        builder.WriteTo(path);
+
+        var cover = await reader.ReadCoverAsync(path, TestContext.Current.CancellationToken);
+
+        (int, int)? expected = found ? (width, height) : null;
+        Assert.Equal(expected, cover is null ? null : TestImages.Measure(cover));
+    }
+
+    [Fact]
+    public async Task Undeclared_covers_fall_back_to_an_image_named_cover()
+    {
+        var path = directory.Combine("named.epub");
+        var builder = EpubBuilder.Epub2();
+        builder.RawOpf = UndeclaredCoverOpf("""<item id="i1" href="images/cover.jpg" media-type="image/jpeg"/>""");
+        builder.ExtraEntries.Add(("OEBPS/Text/front.xhtml", Encoding.UTF8.GetBytes("""<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Front</title></head><body><p>Chapter one begins.</p></body></html>""")));
+        builder.ExtraEntries.Add(("OEBPS/images/cover.jpg", TestImages.Png(320, 480)));
+        builder.WriteTo(path);
+
+        var cover = await reader.ReadCoverAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(cover);
+        Assert.Equal((320, 480), TestImages.Measure(cover));
+    }
+
+    private static string UndeclaredCoverOpf(string imageItem) => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="bookid">
+          <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Undeclared</dc:title><dc:identifier id="bookid">x</dc:identifier><dc:language>en</dc:language></metadata>
+          <manifest>
+            <item id="front" href="Text/front.xhtml" media-type="application/xhtml+xml"/>
+            <item id="chapter1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>
+            <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+            {imageItem}
+          </manifest>
+          <spine toc="ncx"><itemref idref="front"/><itemref idref="chapter1"/></spine>
+        </package>
+        """;
 
     [Fact]
     public async Task Malformed_table_of_contents_does_not_hide_the_package_metadata()

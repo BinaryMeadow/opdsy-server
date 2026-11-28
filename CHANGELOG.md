@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.9.11] - 2026-11-28
+
+### Fixed
+
+- EPUBs that do not declare a cover now use the image on their first page, or an image named `cover`, when that page is just a picture. Small, landscape and placeholder images are still ignored. Ebooks are read again on the next scan.
+
 ## [2.9.10] - 2026-11-28
 
 ### Fixed
