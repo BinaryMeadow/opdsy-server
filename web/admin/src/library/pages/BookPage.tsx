@@ -10,6 +10,7 @@ import ui from '../../styles/ui.module.css';
 import { AddToCollection } from '../AddToCollection';
 import { Backdrop } from '../Backdrop';
 import { FixMatch } from '../FixMatch';
+import { DeleteBook } from '../DeleteBook';
 import { publicationPath, useMarkProgress, usePublication } from '../api';
 import { FavouriteButton } from '../FavouriteButton';
 import styles from '../book.module.css';
@@ -213,6 +214,7 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
                 title={card.title}
                 author={card.authors[0]?.name ?? null}
               />
+              <DeleteBook publicationId={card.id} title={card.title} />
             </>
           ) : null}
         </div>

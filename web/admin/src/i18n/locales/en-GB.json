@@ -433,6 +433,7 @@
       "published": "Published",
       "language": "Language",
       "pages": "Pages",
+      "estimatedPages": "About {{pages}}",
       "duration": "Length",
       "added": "Added",
       "tags": "Tags"

@@ -314,6 +314,65 @@ public sealed class EpubBookReaderTests : IDisposable
         Assert.Equal("application/epub+zip", reader.GetMediaType("x.epub"));
     }
 
+    [Fact]
+    public async Task Epub3_page_list_sets_the_number_of_pages()
+    {
+        var builder = EpubBuilder.Epub3();
+        builder.RawNav = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+              <head><title>Contents</title></head>
+              <body>
+                <nav epub:type="toc"><ol><li><a href="chapter1.xhtml">Chapter 1</a></li></ol></nav>
+                <nav epub:type="page-list"><ol>
+                  <li><a href="chapter1.xhtml#pii">ii</a></li>
+                  <li><a href="chapter1.xhtml#p1">1</a></li>
+                  <li><a href="chapter1.xhtml#p2">2</a></li>
+                  <li><a href="chapter1.xhtml#p312">312</a></li>
+                </ol></nav>
+              </body>
+            </html>
+            """;
+
+        var result = await ReadAsync(builder);
+
+        Assert.Equal(312, result.Metadata.NumberOfPages);
+    }
+
+    [Fact]
+    public async Task Epub2_ncx_page_list_without_numbers_counts_the_entries()
+    {
+        var builder = EpubBuilder.Epub2();
+        builder.RawNcx = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+              <head><meta name="dtb:uid" content="book"/></head>
+              <navMap><navPoint id="n1" playOrder="1"><navLabel><text>Chapter 1</text></navLabel><content src="chapter1.xhtml"/></navPoint></navMap>
+              <pageList>
+                <pageTarget id="p1" type="front" value="1" playOrder="2"><navLabel><text>i</text></navLabel><content src="chapter1.xhtml#a"/></pageTarget>
+                <pageTarget id="p2" type="front" value="2" playOrder="3"><navLabel><text>ii</text></navLabel><content src="chapter1.xhtml#b"/></pageTarget>
+                <pageTarget id="p3" type="front" value="3" playOrder="4"><navLabel><text>iii</text></navLabel><content src="chapter1.xhtml#c"/></pageTarget>
+              </pageList>
+            </ncx>
+            """;
+
+        var result = await ReadAsync(builder);
+
+        Assert.Equal(3, result.Metadata.NumberOfPages);
+    }
+
+    [Fact]
+    public async Task Words_in_the_reading_order_are_counted()
+    {
+        var builder = EpubBuilder.Epub3();
+        builder.Body = "It's a well-known truth, universally acknowledged & true. 1939";
+
+        var result = await ReadAsync(builder);
+
+        Assert.Null(result.Metadata.NumberOfPages);
+        Assert.Equal(8, result.Metadata.WordCount);
+    }
+
     private async Task<BookReadResult> ReadAsync(EpubBuilder builder)
     {
         var path = builder.WriteTo(directory.Combine(Guid.NewGuid().ToString("N") + ".epub"));

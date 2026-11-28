@@ -11,6 +11,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
     private const int ShelfSize = 12;
     private const int FacetSize = 50;
     private const int SeriesLimit = 500;
+    private const int WordsPerPage = 250;
     private static readonly string[] DetailImages = ["cover", "thumbnail-512", "thumbnail-256"];
     private static readonly string[] SmallImages = ["thumbnail-256", "thumbnail-512", "cover"];
 
@@ -245,6 +246,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             publication.Description,
             publication.Publisher,
             publication.NumberOfPages,
+            EstimatedPages(publication),
             publication.Duration,
             publication.ReadingProgression,
             [.. publication.Contributors.Where(c => c.Contributor is not null).OrderBy(c => c.Role == "author" ? 0 : 1).ThenBy(c => c.Position)
@@ -259,6 +261,11 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             favourite,
             publication.Identifier);
     }
+
+    private static int? EstimatedPages(Publication publication) =>
+        publication.NumberOfPages is > 0 || publication.WordCount is not > 0
+            ? null
+            : (int)Math.Ceiling(publication.WordCount.Value / (double)WordsPerPage);
 
     private static WebFile File(LibraryFile file) =>
         new(file.Id, file.MediaType, Path.GetFileName(file.RelativePath), file.Length, file.LibraryId, file.Library?.Name ?? string.Empty, file.Duration, file.TrackTitle, file.RelativePath);

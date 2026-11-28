@@ -66,6 +66,7 @@ public sealed record WebPublicationDetail(
     string? Description,
     string? Publisher,
     int? NumberOfPages,
+    int? EstimatedPages,
     double? Duration,
     string? ReadingProgression,
     IReadOnlyList<WebContributor> Contributors,

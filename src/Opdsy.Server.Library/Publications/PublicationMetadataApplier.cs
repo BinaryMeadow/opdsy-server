@@ -26,6 +26,7 @@ public static class PublicationMetadataApplier
         publication.Series = metadata.Series is null ? null : await SeriesAsync(db, metadata.Series.Name.Trim(), cancellationToken);
         publication.SeriesId = publication.Series?.Id;
         publication.NumberOfPages = metadata.NumberOfPages is > 0 ? metadata.NumberOfPages : null;
+        publication.WordCount = metadata.WordCount is > 0 ? metadata.WordCount : null;
         publication.Duration = metadata.Duration is > 0 and < double.MaxValue ? metadata.Duration : null;
         publication.ReadingProgression = metadata.ReadingProgression is ReadingProgressions.LeftToRight or ReadingProgressions.RightToLeft ? metadata.ReadingProgression : null;
         publication.Accessibility = Accessibility(metadata.Accessibility);

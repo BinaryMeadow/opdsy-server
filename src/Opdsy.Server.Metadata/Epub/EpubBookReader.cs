@@ -26,9 +26,25 @@ public sealed class EpubBookReader(FormatLimits limits) : IBookReader
     {
         await using var stream = OpenFile(path);
         using var book = await OpenValidatedAsync(stream, cancellationToken);
-        var metadata = EpubMetadataMapper.Map(book.Schema.Package);
+        var metadata = EpubMetadataMapper.Map(book.Schema.Package) with
+        {
+            NumberOfPages = EpubPageCounter.PrintPages(book.Schema),
+            WordCount = await CountWordsAsync(book),
+        };
         var cover = await ReadCoverAsync(book);
         return new BookReadResult(metadata, cover);
+    }
+
+    private static async Task<int?> CountWordsAsync(EpubBookRef book)
+    {
+        try
+        {
+            return await EpubPageCounter.CountWordsAsync(book);
+        }
+        catch (Exception ex) when (ex is EpubReaderException or InvalidDataException or IOException or InvalidOperationException or System.Xml.XmlException)
+        {
+            return null;
+        }
     }
 
     public async Task<byte[]?> ReadCoverAsync(string path, CancellationToken cancellationToken)

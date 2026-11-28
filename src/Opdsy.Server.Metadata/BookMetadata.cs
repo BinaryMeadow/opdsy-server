@@ -17,6 +17,7 @@ public sealed partial record BookMetadata
     public BookSeries? Series { get; init; }
     public IReadOnlyList<BookGroup> Collections { get; init; } = [];
     public int? NumberOfPages { get; init; }
+    public int? WordCount { get; init; }
     public double? Duration { get; init; }
     public string? ReadingProgression { get; init; }
     public bool HasUndecodablePages { get; init; }

@@ -104,6 +104,16 @@ public sealed class DocumentReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task Mobi_words_are_counted()
+    {
+        var path = new MobiBuilder { Text = "<p>Hello from a <i>MOBI</i> book.</p>" }.WriteTo(directory.Combine("words.mobi"));
+
+        var result = await new MobiBookReader().ReadAsync(path, Ct);
+
+        Assert.Equal(5, result.Metadata.WordCount);
+    }
+
+    [Fact]
     public async Task Mobi_without_exth_falls_back_to_full_name()
     {
         var path = new MobiBuilder { Locale = 0 }.WriteTo(directory.Combine("bare.mobi"));

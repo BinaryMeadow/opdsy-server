@@ -103,6 +103,7 @@ public sealed class Publication
     public Series? Series { get; set; }
     public decimal? SeriesPosition { get; set; }
     public int? NumberOfPages { get; set; }
+    public int? WordCount { get; set; }
     public double? Duration { get; set; }
     public string? ReadingProgression { get; set; }
     public double? Rating { get; set; }

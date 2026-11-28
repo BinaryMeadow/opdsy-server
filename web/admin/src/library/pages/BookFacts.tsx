@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -12,6 +13,15 @@ function languageName(code: string, locale: string): string {
   } catch {
     return code;
   }
+}
+
+function pageCount(detail: WebPublicationDetail, t: TFunction): string | null {
+  if (detail.numberOfPages !== null) {
+    return formatNumber(detail.numberOfPages);
+  }
+  return detail.estimatedPages === null
+    ? null
+    : t('library.book.estimatedPages', { pages: formatNumber(detail.estimatedPages) });
 }
 
 export function BookFacts({ detail }: { detail: WebPublicationDetail }): ReactNode {
@@ -30,10 +40,7 @@ export function BookFacts({ detail }: { detail: WebPublicationDetail }): ReactNo
     t('library.book.language'),
     card.language === null ? null : languageName(card.language, i18n.language),
   );
-  push(
-    t('library.book.pages'),
-    detail.numberOfPages === null ? null : formatNumber(detail.numberOfPages),
-  );
+  push(t('library.book.pages'), pageCount(detail, t));
   push(
     t('library.book.duration'),
     detail.duration === null ? null : formatDuration(detail.duration),

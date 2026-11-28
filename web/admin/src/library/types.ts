@@ -136,6 +136,7 @@ export interface WebPublicationDetail {
   description: string | null;
   publisher: string | null;
   numberOfPages: number | null;
+  estimatedPages: number | null;
   duration: number | null;
   readingProgression: string | null;
   contributors: (WebNamed & { role: string })[];

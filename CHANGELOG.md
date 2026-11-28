@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.9.12] - 2026-11-28
+
+### Added
+
+- Administrators can delete a book from its page in the web library with the red **Delete book** button. It asks for confirmation first, and is disabled for books in filesystem or hybrid libraries.
+- Book pages show the number of pages. EPUBs with a print page list show the real count, which OPDS clients also receive. Other EPUBs and MOBI books show an estimate based on the number of words, such as "About 320". Ebooks are read again on the next scan.
+
 ## [2.9.11] - 2026-11-28
 
 ### Fixed

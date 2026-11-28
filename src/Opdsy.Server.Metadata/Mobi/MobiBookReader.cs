@@ -33,13 +33,26 @@ public sealed class MobiBookReader(FormatLimits limits) : IBookReader
         {
             using var stream = BookFiles.OpenSync(path);
             var file = MobiFile.Open(stream, limits);
-            var metadata = MobiMetadataMapper.Map(file);
+            var metadata = MobiMetadataMapper.Map(file) with { WordCount = CountWords(file) };
             var cover = withCover ? file.ReadCover() : null;
             return new BookReadResult(metadata, PlaceholderCoverDetector.IsPlaceholder(cover) ? null : cover);
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or OverflowException or DecoderFallbackException)
         {
             throw new InvalidBookException("The MOBI file could not be read.", ex);
+        }
+    }
+
+    private int? CountWords(MobiFile file)
+    {
+        try
+        {
+            var words = WordCounter.CountHtml(file.TextEncoding.GetString(MobiText.Read(file, limits.MaxPageBytes)));
+            return words > 0 ? words : null;
+        }
+        catch (Exception ex) when (ex is InvalidBookException or IOException or ArgumentException or OverflowException or DecoderFallbackException or IndexOutOfRangeException)
+        {
+            return null;
         }
     }
 }

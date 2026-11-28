@@ -703,6 +703,9 @@ namespace Opdsy.Server.Data.Migrations
                     b.Property<DateTimeOffset?>("UnavailableSince")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("WordCount")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Added");
