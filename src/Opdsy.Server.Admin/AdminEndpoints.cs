@@ -85,14 +85,24 @@ public static class AdminEndpoints
             FileStates.IsKnown(state)
                 ? Results.Ok(await service.FilesAsync(state!, libraryId, skip ?? 0, take ?? 50, ct))
                 : TypedResults.Problem("State must be missing, unindexed or stale.", statusCode: StatusCodes.Status400BadRequest, title: "Bad request"));
-        admin.MapDelete("/files/missing", async (int? libraryId, HttpContext context, PublicationAdminService service, IAuditLog audit, CancellationToken ct) =>
+        admin.MapDelete("/files/missing", async (int? libraryId, HttpContext context, PublicationAdminService service, ScanAdminService scans, IAuditLog audit, CancellationToken ct) =>
         {
+            if (await scans.RunningLibraryNameAsync(ct) is { } scanning)
+            {
+                return ScanRunning(scanning);
+            }
+
             var removed = await service.ClearMissingAsync(null, libraryId, ct);
             await AuditClearedAsync(audit, context, removed, libraryId is { } id ? $"library {id}" : "all libraries", ct);
-            return TypedResults.Ok(new { removed });
+            return Results.Ok(new { removed });
         });
-        admin.MapDelete("/files/{id:int}", async (int id, HttpContext context, PublicationAdminService service, IAuditLog audit, CancellationToken ct) =>
+        admin.MapDelete("/files/{id:int}", async (int id, HttpContext context, PublicationAdminService service, ScanAdminService scans, IAuditLog audit, CancellationToken ct) =>
         {
+            if (await scans.RunningLibraryNameAsync(ct) is { } scanning)
+            {
+                return ScanRunning(scanning);
+            }
+
             var removed = await service.ClearMissingAsync(id, null, ct);
             await AuditClearedAsync(audit, context, removed, $"file {id}", ct);
             return removed == 0
@@ -131,6 +141,9 @@ public static class AdminEndpoints
         admin.MapGet("/update", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(false, ct)));
         admin.MapPost("/update/check", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(true, ct)));
     }
+
+    private static IResult ScanRunning(string library) =>
+        Results.Problem($"A scan of {library} is running. Missing files can be removed when it finishes.", statusCode: StatusCodes.Status409Conflict, title: "Scan running");
 
     private static async Task AuditClearedAsync(IAuditLog audit, HttpContext context, int removed, string scope, CancellationToken ct)
     {

@@ -6,12 +6,70 @@ namespace Opdsy.Server.Metadata;
 public static partial class ContributorNames
 {
     private static readonly string[] Joiners = [", ", " & ", " and ", ","];
-    private static readonly HashSet<string> Placeholders = new(StringComparer.OrdinalIgnoreCase) { "unknown", "unknown author", "unknown authors" };
+    private static readonly HashSet<string> Placeholders = new(StringComparer.OrdinalIgnoreCase) { "unknown", "unknown author", "unknown authors", "authors_sort", "author_sort", "producer", "[ul]" };
     private static readonly HashSet<string> Particles = new(StringComparer.OrdinalIgnoreCase) { "al", "da", "de", "del", "della", "den", "der", "di", "dos", "du", "el", "la", "le", "mac", "saint", "st", "st.", "ten", "ter", "van", "von" };
     private static readonly HashSet<string> Suffixes = new(StringComparer.OrdinalIgnoreCase) { "jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "phd", "ph.d.", "md", "ed", "ed.", "eds", "eds.", "editor", "editors", "inc", "inc.", "ltd", "ltd.", "llc", "plc", "corp", "corp.", "co", "co.", "press", "publishing", "books", "sir", "dame", "lord", "lady", "dr", "dr.", "mr", "mr.", "mrs", "mrs.", "ms", "ms." };
 
-    public static IReadOnlyList<BookContributor> Clean(IReadOnlyList<BookContributor> contributors) =>
-        [.. contributors.SelectMany(Separate).Where(c => !IsSoftwareCredit(c.Name) && !Placeholders.Contains(c.Name)).Select(Uninvert)];
+    private static readonly Dictionary<string, string> RoleSuffixes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["aut"] = ContributorRoles.Author,
+        ["author"] = ContributorRoles.Author,
+        ["nrt"] = ContributorRoles.Narrator,
+        ["narrator"] = ContributorRoles.Narrator,
+        ["ed"] = ContributorRoles.Editor,
+        ["edt"] = ContributorRoles.Editor,
+        ["editor"] = ContributorRoles.Editor,
+        ["trl"] = ContributorRoles.Translator,
+        ["translator"] = ContributorRoles.Translator,
+        ["ill"] = ContributorRoles.Illustrator,
+        ["illustrator"] = ContributorRoles.Illustrator,
+    };
+
+    public static IReadOnlyList<BookContributor> Clean(IReadOnlyList<BookContributor> contributors, string? title = null)
+    {
+        ArgumentNullException.ThrowIfNull(contributors);
+        var cleaned = contributors.SelectMany(Separate)
+            .Select(WithRoleFromSuffix)
+            .Select(c => WithoutTitle(c, title))
+            .OfType<BookContributor>()
+            .Where(c => !IsSoftwareCredit(c.Name) && !Placeholders.Contains(c.Name))
+            .Select(Uninvert)
+            .DistinctBy(c => (Key(c.Name), c.Role))
+            .ToList();
+        var named = cleaned.Where(c => c.Role != ContributorRoles.Contributor).Select(c => Key(c.Name)).ToHashSet(StringComparer.Ordinal);
+        return [.. cleaned.Where(c => c.Role != ContributorRoles.Contributor || !named.Contains(Key(c.Name)))];
+    }
+
+    private static BookContributor WithRoleFromSuffix(BookContributor contributor)
+    {
+        var match = RoleSuffix().Match(contributor.Name);
+        return match.Success && RoleSuffixes.TryGetValue(match.Groups["role"].Value, out var role)
+            ? contributor with { Name = match.Groups["name"].Value, Role = role }
+            : contributor;
+    }
+
+    private static BookContributor? WithoutTitle(BookContributor contributor, string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return contributor;
+        }
+
+        var name = contributor.Name;
+        var trimmed = title.Trim();
+        if (!name.Equals(trimmed, StringComparison.OrdinalIgnoreCase) && !name.EndsWith($" - {trimmed}", StringComparison.OrdinalIgnoreCase))
+        {
+            return contributor;
+        }
+
+        var separator = name.IndexOf(" - ", StringComparison.Ordinal);
+        if (separator > 0)
+        {
+            return contributor with { Name = name[..separator].Trim() };
+        }
+
+        return contributor.Role == ContributorRoles.Contributor ? null : contributor;
+    }
 
     private static IEnumerable<BookContributor> Separate(BookContributor contributor)
     {
@@ -128,9 +186,12 @@ public static partial class ContributorNames
         && words.Count(w => w.Any(char.IsLetter)) >= 2
         && !words.Any(w => w.Equals("and", StringComparison.OrdinalIgnoreCase));
 
-    [GeneratedRegex(@"^(?:(?:calibre|epubmerge|jutoh|ecore|scrivener|sigil|ScribdMpubToEpubConverter|smashwords|ebook architects)\b|HASH\(0x[0-9a-f]+\);?$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:(?:calibre|epubmerge|jutoh|ecore|scrivener|sigil|ScribdMpubToEpubConverter|smashwords|ebook architects|epubsplit)\b|pages v\d|HASH\(0x[0-9a-f]+\);?$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SoftwareCredit();
 
     [GeneratedRegex(@"://|@|\b[a-z0-9-]+\.(?:com|net|org|co\.uk)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex WebAddress();
+
+    [GeneratedRegex(@"^(?<name>.+?)\s*\((?<role>[a-z]+)\.?\)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RoleSuffix();
 }

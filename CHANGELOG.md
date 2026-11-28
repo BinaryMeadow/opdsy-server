@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.9.10] - 2026-11-28
+
+### Fixed
+
+- Removing missing files is turned off while a library scan is running, with a message on the **Scans** screen saying which library is being scanned, instead of waiting 30 seconds for the database and failing with an error. The API answers `409` `Scan running`.
+- When the database stays busy for longer than 30 seconds, requests now answer `503` `Database busy` with `Retry-After` and a message to try again, instead of a general server error.
+- Book contributors are cleaned up further. A name that contains the book title, such as `Adams, Robert - Horseclans 04 - A Cat of Silvery Hue`, keeps only the author. A Calibre role suffix such as `(nrt)` or `(ed)` sets the narrator or editor role. `epubsplit`, `Pages` credits and placeholders such as `producer`, `authors_sort` and `[UL]` are ignored. Ebooks are read again on the next scan.
+
 ## [2.9.9] - 2026-11-27
 
 ### Fixed

@@ -12,8 +12,8 @@ public sealed record ExtractedBook(string MediaType, BookMetadata Metadata, byte
 
 public sealed partial class BookExtractor(BookReaderRegistry readers, IOptions<LibraryOptions> options, ILogger<BookExtractor> logger)
 {
-    public const int CurrentExtractionVersion = 14;
-    public const int EbookExtractionVersion = 14;
+    public const int CurrentExtractionVersion = 15;
+    public const int EbookExtractionVersion = 15;
     public const int PartExtractionVersion = 12;
     public const int BaseExtractionVersion = 11;
     public const int MaxErrorLength = 500;
@@ -39,7 +39,7 @@ public sealed partial class BookExtractor(BookReaderRegistry readers, IOptions<L
         try
         {
             var result = await reader.ReadAsync(fullPath, cancellationToken).WaitAsync(options.Value.Formats.ExtractionTimeout, cancellationToken);
-            return new ExtractedBook(mediaType, (result.Metadata with { Contributors = ContributorNames.Clean(result.Metadata.Contributors) }).WithFallback(fallback), result.Cover);
+            return new ExtractedBook(mediaType, (result.Metadata with { Contributors = ContributorNames.Clean(result.Metadata.Contributors, result.Metadata.Title) }).WithFallback(fallback), result.Cover);
         }
         catch (InvalidBookException ex)
         {

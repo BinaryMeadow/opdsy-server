@@ -26,6 +26,11 @@ public sealed class ScanAdminService(OpdsyDbContext db, LibraryCatalogue catalog
         return new ScanStatus(coordinator.RunningLibraryId, coordinator.QueuedLibraryIds, history);
     }
 
+    public async Task<string?> RunningLibraryNameAsync(CancellationToken cancellationToken) =>
+        coordinator.RunningLibraryId is { } id
+            ? await db.Libraries.AsNoTracking().Where(l => l.Id == id).Select(l => l.Name).FirstOrDefaultAsync(cancellationToken) ?? $"library {id}"
+            : null;
+
     public bool Request(int libraryId)
     {
         if (catalogue.RootPathOf(libraryId) is null)

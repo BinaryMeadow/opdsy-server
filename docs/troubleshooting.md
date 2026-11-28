@@ -60,6 +60,13 @@ Feed links pointing to `http://` or to an internal host name behind a proxy mean
 - **Cache removed or full.** Covers and thumbnails are cached in `/config/cache` and regenerated from the book when missing, so deleting the cache is safe. If covers disappear and reappear, the cache limit `Opdsy__Cache__SizeLimitMegabytes` (default 4096) is too small for the library. Covers cost about 650 KB a book, so 1,500 comics need about 1 GB. An evicted cover is rendered again from the book, which makes browsing slow.
 - **The app caches old covers.** Many apps keep covers they have already downloaded. Refresh or re-add the catalogue in the app.
 
+## An action fails while a scan is running
+
+The database accepts one write at a time. Scans write in short batches, so reading progress, edits and other everyday changes carry on during a scan, but a large change can wait for a scan's batch to finish.
+
+- **Removing missing files.** This is turned off while any scan is running. The **Scans** screen says which library is being scanned, and the API answers `409` `Scan running`. Try again when the scan finishes.
+- **`503` `Database busy` with `Retry-After`.** Another change held the database for longer than 30 seconds. Nothing was changed; try again in a moment, or after the scan finishes.
+
 ## Getting help
 
 Collect the server version from the **Health** screen, the relevant log lines (they never contain passwords) and the reading app and its version, then open an issue in the repository.

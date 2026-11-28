@@ -1,4 +1,10 @@
 using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Opdsy.Server.Host.Tests;
 
@@ -38,5 +44,31 @@ public sealed class HostPipelineTests
         using var client = factory.CreateClient();
 
         Assert.True(File.Exists(Path.Combine(factory.ConfigDirectory, "opdsy.db")));
+    }
+
+    [Fact]
+    public async Task Database_lock_timeouts_return_service_unavailable_with_retry_after()
+    {
+        await using var factory = new OpdsyServerFactory(configureServices: s => s.AddSingleton<IStartupFilter, ThrowingStartupFilter>());
+        using var client = factory.CreateClient();
+
+        using var busy = await client.GetAsync(new Uri("/test-throw?code=5", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var other = await client.GetAsync(new Uri("/test-throw?code=1", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, busy.StatusCode);
+        Assert.Equal(TimeSpan.FromSeconds(30), busy.Headers.RetryAfter?.Delta);
+        Assert.Contains("The database is busy", await busy.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.InternalServerError, other.StatusCode);
+    }
+
+    private sealed class ThrowingStartupFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            next(app);
+            app.Use((HttpContext context, RequestDelegate _) => context.Request.Path == "/test-throw"
+                ? throw new DbUpdateException("Save failed.", new SqliteException("database is locked", int.Parse(context.Request.Query["code"]!, System.Globalization.CultureInfo.InvariantCulture)))
+                : Task.CompletedTask);
+        };
     }
 }

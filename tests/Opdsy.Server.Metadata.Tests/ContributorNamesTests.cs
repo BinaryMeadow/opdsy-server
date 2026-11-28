@@ -59,6 +59,11 @@ public sealed class ContributorNamesTests
             new BookContributor("HASH(0x291da48);", ContributorRoles.Author),
             new BookContributor("UNKNOWN", ContributorRoles.Author),
             new BookContributor("Unknown author", ContributorRoles.Author),
+            new BookContributor("epubsplit", ContributorRoles.Contributor),
+            new BookContributor("Pages v4.3", ContributorRoles.Contributor),
+            new BookContributor("producer", ContributorRoles.Contributor),
+            new BookContributor("authors_sort", ContributorRoles.Author),
+            new BookContributor("[UL]", ContributorRoles.Author),
             new BookContributor("Ivy Illustrator", "illustrator"),
             new BookContributor("Calibri Jones", ContributorRoles.Author),
         ]);
@@ -80,5 +85,38 @@ public sealed class ContributorNamesTests
         var cleaned = ContributorNames.Clean([new BookContributor("Lackey, Mercedes", ContributorRoles.Author, "LACKEY, M.")]).Single();
 
         Assert.Equal("LACKEY, M.", cleaned.SortAs);
+    }
+
+    [Fact]
+    public void Clean_takes_roles_from_calibre_style_suffixes()
+    {
+        var cleaned = ContributorNames.Clean([
+            new BookContributor("Charles C. Mann", ContributorRoles.Author),
+            new BookContributor("Johnson, Peter (nrt)", ContributorRoles.Author),
+            new BookContributor("Olexa, Keith J. (ed)", ContributorRoles.Author),
+            new BookContributor("Weber (David)", ContributorRoles.Author),
+        ]);
+
+        Assert.Equal(
+            [("Charles C. Mann", ContributorRoles.Author), ("Peter Johnson", ContributorRoles.Narrator), ("Keith J. Olexa", ContributorRoles.Editor), ("Weber (David)", ContributorRoles.Author)],
+            cleaned.Select(c => (c.Name, c.Role)));
+    }
+
+    [Fact]
+    public void Clean_removes_the_book_title_from_contributor_names()
+    {
+        var cleaned = ContributorNames.Clean([
+            new BookContributor("Robert Adams", ContributorRoles.Author),
+            new BookContributor("Adams, Robert - Horseclans 04 - A Cat of Silvery Hue", ContributorRoles.Contributor),
+            new BookContributor("Adams, Robert - Horseclans 04 - A Cat of Silvery Hue", ContributorRoles.Author),
+        ], "Adams, Robert - Horseclans 04 - A Cat of Silvery Hue");
+        var edghill = ContributorNames.Clean([new BookContributor("Edghill, Rosemary - Carolus Rex 1 - The Shadow of Albion", ContributorRoles.Author)], "The Shadow of Albion").Single();
+        var titled = ContributorNames.Clean([new BookContributor("Kerry Wilkinson - DS Jessica Daniel 06 - Thicker Than Water", ContributorRoles.Author, "Wilkinson, Kerry")], "Thicker Than Water").Single();
+        var same = ContributorNames.Clean([new BookContributor("Kurt Vonnegut", ContributorRoles.Author)], "Kurt Vonnegut").Single();
+
+        Assert.Equal(["Robert Adams"], cleaned.Select(c => c.Name));
+        Assert.Equal("Rosemary Edghill", edghill.Name);
+        Assert.Equal(("Kerry Wilkinson", "Wilkinson, Kerry"), (titled.Name, titled.SortAs));
+        Assert.Equal("Kurt Vonnegut", same.Name);
     }
 }

@@ -719,6 +719,7 @@
     "clearAllTitle": "Clear all missing files?",
     "clearAllMessage": "This removes every missing file from the catalogue. Publications left with no files are removed too, along with their reading progress and collection entries. Files on disk are not touched.",
     "cleared": "Missing files removed from the catalogue",
+    "scanRunning": "A scan of {{library}} is running. You can remove missing files when it finishes.",
     "states": {
       "missing": "Missing",
       "unindexed": "Not indexed",
