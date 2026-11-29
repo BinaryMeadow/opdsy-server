@@ -89,7 +89,7 @@ public sealed class LibraryRoot
         pending.Push(new DirectoryInfo(Guard.Root));
         while (pending.TryPop(out var directory))
         {
-            foreach (var entry in directory.EnumerateFileSystemInfos("*", WalkOptions))
+            foreach (var entry in Entries(directory))
             {
                 if (entry is DirectoryInfo child)
                 {
@@ -103,6 +103,18 @@ public sealed class LibraryRoot
                     yield return relative;
                 }
             }
+        }
+    }
+
+    private static List<FileSystemInfo> Entries(DirectoryInfo directory)
+    {
+        try
+        {
+            return [.. directory.EnumerateFileSystemInfos("*", WalkOptions)];
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return [];
         }
     }
 }

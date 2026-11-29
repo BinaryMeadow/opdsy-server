@@ -56,12 +56,14 @@ public sealed partial class LibraryScanner(
         var run = progress.Start(libraryId, expected, counters);
         try
         {
+            var walked = true;
             try
             {
                 await WalkAsync(db, root, scan, counters, run, cancellationToken);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                walked = false;
                 LogWalkFailed(library.Name, ex.Message);
             }
 
@@ -71,7 +73,7 @@ public sealed partial class LibraryScanner(
             }
 
             run.Finishing();
-            await finaliser.FinaliseAsync(db, root, scan, counters, cancellationToken);
+            await finaliser.FinaliseAsync(db, root, scan, counters, walked, cancellationToken);
             await folders.RefreshAsync(db, libraryId, onlyUnindexed: false, null, cancellationToken);
         }
         finally
@@ -177,6 +179,6 @@ public sealed partial class LibraryScanner(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Library {Library} root {RootPath} is unreachable because {Reason}; marked offline and nothing was purged")]
     private partial void LogLibraryOffline(string library, string rootPath, string reason);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Walking library {Library} failed: {Reason}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Walking library {Library} failed: {Reason}; files the scan did not reach are not marked missing")]
     private partial void LogWalkFailed(string library, string reason);
 }

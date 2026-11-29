@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Library.Covers;
+using Opdsy.Server.Library.Paths;
 using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Testing;
 
@@ -8,6 +10,8 @@ namespace Opdsy.Server.Library.Tests;
 
 public sealed class MissingFileTests
 {
+    private static readonly string[] WalkDirectories = ["a", "b", "c"];
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -43,6 +47,60 @@ public sealed class MissingFileTests
         Assert.Equal(0, counts.Images);
         Assert.Equal(1, counts.Links);
         Assert.Empty(Directory.EnumerateFiles(Path.Combine(harness.Config, "cache"), "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Incomplete_walk_does_not_mark_unreached_files_missing()
+    {
+        await using var harness = await LibraryHarness.CreateAsync(s => s["Opdsy:Scanning:MissingGracePeriod"] = "00:00:00");
+        harness.AddBook("a.epub");
+        harness.AddBook("b.epub");
+        await harness.ScanAsync();
+        var before = await harness.FilesAsync();
+
+        var counters = new ScanCounters();
+        await harness.QueryAsync(async db =>
+        {
+            var library = await db.Libraries.SingleAsync(Ct);
+            var scan = new LibraryScan { LibraryId = library.Id, StartedAt = harness.Clock.GetUtcNow() };
+            db.LibraryScans.Add(scan);
+            await db.SaveChangesAsync(Ct);
+            var root = new LibraryRoot(library.Id, library.RootPath, library.IncludePatterns, library.ExcludePatterns);
+            await harness.Services.GetRequiredService<ScanFinaliser>().FinaliseAsync(db, root, scan, counters, false, Ct);
+            return 0;
+        });
+
+        var after = await harness.FilesAsync();
+        Assert.Equal(0, counters.MarkedMissing);
+        Assert.Equal(0, counters.Purged);
+        Assert.All(after, f => Assert.False(f.IsMissing));
+        Assert.Equal(before.Select(f => f.PublicationId), after.Select(f => f.PublicationId));
+    }
+
+    [Fact]
+    public void Directory_vanishing_mid_walk_is_skipped()
+    {
+        using var directory = new TestDirectory("opdsy-walk-");
+        foreach (var name in WalkDirectories)
+        {
+            Directory.CreateDirectory(Path.Combine(directory.Path, name));
+            File.WriteAllText(Path.Combine(directory.Path, name, "book.epub"), "x");
+        }
+
+        var root = new LibraryRoot(1, directory.Path, [], []);
+        var found = new List<string>();
+        foreach (var file in root.EnumerateFiles(_ => true))
+        {
+            if (found.Count == 0)
+            {
+                var other = WalkDirectories.First(n => !file.StartsWith(n + "/", StringComparison.Ordinal));
+                Directory.Delete(Path.Combine(directory.Path, other), true);
+            }
+
+            found.Add(file);
+        }
+
+        Assert.Equal(2, found.Count);
     }
 
     [Fact]

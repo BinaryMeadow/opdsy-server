@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.9.13] - 2026-11-29
+
+### Fixed
+
+- A scan that stops part way through walking a library, for example because a directory was moved or renamed during the scan, no longer marks the files it did not reach as missing. Previously those books could be removed and added back with new IDs, losing their reading progress. A directory that disappears during a scan is now skipped instead of stopping the walk.
+
 ## [2.9.12] - 2026-11-28
 
 ### Added
