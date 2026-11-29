@@ -32,4 +32,21 @@ public sealed class SuggestionLedger(OpdsyDbContext db, TimeProvider time)
         row.ResolvedBy = resolvedBy is { Length: > 64 } name ? name[..64] : resolvedBy;
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task PinAsync(int publicationId, MetadataCandidate candidate, IReadOnlyList<string> applied, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        ArgumentNullException.ThrowIfNull(applied);
+        if (applied.All(f => f == MetadataFields.Rating))
+        {
+            return;
+        }
+
+        var now = time.GetUtcNow();
+        await db.Publications.Where(p => p.Id == publicationId).ExecuteUpdateAsync(
+            u => u.SetProperty(p => p.MetadataProvider, candidate.Provider)
+                .SetProperty(p => p.MetadataCandidateId, candidate.CandidateId)
+                .SetProperty(p => p.MetadataMatchedAt, now),
+            cancellationToken);
+    }
 }

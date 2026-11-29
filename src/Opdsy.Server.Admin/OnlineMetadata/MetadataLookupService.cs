@@ -134,7 +134,7 @@ public sealed class MetadataLookupService(
         return context is null ? NotFound<MetadataApplyView>() : AdminResult.Ok(await ApplyAsync(context, candidate, fields, actor, cancellationToken));
     }
 
-    public async Task<SuggestionDraft?> SuggestAsync(int publicationId, CancellationToken cancellationToken)
+    public async Task<SuggestionDraft?> SuggestAsync(int publicationId, CancellationToken cancellationToken, bool skipBusy = false)
     {
         var context = await LoadAsync(publicationId, cancellationToken);
         if (context is null)
@@ -142,15 +142,16 @@ public sealed class MetadataLookupService(
             return null;
         }
 
-        var result = await client.SearchAsync(context.Query, null, cancellationToken);
+        var result = await client.SearchAsync(context.Query, null, cancellationToken, SearchOptions(context, skipBusy));
+        var pinned = PinnedMatch(result.Candidates, context.Pin, MinimumSuggestionScore);
         var top = result.Candidates.Count > 0 ? result.Candidates[0] : null;
-        if (top is null || top.Score < MinimumSuggestionScore)
+        if (pinned is null && (top is null || top.Score < MinimumSuggestionScore))
         {
             return null;
         }
 
         var snapshot = await settings.GetAsync(cancellationToken);
-        var best = Preferred(result.Candidates, top, snapshot);
+        var best = pinned ?? Preferred(result.Candidates, top!, snapshot);
 
         candidates.Remember(publicationId, [best.Candidate]);
         var rating = RatingPick(result.Candidates, best, context, snapshot);
@@ -206,13 +207,14 @@ public sealed class MetadataLookupService(
         var applied = picks.Keys.Concat(coverUpdated ? [MetadataFields.Cover] : []).ToList();
         if (applied.Count > 0)
         {
+            await ledger.PinAsync(context.Id, candidate, applied, cancellationToken);
             await audit.WriteAsync(new AuditEntry(AuditEventTypes.MetadataApplied, actor, $"Applied {string.Join(", ", applied)} from {providerName} candidate {candidate.CandidateId} to publication {context.Id}."), cancellationToken);
         }
 
         return new MetadataApplyView(context.Id, candidate.Provider, candidate.CandidateId, applied, skipped, coverUpdated, view!);
     }
 
-    public async Task<AutoFillOutcome> AutoFillAsync(int publicationId, AutoFillMode mode, string requestedBy, CancellationToken cancellationToken)
+    public async Task<AutoFillOutcome> AutoFillAsync(int publicationId, AutoFillMode mode, string requestedBy, CancellationToken cancellationToken, bool skipBusy = false)
     {
         ArgumentNullException.ThrowIfNull(requestedBy);
         var snapshot = await settings.GetAsync(cancellationToken);
@@ -227,12 +229,11 @@ public sealed class MetadataLookupService(
             return new AutoFillOutcome(AutoFillStatus.NotFound, null, null, [], false, null);
         }
 
-        var result = await client.SearchAsync(context.Query, null, cancellationToken);
-        var best = result.Candidates.Count > 0 ? result.Candidates[0] : null;
-        if (best is null || best.Score < snapshot.AutoFillThreshold)
+        var result = await client.SearchAsync(context.Query, null, cancellationToken, SearchOptions(context, skipBusy));
+        var best = AutoFillBest(result.Candidates, context.Pin, snapshot.AutoFillThreshold);
+        if (best is null)
         {
-            var failed = result.Providers.Where(p => p.Status == ProviderOutcomeStatus.Failed).Select(p => p.Message).FirstOrDefault();
-            return new AutoFillOutcome(AutoFillStatus.NoMatch, best?.Score, best?.Candidate.Provider, [], false, failed);
+            return NoMatch(result);
         }
 
         var group = AgreeingGroup(result.Candidates, best, snapshot.AutoFillThreshold);
@@ -249,6 +250,7 @@ public sealed class MetadataLookupService(
         var applied = picks.Keys.Concat(coverUpdated ? [MetadataFields.Cover] : []).ToList();
         if (applied.Count > 0)
         {
+            await ledger.PinAsync(publicationId, best.Candidate, applied, cancellationToken);
             await SettleAsync(context, best.Candidate, applied, requestedBy, cancellationToken);
         }
 
@@ -257,6 +259,26 @@ public sealed class MetadataLookupService(
 
     private Task SettleAsync(PublicationContext context, MetadataCandidate candidate, IReadOnlyList<string> applied, string resolvedBy, CancellationToken cancellationToken) =>
         ledger.SettleAsync(context.Id, candidate, CandidateScorer.Score(context.Query, candidate).Score, applied, resolvedBy, cancellationToken);
+
+    internal static MetadataSearchOptions SearchOptions(PublicationContext context, bool skipBusy) => new(skipBusy, context.Pin?.Provider);
+
+    internal static ScoredCandidate? PinnedMatch(IReadOnlyList<ScoredCandidate> ranked, MatchPin? pin, double minimum) =>
+        pin is null ? null
+        : ranked.FirstOrDefault(c => IsPinned(c, pin))
+            ?? ranked.Where(c => c.Candidate.Provider == pin.Provider && c.Score >= minimum).OrderByDescending(c => c.Score).FirstOrDefault();
+
+    private static AutoFillOutcome NoMatch(MetadataSearchResult result)
+    {
+        var failed = result.Providers.Where(p => p.Status == ProviderOutcomeStatus.Failed).Select(p => p.Message).FirstOrDefault();
+        var top = result.Candidates.Count > 0 ? result.Candidates[0] : null;
+        return new AutoFillOutcome(AutoFillStatus.NoMatch, top?.Score, top?.Candidate.Provider, [], false, failed);
+    }
+
+    internal static ScoredCandidate? AutoFillBest(IReadOnlyList<ScoredCandidate> ranked, MatchPin? pin, double threshold) =>
+        PinnedMatch(ranked, pin, threshold) ?? (ranked.Count > 0 && ranked[0].Score >= threshold ? ranked[0] : null);
+
+    private static bool IsPinned(ScoredCandidate candidate, MatchPin? pin) =>
+        pin is not null && candidate.Candidate.Provider == pin.Provider && string.Equals(candidate.Candidate.CandidateId, pin.CandidateId, StringComparison.Ordinal);
 
     internal static ScoredCandidate Preferred(IReadOnlyList<ScoredCandidate> ranked, ScoredCandidate top, OnlineMetadataSnapshot snapshot) =>
         ranked.Where(c => c.Score >= MinimumSuggestionScore && (ReferenceEquals(c, top) || CandidateScorer.Agree(top.Candidate, c.Candidate)))
@@ -334,7 +356,9 @@ public sealed class MetadataLookupService(
         return false;
     }
 
-    internal sealed record PublicationContext(int Id, PublicationMetadataView View, MetadataValues Current, MetadataQuery Query, bool HasCover, IReadOnlySet<string> Locks);
+    internal sealed record MatchPin(string Provider, string? CandidateId);
+
+    internal sealed record PublicationContext(int Id, PublicationMetadataView View, MetadataValues Current, MetadataQuery Query, bool HasCover, IReadOnlySet<string> Locks, MatchPin? Pin = null);
 
     internal async Task<PublicationContext?> LoadAsync(int publicationId, CancellationToken cancellationToken)
     {
@@ -345,11 +369,11 @@ public sealed class MetadataLookupService(
         }
 
         var info = await db.Publications.AsNoTracking().Where(p => p.Id == publicationId)
-            .Select(p => new { MediaTypes = p.Files.Select(f => f.MediaType).ToList(), HasCover = p.Images.Any(i => i.Rel == CoverStore.FullRel) })
+            .Select(p => new { MediaTypes = p.Files.Select(f => f.MediaType).ToList(), HasCover = p.Images.Any(i => i.Rel == CoverStore.FullRel), p.MetadataProvider, p.MetadataCandidateId })
             .FirstAsync(cancellationToken);
         var locks = await db.MetadataFieldLocks.AsNoTracking().Where(l => l.PublicationId == publicationId).Select(l => l.Field).ToListAsync(cancellationToken);
         var kind = KindOf(info.MediaTypes);
-        return new PublicationContext(publicationId, view, Values(view.Effective), Query(view.Effective, kind, options.Value.DefaultLanguage), info.HasCover, locks.ToHashSet(StringComparer.Ordinal));
+        return new PublicationContext(publicationId, view, Values(view.Effective), Query(view.Effective, kind, options.Value.DefaultLanguage), info.HasCover, locks.ToHashSet(StringComparer.Ordinal), info.MetadataProvider is { } pinned ? new MatchPin(pinned, info.MetadataCandidateId) : null);
     }
 
     private static bool Eligible(string field, AutoFillMode mode, PublicationContext context) =>

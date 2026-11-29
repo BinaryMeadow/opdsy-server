@@ -51,6 +51,7 @@ public enum MetadataFailure
     Unavailable,
     TooLarge,
     InvalidResponse,
+    Busy,
 }
 
 public sealed class OnlineMetadataException : Exception

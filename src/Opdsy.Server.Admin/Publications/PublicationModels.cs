@@ -19,7 +19,10 @@ public sealed record PublicationDetail(
     bool CustomCover,
     IReadOnlyList<PublicationFile> Files,
     Library.Publications.PublicationMetadataView Metadata,
-    bool CanDelete);
+    bool CanDelete,
+    PublicationMatchView? Match = null);
+
+public sealed record PublicationMatchView(string Provider, string ProviderName, DateTimeOffset? MatchedAt);
 
 public static class FileStates
 {

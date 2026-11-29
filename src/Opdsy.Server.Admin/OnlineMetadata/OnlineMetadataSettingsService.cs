@@ -24,7 +24,8 @@ public sealed record OnlineMetadataSnapshot(
     bool AutoFillEnabled,
     double AutoFillThreshold,
     bool CheckNewEnabled = true,
-    IReadOnlyList<string>? Priority = null)
+    IReadOnlyList<string>? Priority = null,
+    bool FastScanEnabled = true)
 {
     public bool IsActive => AllowedByConfiguration && Enabled;
 
@@ -75,7 +76,8 @@ public sealed record OnlineMetadataSettingsView(
     IReadOnlyDictionary<string, IReadOnlyList<string>> Preferences,
     IReadOnlyList<string> Fields,
     IReadOnlyList<string> Priority,
-    bool PriorityCustomised);
+    bool PriorityCustomised,
+    bool FastScanEnabled = true);
 
 public sealed record ProviderSettingsRequest(bool? Enabled, string? ApiKey);
 
@@ -86,7 +88,8 @@ public sealed record OnlineMetadataSettingsRequest(
     IReadOnlyDictionary<string, ProviderSettingsRequest>? Providers,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? Preferences,
     bool? CheckNewEnabled = null,
-    IReadOnlyList<string>? Priority = null);
+    IReadOnlyList<string>? Priority = null,
+    bool? FastScanEnabled = null);
 
 public static class MetadataPreferences
 {
@@ -124,6 +127,7 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
     public const string ThresholdKey = "metadata.autofill.threshold";
     public const string CheckNewKey = "metadata.suggestions.check-new";
     public const string PriorityKey = "metadata.priority";
+    public const string FastScanKey = "metadata.scan.fast";
     public const double DefaultThreshold = 0.85;
     public const double MinThreshold = 0.5;
     public const int MaxApiKeyLength = 512;
@@ -236,6 +240,11 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
             set(CheckNewKey, Bool(checkNew), $"check-new={Bool(checkNew)}");
         }
 
+        if (request.FastScanEnabled is { } fast)
+        {
+            set(FastScanKey, Bool(fast), $"fast-scan={Bool(fast)}");
+        }
+
         if (request.AutoFillThreshold is { } threshold)
         {
             var text = Math.Round(threshold, 3).ToString(CultureInfo.InvariantCulture);
@@ -343,7 +352,7 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
         }
 
         var threshold = double.TryParse(rows.GetValueOrDefault(ThresholdKey), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && parsed is >= MinThreshold and <= 1 ? parsed : DefaultThreshold;
-        return new OnlineMetadataSnapshot(configured.AllowOnline, ReadBool(rows, EnabledKey) ?? false, providers, ReadPreferences(rows.GetValueOrDefault(PreferencesKey)), ReadBool(rows, AutoFillKey) ?? false, threshold, ReadBool(rows, CheckNewKey) ?? true, ReadPriority(rows.GetValueOrDefault(PriorityKey)));
+        return new OnlineMetadataSnapshot(configured.AllowOnline, ReadBool(rows, EnabledKey) ?? false, providers, ReadPreferences(rows.GetValueOrDefault(PreferencesKey)), ReadBool(rows, AutoFillKey) ?? false, threshold, ReadBool(rows, CheckNewKey) ?? true, ReadPriority(rows.GetValueOrDefault(PriorityKey)), ReadBool(rows, FastScanKey) ?? true);
     }
 
     private List<string>? ReadPriority(string? text)
@@ -407,7 +416,8 @@ public sealed class OnlineMetadataSettingsService(IServiceScopeFactory scopes, I
         MetadataFields.All.ToDictionary(f => f, value.Preference, StringComparer.Ordinal),
         MetadataFields.All,
         [.. value.ProviderOrder.Where(p => registry.Find(p) is not null)],
-        value.Priority is not null);
+        value.Priority is not null,
+        value.FastScanEnabled);
 
     private static List<string> Flags<T>(T value) where T : struct, Enum =>
         [.. Enum.GetValues<T>().Where(f => Convert.ToInt64(f, CultureInfo.InvariantCulture) is var n && n != 0 && (n & (n - 1)) == 0 && value.HasFlag(f))

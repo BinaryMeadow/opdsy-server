@@ -27,6 +27,32 @@ public sealed class MetadataPriorityTests
         Assert.Equal(MetadataPreferences.Defaults[MetadataFields.Title], Snapshot(null).Preference(MetadataFields.Title));
     }
 
+    [Fact]
+    public void Book_matched_to_a_source_is_compared_with_that_source_first()
+    {
+        var top = Scored(MetadataProviderIds.GoogleBooks, "The Hobbit", 0.95);
+        var weaker = Scored(MetadataProviderIds.AppleBooks, "The Hobbit", 0.7);
+        var same = Scored(MetadataProviderIds.AppleBooks, "The Hobbit (Illustrated)", 0.4);
+        var pin = new MetadataLookupService.MatchPin(MetadataProviderIds.AppleBooks, same.Candidate.CandidateId);
+
+        Assert.Same(same, MetadataLookupService.PinnedMatch([top, weaker, same], pin, 0.5));
+        Assert.Same(weaker, MetadataLookupService.PinnedMatch([top, weaker], pin, 0.5));
+        Assert.Null(MetadataLookupService.PinnedMatch([top, weaker], pin, 0.85));
+        Assert.Null(MetadataLookupService.PinnedMatch([top, weaker], null, 0.5));
+    }
+
+    [Fact]
+    public void Automatic_matching_keeps_the_pinned_source_and_falls_back_when_it_has_no_answer()
+    {
+        var top = Scored(MetadataProviderIds.GoogleBooks, "The Hobbit", 0.95);
+        var pinned = Scored(MetadataProviderIds.AppleBooks, "The Hobbit", 0.9);
+        var pin = new MetadataLookupService.MatchPin(MetadataProviderIds.AppleBooks, "other");
+
+        Assert.Same(pinned, MetadataLookupService.AutoFillBest([top, pinned], pin, 0.85));
+        Assert.Same(top, MetadataLookupService.AutoFillBest([top], pin, 0.85));
+        Assert.Null(MetadataLookupService.AutoFillBest([Scored(MetadataProviderIds.GoogleBooks, "Dune", 0.6)], pin, 0.85));
+    }
+
     private static OnlineMetadataSnapshot Snapshot(IReadOnlyList<string>? priority) =>
         new(true, true, new Dictionary<string, ProviderSnapshot>(), new Dictionary<string, IReadOnlyList<string>>(), false, 0.85, true, priority);
 

@@ -109,6 +109,9 @@ public sealed class Publication
     public double? Rating { get; set; }
     public int? RatingCount { get; set; }
     public string? RatingSource { get; set; }
+    public string? MetadataProvider { get; set; }
+    public string? MetadataCandidateId { get; set; }
+    public DateTimeOffset? MetadataMatchedAt { get; set; }
     public PublicationAccessibility? Accessibility { get; set; }
     public List<PublicationGroup> Groups { get; set; } = [];
     public ICollection<LibraryFile> Files { get; } = [];

@@ -143,6 +143,8 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
             e.Property(x => x.ReadingProgression).HasMaxLength(8);
             e.Property(x => x.RatingSource).HasMaxLength(64);
             e.HasIndex(x => x.Rating);
+            e.Property(x => x.MetadataProvider).HasMaxLength(32);
+            e.Property(x => x.MetadataCandidateId).HasMaxLength(256);
             e.OwnsOne(x => x.Accessibility, a => a.ToJson());
             e.OwnsMany(x => x.Groups, g => g.ToJson());
             e.HasOne(x => x.Series).WithMany(x => x.Publications).OnDelete(DeleteBehavior.SetNull);

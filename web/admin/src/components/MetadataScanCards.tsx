@@ -100,6 +100,17 @@ export function MetadataSettingsCard({ settings }: { settings: MetadataSettings 
             }}
           />
         ) : null}
+        {settings.enabled ? (
+          <Checkbox
+            label={t('suggestions.settings.fastScan')}
+            hint={t('suggestions.settings.fastScanHint')}
+            checked={settings.fastScanEnabled}
+            disabled={update.isPending}
+            onChange={(fastScanEnabled) => {
+              update.mutate({ fastScanEnabled });
+            }}
+          />
+        ) : null}
         {settings.enabled ? <AutoMatchSettings settings={settings} /> : null}
         {settings.enabled ? (
           <fieldset className={styles.fieldset}>

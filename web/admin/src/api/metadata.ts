@@ -31,6 +31,7 @@ export interface MetadataSettings {
   enabled: boolean;
   allowedByConfiguration: boolean;
   checkNewEnabled: boolean;
+  fastScanEnabled: boolean;
   autoFillEnabled: boolean;
   autoFillThreshold: number;
   providers: MetadataProviderSettings[];
@@ -38,14 +39,10 @@ export interface MetadataSettings {
   priorityCustomised: boolean;
 }
 
-export interface MetadataSettingsUpdate {
-  enabled?: boolean;
-  checkNewEnabled?: boolean;
-  autoFillEnabled?: boolean;
-  autoFillThreshold?: number;
+type ReadOnlySettings = 'allowedByConfiguration' | 'providers' | 'priorityCustomised';
+export type MetadataSettingsUpdate = Partial<Omit<MetadataSettings, ReadOnlySettings>> & {
   providers?: Record<string, { enabled?: boolean; apiKey?: string }>;
-  priority?: string[];
-}
+};
 
 export interface MetadataValues {
   title: string | null;

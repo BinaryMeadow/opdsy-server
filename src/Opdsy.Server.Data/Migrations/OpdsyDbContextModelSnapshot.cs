@@ -657,6 +657,17 @@ namespace Opdsy.Server.Data.Migrations
                     b.Property<string>("Language")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("MetadataCandidateId")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("MetadataMatchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MetadataProvider")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("Modified")
                         .HasColumnType("TEXT");
 

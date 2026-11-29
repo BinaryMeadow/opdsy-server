@@ -99,6 +99,16 @@ function Detail({ publication }: { publication: PublicationDetail }): ReactNode 
         </p>
       )}
       <Card title={t('metadata.title')} icon="edit">
+        {publication.match ? (
+          <p className={styles.muted}>
+            {publication.match.matchedAt === null
+              ? t('publication.matchedTo', { provider: publication.match.providerName })
+              : t('publication.matchedToOn', {
+                  provider: publication.match.providerName,
+                  date: formatDateTime(publication.match.matchedAt),
+                })}
+          </p>
+        ) : null}
         <MetadataForm publication={publication} />
       </Card>
       <Card title={t('history.title')} icon="timer">

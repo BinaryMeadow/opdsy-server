@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-11-29
+
+### Added
+
+- **Use other sources when a provider is busy**, a metadata setting that is on by default. When a provider is still waiting out its rate limit, suggestion scans and automatic matching use the other enabled providers instead of waiting. Your source priority still decides which result wins, and the busy provider is waited for if nothing else finds a match.
+- Publications remember which provider and result their applied match came from, shown as "Matched to" on the publication's Metadata card. Later scans check that provider first and prefer the same result, so books keep their source between scans.
+
+### Changed
+
+- Suggestion scans check four books at once when the new setting is on, so large libraries finish much sooner.
+
 ## [2.10.0] - 2026-11-29
 
 ### Fixed

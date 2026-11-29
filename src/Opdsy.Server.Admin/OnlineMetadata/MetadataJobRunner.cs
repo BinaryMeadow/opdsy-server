@@ -222,6 +222,7 @@ public sealed partial class MetadataJobRunner(
 
         job.Start(time.GetUtcNow());
         var actor = job.RequestedBy ?? "admin";
+        var skipBusy = (await settings.GetAsync(stoppingToken)).FastScanEnabled;
         foreach (var id in job.Ids)
         {
             if (job.CancelRequested)
@@ -236,7 +237,7 @@ public sealed partial class MetadataJobRunner(
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var lookup = scope.ServiceProvider.GetRequiredService<MetadataLookupService>();
-                outcome = await lookup.AutoFillAsync(id, job.Mode, actor, stoppingToken);
+                outcome = await lookup.AutoFillAsync(id, job.Mode, actor, stoppingToken, skipBusy);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

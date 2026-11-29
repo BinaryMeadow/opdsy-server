@@ -771,6 +771,8 @@
   "publication": {
     "added": "Added {{date}}",
     "unavailable": "All files for this publication have been missing since {{date}}.",
+    "matchedTo": "Matched to {{provider}}. Later metadata scans compare this book with the same source.",
+    "matchedToOn": "Matched to {{provider}} on {{date}}. Later metadata scans compare this book with the same source.",
     "files": "Files",
     "dangerZone": "Delete",
     "delete": "Delete book",
@@ -1230,6 +1232,8 @@
       "terms": "{{name}} terms of use",
       "checkNew": "Check new books when they are added",
       "checkNewHint": "After a scan, upload or incoming folder adds books, they are looked up and any suggestions are listed below.",
+      "fastScan": "Use other sources when a provider is busy",
+      "fastScanHint": "Scans check several books at once. When a provider is still waiting out its rate limit, the other enabled sources are used instead of waiting, so large libraries finish much sooner. Your source order still decides which result wins, and a book already matched to a source is always checked against that source.",
       "autoMatch": "Match books automatically",
       "autoMatchHint": "Like Plex, confident matches are applied straight away instead of waiting for review. Fields you edited or locked are never changed, weaker matches stay below for review, and you can use Fix match or the edit history to correct a wrong match.",
       "autoMatchThreshold": "Apply matches scoring at least",

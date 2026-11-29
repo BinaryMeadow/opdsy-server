@@ -19,6 +19,7 @@ public sealed class OnlineMetadataEndpointTests
     private static readonly string[] PublisherField = ["publisher"];
     private static readonly string[] RatingField = ["rating"];
     private static readonly string[] OpenLibraryOnly = ["openlibrary"];
+    private static readonly string[] GoogleOnly = ["googlebooks"];
     private static readonly string[] GooglePriority = ["googlebooks", "hardcover"];
     private static readonly string[] RepeatedPriority = ["hardcover", "hardcover"];
     private static readonly string[] IsbnField = ["isbn"];
@@ -46,6 +47,7 @@ public sealed class OnlineMetadataEndpointTests
         Assert.False(settings.RootElement.GetProperty("enabled").GetBoolean());
         Assert.False(settings.RootElement.GetProperty("autoFillEnabled").GetBoolean());
         Assert.True(settings.RootElement.GetProperty("checkNewEnabled").GetBoolean());
+        Assert.True(settings.RootElement.GetProperty("fastScanEnabled").GetBoolean());
         Assert.Equal(6, settings.RootElement.GetProperty("providers").GetArrayLength());
         Assert.All(settings.RootElement.GetProperty("providers").EnumerateArray(), p => Assert.False(p.GetProperty("enabled").GetBoolean()));
         Assert.Equal(HttpStatusCode.Conflict, search.StatusCode);
@@ -190,6 +192,10 @@ public sealed class OnlineMetadataEndpointTests
             var effective = detail.RootElement.GetProperty("metadata").GetProperty("effective");
             Assert.Contains("Bilbo", effective.GetProperty("description").GetString(), StringComparison.Ordinal);
             Assert.Equal("Manual subtitle", effective.GetProperty("subtitle").GetString());
+            var match = detail.RootElement.GetProperty("match");
+            Assert.Equal("openlibrary", match.GetProperty("provider").GetString());
+            Assert.Equal("Open Library", match.GetProperty("providerName").GetString());
+            Assert.NotEqual(JsonValueKind.Null, match.GetProperty("matchedAt").ValueKind);
         }
 
         using var cover = await admin.GetAsync(Path(path + "/cover"), Token);
@@ -255,6 +261,42 @@ public sealed class OnlineMetadataEndpointTests
         Assert.Equal(4.5, effective.GetProperty("value").GetDouble());
         Assert.Equal(1203, effective.GetProperty("count").GetInt32());
         Assert.Equal("Google Books", effective.GetProperty("source").GetString());
+        Assert.Equal(JsonValueKind.Null, detail.RootElement.GetProperty("match").ValueKind);
+
+        using (var off = await admin.PutAsJsonAsync(Path("/api/admin/metadata/settings"), new { fastScanEnabled = false }, Token))
+        {
+            using var saved = await JsonAsync(off);
+            Assert.False(saved.RootElement.GetProperty("fastScanEnabled").GetBoolean());
+        }
+    }
+
+    [Fact]
+    public async Task Fast_searches_skip_busy_sources_unless_nothing_else_answers()
+    {
+        using var books = new TestDirectory("opdsy-online-");
+        using var fake = Fake();
+        await using var factory = CreateServer(books, fake, interval: TimeSpan.FromSeconds(1));
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForPublicationsAsync(admin);
+        await EnableAsync(admin, "openlibrary", "googlebooks");
+        var client = factory.Services.GetRequiredService<OnlineMetadataClient>();
+        var fast = new MetadataSearchOptions(SkipBusy: true);
+        var hobbit = new MetadataQuery { Isbn = MetadataFixtures.HobbitIsbn13, Title = "The Hobbit", Authors = ["J.R.R. Tolkien"] };
+
+        await client.SearchAsync(new MetadataQuery { Isbn = "9780141439518" }, GoogleOnly, Token);
+        var skipped = await client.SearchAsync(hobbit, null, Token, fast);
+
+        Assert.Equal("ok", skipped.Providers.Single(p => p.Provider == "openlibrary").Status);
+        var google = skipped.Providers.Single(p => p.Provider == "googlebooks");
+        Assert.Equal("skipped", google.Status);
+        Assert.Contains("busy", google.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(fake.Requests, u => u.Host == "www.googleapis.com" && u.AbsoluteUri.Contains(MetadataFixtures.HobbitIsbn13, StringComparison.Ordinal));
+
+        await client.SearchAsync(new MetadataQuery { Isbn = "9780451524935" }, GoogleOnly, Token);
+        var waited = await client.SearchAsync(new MetadataQuery { Isbn = "9780743273565" }, GoogleOnly, Token, fast);
+
+        Assert.Equal("ok", Assert.Single(waited.Providers).Status);
+        Assert.Equal(1, fake.Count("9780743273565"));
     }
 
     [Fact]
@@ -743,9 +785,9 @@ public sealed class OnlineMetadataEndpointTests
         return fake;
     }
 
-    private static void Configure(IServiceCollection services, FakeHttpHandler fake)
+    private static void Configure(IServiceCollection services, FakeHttpHandler fake, TimeSpan? interval)
     {
-        services.AddSingleton(new MetadataHttpOptions { MinimumIntervalOverride = TimeSpan.Zero, RetryBaseDelay = TimeSpan.Zero });
+        services.AddSingleton(new MetadataHttpOptions { MinimumIntervalOverride = interval ?? TimeSpan.Zero, RetryBaseDelay = TimeSpan.Zero });
         services.AddHttpClient(OnlineMetadataClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => fake);
     }
 
@@ -763,7 +805,7 @@ public sealed class OnlineMetadataEndpointTests
         return [.. body.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()!)];
     }
 
-    private static OpdsyServerFactory CreateServer(TestDirectory books, FakeHttpHandler fake, IDictionary<string, string?>? extra = null)
+    private static OpdsyServerFactory CreateServer(TestDirectory books, FakeHttpHandler fake, IDictionary<string, string?>? extra = null, TimeSpan? interval = null)
     {
         Directory.CreateDirectory(books.Combine("library"));
         Hobbit().WriteTo(books.Combine("library", "hobbit.epub"));
@@ -782,7 +824,7 @@ public sealed class OnlineMetadataEndpointTests
             settings[key] = value;
         }
 
-        return new OpdsyServerFactory(settings, configureServices: s => Configure(s, fake));
+        return new OpdsyServerFactory(settings, configureServices: s => Configure(s, fake, interval));
     }
 
     private static async Task EnableAsync(HttpClient admin, params string[] providers)

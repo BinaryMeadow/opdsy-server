@@ -115,6 +115,23 @@ public sealed class ProviderThrottle(TimeProvider time)
         return new Lease(gate, time);
     }
 
+    public IDisposable? TryAcquire(string provider, TimeSpan interval)
+    {
+        var gate = gates.GetOrAdd(provider, _ => new Gate());
+        if (!gate.Lock.Wait(0))
+        {
+            return null;
+        }
+
+        if (gate.Last is { } last && interval > TimeSpan.Zero && last + interval > time.GetUtcNow())
+        {
+            gate.Lock.Release();
+            return null;
+        }
+
+        return new Lease(gate, time);
+    }
+
     private sealed class Gate
     {
         public SemaphoreSlim Lock { get; } = new(1, 1);

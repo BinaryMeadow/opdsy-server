@@ -8,6 +8,8 @@ public sealed record ProviderOutcome(string Provider, string Status, int Count, 
 
 public sealed record MetadataSearchResult(IReadOnlyList<ScoredCandidate> Candidates, IReadOnlyList<ProviderOutcome> Providers);
 
+public sealed record MetadataSearchOptions(bool SkipBusy = false, string? Pinned = null);
+
 public sealed record ProviderTestResult(string Provider, bool Ok, string Status, string? Message, long ElapsedMs);
 
 public static class ProviderOutcomeStatus
@@ -56,13 +58,13 @@ public sealed partial class OnlineMetadataClient
 
     public MetadataProviderRegistry Registry => registry;
 
-    public async Task<MetadataSearchResult> SearchAsync(MetadataQuery query, IReadOnlyCollection<string>? only, CancellationToken cancellationToken)
+    public async Task<MetadataSearchResult> SearchAsync(MetadataQuery query, IReadOnlyCollection<string>? only, CancellationToken cancellationToken, MetadataSearchOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(query);
         var snapshot = await settings.GetAsync(cancellationToken);
         var policy = Policy(snapshot);
         var outcomes = new List<ProviderOutcome>();
-        var tasks = new List<(IMetadataProvider Provider, Task<IReadOnlyList<MetadataCandidate>> Task)>();
+        var eligible = new List<IMetadataProvider>();
         foreach (var provider in registry.All.Where(p => only is null || only.Count == 0 || only.Contains(p.Info.Id)))
         {
             var skip = SkipReason(provider.Info, snapshot, query);
@@ -72,10 +74,41 @@ public sealed partial class OnlineMetadataClient
                 continue;
             }
 
-            tasks.Add((provider, provider.SearchAsync(query, new ProviderContext(Http, policy, snapshot.ApiKey(provider.Info.Id)), cancellationToken)));
+            eligible.Add(provider);
         }
 
         var candidates = new List<MetadataCandidate>();
+        var busy = new List<(IMetadataProvider Provider, string Message)>();
+        using (options?.SkipBusy == true ? MetadataHttpClient.SkipBusyProviders(options.Pinned is { } pinned ? [pinned] : []) : null)
+        {
+            await CollectAsync(eligible, query, snapshot, policy, candidates, outcomes, busy, cancellationToken);
+        }
+
+        var ranked = CandidateScorer.Rank(query, candidates, snapshot.PriorityOf);
+        if (busy.Count > 0 && !ranked.Any(c => c.Score >= MetadataLookupService.MinimumSuggestionScore))
+        {
+            await CollectAsync([.. busy.Select(b => b.Provider)], query, snapshot, policy, candidates, outcomes, null, cancellationToken);
+            ranked = CandidateScorer.Rank(query, candidates, snapshot.PriorityOf);
+        }
+        else
+        {
+            outcomes.AddRange(busy.Select(b => new ProviderOutcome(b.Provider.Info.Id, ProviderOutcomeStatus.Skipped, 0, b.Message)));
+        }
+
+        return new MetadataSearchResult(ranked, [.. outcomes.OrderBy(o => snapshot.PriorityOf(o.Provider))]);
+    }
+
+    private async Task CollectAsync(
+        IReadOnlyList<IMetadataProvider> providers,
+        MetadataQuery query,
+        OnlineMetadataSnapshot snapshot,
+        EgressPolicy policy,
+        List<MetadataCandidate> candidates,
+        List<ProviderOutcome> outcomes,
+        List<(IMetadataProvider Provider, string Message)>? busy,
+        CancellationToken cancellationToken)
+    {
+        var tasks = providers.Select(p => (Provider: p, Task: p.SearchAsync(query, new ProviderContext(Http, policy, snapshot.ApiKey(p.Info.Id)), cancellationToken))).ToList();
         foreach (var (provider, task) in tasks)
         {
             try
@@ -84,6 +117,10 @@ public sealed partial class OnlineMetadataClient
                 candidates.AddRange(found);
                 outcomes.Add(new ProviderOutcome(provider.Info.Id, ProviderOutcomeStatus.Ok, found.Count, null));
             }
+            catch (OnlineMetadataException ex) when (ex.Failure == MetadataFailure.Busy && busy is not null)
+            {
+                busy.Add((provider, ex.Message));
+            }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 var message = ex is OnlineMetadataException ? ex.Message : $"{provider.Info.Name} returned a response that could not be read.";
@@ -91,8 +128,6 @@ public sealed partial class OnlineMetadataClient
                 outcomes.Add(new ProviderOutcome(provider.Info.Id, ProviderOutcomeStatus.Failed, 0, message));
             }
         }
-
-        return new MetadataSearchResult(CandidateScorer.Rank(query, candidates, snapshot.PriorityOf), [.. outcomes.OrderBy(o => snapshot.PriorityOf(o.Provider))]);
     }
 
     public async Task<ProviderTestResult?> TestAsync(string providerId, CancellationToken cancellationToken)
@@ -221,6 +256,7 @@ public sealed partial class OnlineMetadataClient
         MetadataFailure.RateLimited => "rate-limited",
         MetadataFailure.Unavailable => "unavailable",
         MetadataFailure.Blocked => "blocked",
+        MetadataFailure.Busy => "busy",
         _ => "invalid-response",
     };
 

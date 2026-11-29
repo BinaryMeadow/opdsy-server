@@ -6,10 +6,11 @@ using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Publications;
 using Opdsy.Server.Library.Scanning;
 using Opdsy.Server.Metadata.Audio;
+using Opdsy.Server.Metadata.Online;
 
 namespace Opdsy.Server.Admin.Publications;
 
-public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideService metadata, CoverStore covers, LibraryCatalogue catalogue)
+public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideService metadata, CoverStore covers, LibraryCatalogue catalogue, MetadataProviderRegistry providers)
 {
     public const int MaxTake = 200;
 
@@ -71,6 +72,8 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
                 p.Added,
                 p.Modified,
                 p.UnavailableSince,
+                p.MetadataProvider,
+                p.MetadataMatchedAt,
                 HasCover = p.Images.Any(i => i.Rel == CoverStore.FullRel),
                 Files = p.Files.OrderBy(f => f.Position).ThenBy(f => f.RelativePath)
                     .Select(f => new PublicationFile(f.Id, f.LibraryId, f.RelativePath, f.MediaType, f.Length, f.IsMissing, f.ScanError)).ToList(),
@@ -80,7 +83,8 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
         return publication is null || view is null
             ? null
             : new PublicationDetail(publication.Id, publication.Identifier, publication.Title, publication.Added, publication.Modified, publication.UnavailableSince,
-                publication.HasCover, covers.HasCustom(publication.Identifier), publication.Files, view, publication.Files.All(f => f.IsMissing || IsManaged(f.LibraryId)));
+                publication.HasCover, covers.HasCustom(publication.Identifier), publication.Files, view, publication.Files.All(f => f.IsMissing || IsManaged(f.LibraryId)),
+                publication.MetadataProvider is { } provider ? new PublicationMatchView(provider, providers.Find(provider)?.Info.Name ?? provider, publication.MetadataMatchedAt) : null);
     }
 
     public async Task<int> ClearMissingAsync(int? fileId, int? libraryId, CancellationToken cancellationToken)

@@ -170,6 +170,7 @@ export interface PublicationDetail {
   }[];
   metadata: { extracted: BookMetadata; override: MetadataOverride | null; effective: BookMetadata };
   canDelete: boolean;
+  match?: { provider: string; providerName: string; matchedAt: string | null } | null;
 }
 
 export interface MetadataEdit {

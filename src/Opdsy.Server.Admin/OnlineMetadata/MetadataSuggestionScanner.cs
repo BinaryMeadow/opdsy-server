@@ -37,6 +37,7 @@ public sealed partial class MetadataSuggestionScanner(
     public const string ImportActor = "import";
     public const string RatingActor = "ratings";
     public const string MatchActor = "auto-match";
+    public const int FastScanWorkers = 4;
 
     private readonly Lock gate = new();
     private Run? current;
@@ -146,26 +147,45 @@ public sealed partial class MetadataSuggestionScanner(
         run.Start(time.GetUtcNow());
         var snapshot = await settings.GetAsync(stoppingToken);
         var matchable = await MatchableAsync(run.Ids, stoppingToken);
-        foreach (var id in run.Ids)
+        using var writes = new SemaphoreSlim(1, 1);
+        var parallel = new ParallelOptions { MaxDegreeOfParallelism = snapshot.FastScanEnabled ? FastScanWorkers : 1, CancellationToken = stoppingToken };
+        await Parallel.ForEachAsync(run.Ids, parallel, async (id, token) =>
         {
             if (run.CancelRequested)
             {
-                run.Finish(SuggestionScanStatus.Cancelled, time.GetUtcNow());
                 return;
             }
 
             if (!matchable.Contains(id))
             {
                 run.Record(false, failed: false, rated: false, matched: false);
-                continue;
+                return;
             }
 
+            await CheckAsync(run, id, snapshot, writes, token);
+        });
+
+        if (run.CancelRequested)
+        {
+            run.Finish(SuggestionScanStatus.Cancelled, time.GetUtcNow());
+            return;
+        }
+
+        run.Finish(SuggestionScanStatus.Completed, time.GetUtcNow());
+        LogScanCompleted(run.Ids.Count, run.Found);
+    }
+
+    private async Task CheckAsync(Run run, int id, OnlineMetadataSnapshot snapshot, SemaphoreSlim writes, CancellationToken stoppingToken)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var lookup = scope.ServiceProvider.GetRequiredService<MetadataLookupService>();
+            var suggestions = scope.ServiceProvider.GetRequiredService<MetadataSuggestionService>();
+            var draft = await lookup.SuggestAsync(id, stoppingToken, snapshot.FastScanEnabled);
+            await writes.WaitAsync(stoppingToken);
             try
             {
-                await using var scope = scopes.CreateAsyncScope();
-                var lookup = scope.ServiceProvider.GetRequiredService<MetadataLookupService>();
-                var suggestions = scope.ServiceProvider.GetRequiredService<MetadataSuggestionService>();
-                var draft = await lookup.SuggestAsync(id, stoppingToken);
                 var rated = draft?.Rating is { } rating
                     && (await lookup.ApplyCandidateAsync(id, rating, [MetadataFields.Rating], new AuditActor(null, RatingActor, null), stoppingToken)).Value?.Applied.Count > 0;
                 var suggested = draft is { Fields.Count: > 0 };
@@ -174,15 +194,16 @@ public sealed partial class MetadataSuggestionScanner(
                     && await suggestions.MatchAsync(id, draft.MatchFields ?? [], new AuditActor(null, MatchActor, null), stoppingToken);
                 run.Record(suggested && !matched, failed: false, rated, matched);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            finally
             {
-                LogItemFailed(ex, id);
-                run.Record(false, failed: true, rated: false, matched: false);
+                writes.Release();
             }
         }
-
-        run.Finish(SuggestionScanStatus.Completed, time.GetUtcNow());
-        LogScanCompleted(run.Ids.Count, run.Found);
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogItemFailed(ex, id);
+            run.Record(false, failed: true, rated: false, matched: false);
+        }
     }
 
     private async Task<HashSet<int>> MatchableAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)

@@ -311,6 +311,55 @@ public sealed class MetadataHttpClientTests
         (await other).Dispose();
     }
 
+    [Fact]
+    public async Task Busy_provider_is_skipped_but_cached_answers_and_pinned_providers_still_work()
+    {
+        var time = new ManualTimeProvider();
+        using var harness = new MetadataHarness(time, new MetadataHttpOptions { MinimumIntervalOverride = TimeSpan.FromSeconds(3), RetryBaseDelay = TimeSpan.Zero });
+        harness.Handler.OnJson("a.json", "{}").OnJson("b.json", "{}");
+        var policy = harness.Context(Provider.Info.Id).Policy;
+        (await harness.Http.GetJsonAsync(Provider.Info, Request("https://openlibrary.org/a.json"), policy, Ct))!.Dispose();
+
+        using (MetadataHttpClient.SkipBusyProviders([]))
+        {
+            var busy = await Assert.ThrowsAsync<OnlineMetadataException>(() =>
+                harness.Http.GetJsonAsync(Provider.Info, Request("https://openlibrary.org/b.json"), policy, Ct));
+            Assert.Equal(MetadataFailure.Busy, busy.Failure);
+            (await harness.Http.GetJsonAsync(Provider.Info, Request("https://openlibrary.org/a.json"), policy, Ct))!.Dispose();
+        }
+
+        Assert.Equal(0, harness.Handler.Count("b.json"));
+        using (MetadataHttpClient.SkipBusyProviders([Provider.Info.Id]))
+        {
+            var pinned = harness.Http.GetJsonAsync(Provider.Info, Request("https://openlibrary.org/b.json"), policy, Ct);
+            Assert.False(pinned.IsCompleted);
+            time.Advance(TimeSpan.FromSeconds(4));
+            (await pinned.WaitAsync(TimeSpan.FromSeconds(5), Ct))!.Dispose();
+        }
+
+        Assert.Equal(1, harness.Handler.Count("b.json"));
+    }
+
+    [Fact]
+    public async Task Follow_up_requests_wait_once_a_provider_has_started_answering()
+    {
+        var time = new ManualTimeProvider();
+        using var harness = new MetadataHarness(time, new MetadataHttpOptions { MinimumIntervalOverride = TimeSpan.FromSeconds(1), RetryBaseDelay = TimeSpan.Zero });
+        harness.Handler.OnJson("a.json", "{}").OnJson("b.json", "{}");
+        var policy = harness.Context(Provider.Info.Id).Policy;
+
+        using (MetadataHttpClient.SkipBusyProviders([]))
+        {
+            (await harness.Http.GetJsonAsync(Provider.Info, Request("https://openlibrary.org/a.json"), policy, Ct))!.Dispose();
+            var follow = harness.Http.GetJsonAsync(Provider.Info, Request("https://openlibrary.org/b.json"), policy, Ct);
+            Assert.False(follow.IsCompleted);
+            time.Advance(TimeSpan.FromSeconds(2));
+            (await follow.WaitAsync(TimeSpan.FromSeconds(5), Ct))!.Dispose();
+        }
+
+        Assert.Equal(1, harness.Handler.Count("b.json"));
+    }
+
     private sealed class MemoryStore : IMetadataResponseStore
     {
         private readonly Dictionary<string, (CachedResponse Response, DateTimeOffset Expires)> entries = [];

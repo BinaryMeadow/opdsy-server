@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -25,7 +26,18 @@ public sealed class MetadataHttpClient(
     TimeProvider time,
     MetadataHttpOptions options)
 {
+    private static readonly AsyncLocal<BusySkip?> CurrentSkip = new();
+
     public MetadataHttpOptions Options => options;
+
+    public static IDisposable SkipBusyProviders(IEnumerable<string> exempt)
+    {
+        var previous = CurrentSkip.Value;
+        CurrentSkip.Value = new BusySkip(exempt);
+        return new SkipRestore(previous);
+    }
+
+    internal static void RestoreSkip(BusySkip? previous) => CurrentSkip.Value = previous;
 
     public async Task<JsonDocument?> GetJsonAsync(MetadataProviderInfo provider, MetadataRequest request, EgressPolicy policy, CancellationToken cancellationToken)
     {
@@ -120,12 +132,27 @@ public sealed class MetadataHttpClient(
         }
     }
 
+    private async Task<IDisposable> AcquireAsync(MetadataProviderInfo provider, int attempt, CancellationToken cancellationToken)
+    {
+        var interval = options.MinimumIntervalOverride ?? provider.MinimumInterval;
+        var skip = CurrentSkip.Value;
+        if (attempt > 0 || skip is null || !skip.MaySkip(provider.Id))
+        {
+            return await throttle.AcquireAsync(provider.Id, interval, cancellationToken);
+        }
+
+        var lease = throttle.TryAcquire(provider.Id, interval)
+            ?? throw new OnlineMetadataException(provider.Id, MetadataFailure.Busy, $"{provider.Name} was busy, so other sources were used.");
+        skip.Started(provider.Id);
+        return lease;
+    }
+
     private async Task<HttpResponseMessage> SendWithRetryAsync(MetadataProviderInfo provider, MetadataRequest request, Uri uri, HttpMethod method, CancellationToken cancellationToken)
     {
         for (var attempt = 0; ; attempt++)
         {
             HttpResponseMessage response;
-            using (await throttle.AcquireAsync(provider.Id, options.MinimumIntervalOverride ?? provider.MinimumInterval, cancellationToken))
+            using (await AcquireAsync(provider, attempt, cancellationToken))
             {
                 response = await SendOnceAsync(provider, request, uri, method, cancellationToken);
             }
@@ -259,4 +286,18 @@ public sealed class MetadataHttpClient(
 
     private static bool IsRedirect(HttpStatusCode status) =>
         status is HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
+}
+
+internal sealed class SkipRestore(BusySkip? previous) : IDisposable
+{
+    public void Dispose() => MetadataHttpClient.RestoreSkip(previous);
+}
+
+internal sealed class BusySkip(IEnumerable<string> exempt)
+{
+    private readonly ConcurrentDictionary<string, bool> started = new(exempt.Select(id => KeyValuePair.Create(id, true)), StringComparer.Ordinal);
+
+    public bool MaySkip(string provider) => !started.ContainsKey(provider);
+
+    public void Started(string provider) => started.TryAdd(provider, true);
 }
