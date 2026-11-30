@@ -34,6 +34,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      security-events: write
     steps:
       - name: Free disk space
         run: |
@@ -76,7 +77,8 @@ jobs:
             type=raw,value=${{ steps.version.outputs.version }}
             type=sha,prefix=sha-
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/Dockerfile
@@ -91,3 +93,20 @@ jobs:
           push: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Scan the image with Trivy
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        run: |
+          docker run --rm -v "$PWD:/out" "$TRIVY" image --platform linux/amd64 --ignore-unfixed \
+            --severity HIGH,CRITICAL --format sarif --output /out/trivy.sarif "$IMAGE@$DIGEST"
+          docker run --rm "$TRIVY" image --platform linux/amd64 --ignore-unfixed \
+            --severity HIGH,CRITICAL --exit-code 1 "$IMAGE@$DIGEST"
+
+      - name: Upload Trivy results
+        if: always() && github.event.repository.visibility == 'public' && hashFiles('trivy.sarif') != ''
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy.sarif
+          category: trivy

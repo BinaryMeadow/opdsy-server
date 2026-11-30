@@ -1,6 +1,6 @@
 # 0009. No GitHub Actions while private
 
-- Status: Accepted
+- Status: Superseded by [0034](0034-public-repository-checks.md)
 - Plan decision: D9
 
 ## Context

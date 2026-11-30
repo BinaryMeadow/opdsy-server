@@ -157,7 +157,7 @@ Each server has its own accounts, settings, backups and metrics. Behind a revers
 
 ## Releases
 
-Releases are built locally with [`build/release.sh`](../build/release.sh) while the repository is private; the GitHub Actions workflows that will replace it are part of going public (plan task 12.8), which has not started.
+Container images are built, scanned and published by the `docker-latest.yml` workflow on every push to `main` that changes the server, and every pull request runs the `ci.yml` workflow (see [ADR 0034](adr/0034-public-repository-checks.md)). [`build/release.sh`](../build/release.sh) is still available to build and publish a release from your own machine.
 
 ### Making a release
 

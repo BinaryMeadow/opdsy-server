@@ -13,6 +13,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - Dependabot now also checks the admin interface's npm packages, and no longer proposes major .NET SDK updates, so the server stays on .NET 10 LTS.
 - The README shows the total container image downloads, updated daily by a workflow.
+- Pull requests run the full quality gate (`verify.sh`) on GitHub Actions, CodeQL analyses the code once the repository is public, published images are scanned with Trivy, and `main` is protected by a ruleset that requires the checks to pass. See [ADR 0034](docs/adr/0034-public-repository-checks.md).
 
 ## [2.10.1] - 2026-11-29
 
