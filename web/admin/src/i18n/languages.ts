@@ -1,4 +1,4 @@
-export interface Language {
+interface Language {
   code: string;
   englishName: string;
   nativeName: string;

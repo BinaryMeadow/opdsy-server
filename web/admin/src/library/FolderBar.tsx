@@ -121,7 +121,7 @@ function FavouriteFolderButton({ libraryId, path, favourite }: FavouriteFolderPr
   );
 }
 
-export interface FolderView {
+interface FolderView {
   library: WebLibrarySummary | undefined;
   folders: readonly WebFolder[];
   favourite: boolean | null;

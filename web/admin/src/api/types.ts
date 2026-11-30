@@ -76,7 +76,7 @@ export interface LibraryRequest {
   excludeFromAuthors: boolean;
 }
 
-export interface ScanSummary {
+interface ScanSummary {
   id: number;
   startedAt: string;
   completedAt: string | null;
@@ -131,7 +131,7 @@ export interface FileListItem {
   state: string;
 }
 
-export interface Contributor {
+interface Contributor {
   name: string;
   role: string;
 }

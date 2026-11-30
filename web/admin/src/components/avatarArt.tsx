@@ -192,7 +192,7 @@ export const AVATAR_ART = {
   ),
 } satisfies Record<string, ReactNode>;
 
-export type AvatarId = keyof typeof AVATAR_ART;
+type AvatarId = keyof typeof AVATAR_ART;
 
 export const AVATAR_IDS = Object.keys(AVATAR_ART) as AvatarId[];
 

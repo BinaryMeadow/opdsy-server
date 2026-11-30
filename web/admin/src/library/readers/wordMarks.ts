@@ -1,4 +1,4 @@
-export interface WordMarks {
+interface WordMarks {
   starts: number[];
   lengths: number[];
   ends: number[];

@@ -54,7 +54,7 @@ export function useDeleteDuplicate(): UseMutationResult<unknown, Error, number> 
   });
 }
 
-export interface AuthorVariant {
+interface AuthorVariant {
   id: number;
   name: string;
   publications: number;
@@ -67,7 +67,7 @@ export interface AuthorDuplicateGroup {
   variants: AuthorVariant[];
 }
 
-export interface AuthorMerge {
+interface AuthorMerge {
   contributorIds: number[];
   name: string;
 }

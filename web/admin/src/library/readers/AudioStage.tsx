@@ -8,7 +8,7 @@ import { AudioSeekBar } from './AudioSeekBar';
 import type { AudioSegment } from './audioSegments';
 import { Spectrum } from './Spectrum';
 
-export interface AudioStageProps {
+interface AudioStageProps {
   audioRef: RefObject<HTMLAudioElement | null>;
   cover: string | null;
   title: string;

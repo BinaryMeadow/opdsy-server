@@ -1,7 +1,7 @@
 import type { UploadFileResult } from '../api/uploads';
 import type { LibraryKind } from '../api/types';
 
-export type QueueState = 'waiting' | 'uploading' | 'done' | 'failed';
+type QueueState = 'waiting' | 'uploading' | 'done' | 'failed';
 
 export interface QueueItem {
   id: number;

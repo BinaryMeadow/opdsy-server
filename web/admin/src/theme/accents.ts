@@ -1,6 +1,6 @@
 import { onAccent } from './contrast';
 
-export interface AccentPreset {
+interface AccentPreset {
   id: string;
   colour: string;
   foreground: string;

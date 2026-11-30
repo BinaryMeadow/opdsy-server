@@ -18,7 +18,7 @@ export const test = base.extend({
 
 export { expect };
 
-export interface Preferences {
+interface Preferences {
   theme?: 'dark' | 'light' | 'system';
   locale?: string | null;
   accent?: string;

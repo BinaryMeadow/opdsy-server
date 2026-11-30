@@ -31,7 +31,7 @@ export function libraryKindIcon(kind: LibraryKind | undefined): IconName {
   return KIND_ICONS[kind ?? 'Mixed'];
 }
 
-export interface NavGroup {
+interface NavGroup {
   key: string;
   items: readonly NavItem[];
 }

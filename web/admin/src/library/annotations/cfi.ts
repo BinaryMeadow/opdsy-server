@@ -12,7 +12,7 @@ interface Position {
   offset: number;
 }
 
-export interface EpubLocation {
+interface EpubLocation {
   spine: number;
   range: Range;
 }

@@ -21,7 +21,7 @@ export interface Settings {
   incomingDefault: string;
 }
 
-export interface SettingsUpdate {
+interface SettingsUpdate {
   updateChecks?: boolean;
   webLibrary?: boolean;
   watcherEnabled?: boolean;

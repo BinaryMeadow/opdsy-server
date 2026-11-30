@@ -16,6 +16,14 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /web/admin
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      admin-npm:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /deploy
     schedule:
@@ -24,3 +32,6 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

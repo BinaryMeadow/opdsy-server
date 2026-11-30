@@ -11,14 +11,14 @@ export interface InstalledDictionary {
   attribution: string;
 }
 
-export interface DefinitionSense {
+interface DefinitionSense {
   partOfSpeech: string;
   gloss: string;
   example: string | null;
   synonyms: string[] | null;
 }
 
-export interface Definition {
+interface Definition {
   word: string;
   queried: string | null;
   pronunciation: string | null;

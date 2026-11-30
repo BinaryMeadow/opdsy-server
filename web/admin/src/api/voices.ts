@@ -32,7 +32,7 @@ export interface VoiceStatus {
   progress: VoiceProgress | null;
 }
 
-export interface VoiceRef {
+interface VoiceRef {
   packId: string;
   voiceId: string;
 }

@@ -4,7 +4,7 @@ import styles from '../styles/ui.module.css';
 import { CopyButton } from './CopyButton';
 import linkStyles from './OpdsLinks.module.css';
 
-export interface CatalogueLinks {
+interface CatalogueLinks {
   v2: string;
   v1: string;
 }

@@ -1,5 +1,5 @@
 import { type RandomSource, uuid } from './uuid';
-export interface Locator {
+interface Locator {
   href: string;
   type?: string;
   locations: {
@@ -145,7 +145,7 @@ export interface EpubPoint {
   fraction: number;
 }
 
-export interface SpineWeight {
+interface SpineWeight {
   href: string;
   linear?: boolean;
   size?: number;

@@ -12,7 +12,7 @@ const URN = 'urn:uuid:';
 
 type Json = Record<string, unknown>;
 
-export type AnnotationKind = 'highlight' | 'bookmark';
+type AnnotationKind = 'highlight' | 'bookmark';
 
 export interface WebAnnotation {
   id: string;
@@ -93,7 +93,7 @@ function fromDocument(document: unknown): WebAnnotation | null {
   };
 }
 
-export interface NewHighlight {
+interface NewHighlight {
   scope: string;
   source: string;
   cfi: string;
@@ -164,7 +164,7 @@ export function createBookmark(anchor: NewHighlight): WebAnnotation {
   };
 }
 
-export interface NewPageBookmark {
+interface NewPageBookmark {
   scope: string;
   page: number;
   text: string;

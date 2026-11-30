@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Security
+
+- Updated the build and development tooling to clear all 18 open dependency alerts: undici 8.14.0 (via jsdom), fast-uri 3.1.9 (via stylelint), minimatch 11.0.9 (via eslint 10.16.0 and typescript-eslint 8.74.0), markdown-it 15.0.3 (via markdownlint-cli2 0.24.2) and fallow 3.51.0. None of these ship in the server image.
+- The Docker image now builds the admin interface with Node.js 26.13.1 LTS instead of 22.22.0, which had missed several security releases.
+
+### Changed
+
+- Dependabot now also checks the admin interface's npm packages, and no longer proposes major .NET SDK updates, so the server stays on .NET 10 LTS.
+- The README shows the total container image downloads, updated daily by a workflow.
+
 ## [2.10.1] - 2026-11-29
 
 ### Added

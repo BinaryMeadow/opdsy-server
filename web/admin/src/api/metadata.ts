@@ -40,7 +40,7 @@ export interface MetadataSettings {
 }
 
 type ReadOnlySettings = 'allowedByConfiguration' | 'providers' | 'priorityCustomised';
-export type MetadataSettingsUpdate = Partial<Omit<MetadataSettings, ReadOnlySettings>> & {
+type MetadataSettingsUpdate = Partial<Omit<MetadataSettings, ReadOnlySettings>> & {
   providers?: Record<string, { enabled?: boolean; apiKey?: string }>;
 };
 
@@ -98,7 +98,7 @@ export interface SuggestionFilter {
   minScore: number;
 }
 
-export interface BulkApplyResult {
+interface BulkApplyResult {
   applied: number;
   skipped: number;
   failed: number;
@@ -223,7 +223,7 @@ export interface SuggestionEdits {
   tags?: string[];
 }
 
-export interface ApplySuggestion {
+interface ApplySuggestion {
   id: number;
   target: SuggestionTarget;
   fields?: string[];
@@ -252,7 +252,7 @@ export function useApplyAllSuggestions(): UseMutationResult<
   );
 }
 
-export interface MatchField {
+interface MatchField {
   field: string;
   locked: boolean;
   changed: boolean;
@@ -269,12 +269,12 @@ export interface MatchCandidate {
   fields: MatchField[];
 }
 
-export interface MatchSearch {
+interface MatchSearch {
   publicationId: number;
   candidates: MatchCandidate[];
 }
 
-export interface MatchApply {
+interface MatchApply {
   provider: string;
   candidateId: string;
   fields: string[];

@@ -11,7 +11,7 @@ export const STATUSES = ['unread', 'reading', 'read'] as const;
 
 export type Sort = (typeof SORTS)[number];
 export type ReadStatus = (typeof STATUSES)[number];
-export type View = 'grid' | 'table';
+type View = 'grid' | 'table';
 
 export interface BrowseState {
   q: string;

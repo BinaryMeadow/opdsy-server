@@ -80,7 +80,7 @@ function useInvalidate(): () => Promise<void> {
   };
 }
 
-export type CollectionAction =
+type CollectionAction =
   | { kind: 'create'; request: CollectionRequest }
   | { kind: 'update'; id: number; request: CollectionRequest }
   | { kind: 'delete'; id: number }
@@ -158,7 +158,7 @@ export interface CollectionMatchRequest {
   series: string;
 }
 
-export interface CollectionMatchResult {
+interface CollectionMatchResult {
   matched: number;
   added: number;
   collection: CollectionDetail;

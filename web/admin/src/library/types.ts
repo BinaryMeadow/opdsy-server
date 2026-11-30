@@ -1,11 +1,11 @@
 import type { LibraryKind } from '../api/types';
 
-export interface WebNamed {
+interface WebNamed {
   id: number;
   name: string;
 }
 
-export interface WebProgress {
+interface WebProgress {
   progression: number;
   finished: boolean;
   modified: string;
@@ -58,7 +58,7 @@ export interface WebFavouriteFolder {
   cover: string | null;
 }
 
-export interface WebReason {
+interface WebReason {
   kind: 'rating' | 'series' | 'author';
   name: string | null;
 }
@@ -111,7 +111,7 @@ export interface WebFacets {
   languages: WebFacetValue[];
 }
 
-export interface WebFile {
+interface WebFile {
   id: number;
   mediaType: string;
   fileName: string;
@@ -185,7 +185,7 @@ export interface WebPages {
   pages: { index: number; mediaType: string; width: number | null; height: number | null }[];
 }
 
-export interface WebTrack {
+interface WebTrack {
   index: number;
   fileId: number;
   mediaType: string;

@@ -3,7 +3,7 @@ const EDITABLE =
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 
-export type LinkAction = { kind: 'follow' } | { kind: 'block' } | { kind: 'open'; href: string };
+type LinkAction = { kind: 'follow' } | { kind: 'block' } | { kind: 'open'; href: string };
 
 export function isEditableTarget(target: EventTarget | null): boolean {
   const element = target as Partial<Element> | null;

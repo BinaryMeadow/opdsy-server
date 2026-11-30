@@ -6,7 +6,7 @@ import { isRate, usePreference } from './usePreference';
 import type { ReaderVoice, ReaderVoices } from './speech';
 import { NATURAL_PREFIX, useReaderVoices } from './speech';
 
-export type SpeechStatus = 'idle' | 'playing' | 'paused';
+type SpeechStatus = 'idle' | 'playing' | 'paused';
 
 interface ReadAloudOptions {
   frame: RefObject<HTMLIFrameElement | null>;

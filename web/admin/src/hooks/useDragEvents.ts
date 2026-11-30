@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 
 type DragType = 'dragstart' | 'dragover' | 'dragleave' | 'dragend' | 'drop';
 
-export type DragHandlers = Partial<Record<DragType, (event: DragEvent) => void>>;
+type DragHandlers = Partial<Record<DragType, (event: DragEvent) => void>>;
 
 export function useDragEvents(target: RefObject<HTMLElement | null>, handlers: DragHandlers): void {
   const latest = useRef(handlers);

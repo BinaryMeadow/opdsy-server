@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export interface RailState {
+interface RailState {
   ref: RefObject<HTMLDivElement | null>;
   canBack: boolean;
   canForward: boolean;

@@ -7,7 +7,7 @@ export interface NaturalHandlers {
   onError: (error: unknown) => void;
 }
 
-export interface NaturalRequest {
+interface NaturalRequest {
   text: string;
   next: string | null;
   voice: string;

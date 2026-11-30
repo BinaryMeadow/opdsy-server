@@ -27,7 +27,7 @@ function search(values: Record<string, string | number | null>): string {
   return params.toString();
 }
 
-export interface PublicationListFilters {
+interface PublicationListFilters {
   status?: PublicationStatusFilter;
   sort?: PublicationSort;
   author?: string;

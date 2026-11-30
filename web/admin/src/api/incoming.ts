@@ -3,7 +3,7 @@ import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { api } from './client';
 import { keys } from './keys';
 
-export interface IncomingWaitingFile {
+interface IncomingWaitingFile {
   path: string;
   reason: string;
 }
