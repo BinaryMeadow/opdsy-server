@@ -37,6 +37,9 @@ public sealed partial class BackupScheduler(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+        }
+        finally
+        {
             backups.NextBackupAt = null;
         }
     }

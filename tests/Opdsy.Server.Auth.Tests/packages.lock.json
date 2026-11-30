@@ -579,6 +579,7 @@
         "dependencies": {
           "SharpCompress": "[0.50.5, )",
           "SkiaSharp": "[4.153.1, )",
+          "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.153.1, )",
           "z440.atl.core": "[7.18.0, )"
         }
       },
@@ -612,6 +613,12 @@
           "SkiaSharp.NativeAssets.Win32": "4.153.1",
           "SkiaSharp.NativeAssets.macOS": "4.153.1"
         }
+      },
+      "SkiaSharp.NativeAssets.Linux.NoDependencies": {
+        "type": "CentralTransitive",
+        "requested": "[4.153.1, )",
+        "resolved": "4.153.1",
+        "contentHash": "NrnPjcxjcRau4GMOY0BTpUdMey+MnmLU3jC5AuExEFHPS2NkX1tdkXW0n/c5nQMMHBTAMpHnt7qEOpXs2FNfIQ=="
       },
       "z440.atl.core": {
         "type": "CentralTransitive",

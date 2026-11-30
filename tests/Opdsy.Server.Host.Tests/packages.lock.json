@@ -774,6 +774,7 @@
         "dependencies": {
           "SharpCompress": "[0.50.5, )",
           "SkiaSharp": "[4.153.1, )",
+          "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.153.1, )",
           "z440.atl.core": "[7.18.0, )"
         }
       },
