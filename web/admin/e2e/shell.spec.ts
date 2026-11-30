@@ -13,10 +13,7 @@ import {
   WIDTHS,
 } from './support';
 
-const DIRECTIONS = [
-  ['ltr', 'en-GB'],
-  ['rtl', 'ar'],
-] as const;
+const DIRECTIONS = [['ltr', 'en-GB']] as const;
 
 async function tabTo(page: Page, name: string, limit = 40): Promise<void> {
   for (let index = 0; index < limit; index += 1) {

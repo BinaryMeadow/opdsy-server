@@ -11,7 +11,7 @@ test('the update notice can be turned off and then makes no outbound calls', asy
 
   await page.goto('/admin/settings');
   const settings = page.getByTestId('update-settings');
-  const toggle = settings.getByLabel('Check for new versions');
+  const toggle = settings.getByLabel('Check for new versions', { exact: true });
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
   await expect(toggle).not.toBeChecked();
@@ -28,6 +28,9 @@ test('the update notice can be turned off and then makes no outbound calls', asy
   expect((await feedRequests())[RELEASE_PATH] ?? 0).toBe(before);
 
   await page.goto('/admin/settings');
-  await page.getByTestId('update-settings').getByLabel('Check for new versions').check();
+  await page
+    .getByTestId('update-settings')
+    .getByLabel('Check for new versions', { exact: true })
+    .check();
   await expect(page.getByTestId('update-notice')).toBeVisible();
 });

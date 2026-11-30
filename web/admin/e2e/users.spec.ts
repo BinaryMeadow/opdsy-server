@@ -20,10 +20,10 @@ test('readers can be created, restricted per library and given revocable app pas
   const feed = `/opds/v2/libraries/${String(ids.libraries['Non-fiction'])}`;
 
   await page.goto('/admin/users');
-  await page.getByLabel('User name').fill(READER);
-  await page.getByLabel('Role').selectOption('reader');
-  await page.getByLabel('New password').fill(READER_PASSWORD);
-  await page.getByLabel('Confirm password').fill(READER_PASSWORD);
+  await page.getByLabel('User name', { exact: true }).fill(READER);
+  await page.getByLabel('Role', { exact: true }).selectOption('reader');
+  await page.getByLabel('New password', { exact: true }).fill(READER_PASSWORD);
+  await page.getByLabel('Confirm password', { exact: true }).fill(READER_PASSWORD);
   await page.getByRole('button', { name: 'Create user' }).click();
   await expect(page.getByText('User created')).toBeVisible();
   await expect(page.getByRole('table')).toContainText(READER);
@@ -31,16 +31,16 @@ test('readers can be created, restricted per library and given revocable app pas
   expect(await status(page, feed, READER_PASSWORD)).toBe(200);
 
   await page.goto(`/admin/libraries/${String(ids.libraries['Non-fiction'])}`);
-  await page.getByLabel('Only selected users').check();
-  await expect(page.getByLabel(READER)).not.toBeChecked();
+  await page.getByLabel('Only selected users', { exact: true }).check();
+  await expect(page.getByLabel(READER, { exact: true })).not.toBeChecked();
   await page.getByRole('button', { name: 'Save access' }).click();
   await expect(page.getByText('Changes saved')).toBeVisible();
   expect(await status(page, feed, READER_PASSWORD)).not.toBe(200);
 
-  await page.getByLabel(READER).check();
+  await page.getByLabel(READER, { exact: true }).check();
   await page.getByRole('button', { name: 'Save access' }).click();
   await expect.poll(() => status(page, feed, READER_PASSWORD)).toBe(200);
-  await page.getByLabel('Only selected users').uncheck();
+  await page.getByLabel('Only selected users', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'Save access' }).click();
   await expect(page.getByText('Changes saved')).toBeVisible();
 

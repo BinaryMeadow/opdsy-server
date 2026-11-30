@@ -40,7 +40,7 @@ internal static class LibraryOrganisationValidator
                 failures.Add($"Opdsy:Libraries '{name}' rule {i} {error}.");
             }
         }
-        }
+    }
 
     private static void ValidateFallbacks(LibraryDefinition library, List<string> failures)
     {
