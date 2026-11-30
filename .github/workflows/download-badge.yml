@@ -1,0 +1,59 @@
+name: Download badge
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_run:
+    workflows: [Docker latest]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-badge
+  cancel-in-progress: true
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the total downloads
+        id: count
+        run: |
+          set -euo pipefail
+          page=$(curl -fsSL --retry 3 "https://github.com/orgs/${GITHUB_REPOSITORY_OWNER}/packages/container/package/${GITHUB_REPOSITORY#*/}")
+          total=$(printf '%s' "$page" | grep -A1 'Total downloads' | grep -oP 'title="\K[0-9]+' | head -n1)
+          if [ -z "$total" ]; then
+            echo "Could not read the total downloads from the package page." >&2
+            exit 1
+          fi
+          echo "total=$total" >> "$GITHUB_OUTPUT"
+          echo "Total downloads: $total"
+
+      - name: Render the badge
+        env:
+          TOTAL: ${{ steps.count.outputs.total }}
+        run: |
+          set -euo pipefail
+          label=$(numfmt --to=si "$TOTAL" | tr 'K' 'k')
+          mkdir badges
+          curl -fsSL --retry 3 -o badges/downloads.svg \
+            "https://img.shields.io/badge/downloads-${label}-2496ed?logo=docker&logoColor=white"
+          grep -q '<svg' badges/downloads.svg
+
+      - name: Publish to the badges branch
+        env:
+          TOTAL: ${{ steps.count.outputs.total }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd badges
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads.svg
+          git commit -q -m "chore: update download badge to ${TOTAL}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
