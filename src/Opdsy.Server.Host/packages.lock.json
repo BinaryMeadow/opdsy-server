@@ -625,7 +625,7 @@
           "SkiaSharp": "[4.159.0, )",
           "VersOne.Epub": "[3.3.6, )",
           "YamlDotNet": "[18.1.0, )",
-          "z440.atl.core": "[7.22.0, )"
+          "z440.atl.core": "[7.23.0, )"
         }
       },
       "opdsy.server.opds": {
@@ -728,9 +728,9 @@
       },
       "z440.atl.core": {
         "type": "CentralTransitive",
-        "requested": "[7.22.0, )",
-        "resolved": "7.22.0",
-        "contentHash": "Mi17dVWMWPdXOC2EP0ygirvmeeELMdLSUqNhiYQKQjC9FIKPqUzVyf8LschpniDpYHZxv7reLS/WxpiLXrrRKw==",
+        "requested": "[7.23.0, )",
+        "resolved": "7.23.0",
+        "contentHash": "d/KLQtm1+lt7/i0u65AF31CUVUIYLpp+p2T7JOgdTPNr7uz79YBTp+qUAZahlIZ+hudoLMgksJ0UwC2prvp9/g==",
         "dependencies": {
           "Ude.NetStandard": "1.2.0"
         }

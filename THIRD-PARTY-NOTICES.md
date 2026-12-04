@@ -11,7 +11,7 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [bblanchon.PDFium.Linux 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.Linux/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
 - [bblanchon.PDFium.macOS 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.macOS/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
 - [bblanchon.PDFium.Win32 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.Win32/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
-- [HtmlSanitizer 11.0.74](https://www.nuget.org/packages/HtmlSanitizer/11.0.74): MIT. Copyright 2013-2026 Michael Ganss
+- [HtmlSanitizer 11.0.75](https://www.nuget.org/packages/HtmlSanitizer/11.0.75): MIT. Copyright 2013-2026 Michael Ganss
 - [Humanizer.Core 2.14.1](https://www.nuget.org/packages/Humanizer.Core/2.14.1): MIT. Copyright (c) .NET Foundation and Contributors
 - [Markdig 1.6.0](https://www.nuget.org/packages/Markdig/1.6.0): BSD-2-Clause. Alexandre Mutel
 - [Microsoft.AspNetCore.OpenApi 10.0.15](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
@@ -56,21 +56,21 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [OpenTelemetry.Instrumentation.AspNetCore 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
 - [PdfPig 0.1.16](https://www.nuget.org/packages/PdfPig/0.1.16): Apache-2.0
 - [PDFtoImage 5.4.0](https://www.nuget.org/packages/PDFtoImage/5.4.0): MIT
-- [Scalar.AspNetCore 3.4.1](https://www.nuget.org/packages/Scalar.AspNetCore/3.4.1): MIT
-- [Serilog 4.4.0](https://www.nuget.org/packages/Serilog/4.4.0): Apache-2.0. Copyright © Serilog Contributors
-- [Serilog.AspNetCore 11.0.0](https://www.nuget.org/packages/Serilog.AspNetCore/11.0.0): Apache-2.0
-- [Serilog.Extensions.Hosting 11.0.0](https://www.nuget.org/packages/Serilog.Extensions.Hosting/11.0.0): Apache-2.0
-- [Serilog.Extensions.Logging 11.0.0](https://www.nuget.org/packages/Serilog.Extensions.Logging/11.0.0): Apache-2.0
-- [Serilog.Formatting.Compact 3.0.0](https://www.nuget.org/packages/Serilog.Formatting.Compact/3.0.0): Apache-2.0
-- [Serilog.Settings.Configuration 11.0.0](https://www.nuget.org/packages/Serilog.Settings.Configuration/11.0.0): Apache-2.0
-- [Serilog.Sinks.Console 6.1.1](https://www.nuget.org/packages/Serilog.Sinks.Console/6.1.1): Apache-2.0
-- [Serilog.Sinks.Debug 3.0.0](https://www.nuget.org/packages/Serilog.Sinks.Debug/3.0.0): Apache-2.0
+- [Scalar.AspNetCore 3.4.2](https://www.nuget.org/packages/Scalar.AspNetCore/3.4.2): MIT
+- [Serilog 4.4.2](https://www.nuget.org/packages/Serilog/4.4.2): Apache-2.0. Copyright © Serilog Contributors
+- [Serilog.AspNetCore 11.0.1](https://www.nuget.org/packages/Serilog.AspNetCore/11.0.1): Apache-2.0
+- [Serilog.Extensions.Hosting 11.0.1](https://www.nuget.org/packages/Serilog.Extensions.Hosting/11.0.1): Apache-2.0
+- [Serilog.Extensions.Logging 11.0.1](https://www.nuget.org/packages/Serilog.Extensions.Logging/11.0.1): Apache-2.0
+- [Serilog.Formatting.Compact 3.1.0](https://www.nuget.org/packages/Serilog.Formatting.Compact/3.1.0): Apache-2.0
+- [Serilog.Settings.Configuration 11.0.1](https://www.nuget.org/packages/Serilog.Settings.Configuration/11.0.1): Apache-2.0
+- [Serilog.Sinks.Console 6.1.2](https://www.nuget.org/packages/Serilog.Sinks.Console/6.1.2): Apache-2.0
+- [Serilog.Sinks.Debug 3.0.1](https://www.nuget.org/packages/Serilog.Sinks.Debug/3.0.1): Apache-2.0
 - [Serilog.Sinks.File 7.0.0](https://www.nuget.org/packages/Serilog.Sinks.File/7.0.0): Apache-2.0
 - [SharpCompress 0.50.12](https://www.nuget.org/packages/SharpCompress/0.50.12): MIT. Copyright (c) 2025 Adam Hathcock
-- [SkiaSharp 4.158.0](https://www.nuget.org/packages/SkiaSharp/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
-- [SkiaSharp.NativeAssets.Linux.NoDependencies 4.158.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
-- [SkiaSharp.NativeAssets.macOS 4.158.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.macOS/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
-- [SkiaSharp.NativeAssets.Win32 4.158.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SkiaSharp 4.159.0](https://www.nuget.org/packages/SkiaSharp/4.159.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.159.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SkiaSharp.NativeAssets.macOS 4.159.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.macOS/4.159.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SkiaSharp.NativeAssets.Win32 4.159.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/4.159.0): MIT. © Microsoft Corporation. All rights reserved.
 - [SQLitePCLRaw.bundle_e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.bundle_e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
 - [SQLitePCLRaw.core 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.core/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
 - [SQLitePCLRaw.lib.e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
@@ -90,7 +90,7 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [Ude.NetStandard 1.2.0](https://www.nuget.org/packages/Ude.NetStandard/1.2.0): see COPYING in the package
 - [VersOne.Epub 3.3.6](https://www.nuget.org/packages/VersOne.Epub/3.3.6): Unlicense. Unlicense
 - [YamlDotNet 18.1.0](https://www.nuget.org/packages/YamlDotNet/18.1.0): MIT. Copyright (c) Antoine Aubry and contributors
-- [z440.atl.core 7.22.0](https://www.nuget.org/packages/z440.atl.core/7.22.0): MIT. Zeugma440
+- [z440.atl.core 7.23.0](https://www.nuget.org/packages/z440.atl.core/7.23.0): MIT. Zeugma440
 
 ## npm packages in the admin UI
 
