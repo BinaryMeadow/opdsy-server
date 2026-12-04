@@ -1,5 +1,5 @@
 const ESCAPED = /[\^[\](),;=]/g;
-const STEP = /^\/(\d+)(?:\[((?:\^.|[^\]])*)\])?(?::(\d+))?/;
+const STEP = /^\/(\d+)(?:\[((?:\^.|[^\]^])*)\])?(?::(\d+))?/;
 
 interface Step {
   index: number;

@@ -52,4 +52,10 @@ describe('cfi', () => {
     expect(cfiSpine('nonsense')).toBeNull();
     expect(cfiToRange(load(), 'nonsense')).toBeNull();
   });
+
+  it('rejects long runs of escape characters quickly', () => {
+    const started = performance.now();
+    expect(cfiToRange(load(), `epubcfi(/6/8!/9[${'^\\'.repeat(30)})`)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
