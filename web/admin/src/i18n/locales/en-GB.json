@@ -690,7 +690,7 @@
     "description": "Scan libraries and review what the scanner found.",
     "scanAll": "Scan all libraries",
     "scanNow": "Scan now",
-    "scanNamed": "Scan {{name}} now",
+    "scanNamed": "Scan now: {{name}}",
     "bookCount_one": "{{formatted}} book",
     "bookCount_other": "{{formatted}} books",
     "lastScanned": "last scanned {{date}}",

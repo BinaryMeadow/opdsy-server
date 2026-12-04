@@ -44,11 +44,14 @@ export function OptionSelect<T extends string>({
             onChange(pick(values, event.target.value));
           }}
         >
-          {values.map((option) => (
-            <option key={option} value={option}>
-              {t(`${labelKey}.${option === '' ? 'default' : option}`)}
-            </option>
-          ))}
+          {values.map((option) => {
+            const suffix: string = option === '' ? 'default' : option;
+            return (
+              <option key={option} value={option}>
+                {t(`${labelKey}.${suffix}`)}
+              </option>
+            );
+          })}
         </select>
       )}
     </Field>

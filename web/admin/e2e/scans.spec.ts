@@ -21,7 +21,7 @@ test('a scan reports deleted files as missing and unreadable files as not indexe
   await page.goto('/admin/scans');
   const history = page.getByTestId('scan-history');
   await expect(history).toBeVisible();
-  await page.getByRole('button', { name: 'Scan Scratch now' }).click();
+  await page.getByRole('button', { name: 'Scan now: Scratch' }).click();
   await expect
     .poll(async () => {
       const item = await latest();

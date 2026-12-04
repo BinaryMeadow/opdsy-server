@@ -11,14 +11,17 @@ interface AvatarProps {
 export function Avatar({ avatar, name, className }: AvatarProps): ReactNode {
   const classes = [styles.root, className].filter(Boolean).join(' ');
   return (
-    <span className={classes} aria-hidden="true" data-avatar={avatar ?? ''}>
+    <span
+      className={classes}
+      aria-hidden="true"
+      data-avatar={avatar ?? ''}
+      data-initial={isAvatarId(avatar) ? undefined : name.slice(0, 1).toUpperCase()}
+    >
       {isAvatarId(avatar) ? (
         <svg className={styles.art} viewBox="0 0 64 64" focusable="false">
           {AVATAR_ART[avatar]}
         </svg>
-      ) : (
-        name.slice(0, 1).toUpperCase()
-      )}
+      ) : null}
     </span>
   );
 }

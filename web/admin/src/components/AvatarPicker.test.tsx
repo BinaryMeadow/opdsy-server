@@ -41,7 +41,7 @@ describe('AvatarPicker', () => {
       'whale',
     ]);
     expect(radios.find((radio) => radio.checked)?.value).toBe('fox');
-    expect(host.querySelector('[data-avatar=""]')?.textContent).toBe('R');
+    expect(host.querySelector('[data-avatar=""]')?.getAttribute('data-initial')).toBe('R');
   });
 
   it('reports the chosen preset', () => {

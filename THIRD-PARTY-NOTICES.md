@@ -78,17 +78,15 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 
 ## npm packages in the admin UI
 
-- [@babel/runtime 7.29.10](https://www.npmjs.com/package/@babel/runtime/v/7.29.10): MIT. Copyright (c) 2014-present Sebastian McKenzie and other contributors
 - [@remix-run/route-pattern 0.22.1](https://www.npmjs.com/package/@remix-run/route-pattern/v/0.22.1): MIT. Copyright (c) 2025 Shopify Inc.
-- [@tanstack/query-core 5.104.2](https://www.npmjs.com/package/@tanstack/query-core/v/5.104.2): MIT. Copyright (c) 2021-present Tanner Linsley
-- [@tanstack/react-query 5.104.2](https://www.npmjs.com/package/@tanstack/react-query/v/5.104.2): MIT. Copyright (c) 2021-present Tanner Linsley
+- [@tanstack/query-core 5.108.4](https://www.npmjs.com/package/@tanstack/query-core/v/5.108.4): MIT. Copyright (c) 2021-present Tanner Linsley
+- [@tanstack/react-query 5.108.4](https://www.npmjs.com/package/@tanstack/react-query/v/5.108.4): MIT. Copyright (c) 2021-present Tanner Linsley
 - [cookie-es 3.1.1](https://www.npmjs.com/package/cookie-es/v/3.1.1): MIT. Copyright (c) 2012-2014 Roman Shtylman
 - [html-parse-stringify 4.0.1](https://www.npmjs.com/package/html-parse-stringify/v/4.0.1): MIT. Copyright (c) 2025 Henrik Joreteg
-- [i18next 26.4.3](https://www.npmjs.com/package/i18next/v/26.4.3): MIT. Copyright (c) 2011-present i18next
-- [react 19.3.0](https://www.npmjs.com/package/react/v/19.3.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
-- [react-dom 19.3.0](https://www.npmjs.com/package/react-dom/v/19.3.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
-- [react-i18next 17.0.16](https://www.npmjs.com/package/react-i18next/v/17.0.16): MIT. Copyright (c) 2015-present i18next
-- [react-router 8.4.0](https://www.npmjs.com/package/react-router/v/8.4.0): MIT. Copyright (c) React Training LLC 2015-2019
+- [i18next 27.2.10](https://www.npmjs.com/package/i18next/v/27.2.10): MIT. Copyright (c) 2011-present i18next
+- [react 19.3.1](https://www.npmjs.com/package/react/v/19.3.1): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
+- [react-dom 19.3.1](https://www.npmjs.com/package/react-dom/v/19.3.1): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
+- [react-i18next 18.0.3](https://www.npmjs.com/package/react-i18next/v/18.0.3): MIT. Copyright (c) 2015-present i18next
+- [react-router 8.5.3](https://www.npmjs.com/package/react-router/v/8.5.3): MIT. Copyright (c) React Training LLC 2015-2019
 - [scheduler 0.28.0](https://www.npmjs.com/package/scheduler/v/0.28.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
-- [use-sync-external-store 1.7.0](https://www.npmjs.com/package/use-sync-external-store/v/1.7.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
-- [zustand 5.0.15](https://www.npmjs.com/package/zustand/v/5.0.15): MIT. Copyright (c) 2019 Paul Henschel
+- [zustand 5.1.0](https://www.npmjs.com/package/zustand/v/5.1.0): MIT. Copyright (c) 2019 Paul Henschel
