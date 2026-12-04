@@ -422,7 +422,7 @@
           "SkiaSharp": "[4.158.0, )",
           "VersOne.Epub": "[3.3.6, )",
           "YamlDotNet": "[18.1.0, )",
-          "z440.atl.core": "[7.18.0, )"
+          "z440.atl.core": "[7.22.0, )"
         }
       },
       "opdsy.server.testing": {
@@ -431,7 +431,7 @@
           "SharpCompress": "[0.50.12, )",
           "SkiaSharp": "[4.158.0, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.158.0, )",
-          "z440.atl.core": "[7.18.0, )"
+          "z440.atl.core": "[7.22.0, )"
         }
       },
       "HtmlSanitizer": {
@@ -522,9 +522,9 @@
       },
       "z440.atl.core": {
         "type": "CentralTransitive",
-        "requested": "[7.18.0, )",
-        "resolved": "7.18.0",
-        "contentHash": "xuoUsHe+xSlh0cDDvDrQc4PQdBraTQVlZFDY+AcFueGd/rT9xfQM9wK4Zwz3NwHDKbF7555bpopGWGkX+iN9Gg==",
+        "requested": "[7.22.0, )",
+        "resolved": "7.22.0",
+        "contentHash": "Mi17dVWMWPdXOC2EP0ygirvmeeELMdLSUqNhiYQKQjC9FIKPqUzVyf8LschpniDpYHZxv7reLS/WxpiLXrrRKw==",
         "dependencies": {
           "Ude.NetStandard": "1.2.0"
         }
