@@ -88,7 +88,7 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [react 19.3.0](https://www.npmjs.com/package/react/v/19.3.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
 - [react-dom 19.3.0](https://www.npmjs.com/package/react-dom/v/19.3.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
 - [react-i18next 17.0.16](https://www.npmjs.com/package/react-i18next/v/17.0.16): MIT. Copyright (c) 2015-present i18next
-- [react-router 8.4.0](https://www.npmjs.com/package/react-router/v/8.4.0): MIT. Copyright (c) React Training LLC 2015-2019
+- [react-router 8.5.1](https://www.npmjs.com/package/react-router/v/8.5.1): MIT. Copyright (c) React Training LLC 2015-2019
 - [scheduler 0.28.0](https://www.npmjs.com/package/scheduler/v/0.28.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
 - [use-sync-external-store 1.7.0](https://www.npmjs.com/package/use-sync-external-store/v/1.7.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
 - [zustand 5.0.15](https://www.npmjs.com/package/zustand/v/5.0.15): MIT. Copyright (c) 2019 Paul Henschel
