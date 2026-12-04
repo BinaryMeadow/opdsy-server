@@ -6,63 +6,75 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 
 ## NuGet packages
 
-- [AngleSharp 1.7.2](https://www.nuget.org/packages/AngleSharp/1.7.2): MIT. Copyright 2013-2026, AngleSharp.
-- [AngleSharp.Css 1.0.2](https://www.nuget.org/packages/AngleSharp.Css/1.0.2): MIT
+- [AngleSharp 1.11.0](https://www.nuget.org/packages/AngleSharp/1.11.0): MIT. Copyright 2013-2026, AngleSharp.
+- [AngleSharp.Css 1.6.0](https://www.nuget.org/packages/AngleSharp.Css/1.6.0): MIT
 - [bblanchon.PDFium.Linux 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.Linux/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
 - [bblanchon.PDFium.macOS 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.macOS/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
 - [bblanchon.PDFium.Win32 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.Win32/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
-- [HtmlSanitizer 9.2.1039](https://www.nuget.org/packages/HtmlSanitizer/9.2.1039): MIT. Copyright 2013-2026 Michael Ganss
+- [HtmlSanitizer 11.0.74](https://www.nuget.org/packages/HtmlSanitizer/11.0.74): MIT. Copyright 2013-2026 Michael Ganss
 - [Humanizer.Core 2.14.1](https://www.nuget.org/packages/Humanizer.Core/2.14.1): MIT. Copyright (c) .NET Foundation and Contributors
-- [Markdig 1.4.0](https://www.nuget.org/packages/Markdig/1.4.0): BSD-2-Clause. Alexandre Mutel
-- [Microsoft.AspNetCore.OpenApi 10.0.12](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
+- [Markdig 1.6.0](https://www.nuget.org/packages/Markdig/1.6.0): BSD-2-Clause. Alexandre Mutel
+- [Microsoft.AspNetCore.OpenApi 10.0.15](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.Build.Framework 18.0.2](https://www.nuget.org/packages/Microsoft.Build.Framework/18.0.2): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.Common 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Common/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.CSharp 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.CSharp.Workspaces 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp.Workspaces/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.Workspaces.Common 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Workspaces.Common/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.Workspaces.MSBuild 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Workspaces.MSBuild/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.Data.Sqlite.Core 10.0.12](https://www.nuget.org/packages/Microsoft.Data.Sqlite.Core/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Abstractions 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Abstractions/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Design 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Relational 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Sqlite 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Sqlite.Core 10.0.12](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.Extensions.DependencyModel 10.0.12](https://www.nuget.org/packages/Microsoft.Extensions.DependencyModel/10.0.12): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Data.Sqlite.Core 10.0.15](https://www.nuget.org/packages/Microsoft.Data.Sqlite.Core/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Abstractions 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Abstractions/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Design 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Relational 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Sqlite 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Sqlite.Core 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Configuration 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Configuration/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Configuration.Abstractions 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Configuration.Abstractions/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Configuration.Binder 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Configuration.Binder/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.DependencyInjection 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.DependencyInjection.Abstractions 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.DependencyModel 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.DependencyModel/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Diagnostics.Abstractions 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Diagnostics.Abstractions/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.FileProviders.Abstractions 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.FileProviders.Abstractions/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Hosting.Abstractions 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Hosting.Abstractions/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Logging 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Logging/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Logging.Abstractions 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Options 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Options/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Extensions.Primitives 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Primitives/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.ML.OnnxRuntime 1.32.0](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0): see LICENSE in the package. © Microsoft Corporation. All rights reserved.
 - [Microsoft.ML.OnnxRuntime.Managed 1.32.0](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Managed/1.32.0): see LICENSE.txt in the package. © Microsoft Corporation. All rights reserved.
 - [Microsoft.ML.Tokenizers 3.0.0](https://www.nuget.org/packages/Microsoft.ML.Tokenizers/3.0.0): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.OpenApi 2.12.0](https://www.nuget.org/packages/Microsoft.OpenApi/2.12.0): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.OpenApi 2.13.0](https://www.nuget.org/packages/Microsoft.OpenApi/2.13.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.VisualStudio.SolutionPersistence 1.0.52](https://www.nuget.org/packages/Microsoft.VisualStudio.SolutionPersistence/1.0.52): MIT. © Microsoft Corporation. All rights reserved.
 - [Mono.TextTemplating 3.0.0](https://www.nuget.org/packages/Mono.TextTemplating/3.0.0): MIT
 - [Newtonsoft.Json 13.0.4](https://www.nuget.org/packages/Newtonsoft.Json/13.0.4): MIT. Copyright © James Newton-King 2008
-- [OpenTelemetry 1.19.1](https://www.nuget.org/packages/OpenTelemetry/1.19.1): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Api 1.19.1](https://www.nuget.org/packages/OpenTelemetry.Api/1.19.1): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Api.ProviderBuilderExtensions 1.19.1](https://www.nuget.org/packages/OpenTelemetry.Api.ProviderBuilderExtensions/1.19.1): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry 1.21.0](https://www.nuget.org/packages/OpenTelemetry/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Api 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Api/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Api.ProviderBuilderExtensions 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Api.ProviderBuilderExtensions/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
 - [OpenTelemetry.Exporter.Prometheus.AspNetCore 1.19.1-beta.1](https://www.nuget.org/packages/OpenTelemetry.Exporter.Prometheus.AspNetCore/1.19.1-beta.1): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Extensions.Hosting 1.19.1](https://www.nuget.org/packages/OpenTelemetry.Extensions.Hosting/1.19.1): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Instrumentation.AspNetCore 1.19.0](https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore/1.19.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Extensions.Hosting 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Extensions.Hosting/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Instrumentation.AspNetCore 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
 - [PdfPig 0.1.16](https://www.nuget.org/packages/PdfPig/0.1.16): Apache-2.0
 - [PDFtoImage 5.4.0](https://www.nuget.org/packages/PDFtoImage/5.4.0): MIT
-- [Scalar.AspNetCore 2.17.14](https://www.nuget.org/packages/Scalar.AspNetCore/2.17.14): MIT
-- [Serilog 4.3.0](https://www.nuget.org/packages/Serilog/4.3.0): Apache-2.0. Copyright © Serilog Contributors
-- [Serilog.AspNetCore 10.0.0](https://www.nuget.org/packages/Serilog.AspNetCore/10.0.0): Apache-2.0
-- [Serilog.Extensions.Hosting 10.0.0](https://www.nuget.org/packages/Serilog.Extensions.Hosting/10.0.0): Apache-2.0
-- [Serilog.Extensions.Logging 10.0.0](https://www.nuget.org/packages/Serilog.Extensions.Logging/10.0.0): Apache-2.0
+- [Scalar.AspNetCore 3.4.1](https://www.nuget.org/packages/Scalar.AspNetCore/3.4.1): MIT
+- [Serilog 4.4.0](https://www.nuget.org/packages/Serilog/4.4.0): Apache-2.0. Copyright © Serilog Contributors
+- [Serilog.AspNetCore 11.0.0](https://www.nuget.org/packages/Serilog.AspNetCore/11.0.0): Apache-2.0
+- [Serilog.Extensions.Hosting 11.0.0](https://www.nuget.org/packages/Serilog.Extensions.Hosting/11.0.0): Apache-2.0
+- [Serilog.Extensions.Logging 11.0.0](https://www.nuget.org/packages/Serilog.Extensions.Logging/11.0.0): Apache-2.0
 - [Serilog.Formatting.Compact 3.0.0](https://www.nuget.org/packages/Serilog.Formatting.Compact/3.0.0): Apache-2.0
-- [Serilog.Settings.Configuration 10.0.0](https://www.nuget.org/packages/Serilog.Settings.Configuration/10.0.0): Apache-2.0
+- [Serilog.Settings.Configuration 11.0.0](https://www.nuget.org/packages/Serilog.Settings.Configuration/11.0.0): Apache-2.0
 - [Serilog.Sinks.Console 6.1.1](https://www.nuget.org/packages/Serilog.Sinks.Console/6.1.1): Apache-2.0
 - [Serilog.Sinks.Debug 3.0.0](https://www.nuget.org/packages/Serilog.Sinks.Debug/3.0.0): Apache-2.0
 - [Serilog.Sinks.File 7.0.0](https://www.nuget.org/packages/Serilog.Sinks.File/7.0.0): Apache-2.0
-- [SharpCompress 0.50.5](https://www.nuget.org/packages/SharpCompress/0.50.5): MIT. Copyright (c) 2025 Adam Hathcock
-- [SkiaSharp 4.153.1](https://www.nuget.org/packages/SkiaSharp/4.153.1): MIT. © Microsoft Corporation. All rights reserved.
-- [SkiaSharp.NativeAssets.Linux.NoDependencies 4.153.1](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.153.1): MIT. © Microsoft Corporation. All rights reserved.
-- [SkiaSharp.NativeAssets.macOS 4.153.1](https://www.nuget.org/packages/SkiaSharp.NativeAssets.macOS/4.153.1): MIT. © Microsoft Corporation. All rights reserved.
-- [SkiaSharp.NativeAssets.Win32 4.153.1](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/4.153.1): MIT. © Microsoft Corporation. All rights reserved.
-- [SQLitePCLRaw.bundle_e_sqlite3 2.1.12](https://www.nuget.org/packages/SQLitePCLRaw.bundle_e_sqlite3/2.1.12): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
-- [SQLitePCLRaw.core 2.1.12](https://www.nuget.org/packages/SQLitePCLRaw.core/2.1.12): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
-- [SQLitePCLRaw.lib.e_sqlite3 2.1.12](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/2.1.12): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
-- [SQLitePCLRaw.provider.e_sqlite3 2.1.12](https://www.nuget.org/packages/SQLitePCLRaw.provider.e_sqlite3/2.1.12): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SharpCompress 0.50.12](https://www.nuget.org/packages/SharpCompress/0.50.12): MIT. Copyright (c) 2025 Adam Hathcock
+- [SkiaSharp 4.158.0](https://www.nuget.org/packages/SkiaSharp/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SkiaSharp.NativeAssets.Linux.NoDependencies 4.158.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SkiaSharp.NativeAssets.macOS 4.158.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.macOS/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SkiaSharp.NativeAssets.Win32 4.158.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/4.158.0): MIT. © Microsoft Corporation. All rights reserved.
+- [SQLitePCLRaw.bundle_e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.bundle_e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SQLitePCLRaw.core 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.core/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SQLitePCLRaw.lib.e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SQLitePCLRaw.provider.e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.provider.e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
 - [System.CodeDom 6.0.0](https://www.nuget.org/packages/System.CodeDom/6.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition 9.0.0](https://www.nuget.org/packages/System.Composition/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition.AttributedModel 9.0.0](https://www.nuget.org/packages/System.Composition.AttributedModel/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
@@ -70,11 +82,15 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [System.Composition.Hosting 9.0.0](https://www.nuget.org/packages/System.Composition.Hosting/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition.Runtime 9.0.0](https://www.nuget.org/packages/System.Composition.Runtime/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition.TypedParts 9.0.0](https://www.nuget.org/packages/System.Composition.TypedParts/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [System.Diagnostics.DiagnosticSource 11.0.0](https://www.nuget.org/packages/System.Diagnostics.DiagnosticSource/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [System.IO.Pipelines 11.0.0](https://www.nuget.org/packages/System.IO.Pipelines/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Numerics.Tensors 9.0.0](https://www.nuget.org/packages/System.Numerics.Tensors/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [System.Text.Encodings.Web 11.0.0](https://www.nuget.org/packages/System.Text.Encodings.Web/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [System.Text.Json 11.0.0](https://www.nuget.org/packages/System.Text.Json/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Ude.NetStandard 1.2.0](https://www.nuget.org/packages/Ude.NetStandard/1.2.0): see COPYING in the package
 - [VersOne.Epub 3.3.6](https://www.nuget.org/packages/VersOne.Epub/3.3.6): Unlicense. Unlicense
 - [YamlDotNet 18.1.0](https://www.nuget.org/packages/YamlDotNet/18.1.0): MIT. Copyright (c) Antoine Aubry and contributors
-- [z440.atl.core 7.18.0](https://www.nuget.org/packages/z440.atl.core/7.18.0): MIT. Zeugma440
+- [z440.atl.core 7.22.0](https://www.nuget.org/packages/z440.atl.core/7.22.0): MIT. Zeugma440
 
 ## npm packages in the admin UI
 
