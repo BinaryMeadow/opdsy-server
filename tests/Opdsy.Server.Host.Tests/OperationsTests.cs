@@ -111,11 +111,11 @@ public sealed class OperationsTests
         using var scheduler = new Admin.Backups.BackupScheduler(service, Options.Create(new Admin.Backups.BackupOptions { Interval = TimeSpan.FromHours(1) }), time, Microsoft.Extensions.Logging.Abstractions.NullLogger<Admin.Backups.BackupScheduler>.Instance);
 
         await scheduler.StartAsync(Token);
-        await WaitUntilAsync(() => service.NextBackupAt == time.GetUtcNow().AddHours(1));
+        await WaitUntilAsync(() => service.NextBackupAt == time.GetUtcNow().AddHours(1) && time.PendingTimers > 0);
         Assert.Empty(service.List());
         time.Advance(TimeSpan.FromHours(1));
         await WaitUntilAsync(() => service.List().Count == 1);
-        await WaitUntilAsync(() => service.NextBackupAt > time.GetUtcNow());
+        await WaitUntilAsync(() => service.NextBackupAt > time.GetUtcNow() && time.PendingTimers > 0);
         time.Advance(TimeSpan.FromHours(1));
         await WaitUntilAsync(() => service.List().Count == 2);
         await scheduler.StopAsync(Token);
