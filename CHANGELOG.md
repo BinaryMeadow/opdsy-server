@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- An [endpoint reference](docs/api.md) for app developers: authentication, every OPDS feed and its query parameters, publication resources, and how reading progress, favourites and annotations sync.
+
 ### Security
 
 - Updated the build and development tooling to clear all 18 open dependency alerts: undici 8.14.0 (via jsdom), fast-uri 3.1.9 (via stylelint), minimatch 11.0.9 (via eslint 10.16.0 and typescript-eslint 8.74.0), markdown-it 15.0.3 (via markdownlint-cli2 0.24.2) and fallow 3.51.0. None of these ship in the server image.

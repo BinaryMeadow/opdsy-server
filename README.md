@@ -62,22 +62,23 @@ The [quick start](docs/quick-start.md) explains each step, including building th
 
 ## Documentation
 
-| Guide                                                         | What it covers                                                                |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [Quick start](docs/quick-start.md)                            | Running the server with Docker Compose and adding it to a reading app.        |
-| [Configuration reference](docs/configuration.md)              | Every setting and environment variable.                                       |
-| [Library organisation](docs/library-organisation.md)          | Filesystem, managed and hybrid modes, with examples.                          |
-| [Reverse proxy and HTTPS](docs/reverse-proxy.md)              | Caddy with Docker Compose, other proxies and trusted proxy settings.          |
-| [Reading apps](docs/clients.md)                               | Adding the server to OPDSy, or any other OPDS app.                            |
-| [Admin interface](docs/admin.md)                              | The set-up wizard and every screen.                                           |
-| [Web library](docs/web-library.md)                            | Browsing and reading in the browser, progress sync and turning it off.        |
-| [Operations](docs/operations.md)                              | Backups, restore, export and import, health checks, metrics and Docker users. |
-| [Upgrading, rolling back and uninstalling](docs/upgrading.md) | Moving between versions and removing the server.                              |
-| [Troubleshooting](docs/troubleshooting.md)                    | Permissions, network shares, sign-in failures and missing covers.             |
-| [Security model](docs/security.md)                            | Accounts, authentication, library access and rate limits.                     |
-| [Performance](docs/performance.md)                            | Load test method, results and memory settings.                                |
-| [Conformance](docs/conformance.md)                            | The automated OPDS conformance suite.                                         |
-| [Manual tests](docs/acceptance/manual-tests.md)               | Checks a person can run to exercise every feature, with the latest results.   |
+| Guide                                                         | What it covers                                                                 |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Quick start](docs/quick-start.md)                            | Running the server with Docker Compose and adding it to a reading app.         |
+| [Configuration reference](docs/configuration.md)              | Every setting and environment variable.                                        |
+| [Library organisation](docs/library-organisation.md)          | Filesystem, managed and hybrid modes, with examples.                           |
+| [Reverse proxy and HTTPS](docs/reverse-proxy.md)              | Caddy with Docker Compose, other proxies and trusted proxy settings.           |
+| [Reading apps](docs/clients.md)                               | Adding the server to OPDSy, or any other OPDS app.                             |
+| [Endpoints for app developers](docs/api.md)                   | Authentication, feeds, query parameters, progress, favourites and annotations. |
+| [Admin interface](docs/admin.md)                              | The set-up wizard and every screen.                                            |
+| [Web library](docs/web-library.md)                            | Browsing and reading in the browser, progress sync and turning it off.         |
+| [Operations](docs/operations.md)                              | Backups, restore, export and import, health checks, metrics and Docker users.  |
+| [Upgrading, rolling back and uninstalling](docs/upgrading.md) | Moving between versions and removing the server.                               |
+| [Troubleshooting](docs/troubleshooting.md)                    | Permissions, network shares, sign-in failures and missing covers.              |
+| [Security model](docs/security.md)                            | Accounts, authentication, library access and rate limits.                      |
+| [Performance](docs/performance.md)                            | Load test method, results and memory settings.                                 |
+| [Conformance](docs/conformance.md)                            | The automated OPDS conformance suite.                                          |
+| [Manual tests](docs/acceptance/manual-tests.md)               | Checks a person can run to exercise every feature, with the latest results.    |
 
 The [specification](docs/specificationV2.md) and the [architecture decision records](docs/adr/README.md) explain how and why the server is built the way it is.
 

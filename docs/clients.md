@@ -45,3 +45,7 @@ Any app that reads OPDS 1.x or OPDS 2.0 catalogues can browse, search and downlo
 Look for "OPDS", "catalog", "network library" or "online library" in the app's settings. Try the OPDS 2.0 address first if the app mentions OPDS 2, otherwise the OPDS 1.2 address. If the app has no user name and password fields and does not ask for them, it cannot sign in; [anonymous access](security.md#library-access) can be allowed for a library, but only do that for books you are happy for anyone on the network to read.
 
 If an app cannot connect, see [troubleshooting](troubleshooting.md#a-reading-app-cannot-sign-in).
+
+## Building an app
+
+The [endpoint reference](api.md) lists every endpoint, how to authenticate and how progress, favourites and annotations sync.
