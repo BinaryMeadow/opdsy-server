@@ -31,7 +31,7 @@ volumes:
   opdsy-config:
 ```
 
-- Change `/volume1/Books` to the folder that holds your books. It must be readable and writable by user `1654`, the user the server runs as, so it can save metadata, take uploads and file books from incoming folders. If you only ever choose **Leave files alone**, you can add `:ro` to mount it read-only.
+- Change `/volume1/Books` to the folder that holds your books. It must be readable and writable by user `1654`, the user the server runs as, so it can save metadata, take uploads and file books from incoming folders.
 - Change `TZ` to your time zone.
 - The `opdsy-config` volume keeps your database and settings.
 - `AllowInsecureLocalHttp` lets apps on your home network sign in over plain HTTP.
