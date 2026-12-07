@@ -4,10 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-07
+
 ### Added
 
 - A **Version** page in the admin interface's Server section shows the running version, whether an update is available, the `docker pull` command to upgrade, the update check settings (moved from Settings) and the release notes for the running version.
-- The dashboard has its own Version card above Health, which makes an available update stand out and links to the Version page.
+- The dashboard has its own Version card above Health with the running version and, when there is one, the newer version, linking to the Version page.
 - Pages now load with a riffling book animation, the same one the OPDSy app uses, instead of grey placeholder bars.
 - An [endpoint reference](docs/api.md) for app developers: authentication, every OPDS feed and its query parameters, publication resources, and how reading progress, favourites and annotations sync.
 
@@ -19,6 +21,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The version number moved off the Health page and the health status in the header; it is on the Version page, the dashboard and About.
 - Dependabot now also checks the admin interface's npm packages, and no longer proposes major .NET SDK updates, so the server stays on .NET 10 LTS.
 - The README shows the total container image downloads, updated daily by a workflow.
 - Pull requests run the full quality gate (`verify.sh`) on GitHub Actions, CodeQL analyses the code once the repository is public, published images are scanned with Trivy, and `main` is protected by a ruleset that requires the checks to pass. See [ADR 0034](docs/adr/0034-public-repository-checks.md).
