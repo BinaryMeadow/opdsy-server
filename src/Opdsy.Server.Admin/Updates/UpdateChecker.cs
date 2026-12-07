@@ -80,7 +80,7 @@ public sealed partial class UpdateChecker(
     internal static bool IsNewer(string latest, string current) =>
         Version.TryParse(Normalise(latest), out var l) && Version.TryParse(Normalise(current), out var c) && l > c;
 
-    private static string Normalise(string version)
+    internal static string Normalise(string version)
     {
         var trimmed = version.TrimStart('v', 'V');
         var end = trimmed.IndexOfAny(['-', '+']);

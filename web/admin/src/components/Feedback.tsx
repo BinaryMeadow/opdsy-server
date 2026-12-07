@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api/client';
 import styles from '../styles/ui.module.css';
+import { BookLoader } from './BookLoader';
 import { Icon } from './Icon';
 
 function errorText(error: unknown, fallback: string): string {
@@ -41,14 +42,7 @@ export function ErrorMessage({ error, message, onRetry }: ErrorMessageProps): Re
 
 export function Loading({ lines = 3 }: { lines?: number }): ReactNode {
   const { t } = useTranslation();
-  return (
-    <div className={styles.stack} role="status" data-testid="loading">
-      <span className={styles.visuallyHidden}>{t('common.loading')}</span>
-      {Array.from({ length: lines }, (_value, index) => (
-        <div key={index} className={styles.skeleton} />
-      ))}
-    </div>
-  );
+  return <BookLoader label={t('common.loading')} compact={lines <= 3} />;
 }
 
 interface QueryLike<T> {

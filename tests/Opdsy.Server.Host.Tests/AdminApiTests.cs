@@ -7,6 +7,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Opdsy.Server.Admin.Maintenance;
+using Opdsy.Server.Admin.Updates;
 using Opdsy.Server.Auth;
 using Opdsy.Server.Data;
 using Opdsy.Server.Data.Entities;
@@ -539,6 +540,60 @@ public sealed class AdminApiTests
         Assert.False(offBody.RootElement.GetProperty("enabled").GetBoolean());
         Assert.False(offBody.RootElement.GetProperty("updateAvailable").GetBoolean());
         Assert.Equal(1, feed.Calls);
+    }
+
+    [Fact]
+    public async Task Version_notes_return_the_changelog_entry_for_the_running_version()
+    {
+        using var books = new TestDirectory("opdsy-admin-");
+        await using var factory = CreateServer(books, new Dictionary<string, string?>
+        {
+            ["Opdsy:Updates:CurrentVersion"] = "v2.10.1",
+        });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+
+        using var response = await admin.GetAsync(new Uri("/api/admin/update/notes", UriKind.Relative), Token);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var notes = body.RootElement.GetProperty("notes");
+        Assert.Equal("2.10.1", notes.GetProperty("version").GetString());
+        Assert.Equal("2026-11-29", notes.GetProperty("date").GetString());
+        Assert.Contains(notes.GetProperty("groups").EnumerateArray(), group => group.GetProperty("title").GetString() == "Added");
+    }
+
+    [Fact]
+    public void Release_notes_parse_groups_and_join_wrapped_items()
+    {
+        using var reader = new StringReader("""
+            # Changelog
+
+            ## [Unreleased]
+
+            ### Fixed
+
+            - Pending.
+
+            ## [1.2.0] - 2026-01-02
+
+            ### Added
+
+            - First line
+              continues here.
+            - Second.
+
+            ### Fixed
+
+            - Third.
+            """);
+
+        var entries = ReleaseNotes.Parse(reader);
+
+        Assert.Equal(["Unreleased", "1.2.0"], entries.Select(e => e.Version));
+        var release = entries[1];
+        Assert.Equal("2026-01-02", release.Date);
+        Assert.Equal(["Added", "Fixed"], release.Groups.Select(g => g.Title));
+        Assert.Equal(["First line continues here.", "Second."], release.Groups[0].Items);
     }
 
     [Fact]

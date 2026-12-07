@@ -11,7 +11,6 @@ import { Icon } from './Icon';
 import type { Area, NavItem, NavLibrary } from './navigation';
 import { navGroups } from './navigation';
 import styles from './Shell.module.css';
-import { UpdateNotice } from './UpdateNotice';
 import { GetTheApp } from './GetTheApp';
 import { UserMenu } from './UserMenu';
 
@@ -54,7 +53,6 @@ function HealthChip(): ReactNode {
     <Link to="/health" className={cx(styles.healthChip, !healthy && styles.healthChipWarning)}>
       <span className={styles.healthDot} aria-hidden="true" />
       <span>{t(`health.statuses.${healthy ? 'healthy' : 'degraded'}`)}</span>
-      <span className={styles.healthVersion}>{health.data.version}</span>
     </Link>
   );
 }
@@ -252,7 +250,6 @@ export function Shell({
           />
         ) : null}
         <main id="main" className={styles.main} tabIndex={-1}>
-          {admin && !library ? <UpdateNotice /> : null}
           {children ?? <Outlet />}
         </main>
       </div>

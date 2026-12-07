@@ -16,6 +16,7 @@ import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
 import { Activity, QuickActions } from './DashboardActivity';
 import dashboard from './DashboardPage.module.css';
+import { VersionCard } from './DashboardVersion';
 
 interface StatProps {
   to: string;
@@ -193,8 +194,6 @@ function Health(): ReactNode {
                 )}
               </span>
             </dd>
-            <dt>{t('health.version')}</dt>
-            <dd>{report.version}</dd>
             <dt>{t('health.diskFree')}</dt>
             <dd>{formatBytes(report.disk.freeBytes)}</dd>
           </dl>
@@ -248,6 +247,7 @@ export function DashboardPage(): ReactNode {
         </div>
         <div className={dashboard.column}>
           <QuickActions />
+          <VersionCard />
           <Health />
         </div>
       </div>

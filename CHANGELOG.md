@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- A **Version** page in the admin interface's Server section shows the running version, whether an update is available, the `docker pull` command to upgrade, the update check settings (moved from Settings) and the release notes for the running version.
+- The dashboard has its own Version card above Health, which makes an available update stand out and links to the Version page.
+- Pages now load with a riffling book animation, the same one the OPDSy app uses, instead of grey placeholder bars.
 - An [endpoint reference](docs/api.md) for app developers: authentication, every OPDS feed and its query parameters, publication resources, and how reading progress, favourites and annotations sync.
 
 ### Security
@@ -22,6 +25,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Opening a library in the web library no longer briefly shows its number (such as **1**) as the active filter before its name loads.
 - Copy buttons (OPDS addresses, user name, app passwords and the upgrade command) now work when the admin interface is opened over plain HTTP on a local address, where browsers do not offer the clipboard API.
 
 ## [2.10.1] - 2026-11-29

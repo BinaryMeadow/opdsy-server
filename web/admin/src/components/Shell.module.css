@@ -129,13 +129,6 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 22%, transparent);
 }
 
-.healthVersion {
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: var(--font-body-weight);
-}
-
 .menuButton {
   display: inline-flex;
   align-items: center;

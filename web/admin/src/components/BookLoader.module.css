@@ -1,0 +1,158 @@
+.loader {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.compact {
+  composes: loader;
+  padding: var(--space-3);
+  font-size: 0.875rem;
+}
+
+.book {
+  inline-size: 112px;
+  block-size: auto;
+  overflow: visible;
+  color: var(--color-accent);
+}
+
+.compact .book {
+  inline-size: 64px;
+}
+
+.book line,
+.book path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.page {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  transform: rotate(var(--still));
+  animation: riffle 2s linear infinite;
+  animation-delay: var(--delay);
+}
+
+.page1 {
+  --still: -22.5deg;
+  --delay: -333ms;
+}
+
+.page2 {
+  --still: -54deg;
+  --delay: -667ms;
+}
+
+.page3 {
+  --still: -90deg;
+  --delay: -1000ms;
+}
+
+.page4 {
+  --still: -126deg;
+  --delay: -1333ms;
+}
+
+.page5 {
+  --still: -157.5deg;
+  --delay: -1667ms;
+}
+
+@keyframes riffle {
+  0% {
+    transform: rotate(-0deg);
+  }
+
+  5% {
+    transform: rotate(-5.5deg);
+  }
+
+  10% {
+    transform: rotate(-12.2deg);
+  }
+
+  15% {
+    transform: rotate(-19.8deg);
+  }
+
+  20% {
+    transform: rotate(-28.2deg);
+  }
+
+  25% {
+    transform: rotate(-37.4deg);
+  }
+
+  30% {
+    transform: rotate(-47.2deg);
+  }
+
+  35% {
+    transform: rotate(-57.5deg);
+  }
+
+  40% {
+    transform: rotate(-68.1deg);
+  }
+
+  45% {
+    transform: rotate(-79deg);
+  }
+
+  50% {
+    transform: rotate(-90deg);
+  }
+
+  55% {
+    transform: rotate(-101deg);
+  }
+
+  60% {
+    transform: rotate(-111.9deg);
+  }
+
+  65% {
+    transform: rotate(-122.5deg);
+  }
+
+  70% {
+    transform: rotate(-132.8deg);
+  }
+
+  75% {
+    transform: rotate(-142.6deg);
+  }
+
+  80% {
+    transform: rotate(-151.8deg);
+  }
+
+  85% {
+    transform: rotate(-160.2deg);
+  }
+
+  90% {
+    transform: rotate(-167.8deg);
+  }
+
+  95% {
+    transform: rotate(-174.5deg);
+  }
+
+  100% {
+    transform: rotate(-180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    animation-name: none;
+  }
+}

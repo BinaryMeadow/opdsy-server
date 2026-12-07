@@ -2,6 +2,7 @@ export const keys = {
   libraries: ['libraries'] as const,
   scans: ['scans'] as const,
   update: ['update'] as const,
+  versionNotes: ['update', 'notes'] as const,
   settings: ['settings'] as const,
   health: ['health'] as const,
   users: ['users'] as const,

@@ -139,6 +139,8 @@ public static class AdminEndpoints
         admin.MapGet("/logs", (string? level, int? limit, LogBuffer logs) =>
             TypedResults.Ok(logs.Read(level, Math.Clamp(limit ?? LogBuffer.Capacity, 1, LogBuffer.Capacity))));
         admin.MapGet("/update", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(false, ct)));
+        admin.MapGet("/update/notes", (UpdateChecker checker, ReleaseNotes notes) =>
+            TypedResults.Ok(new VersionNotes(checker.CurrentVersion, notes.For(checker.CurrentVersion))));
         admin.MapPost("/update/check", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(true, ct)));
     }
 

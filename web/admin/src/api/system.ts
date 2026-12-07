@@ -4,6 +4,22 @@ import { api } from './client';
 import { keys } from './keys';
 import type { Health, LogItem, UpdateStatus } from './types';
 
+interface ReleaseNoteGroup {
+  title: string;
+  items: string[];
+}
+
+export interface ReleaseNotesEntry {
+  version: string;
+  date: string | null;
+  groups: ReleaseNoteGroup[];
+}
+
+interface VersionNotes {
+  currentVersion: string;
+  notes: ReleaseNotesEntry | null;
+}
+
 export interface Settings {
   updateChecks: boolean;
   updateChecksConfigured: boolean;
@@ -62,6 +78,14 @@ export function useUpdateStatus(): UseQueryResult<UpdateStatus> {
     queryKey: keys.update,
     queryFn: () => api.get<UpdateStatus>('/api/admin/update'),
     staleTime: 15 * 60_000,
+  });
+}
+
+export function useVersionNotes(): UseQueryResult<VersionNotes> {
+  return useQuery({
+    queryKey: keys.versionNotes,
+    queryFn: () => api.get<VersionNotes>('/api/admin/update/notes'),
+    staleTime: Infinity,
   });
 }
 

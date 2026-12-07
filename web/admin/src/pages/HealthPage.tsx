@@ -29,10 +29,6 @@ function Overview({ health }: { health: Health }): ReactNode {
       </dd>
       <dt>{t('health.database')}</dt>
       <dd>{health.database ? t('health.ok') : t('health.unavailable')}</dd>
-      <dt>{t('health.version')}</dt>
-      <dd>
-        <code>{health.version}</code>
-      </dd>
       <dt>{t('health.started')}</dt>
       <dd>{formatDateTime(health.startedAt)}</dd>
       <dt>{t('health.uptime')}</dt>

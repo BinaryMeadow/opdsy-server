@@ -43,6 +43,8 @@ const ScansPage = lazyNamed(async () => (await import('./pages/ScansPage')).Scan
 
 const SettingsPage = lazyNamed(async () => (await import('./pages/SettingsPage')).SettingsPage);
 
+const VersionPage = lazyNamed(async () => (await import('./pages/VersionPage')).VersionPage);
+
 const SetupPage = lazyNamed(async () => (await import('./pages/SetupPage')).SetupPage);
 
 const UserPage = lazyNamed(async () => (await import('./pages/UserPage')).UserPage);
@@ -140,6 +142,7 @@ function adminRoutes(): ReturnType<typeof createBrowserRouter> {
               { path: 'uploads', element: <UploadsPage /> },
               { path: 'duplicates', element: <DuplicatesPage /> },
               { path: 'metadata', element: <MetadataSuggestionsPage /> },
+              { path: 'version', element: <VersionPage /> },
               { path: 'about', element: <AboutPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],

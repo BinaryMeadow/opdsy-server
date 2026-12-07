@@ -42,7 +42,8 @@
     "webLibrary": "Web library",
     "admin": "Administration",
     "metadata": "Metadata",
-    "about": "About"
+    "about": "About",
+    "version": "Version"
   },
   "common": {
     "retry": "Try again",
@@ -990,6 +991,26 @@
     "checkNow": "Check now",
     "failed": "The release feed could not be reached.",
     "upToDate": "Up to date. Last checked {{date}}."
+  },
+  "version": {
+    "title": "Version",
+    "description": "The version this server runs, whether a newer one is available and what changed in this release.",
+    "server": "This server",
+    "current": "Current version",
+    "latest": "Latest version",
+    "status": "Status",
+    "upToDate": "Up to date",
+    "available": "Update available",
+    "checksOff": "Update checks off",
+    "checkFailed": "Could not check",
+    "lastChecked": "Last checked",
+    "never": "Not checked yet",
+    "whatsNew": "What's new in {{version}}",
+    "released": "Released {{date}}",
+    "noNotes": "There are no release notes for this build.",
+    "changelog": "Full changelog",
+    "newAvailable": "{{version}} is available",
+    "details": "View version details"
   },
   "update": {
     "available": "Version {{version}} is available",

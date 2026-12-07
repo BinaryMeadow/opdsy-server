@@ -12,7 +12,7 @@ ARG OPDSY_BRANDING=placeholder
 ARG OPDSY_VERSION=1.0.0
 ARG TARGETARCH
 WORKDIR /src
-COPY global.json Directory.Build.props Directory.Packages.props CodeMetricsConfig.txt .editorconfig ./
+COPY global.json Directory.Build.props Directory.Packages.props CodeMetricsConfig.txt .editorconfig CHANGELOG.md ./
 COPY branding/ branding/
 COPY src/ src/
 COPY --from=admin-ui /web/admin/dist/ web/admin/dist/

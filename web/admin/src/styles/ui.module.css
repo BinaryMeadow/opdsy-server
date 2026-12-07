@@ -522,19 +522,6 @@ textarea.input {
   }
 }
 
-.skeleton {
-  block-size: 1.2em;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(
-    90deg,
-    var(--color-surface-alt) 0%,
-    var(--color-hover) 50%,
-    var(--color-surface-alt) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s ease-in-out infinite;
-}
-
 .withAvatar {
   display: inline-flex;
   align-items: center;
@@ -631,16 +618,6 @@ html[dir='rtl'] .emptyMessage {
 
 :global([dir='rtl']) .flip {
   transform: scaleX(-1);
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
-
-  to {
-    background-position: -100% 0;
-  }
 }
 
 @media (width >= 768px) {

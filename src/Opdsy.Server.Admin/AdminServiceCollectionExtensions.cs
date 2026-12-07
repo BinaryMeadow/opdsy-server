@@ -31,6 +31,7 @@ public static class AdminServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<ServerClock>());
         services.TryAddSingleton<AdminSettingsStore>();
         services.TryAddSingleton<UpdateChecker>();
+        services.TryAddSingleton<ReleaseNotes>();
         services.TryAddSingleton<DictionaryCatalogue>();
         services.TryAddSingleton<DictionaryService>();
         services.AddHttpClient(DictionaryService.HttpClientName, client =>
