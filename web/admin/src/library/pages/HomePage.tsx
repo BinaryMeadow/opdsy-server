@@ -57,8 +57,13 @@ function homeCovers(data: WebHome | undefined): (string | null)[] {
   ];
 }
 
-function recommendedAt(shelves: readonly WebShelf[]): number {
-  return shelves[0]?.key === 'continue' ? 1 : 0;
+/** Index of the shelf that Recommended follows, or -1 to show it first. */
+export function recommendedAfter(shelves: readonly WebShelf[]): number {
+  const favourites = shelves.findIndex((shelf) => shelf.key === 'favourites');
+  if (favourites >= 0) {
+    return favourites;
+  }
+  return shelves.findIndex((shelf) => shelf.key === 'continue');
 }
 
 export function HomePage(): ReactNode {
@@ -77,9 +82,9 @@ export function HomePage(): ReactNode {
               message={t('library.home.emptyMessage')}
             />
           ) : (
-            data.shelves.map((shelf, index) => (
+            data.shelves.map((shelf, index, shelves) => (
               <Fragment key={`${shelf.key}-${String(shelf.libraryId)}`}>
-                {index === recommendedAt(data.shelves) ? <RecommendedShelf /> : null}
+                {index === 0 && recommendedAfter(shelves) === -1 ? <RecommendedShelf /> : null}
                 <Shelf
                   title={title(shelf)}
                   to={shelfLink(shelf)}
@@ -100,6 +105,7 @@ export function HomePage(): ReactNode {
                       : []
                   }
                 />
+                {index === recommendedAfter(shelves) ? <RecommendedShelf /> : null}
               </Fragment>
             ))
           )

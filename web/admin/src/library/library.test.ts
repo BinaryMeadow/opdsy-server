@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { folderFavouritePath } from './api';
-import { folderLink } from './pages/HomePage';
+import { folderLink, recommendedAfter } from './pages/HomePage';
 import {
   audioPoint,
   audioPosition,
@@ -267,5 +267,19 @@ describe('folder favourites', () => {
     expect(folderLink({ libraryId: 2, path: '', name: 'Comics', count: 9, cover: null })).toBe(
       '/browse?library=2',
     );
+  });
+});
+
+describe('home shelf order', () => {
+  const shelf = (key: string) => ({ key, title: key, libraryId: null, total: 0, items: [] });
+
+  it('shows Recommended after Favourites', () => {
+    expect(recommendedAfter([shelf('continue'), shelf('favourites'), shelf('recent')])).toBe(1);
+    expect(recommendedAfter([shelf('favourites'), shelf('recent')])).toBe(0);
+  });
+
+  it('falls back to after Continue reading, then first', () => {
+    expect(recommendedAfter([shelf('continue'), shelf('recent')])).toBe(0);
+    expect(recommendedAfter([shelf('recent'), shelf('library')])).toBe(-1);
   });
 });
