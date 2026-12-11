@@ -301,6 +301,7 @@ export interface BackupStatus {
   interval: string;
   nextBackupAt: string | null;
   backups: BackupSummary[];
+  maxAgeDays: number | null;
 }
 
 export interface ImportSummary {

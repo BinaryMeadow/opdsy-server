@@ -37,6 +37,18 @@ export function useDeleteBackup(): UseMutationResult<unknown, Error, string> {
   });
 }
 
+export function useBackupRetention(): UseMutationResult<BackupStatus, Error, number | null> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (maxAgeDays: number | null) =>
+      api.put<BackupStatus>('/api/admin/backups/retention', { maxAgeDays }),
+    onSuccess: (status) => {
+      client.setQueryData(keys.backups, status);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: keys.backups }),
+  });
+}
+
 export function useImport(): UseMutationResult<ImportSummary, Error, File> {
   const client = useQueryClient();
   return useMutation({

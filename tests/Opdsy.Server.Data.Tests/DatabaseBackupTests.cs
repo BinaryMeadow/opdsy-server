@@ -92,6 +92,26 @@ public sealed class DatabaseBackupTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>(() => DatabaseBackup.Prune(BackupDirectory, 0));
     }
 
+    [Fact]
+    public async Task Pruning_by_age_removes_old_backups_but_always_keeps_the_newest()
+    {
+        await InitialiseAsync(ConfigDirectory);
+        for (var day = 0; day < 3; day++)
+        {
+            await DatabaseBackup.CreateAsync(DatabasePath, BackupDirectory, Now.AddDays(day), Token);
+        }
+
+        await File.WriteAllTextAsync(Path.Join(BackupDirectory, "opdsy-20000101.db"), "keep", Token);
+
+        var removed = DatabaseBackup.Prune(BackupDirectory, 10, Now.AddDays(1));
+        var everything = DatabaseBackup.Prune(BackupDirectory, 10, Now.AddDays(30));
+
+        Assert.Equal(["opdsy-20260304T050607Z.db"], removed);
+        Assert.Equal(["opdsy-20260305T050607Z.db"], everything);
+        Assert.Equal(["opdsy-20260306T050607Z.db"], DatabaseBackup.List(BackupDirectory).Select(b => b.Name));
+        Assert.True(File.Exists(Path.Join(BackupDirectory, "opdsy-20000101.db")));
+    }
+
     [Theory]
     [InlineData("opdsy-20260304T050607Z.db", true)]
     [InlineData("opdsy-20260304T050607Z-12.db", true)]

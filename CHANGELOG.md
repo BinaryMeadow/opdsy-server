@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **Backups and data** has a **Delete old backups** setting that removes backups older than a chosen period (one week to one year, off by default). It runs after each backup and once an hour, works alongside `Opdsy:Backup:Retention`, and never deletes the newest backup.
+
 ## [2.11.0] - 2026-12-07
 
 ### Added

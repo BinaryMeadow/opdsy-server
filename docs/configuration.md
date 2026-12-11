@@ -153,15 +153,15 @@ The request body limit for the upload endpoint is the file limit times the file 
 
 The [operations guide](operations.md) explains backups, restore, export and import, health checks and metrics.
 
-| Key                      | Environment variable       | Default                           | Notes                                                                                                                           |
-| ------------------------ | -------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Opdsy:Backup:Enabled`   | `Opdsy__Backup__Enabled`   | `true`                            | Back up the database on a schedule. Manual backups work either way.                                                             |
-| `Opdsy:Backup:Retention` | `Opdsy__Backup__Retention` | `7`                               | Number of backups to keep, from 1 to 365.                                                                                       |
-| `Opdsy:Backup:Interval`  | `Opdsy__Backup__Interval`  | `1.00:00:00`                      | Time between scheduled backups, from one hour to 30 days.                                                                       |
-| `Opdsy:Backup:Directory` | `Opdsy__Backup__Directory` | `backups` in the config directory | Folder for backups. The `restore` command reads the same setting.                                                               |
-| `Opdsy:Metrics:Enabled`  | `Opdsy__Metrics__Enabled`  | `false`                           | Serve Prometheus metrics.                                                                                                       |
-| `Opdsy:Metrics:Path`     | `Opdsy__Metrics__Path`     | `/metrics`                        | Path of the metrics endpoint; not under `/api`, `/opds`, `/admin`, `/health` or `/branding`.                                    |
-| `Opdsy:Metrics:Token`    | `Opdsy__Metrics__Token`    | none                              | Bearer token scrapers must send, at least 16 characters without spaces. Required when metrics are enabled; keep it in a secret. |
+| Key                      | Environment variable       | Default                           | Notes                                                                                                                                                                                |
+| ------------------------ | -------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Opdsy:Backup:Enabled`   | `Opdsy__Backup__Enabled`   | `true`                            | Back up the database on a schedule. Manual backups work either way.                                                                                                                  |
+| `Opdsy:Backup:Retention` | `Opdsy__Backup__Retention` | `7`                               | Number of backups to keep, from 1 to 365. Backups can also be deleted by age from the admin interface; see the [operations guide](operations.md#deleting-old-backups-automatically). |
+| `Opdsy:Backup:Interval`  | `Opdsy__Backup__Interval`  | `1.00:00:00`                      | Time between scheduled backups, from one hour to 30 days.                                                                                                                            |
+| `Opdsy:Backup:Directory` | `Opdsy__Backup__Directory` | `backups` in the config directory | Folder for backups. The `restore` command reads the same setting.                                                                                                                    |
+| `Opdsy:Metrics:Enabled`  | `Opdsy__Metrics__Enabled`  | `false`                           | Serve Prometheus metrics.                                                                                                                                                            |
+| `Opdsy:Metrics:Path`     | `Opdsy__Metrics__Path`     | `/metrics`                        | Path of the metrics endpoint; not under `/api`, `/opds`, `/admin`, `/health` or `/branding`.                                                                                         |
+| `Opdsy:Metrics:Token`    | `Opdsy__Metrics__Token`    | none                              | Bearer token scrapers must send, at least 16 characters without spaces. Required when metrics are enabled; keep it in a secret.                                                      |
 
 ## Housekeeping
 

@@ -1054,7 +1054,27 @@
       "retentionValue_one": "The newest {{count}} backup",
       "retentionValue_other": "The newest {{count}} backups",
       "next": "Next backup",
-      "notScheduled": "Not scheduled"
+      "notScheduled": "Not scheduled",
+      "maxAge": {
+        "label": "Delete old backups",
+        "hint_one": "Backups older than this are deleted automatically, after each backup and once an hour. The newest backup is always kept. This works alongside the server's limit of {{count}} backup.",
+        "hint_other": "Backups older than this are deleted automatically, after each backup and once an hour. The newest backup is always kept. This works alongside the server's limit of {{count}} backups.",
+        "off": "Never, keep backups of any age",
+        "week": "After 1 week",
+        "twoWeeks": "After 2 weeks",
+        "month": "After 1 month (30 days)",
+        "threeMonths": "After 3 months (90 days)",
+        "sixMonths": "After 6 months (180 days)",
+        "year": "After 1 year (365 days)",
+        "days_one": "After {{count}} day",
+        "days_other": "After {{count}} days",
+        "saved": "Backup retention saved",
+        "confirmTitle_one": "Delete {{count}} old backup?",
+        "confirmTitle_other": "Delete {{count}} old backups?",
+        "confirmMessage_one": "{{count}} backup is older than this limit and will be deleted straight away. This cannot be undone.",
+        "confirmMessage_other": "{{count}} backups are older than this limit and will be deleted straight away. This cannot be undone.",
+        "confirm": "Delete old backups"
+      }
     },
     "export": {
       "title": "Export settings and reading data",

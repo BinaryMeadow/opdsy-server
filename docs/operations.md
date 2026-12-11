@@ -6,14 +6,20 @@ This guide covers backups, moving data between servers, health checks, metrics, 
 
 The server backs up its SQLite database once a day while it runs. A backup is a single, consistent `.db` file written with SQLite's `VACUUM INTO`, so it can be taken while books are being scanned and readers are syncing progress. Backups are named `opdsy-<UTC time>.db`, for example `opdsy-20260301T020000Z.db`, and kept in `/config/backups`.
 
-| Setting                  | Default           | Notes                                                                              |
-| ------------------------ | ----------------- | ---------------------------------------------------------------------------------- |
-| `Opdsy:Backup:Enabled`   | `true`            | Turn scheduled backups off. Manual backups still work.                             |
-| `Opdsy:Backup:Retention` | `7`               | How many backups to keep, from 1 to 365. Older ones are deleted after each backup. |
-| `Opdsy:Backup:Interval`  | `1.00:00:00`      | Time between backups, from one hour to 30 days.                                    |
-| `Opdsy:Backup:Directory` | `/config/backups` | Where backups are written. Use a different disk if you can.                        |
+| Setting                  | Default           | Notes                                                                                                                                                                  |
+| ------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Opdsy:Backup:Enabled`   | `true`            | Turn scheduled backups off. Manual backups still work.                                                                                                                 |
+| `Opdsy:Backup:Retention` | `7`               | How many backups to keep, from 1 to 365. Older ones are deleted after each backup. See also [deleting old backups automatically](#deleting-old-backups-automatically). |
+| `Opdsy:Backup:Interval`  | `1.00:00:00`      | Time between backups, from one hour to 30 days.                                                                                                                        |
+| `Opdsy:Backup:Directory` | `/config/backups` | Where backups are written. Use a different disk if you can.                                                                                                            |
 
 The first scheduled backup runs one interval after the newest existing backup, or after start-up when there is none. Administrators can also take a backup at any time from **Backups and data** in the admin interface or with `POST /api/admin/backups`, and download or delete any backup from the same screen (`DELETE /api/admin/backups/{name}`).
+
+### Deleting old backups automatically
+
+`Opdsy:Backup:Retention` caps how many backups are kept. To also remove backups by age, choose a period under **Delete old backups** on **Backups and data**: one week, two weeks, one month, three months, six months or one year. It is off by default. The setting is stored in the database, so it survives restarts and is included in backups.
+
+When a period is set, backups taken longer ago than that are deleted after each backup and once an hour, even when scheduled backups are turned off. Both limits apply: a backup is deleted when it is older than the period or falls outside the newest `Opdsy:Backup:Retention`. The newest backup is never deleted by age, so a server whose scheduled backups have stopped still keeps its last good copy. Only files named like a backup (`opdsy-<UTC time>.db`) in the backups folder are touched; anything else in the folder is left alone. If the new period would remove existing backups, the admin interface says how many and asks you to confirm, and they are deleted as soon as you save. The API equivalent is `PUT /api/admin/backups/retention` with `{ "maxAgeDays": 30 }`, from 1 to 3,650 days, or `{ "maxAgeDays": null }` to turn it off.
 
 A backup holds the database only. Books are never changed by the server except by library organisation, and covers and pages in `/config/cache` are regenerated when needed. Keep a copy of `libraries.json` and `organisation/` from `/config` if you use them.
 

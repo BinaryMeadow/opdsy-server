@@ -79,11 +79,17 @@ public static partial class DatabaseBackup
     private static int Sequence(string name) =>
         NamePattern().Match(name).Groups["sequence"] is { Success: true } group ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
 
-    public static IReadOnlyList<string> Prune(string backupDirectory, int retain)
+    public static IReadOnlyList<string> Prune(string backupDirectory, int retain) => Prune(backupDirectory, retain, olderThan: null);
+
+    // Removes backups beyond the newest `retain`, and any taken before `olderThan`. The newest backup is always kept.
+    public static IReadOnlyList<string> Prune(string backupDirectory, int retain, DateTimeOffset? olderThan)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(retain, 1);
         var removed = new List<string>();
-        foreach (var backup in List(backupDirectory).Skip(retain))
+        var expired = List(backupDirectory).Select((backup, index) => (backup, index))
+            .Where(item => item.index >= retain || (item.index > 0 && item.backup.CreatedAt < olderThan))
+            .Select(item => item.backup);
+        foreach (var backup in expired)
         {
             File.Delete(backup.FullPath);
             removed.Add(backup.Name);
