@@ -130,7 +130,7 @@ public sealed class TransferTests
         }
 
         await WaitUntilAsync(async () => await TitleExistsAsync(targetAdmin, "Later edited"));
-        await WaitUntilAsync(async () => !File.Exists(Path.Combine(target.ConfigDirectory, "transfer", "pending.json")) || (await File.ReadAllTextAsync(Path.Combine(target.ConfigDirectory, "transfer", "pending.json"), Token)).Contains("\"metadata\": []", StringComparison.Ordinal));
+        await WaitUntilAsync(async () => !File.Exists(Path.Join(target.ConfigDirectory, "transfer", "pending.json")) || (await File.ReadAllTextAsync(Path.Join(target.ConfigDirectory, "transfer", "pending.json"), Token)).Contains("\"metadata\": []", StringComparison.Ordinal));
 
         await WaitUntilAsync(async () => (await FavouriteTitlesAsync(targetReader)).Count == 2);
 

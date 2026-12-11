@@ -20,12 +20,12 @@ public sealed class AudiobookEndpointTests
     {
         using var books = new TestDirectory("opdsy-host-audio-");
         var root = books.Combine("audio");
-        new AudioBuilder { Title = "Opening", Album = "Long Listen", Artist = "Lou Author", TrackNumber = 1, LowBitrate = true, Frames = 5_000 }.WriteTo(Path.Combine(root, "Long Listen", "01.mp3"));
-        new AudioBuilder { Title = "Closing", Album = "Long Listen", Artist = "Lou Author", TrackNumber = 2, LowBitrate = true, Frames = 5_000 }.WriteTo(Path.Combine(root, "Long Listen", "02.mp3"));
+        new AudioBuilder { Title = "Opening", Album = "Long Listen", Artist = "Lou Author", TrackNumber = 1, LowBitrate = true, Frames = 5_000 }.WriteTo(Path.Join(root, "Long Listen", "01.mp3"));
+        new AudioBuilder { Title = "Closing", Album = "Long Listen", Artist = "Lou Author", TrackNumber = 2, LowBitrate = true, Frames = 5_000 }.WriteTo(Path.Join(root, "Long Listen", "02.mp3"));
         var m4b = new M4bBuilder { Title = "Chaptered", Album = "Chaptered", Artist = "Mo Author", DurationSeconds = 900 };
         m4b.Chapters.Add(("Prologue", 0));
         m4b.Chapters.Add(("Middle", 450.5));
-        m4b.WriteTo(Path.Combine(root, "chaptered.m4b"));
+        m4b.WriteTo(Path.Join(root, "chaptered.m4b"));
         await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
         {
             ["Opdsy:Setup:AdminUser"] = Admin,
@@ -62,7 +62,7 @@ public sealed class AudiobookEndpointTests
         using var excerpt = await admin.GetAsync(new Uri(trimmed.GetProperty("href").GetString()!), Token);
         var excerptBytes = await excerpt.Content.ReadAsByteArrayAsync(Token);
         Assert.Equal(HttpStatusCode.OK, excerpt.StatusCode);
-        Assert.InRange(excerptBytes.Length, 1, new FileInfo(Path.Combine(root, "Long Listen", "02.mp3")).Length - 1);
+        Assert.InRange(excerptBytes.Length, 1, new FileInfo(Path.Join(root, "Long Listen", "02.mp3")).Length - 1);
 
         await AssertPackageAsync(admin, listen[Package]);
 

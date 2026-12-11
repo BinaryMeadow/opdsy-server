@@ -24,7 +24,7 @@ public sealed partial class BackupService(
 
     public static string ResolveDirectory(string? configured, string configDirectory) =>
         string.IsNullOrWhiteSpace(configured)
-            ? Path.Combine(configDirectory, BackupOptions.DefaultDirectoryName)
+            ? Path.Join(configDirectory, BackupOptions.DefaultDirectoryName)
             : Path.GetFullPath(configured, configDirectory);
 
     public void Dispose() => gate.Dispose();

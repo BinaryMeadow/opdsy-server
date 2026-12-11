@@ -24,7 +24,7 @@ public sealed class PageEndpointTests
         Directory.CreateDirectory(root);
         var comic = ComicBuilder.WithPages(ComicFormat.Zip, "01.png", "02.png", "03.png");
         comic.Entries[2] = ("03.png", TestImages.Png(400, 300));
-        comic.WriteTo(Path.Combine(root, "comic.cbz"));
+        comic.WriteTo(Path.Join(root, "comic.cbz"));
         await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
         {
             ["Opdsy:Setup:AdminUser"] = Admin,
@@ -70,8 +70,8 @@ public sealed class PageEndpointTests
         var webp = new ComicBuilder();
         webp.Entries.Add(("01.webp", TestImages.Webp(120, 180)));
         webp.Entries.Add(("02.webp", TestImages.Webp(1200, 1800)));
-        webp.WriteTo(Path.Combine(root, "webp.cbz"));
-        ComicBuilder.WithPages(ComicFormat.Zip, "01.png", "02.avif").WriteTo(Path.Combine(root, "avif.cbz"));
+        webp.WriteTo(Path.Join(root, "webp.cbz"));
+        ComicBuilder.WithPages(ComicFormat.Zip, "01.png", "02.avif").WriteTo(Path.Join(root, "avif.cbz"));
         await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
         {
             ["Opdsy:Setup:AdminUser"] = Admin,

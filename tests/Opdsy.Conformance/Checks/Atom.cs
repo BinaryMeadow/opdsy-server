@@ -166,6 +166,6 @@ internal static class Atom
 
         Directory.CreateDirectory(context.AtomDump);
         var number = Interlocked.Increment(ref dumped);
-        await File.WriteAllBytesAsync(Path.Combine(context.AtomDump, number.ToString("D5", CultureInfo.InvariantCulture) + ".xml"), fetched.Body, cancellationToken);
+        await File.WriteAllBytesAsync(Path.Join(context.AtomDump, number.ToString("D5", CultureInfo.InvariantCulture) + ".xml"), fetched.Body, cancellationToken);
     }
 }

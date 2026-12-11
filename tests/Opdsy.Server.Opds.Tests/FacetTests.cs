@@ -379,9 +379,9 @@ public sealed class FacetTests
     private static int Advertised(IReadOnlyList<FacetLink> links, string title) => links.Single(l => l.Title == title).Count;
 
     private static Dictionary<string, IReadOnlyList<FacetLink>> Groups(JsonDocument feed) =>
-        feed.RootElement.GetProperty("facets").EnumerateArray().ToDictionary(
+        feed.RootElement.GetProperty("facets").EnumerateArray().ToDictionary<JsonElement, string, IReadOnlyList<FacetLink>>(
             f => f.GetProperty("metadata").GetProperty("title").GetString()!,
-            f => (IReadOnlyList<FacetLink>)[.. f.GetProperty("links").EnumerateArray().Select(l => new FacetLink(
+            f => [.. f.GetProperty("links").EnumerateArray().Select(l => new FacetLink(
                 l.GetProperty("href").GetString()!,
                 l.GetProperty("title").GetString()!,
                 l.GetProperty("properties").GetProperty("numberOfItems").GetInt32(),

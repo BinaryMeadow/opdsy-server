@@ -24,8 +24,8 @@ internal static class Snapshot
 
     private static async Task MatchAsync(string normalised, string name, string extension, string sourceFile)
     {
-        var directory = Path.Combine(Path.GetDirectoryName(sourceFile)!, "Snapshots");
-        var stem = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(sourceFile)}.{name}");
+        var directory = Path.Join(Path.GetDirectoryName(sourceFile)!, "Snapshots");
+        var stem = Path.Join(directory, $"{Path.GetFileNameWithoutExtension(sourceFile)}.{name}");
         var verified = stem + ".verified." + extension;
         var received = stem + ".received." + extension;
         if (File.Exists(verified) && string.Equals(Lf(await File.ReadAllTextAsync(verified)), normalised, StringComparison.Ordinal))

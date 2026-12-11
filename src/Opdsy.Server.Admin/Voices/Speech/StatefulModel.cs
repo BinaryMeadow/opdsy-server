@@ -98,12 +98,9 @@ internal sealed class StatefulModel : IDisposable
 
     private void Replace(OrtValue[] next)
     {
-        foreach (var value in _current)
+        foreach (var value in _current.Where(v => !_retained.Contains(v) && Array.IndexOf(next, v) < 0))
         {
-            if (!_retained.Contains(value) && Array.IndexOf(next, value) < 0)
-            {
-                value.Dispose();
-            }
+            value.Dispose();
         }
 
         _current = next;

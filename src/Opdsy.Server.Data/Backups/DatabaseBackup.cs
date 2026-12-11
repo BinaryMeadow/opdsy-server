@@ -17,6 +17,7 @@ public static partial class DatabaseBackup
     private const string IntegrityCheck = "PRAGMA integrity_check;";
     private const string MigrationHistoryCheck = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory';";
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
+    private static readonly string[] DatabaseFiles = ["", "-wal", "-shm"];
 
     public static bool IsValidName(string? name) => name is not null && NamePattern().IsMatch(name);
 
@@ -139,12 +140,9 @@ public static partial class DatabaseBackup
         if (File.Exists(databasePath))
         {
             previous = $"{databasePath}.before-restore-{now.UtcDateTime.ToString(StampFormat, CultureInfo.InvariantCulture)}";
-            foreach (var suffix in new[] { "", "-wal", "-shm" })
+            foreach (var suffix in DatabaseFiles.Where(suffix => File.Exists(databasePath + suffix)))
             {
-                if (File.Exists(databasePath + suffix))
-                {
-                    File.Move(databasePath + suffix, previous + suffix, overwrite: true);
-                }
+                File.Move(databasePath + suffix, previous + suffix, overwrite: true);
             }
         }
 
@@ -155,10 +153,10 @@ public static partial class DatabaseBackup
     private static string UniqueTarget(string directory, DateTimeOffset now)
     {
         var stamp = now.UtcDateTime.ToString(StampFormat, CultureInfo.InvariantCulture);
-        var target = Path.Combine(directory, FilePrefix + stamp + FileExtension);
+        var target = Path.Join(directory, FilePrefix + stamp + FileExtension);
         for (var attempt = 1; File.Exists(target); attempt++)
         {
-            target = Path.Combine(directory, $"{FilePrefix}{stamp}-{attempt.ToString(CultureInfo.InvariantCulture)}{FileExtension}");
+            target = Path.Join(directory, $"{FilePrefix}{stamp}-{attempt.ToString(CultureInfo.InvariantCulture)}{FileExtension}");
         }
 
         return target;
@@ -179,6 +177,7 @@ public static partial class DatabaseBackup
     private static async Task<string?> ScalarAsync(SqliteConnection connection, bool integrity, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
+        // Separate constant assignments let CA2100 see that no user input reaches the SQL.
         if (integrity)
         {
             command.CommandText = IntegrityCheck;

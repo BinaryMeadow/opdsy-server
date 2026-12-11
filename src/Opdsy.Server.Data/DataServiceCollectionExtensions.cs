@@ -26,7 +26,7 @@ public static class DataServiceCollectionExtensions
         return services;
     }
 
-    public static string DatabasePath(string configDirectory) => Path.Combine(configDirectory, DatabaseFileName);
+    public static string DatabasePath(string configDirectory) => Path.Join(configDirectory, DatabaseFileName);
 
     public static string BuildConnectionString(string configDirectory) =>
         new SqliteConnectionStringBuilder { DataSource = DatabasePath(configDirectory) }.ToString();

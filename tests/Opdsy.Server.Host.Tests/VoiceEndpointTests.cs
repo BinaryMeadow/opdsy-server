@@ -66,7 +66,7 @@ public sealed class VoiceEndpointTests
         Assert.Equal(HttpStatusCode.NoContent, removeVoice.StatusCode);
         Assert.Equal(JsonValueKind.Null, afterRemoval.RootElement.GetProperty("defaultVoice").ValueKind);
         Assert.Equal(HttpStatusCode.NoContent, removePack.StatusCode);
-        Assert.False(Directory.Exists(System.IO.Path.Combine(factory.ConfigDirectory, "voices", "en")));
+        Assert.False(Directory.Exists(System.IO.Path.Join(factory.ConfigDirectory, "voices", "en")));
         Assert.Contains("voice.pack-installed", audit, StringComparison.Ordinal);
         Assert.Contains("voice.default-changed", audit, StringComparison.Ordinal);
         Assert.Contains("voice.pack-removed", audit, StringComparison.Ordinal);
@@ -87,7 +87,7 @@ public sealed class VoiceEndpointTests
 
         Assert.Equal(HttpStatusCode.Accepted, start.StatusCode);
         Assert.Equal("The voice pack archive is not valid.", failed.RootElement.GetProperty("progress").GetProperty("error").GetString());
-        Assert.False(Directory.Exists(System.IO.Path.Combine(factory.ConfigDirectory, "voices", "en")));
+        Assert.False(Directory.Exists(System.IO.Path.Join(factory.ConfigDirectory, "voices", "en")));
 
         using var evil = new FakeHttpHandler();
         Redirect(evil, VoiceCatalogue.PackOrigin + PackFile, "https://example.com/pack");
@@ -114,6 +114,45 @@ public sealed class VoiceEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, install.StatusCode);
         Assert.Empty(fake.Requests);
+    }
+
+    [Theory]
+    [InlineData("../escape.txt")]
+    [InlineData("models/../../escape.onnx")]
+    [InlineData("models/../../staging-sibling/escape.onnx")]
+    public void Entry_targets_outside_the_staging_directory_are_rejected(string name)
+    {
+        using var directory = new TestDirectory();
+        var staging = directory.CreateDirectory("voices", "staging");
+
+        Assert.Null(VoicePackArchive.EntryTarget(staging, name));
+    }
+
+    [Fact]
+    public void Entry_targets_inside_the_staging_directory_are_resolved()
+    {
+        using var directory = new TestDirectory();
+        var staging = directory.CreateDirectory("voices", "staging");
+
+        var target = VoicePackArchive.EntryTarget(staging, "models/../tokenizer.model");
+
+        Assert.Equal(System.IO.Path.Join(System.IO.Path.GetFullPath(staging), "tokenizer.model"), target);
+    }
+
+    [Fact]
+    public async Task Pack_entries_outside_the_allow_list_are_not_extracted()
+    {
+        using var directory = new TestDirectory();
+        var staging = directory.CreateDirectory("voices", "staging");
+        var archive = directory.Combine("pack.zip");
+        await File.WriteAllBytesAsync(archive, Pack(withTokenizer: true, "../escape.txt", "models/../../escape.onnx", "/escape-absolute.txt", "..\\escape-backslash.txt"), Token);
+
+        var extracted = await VoicePackArchive.ExtractAsync(archive, staging, Token);
+
+        Assert.True(extracted);
+        Assert.True(VoicePackArchive.IsInstalled(staging));
+        Assert.Empty(Directory.EnumerateFiles(directory.Path, "escape*", SearchOption.AllDirectories));
+        Assert.False(File.Exists(System.IO.Path.Join(System.IO.Path.GetPathRoot(directory.Path), "escape-absolute.txt")));
     }
 
     private static void Redirect(FakeHttpHandler fake, string from, string to) =>
@@ -143,14 +182,18 @@ public sealed class VoiceEndpointTests
         throw new TimeoutException("The voice pack install did not finish.");
     }
 
-    private static byte[] Pack(bool withTokenizer)
+    private static byte[] Pack(bool withTokenizer, params string[] hostile)
     {
         using var buffer = new MemoryStream();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
             Write(zip, "manifest.json", JsonSerializer.SerializeToUtf8Bytes(new { format = 1, precision = "fp32", temperature = 0.3, lsdSteps = 1, threads = 2 }));
             Write(zip, "MODEL_LICENSE.txt", "CC BY 4.0"u8.ToArray());
-            Write(zip, "../escape.txt", "nope"u8.ToArray());
+            foreach (var name in hostile.Length == 0 ? ["../escape.txt"] : hostile)
+            {
+                Write(zip, name, "nope"u8.ToArray());
+            }
+
             foreach (var model in new[] { "flow_lm_main", "flow_lm_flow", "mimi_encoder", "mimi_decoder", "text_conditioner" })
             {
                 Write(zip, $"models/{model}.onnx", [1, 2, 3]);

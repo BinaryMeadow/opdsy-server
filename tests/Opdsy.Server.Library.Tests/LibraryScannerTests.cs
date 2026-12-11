@@ -189,7 +189,7 @@ public sealed class LibraryScannerTests
         Assert.Contains(publications, p => p.Title == "Broken Book" && p.Contributors.Count == 0);
         Assert.Contains(publications, p => p.Title == "Traversal" && p.Contributors.Single().Contributor!.Name == "Writer Name");
         Assert.Contains(publications, p => p.Title == "Untitled" && p.Contributors.Count == 0);
-        Assert.False(File.Exists(Path.Combine(harness.Scratch, "evil.txt")));
+        Assert.False(File.Exists(Path.Join(harness.Scratch, "evil.txt")));
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class LibraryScannerTests
     public async Task Symlinked_files_are_not_followed_during_the_walk()
     {
         await using var harness = await LibraryHarness.CreateAsync();
-        var outside = new EpubBuilder().WriteTo(Path.Combine(harness.Scratch, "outside.epub"));
+        var outside = new EpubBuilder().WriteTo(Path.Join(harness.Scratch, "outside.epub"));
         File.CreateSymbolicLink(harness.Book("link.epub"), outside);
         Directory.CreateSymbolicLink(harness.Book("linked-dir"), harness.Scratch);
         harness.AddBook("real.epub");

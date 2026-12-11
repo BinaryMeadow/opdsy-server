@@ -156,7 +156,7 @@ public sealed class AdminApiTests
         var document = await openApi.Content.ReadAsStringAsync(Token);
         Assert.Contains("/api/admin/libraries", document, StringComparison.Ordinal);
         Assert.DoesNotContain("/opds/", document, StringComparison.Ordinal);
-        Assert.True(scalar.StatusCode == HttpStatusCode.OK, scalar.StatusCode.ToString() + " " + scalar.Headers.Location);
+        Assert.True(scalar.StatusCode == HttpStatusCode.OK, scalar.StatusCode + " " + scalar.Headers.Location);
         var page = await scalar.Content.ReadAsStringAsync(Token);
         Assert.Contains("nonce=", page, StringComparison.Ordinal);
         var scalarCsp = string.Join(';', scalar.Headers.GetValues("Content-Security-Policy"));
@@ -189,7 +189,7 @@ public sealed class AdminApiTests
         Assert.True(created.StatusCode == HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Token));
         using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
         var id = createdBody.RootElement.GetProperty("id").GetInt32();
-        Assert.True(File.Exists(Path.Combine(factory.ConfigDirectory, "libraries.json")));
+        Assert.True(File.Exists(Path.Join(factory.ConfigDirectory, "libraries.json")));
 
         using var updated = await admin.PutAsJsonAsync(new Uri($"/api/admin/libraries/{Id(id)}", UriKind.Relative), new { name = "Graphic novels", path = "comics", skipSubfolderMatching = true, excludeFromAuthors = true }, Token);
         using var scan = await admin.PostAsync(new Uri($"/api/admin/libraries/{Id(id)}/scan", UriKind.Relative), null, Token);
@@ -202,8 +202,8 @@ public sealed class AdminApiTests
             Assert.True(listed.RootElement.EnumerateArray().Single(l => l.GetProperty("id").GetInt32() == id).GetProperty("excludeFromAuthors").GetBoolean());
         }
 
-        Assert.Contains("\"skipSubfolderMatching\": true", await File.ReadAllTextAsync(Path.Combine(factory.ConfigDirectory, "libraries.json"), Token), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("\"excludeFromAuthors\": true", await File.ReadAllTextAsync(Path.Combine(factory.ConfigDirectory, "libraries.json"), Token), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"skipSubfolderMatching\": true", await File.ReadAllTextAsync(Path.Join(factory.ConfigDirectory, "libraries.json"), Token), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"excludeFromAuthors\": true", await File.ReadAllTextAsync(Path.Join(factory.ConfigDirectory, "libraries.json"), Token), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.Accepted, scan.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, scanMissing.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, scanAll.StatusCode);
@@ -644,7 +644,7 @@ public sealed class AdminApiTests
         var stale = now.AddDays(-2).UtcDateTime;
         string Write(string directory, string name, DateTime? written)
         {
-            var path = Path.Combine(factory.ConfigDirectory, directory, name);
+            var path = Path.Join(factory.ConfigDirectory, directory, name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllBytes(path, [1]);
             if (written is { } at)

@@ -320,12 +320,9 @@ public sealed partial class MobiContentReader(FormatLimits limits)
             element.RemoveAttribute("src");
         }
 
-        foreach (var name in ImageSizeAttributes)
+        foreach (var name in ImageSizeAttributes.Where(name => element.GetAttribute(name)?.TrimEnd().EndsWith('%') == true))
         {
-            if (element.GetAttribute(name)?.TrimEnd().EndsWith('%') == true)
-            {
-                element.RemoveAttribute(name);
-            }
+            element.RemoveAttribute(name);
         }
     }
 

@@ -27,10 +27,8 @@ internal static class CoverageGate
     {
         var lines = new Dictionary<(string, string, int), bool>();
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-        foreach (var report in reports)
+        foreach (var document in reports.Select(report => Load(report, settings)))
         {
-            using var reader = XmlReader.Create(report, settings);
-            var document = XDocument.Load(reader);
             var sources = document.Descendants("source").Select(s => s.Value.Trim()).ToList();
             foreach (var package in document.Descendants("package"))
             {
@@ -74,19 +72,17 @@ internal static class CoverageGate
         }
     }
 
-    private static string Resolve(string file, List<string> sources)
+    private static XDocument Load(string report, XmlReaderSettings settings)
     {
-        foreach (var source in sources)
-        {
-            var candidate = Path.GetFullPath(Path.Combine(source, file));
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return file;
+        using var reader = XmlReader.Create(report, settings);
+        return XDocument.Load(reader);
     }
+
+    // Cobertura may report absolute file names, which must not be prefixed with the source directory.
+    private static string Resolve(string file, List<string> sources) =>
+        sources
+            .Select(source => Path.GetFullPath(Path.IsPathRooted(file) ? file : Path.Join(source, file)))
+            .FirstOrDefault(File.Exists) ?? file;
 
     private static string Percent(double value, string format) => value.ToString(format, CultureInfo.InvariantCulture);
 }

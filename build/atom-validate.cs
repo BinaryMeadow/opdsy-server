@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 var dump = args.Length > 0 ? args[0] : "artifacts/atom";
-var cache = args.Length > 1 ? args[1] : Path.Combine("tools", "cache");
+var cache = args.Length > 1 ? args[1] : Path.Join("tools", "cache");
 
 if (!AtomValidation.JavaAvailable())
 {
@@ -23,7 +23,7 @@ Directory.CreateDirectory(cache);
 using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
 var jing = await AtomValidation.FetchAsync(http, cache, AtomValidation.Jing);
 var rfc = await AtomValidation.FetchAsync(http, cache, AtomValidation.Rfc);
-var schema = Path.Combine(cache, "atom.rnc");
+var schema = Path.Join(cache, "atom.rnc");
 await File.WriteAllTextAsync(schema, AtomValidation.ExtractSchema(await File.ReadAllLinesAsync(rfc)), new UTF8Encoding(false));
 
 var exit = AtomValidation.Run("java", ["-jar", jing, "-c", schema, .. documents], out var output);
@@ -65,7 +65,7 @@ internal static class AtomValidation
 
     public static async Task<string> FetchAsync(HttpClient http, string cache, PinnedFile file)
     {
-        var path = Path.Combine(cache, file.Name);
+        var path = Path.Join(cache, file.Name);
         if (File.Exists(path) && Hash(await File.ReadAllBytesAsync(path)) == file.Sha256)
         {
             return path;

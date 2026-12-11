@@ -1,5 +1,5 @@
 var root = args.Length > 0 ? args[0] : "tests/fixtures";
-var register = Path.Combine(root, "SOURCES.md");
+var register = Path.Join(root, "SOURCES.md");
 if (!File.Exists(register))
 {
     Console.Error.WriteLine($"The fixture register {register} is missing.");

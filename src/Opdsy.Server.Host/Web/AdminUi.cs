@@ -13,14 +13,14 @@ public static class AdminUi
     public static string ResolveDirectory(ServerOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return Path.GetFullPath(options.AdminUiDirectory ?? Path.Combine(AppContext.BaseDirectory, "wwwroot", "admin"));
+        return Path.GetFullPath(options.AdminUiDirectory ?? Path.Join(AppContext.BaseDirectory, "wwwroot", "admin"));
     }
 
     public static WebApplication UseOpdsyStaticContent(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
         app.UseOpdsyCompression();
-        var branding = Path.Combine(AppContext.BaseDirectory, "wwwroot", "branding");
+        var branding = Path.Join(AppContext.BaseDirectory, "wwwroot", "branding");
         if (Directory.Exists(branding))
         {
             app.UseStaticFiles(new StaticFileOptions
@@ -63,7 +63,7 @@ public static class AdminUi
 
     private static IResult Index(string? path, HttpContext context, IOptions<ServerOptions> options)
     {
-        var file = Path.Combine(ResolveDirectory(options.Value), IndexFile);
+        var file = Path.Join(ResolveDirectory(options.Value), IndexFile);
         if (Path.HasExtension(path) || !File.Exists(file))
         {
             return Results.NotFound();
@@ -85,7 +85,7 @@ public static class AdminUi
         ArgumentNullException.ThrowIfNull(brandingDirectory);
         foreach (var (fileName, contentType) in IconCandidates)
         {
-            var path = Path.Combine(brandingDirectory, fileName);
+            var path = Path.Join(brandingDirectory, fileName);
             if (File.Exists(path))
             {
                 return (path, contentType);
@@ -98,7 +98,7 @@ public static class AdminUi
     private static IResult Icon(HttpContext context)
     {
         context.Response.Headers.CacheControl = "public, max-age=86400";
-        return ResolveIcon(Path.Combine(AppContext.BaseDirectory, "wwwroot", "branding")) is { } icon
+        return ResolveIcon(Path.Join(AppContext.BaseDirectory, "wwwroot", "branding")) is { } icon
             ? Results.File(icon.Path, icon.ContentType)
             : Results.NotFound();
     }

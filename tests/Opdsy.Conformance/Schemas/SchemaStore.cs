@@ -45,7 +45,7 @@ internal sealed class SchemaStore(SchemaLock schemaLock, string cacheDirectory)
     }
 
     public string LocalPath(SchemaSource source, SchemaFile file) =>
-        Path.Combine(cacheDirectory, source.CacheFolder, file.Path);
+        Path.Join(cacheDirectory, source.CacheFolder, file.Path);
 
     private static async Task<bool> HashMatchesAsync(string path, SchemaFile file, CancellationToken cancellationToken) =>
         Matches(await File.ReadAllBytesAsync(path, cancellationToken), file);

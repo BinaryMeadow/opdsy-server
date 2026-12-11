@@ -272,13 +272,10 @@ internal static class Discovery
     private static async Task AddPagesAsync(HttpClient client, string manifest, Targets targets, LoadOptions options)
     {
         using var document = await GetJsonAsync(client, manifest, Divina);
-        foreach (var item in Collection(document.RootElement, "readingOrder"))
+        foreach (var page in Collection(document.RootElement, "readingOrder").Select(Href).OfType<string>())
         {
-            if (Href(item) is { } page)
-            {
-                var separator = page.Contains('?', StringComparison.Ordinal) ? '&' : '?';
-                targets.Pages.Add(string.Create(CultureInfo.InvariantCulture, $"{page}{separator}maxWidth={options.MaxWidth}"));
-            }
+            var separator = page.Contains('?', StringComparison.Ordinal) ? '&' : '?';
+            targets.Pages.Add(string.Create(CultureInfo.InvariantCulture, $"{page}{separator}maxWidth={options.MaxWidth}"));
         }
     }
 

@@ -257,7 +257,7 @@ public sealed class OrganisationRuleTests
         using var directory = new TestDirectory("opdsy-guard-");
         var root = directory.CreateDirectory("root");
         var outside = directory.CreateDirectory("outside");
-        Directory.CreateSymbolicLink(Path.Combine(root, "escape"), outside);
+        Directory.CreateSymbolicLink(Path.Join(root, "escape"), outside);
 
         Assert.False(ImportPaths.IsSafeTarget(new PathGuard(root), "escape/book.epub"));
         Assert.Null(ImportPaths.Resolve(new PathGuard(root), "escape/book.epub"));

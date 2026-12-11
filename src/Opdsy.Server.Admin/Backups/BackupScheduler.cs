@@ -37,6 +37,7 @@ public sealed partial class BackupScheduler(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // Shutdown was requested, so stop quietly.
         }
         finally
         {

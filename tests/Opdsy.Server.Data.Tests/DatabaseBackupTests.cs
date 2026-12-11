@@ -13,9 +13,9 @@ public sealed class DatabaseBackupTests : IDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private string ConfigDirectory => Path.Combine(directory.FullName, "config");
+    private string ConfigDirectory => Path.Join(directory.FullName, "config");
 
-    private string BackupDirectory => Path.Combine(directory.FullName, "backups");
+    private string BackupDirectory => Path.Join(directory.FullName, "backups");
 
     private string DatabasePath => DataServiceCollectionExtensions.DatabasePath(ConfigDirectory);
 
@@ -78,17 +78,17 @@ public sealed class DatabaseBackupTests : IDisposable
             await DatabaseBackup.CreateAsync(DatabasePath, BackupDirectory, Now.AddDays(day), Token);
         }
 
-        await File.WriteAllTextAsync(Path.Combine(BackupDirectory, "notes.txt"), "keep", Token);
-        await File.WriteAllTextAsync(Path.Combine(BackupDirectory, "opdsy-latest.db"), "keep", Token);
+        await File.WriteAllTextAsync(Path.Join(BackupDirectory, "notes.txt"), "keep", Token);
+        await File.WriteAllTextAsync(Path.Join(BackupDirectory, "opdsy-latest.db"), "keep", Token);
 
         var removed = DatabaseBackup.Prune(BackupDirectory, 2);
         var remaining = DatabaseBackup.List(BackupDirectory);
 
         Assert.Equal(["opdsy-20260305T050607Z.db", "opdsy-20260304T050607Z.db"], removed);
         Assert.Equal(["opdsy-20260307T050607Z.db", "opdsy-20260306T050607Z.db"], remaining.Select(b => b.Name));
-        Assert.True(File.Exists(Path.Combine(BackupDirectory, "notes.txt")));
-        Assert.True(File.Exists(Path.Combine(BackupDirectory, "opdsy-latest.db")));
-        Assert.Empty(DatabaseBackup.List(Path.Combine(directory.FullName, "absent")));
+        Assert.True(File.Exists(Path.Join(BackupDirectory, "notes.txt")));
+        Assert.True(File.Exists(Path.Join(BackupDirectory, "opdsy-latest.db")));
+        Assert.Empty(DatabaseBackup.List(Path.Join(directory.FullName, "absent")));
         Assert.Throws<ArgumentOutOfRangeException>(() => DatabaseBackup.Prune(BackupDirectory, 0));
     }
 
@@ -105,9 +105,9 @@ public sealed class DatabaseBackupTests : IDisposable
     public async Task Verification_rejects_files_that_are_not_server_databases()
     {
         Directory.CreateDirectory(BackupDirectory);
-        var text = Path.Combine(BackupDirectory, "text.db");
+        var text = Path.Join(BackupDirectory, "text.db");
         await File.WriteAllTextAsync(text, "not a database at all", Token);
-        var foreign = Path.Combine(BackupDirectory, "foreign.db");
+        var foreign = Path.Join(BackupDirectory, "foreign.db");
         await using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = foreign, Pooling = false }.ToString()))
         {
             await connection.OpenAsync(Token);
@@ -116,7 +116,7 @@ public sealed class DatabaseBackupTests : IDisposable
             await command.ExecuteNonQueryAsync(Token);
         }
 
-        Assert.NotNull(await DatabaseBackup.VerifyAsync(Path.Combine(BackupDirectory, "absent.db"), Token));
+        Assert.NotNull(await DatabaseBackup.VerifyAsync(Path.Join(BackupDirectory, "absent.db"), Token));
         Assert.NotNull(await DatabaseBackup.VerifyAsync(text, Token));
         Assert.NotNull(await DatabaseBackup.VerifyAsync(foreign, Token));
         await Assert.ThrowsAsync<InvalidDataException>(() => DatabaseBackup.RestoreAsync(foreign, DatabasePath, Now, Token));
@@ -148,7 +148,7 @@ public sealed class DatabaseBackupTests : IDisposable
         await InitialiseAsync(ConfigDirectory);
         await AddUserAsync(ConfigDirectory, "reader");
         var backup = await DatabaseBackup.CreateAsync(DatabasePath, BackupDirectory, Now, Token);
-        var fresh = Path.Combine(directory.FullName, "fresh");
+        var fresh = Path.Join(directory.FullName, "fresh");
 
         var outcome = await DatabaseBackup.RestoreAsync(backup.FullPath, DataServiceCollectionExtensions.DatabasePath(fresh), Now, Token);
         await InitialiseAsync(fresh);

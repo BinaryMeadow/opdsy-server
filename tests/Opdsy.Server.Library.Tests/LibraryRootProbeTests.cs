@@ -16,7 +16,7 @@ public sealed class LibraryRootProbeTests : IDisposable
         }
 
         var root = directory.CreateDirectory("locked");
-        File.WriteAllText(Path.Combine(root, "book.cbz"), "x");
+        File.WriteAllText(Path.Join(root, "book.cbz"), "x");
         File.SetUnixFileMode(root, UnixFileMode.None);
         try
         {
@@ -37,7 +37,7 @@ public sealed class LibraryRootProbeTests : IDisposable
         }
 
         var parent = directory.CreateDirectory("share");
-        var root = Directory.CreateDirectory(Path.Combine(parent, "Adult Comics")).FullName;
+        var root = Directory.CreateDirectory(Path.Join(parent, "Adult Comics")).FullName;
         File.SetUnixFileMode(parent, UnixFileMode.None);
         try
         {

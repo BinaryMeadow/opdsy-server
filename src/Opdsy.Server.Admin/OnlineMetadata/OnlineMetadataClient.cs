@@ -242,10 +242,12 @@ public sealed partial class OnlineMetadataClient
             return "Does not cover this kind of publication.";
         }
 
-        var usable = (query.Isbn is not null && info.Supports(ProviderCapabilities.IsbnLookup))
-            || (query.Asin is not null && info.Supports(ProviderCapabilities.AsinLookup))
-            || (query.HasSearchTerms && info.Supports(ProviderCapabilities.TitleSearch));
+        var usable = Can(query.Isbn is not null, ProviderCapabilities.IsbnLookup)
+            || Can(query.Asin is not null, ProviderCapabilities.AsinLookup)
+            || Can(query.HasSearchTerms, ProviderCapabilities.TitleSearch);
         return usable ? null : "Needs an identifier this publication does not have.";
+
+        bool Can(bool available, ProviderCapabilities capability) => available && info.Supports(capability);
     }
 
     private static string Status(MetadataFailure failure) => failure switch

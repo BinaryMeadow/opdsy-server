@@ -22,7 +22,7 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
         var now = timeProvider.GetUtcNow();
         var cutoff = now - options.Value.Scanning.MissingGracePeriod;
         var libraryId = scan.LibraryId;
-        var orphans = new List<string>();
+        List<string> orphans;
         var shortened = new List<(bool Parts, string Directory)>();
 
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))

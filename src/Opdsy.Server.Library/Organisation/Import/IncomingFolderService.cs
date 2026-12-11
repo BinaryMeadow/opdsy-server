@@ -82,12 +82,12 @@ public sealed partial class IncomingFolderService(
         await gate.WaitAsync(cancellationToken);
         try
         {
-            foreach (var libraryId in catalogue.ConfiguredLibraryIds)
+            var incoming = catalogue.ConfiguredLibraryIds
+                .Select(libraryId => (LibraryId: libraryId, Path: catalogue.DefinitionOf(libraryId)?.IncomingPath))
+                .Where(l => l.Path is not null);
+            foreach (var (libraryId, path) in incoming)
             {
-                if (catalogue.DefinitionOf(libraryId)?.IncomingPath is { } path)
-                {
-                    await CheckAsync(libraryId, path, force: false, cancellationToken);
-                }
+                await CheckAsync(libraryId, path!, force: false, cancellationToken);
             }
         }
         finally
@@ -119,6 +119,7 @@ public sealed partial class IncomingFolderService(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // Shutdown was requested, so stop quietly.
         }
         finally
         {
@@ -234,6 +235,7 @@ public sealed partial class IncomingFolderService(
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                // Tidying leftover folders is best effort; the next check tries again.
             }
         }
     }

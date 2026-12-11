@@ -65,7 +65,7 @@ public sealed class OpdsEndpointTests
     {
         await using var factory = new OpdsyServerFactory(new Dictionary<string, string?> { ["Opdsy:Setup:AdminUser"] = "secret-admin" });
         Directory.CreateDirectory(factory.SecretsDirectory);
-        await File.WriteAllTextAsync(Path.Combine(factory.SecretsDirectory, "Opdsy__Setup__AdminPassword"), "from a secret file", Token);
+        await File.WriteAllTextAsync(Path.Join(factory.SecretsDirectory, "Opdsy__Setup__AdminPassword"), "from a secret file", Token);
         using var client = factory.CreateClient("secret-admin", "from a secret file");
 
         using var response = await client.GetAsync(new Uri("/opds/v2", UriKind.Relative), Token);

@@ -53,14 +53,22 @@ internal static class Divina
             return (null, $"{uri} is not a valid Readium Web Publication Manifest: " + string.Join("; ", errors.Take(5).Select(e => $"{e.Path} {e.Kind}")));
         }
 
-        var document = JsonDocument.Parse(fetched.Body);
-        if (Problem(uri, document.RootElement) is { } problem)
+        JsonDocument? document = JsonDocument.Parse(fetched.Body);
+        try
         {
-            document.Dispose();
-            return (null, problem);
-        }
+            if (Problem(uri, document.RootElement) is { } problem)
+            {
+                return (null, problem);
+            }
 
-        return (document, null);
+            var valid = document;
+            document = null;
+            return (valid, null);
+        }
+        finally
+        {
+            document?.Dispose();
+        }
     }
 
     public static IReadOnlyList<JsonElement> ReadingOrder(JsonDocument manifest) =>
@@ -96,8 +104,8 @@ internal static class Divina
 
         var bad = items.FirstOrDefault(i => Opds.Text(i, "type")?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true
             || Opds.Text(i, "href") is null
-            || !(Opds.Number(i, "width") > 0)
-            || !(Opds.Number(i, "height") > 0));
+            || Opds.Number(i, "width") is not > 0
+            || Opds.Number(i, "height") is not > 0);
         return bad.ValueKind == JsonValueKind.Object ? $"{uri} has a readingOrder item without an image type, href, width and height." : null;
     }
 

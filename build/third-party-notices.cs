@@ -79,7 +79,7 @@ internal static partial class Notices
         using var deps = JsonDocument.Parse(File.ReadAllText(depsFile));
         var root = Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } configured
             ? configured
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
+            : Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
         var packages = new List<Package>();
         foreach (var library in deps.RootElement.GetProperty("libraries").EnumerateObject())
         {
@@ -98,7 +98,7 @@ internal static partial class Notices
     public static List<Package> NpmPackages(string lockFile)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(lockFile));
-        var modules = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(lockFile))!, "node_modules");
+        var modules = Path.Join(Path.GetDirectoryName(Path.GetFullPath(lockFile))!, "node_modules");
         var packages = new List<Package>();
         foreach (var entry in document.RootElement.GetProperty("packages").EnumerateObject())
         {
@@ -110,7 +110,7 @@ internal static partial class Notices
             var name = entry.Name[(entry.Name.LastIndexOf("node_modules/", StringComparison.Ordinal) + "node_modules/".Length)..];
             var version = entry.Value.TryGetProperty("version", out var v) ? v.GetString() ?? "" : "";
             var licence = entry.Value.TryGetProperty("license", out var l) ? l.GetString() ?? Unknown : Unknown;
-            var copyright = CopyrightFromFiles(Path.Combine(modules, entry.Name["node_modules/".Length..]));
+            var copyright = CopyrightFromFiles(Path.Join(modules, entry.Name["node_modules/".Length..]));
             packages.Add(new Package(name, version, licence, copyright, $"https://www.npmjs.com/package/{name}/v/{version}"));
         }
 
@@ -147,7 +147,7 @@ internal static partial class Notices
 
     private static Package FromNuspec(string root, string id, string version)
     {
-        var directory = Path.Combine(root, id.ToLowerInvariant(), version.ToLowerInvariant());
+        var directory = Path.Join(root, id.ToLowerInvariant(), version.ToLowerInvariant());
         var url = $"https://www.nuget.org/packages/{id}/{version}";
         var nuspec = Directory.Exists(directory) ? Directory.GetFiles(directory, "*.nuspec").FirstOrDefault() : null;
         if (nuspec is null)

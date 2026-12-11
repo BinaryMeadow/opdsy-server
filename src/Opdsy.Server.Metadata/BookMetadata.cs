@@ -104,7 +104,7 @@ public sealed record BookAccessibility
     public static BookAccessibility ForModes(params string[] modes) => new()
     {
         AccessModes = modes,
-        AccessModesSufficient = [.. modes.Select(m => (IReadOnlyList<string>)[m])],
+        AccessModesSufficient = [.. modes.Select<string, IReadOnlyList<string>>(m => [m])],
     };
 }
 

@@ -33,7 +33,7 @@ public sealed class ScanProgressTrackerTests
         Assert.Null(tracker.Get(4));
 
         run.Finishing();
-        Assert.Equal((ScanPhase.Finishing, (int?)null), (tracker.Get(3)!.Phase, tracker.Get(3)!.SecondsRemaining));
+        Assert.Equal((ScanPhase.Finishing, default(int?)), (tracker.Get(3)!.Phase, tracker.Get(3)!.SecondsRemaining));
 
         tracker.Finish(run);
         Assert.Null(tracker.Get(3));

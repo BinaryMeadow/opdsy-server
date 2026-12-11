@@ -9,7 +9,7 @@ public sealed class TestDirectory : IDisposable
 
     public string Path { get; }
 
-    public string Combine(params string[] parts) => System.IO.Path.Combine([Path, .. parts]);
+    public string Combine(params string[] parts) => System.IO.Path.Join([Path, .. parts]);
 
     public string CreateDirectory(params string[] parts) => Directory.CreateDirectory(Combine(parts)).FullName;
 

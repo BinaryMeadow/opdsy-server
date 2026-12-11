@@ -124,7 +124,7 @@ public sealed class ScanBatchProcessor(BookExtractor extractor, PublicationWrite
             .Where(f => f.ContentHash == identity.ContentHash && f.Length == identity.Length && f.LastSeenScanId != scan.Id)
             .ToListAsync(cancellationToken);
         return candidates.FirstOrDefault(f => f.IsMissing)
-            ?? candidates.FirstOrDefault(f => f.Library is { IsOffline: false } && !File.Exists(Path.Combine(f.Library.RootPath, f.RelativePath)));
+            ?? candidates.FirstOrDefault(f => f.Library is { IsOffline: false } && !File.Exists(Path.Join(f.Library.RootPath, f.RelativePath)));
     }
 
     private async Task ExtractIntoAsync(Batch batch, LibraryFile file, FileInfo info, CancellationToken cancellationToken)

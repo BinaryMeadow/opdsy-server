@@ -315,7 +315,7 @@ public sealed class ImageCache
             throw new ArgumentException("Cache keys must be relative paths without traversal.", nameof(key));
         }
 
-        return Path.Combine(Directory, key);
+        return Path.Join(Directory, key);
     }
 
     private sealed class Entry(long length, DateTime lastAccess, LinkedListNode<string> node)
