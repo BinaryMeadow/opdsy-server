@@ -91,7 +91,7 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 - 📦 **Export and import**: a versioned archive of users, settings, metadata edits, reading progress, favourites and annotations, for moving to a new server or merging into another. Imports never overwrite existing data
 - ❤️ **Health checks and metrics**: liveness and readiness endpoints for monitoring, and optional Prometheus metrics protected by a token
 - 🔔 **Update notifications**: the admin interface shows when a new version is out, with the `docker pull` command to upgrade and the release notes
-- ♿ **Accessible and translated**: the interface comes in the OPDSy app's languages, including right-to-left layouts, works with a keyboard alone and on screens from 320 pixels wide, with light and dark themes in the web library
+- ♿ **Accessible and translated**: the interface comes in the OPDSy app's languages, including right-to-left layouts, and works with a keyboard alone and on screens from 320 pixels wide
 
 ## Quick start
 
