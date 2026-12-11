@@ -190,8 +190,9 @@ Publishing also moves `latest` to the release. The next push to `main` that trig
 2. takes the release notes from the `## [1.4.0]` section of `CHANGELOG.md` (a dry run falls back to `[Unreleased]`);
 3. builds the admin interface and the server, checks `THIRD-PARTY-NOTICES.md` is current and writes an SPDX 2.3 SBOM;
 4. builds self-contained servers for Linux (x64 and Arm64), macOS (x64 and Arm64) and Windows (x64), each with the licence, notices and trade mark files, and starts the one for the current machine to check it becomes ready;
-5. builds the container image with `docker buildx`;
-6. writes `SHA256SUMS` and an in-toto provenance statement for the artefacts.
+5. checks that Docker has enough free disk space, then builds the container image with `docker buildx`;
+6. writes `SHA256SUMS` and an in-toto provenance statement for the artefacts;
+7. cleans up old images and, after publishing, the BuildKit cache.
 
 Everything goes to `artifacts/release/<version>/`.
 
@@ -200,6 +201,15 @@ Everything goes to `artifacts/release/<version>/`.
 **Dry run.** `--dry-run` is the default. It builds every artefact and loads the image locally as `opdsy-server-dry-run:<tag>`, and never pushes an image or creates a tag.
 
 **Publishing.** `--publish` works only from the official repository with a clean working tree and a `CHANGELOG.md` section for the version. It pushes a multi-platform image (`linux/amd64` and `linux/arm64`) to `ghcr.io/binarymeadow/opdsy-server` with buildx SBOM and provenance attestations, then creates and pushes an annotated `v<version>` tag and prints the `gh release create` command that uploads the artefacts. It refuses to publish with a buildx too old to create attestations. Tags and images are not signed yet.
+
+**Disk space.** Before it builds the image, the script runs a small `alpine` container and reads the free space of its root file system, which is on Docker's data disk. This works the same with colima, Docker Desktop and Docker on Linux. If less than 15 GB is free, the script stops before it builds anything and prints the commands that free space. Change the threshold with `OPDSY_RELEASE_MIN_FREE_GB` (for example `OPDSY_RELEASE_MIN_FREE_GB=25 build/release.sh 1.4.0 --publish`). If the space cannot be measured, the script prints a warning and continues. `--skip-image` skips the check. A multi-platform publish from a Mac emulates `linux/amd64` and can use several GB of cache, so a colima VM with the default disk fills up after a few releases. To give it a bigger disk, run `colima stop && colima start --disk 80`.
+
+**Clean-up.** The script only removes images that belong to OPDSy Server: `opdsy-server-dry-run` tags, and untagged images with the `org.opencontainers.image.source` label of this repository. Other images, containers and volumes are not touched.
+
+- After a dry run, it keeps the image it has just loaded and removes all other `opdsy-server-dry-run` tags and old untagged OPDSy Server images.
+- After a successful publish, it removes all `opdsy-server-dry-run` images and old untagged OPDSy Server images, then prunes the BuildKit cache of the current builder down to 5 GB (`docker buildx prune --max-used-space`). The most recently used cache, such as the base image layers, stays, so the next release is still fast. Change the size with `OPDSY_RELEASE_KEEP_CACHE_GB`. The cache is shared by every build on that builder, so this can also trim cache from other projects.
+
+If an image cannot be removed, for example because a container uses it, the script prints a warning and carries on.
 
 `THIRD-PARTY-NOTICES.md` is generated from the server's dependency manifest and the admin interface's lock file with `dotnet run build/third-party-notices.cs`. The quality gate fails when it is out of date, so run the command after changing a package.
 
