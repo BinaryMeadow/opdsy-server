@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
-- Releases are built and published by GitHub Actions. `build/release.sh <version> --tag` checks the release and pushes the tag, and the new Release workflow runs the quality gate, builds the archives and the image, publishes the image with signed GitHub artifact attestations and creates the GitHub release. `--publish` is gone; `--dry-run` still builds everything locally.
+- Releases are built and published by GitHub Actions. `build/release.sh <version> --tag` checks the release and pushes the tag, and the new Release workflow checks that CI passed on the tagged commit, builds the archives and the image, publishes the image with signed GitHub artifact attestations and creates the GitHub release. `--publish` is gone; `--dry-run` still builds everything locally.
 - Container images for `linux/amd64` and `linux/arm64` are built on native runners in parallel and then merged, instead of emulating Arm64, so the latest image is published much sooner after a push to `main`.
 
 ## [2.12.0] - 2026-12-11

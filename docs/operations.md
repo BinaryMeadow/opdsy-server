@@ -163,7 +163,7 @@ Each server has its own accounts, settings, backups and metrics. Behind a revers
 
 ## Releases
 
-Releases are built and published by GitHub Actions. Pushing a `v<version>` tag starts the [`Release`](../.github/workflows/release.yml) workflow, which verifies the tagged commit, builds the release archives and the container image, publishes the image to `ghcr.io/binarymeadow/opdsy-server` and creates the GitHub release. Between releases, the [`Docker latest`](#latest-image) workflow publishes `latest` on every push to `main` that changes the server, and every pull request runs the `ci.yml` workflow (see [ADR 0034](adr/0034-public-repository-checks.md)). [`build/release.sh`](../build/release.sh) checks and tags a release, and can build everything locally as a dry run.
+Releases are built and published by GitHub Actions. Pushing a `v<version>` tag starts the [`Release`](../.github/workflows/release.yml) workflow, which checks that CI passed on the tagged commit, builds the release archives and the container image, publishes the image to `ghcr.io/binarymeadow/opdsy-server` and creates the GitHub release. Between releases, the [`Docker latest`](#latest-image) workflow publishes `latest` on every push to `main` that changes the server, and every pull request runs the `ci.yml` workflow (see [ADR 0034](adr/0034-public-repository-checks.md)). [`build/release.sh`](../build/release.sh) checks and tags a release, and can build everything locally as a dry run.
 
 ### Making a release
 
@@ -172,10 +172,10 @@ You need Git and push access to the repository. A local dry run also needs the .
 1. Merge the changes for the release into `main`, check it out and pull: `git switch main && git pull`.
 2. Choose the version with [Semantic Versioning](https://semver.org/) (see [Choosing the version number](#choosing-the-version-number)). Add `-rc.1` for a pre-release.
 3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.4.0] - <date>` and add a new empty `## [Unreleased]` above it. For a major or minor release, change `build/version.txt` in the same commit.
-4. Commit the changes and push them: `git commit -am "chore(release): 1.4.0" && git push`. Wait for the `CI` run of that commit to pass.
+4. Commit the changes and push them: `git commit -am "chore(release): 1.4.0" && git push`. Wait for the `CI` run of that commit to pass; the release relies on it instead of running the quality gate again.
 5. Optionally, build everything without publishing and check the output in `artifacts/release/1.4.0/`: `build/release.sh 1.4.0 --dry-run`.
 6. Check the release and push the tag: `build/release.sh 1.4.0 --tag`.
-7. Follow the `Release` workflow in the repository's **Actions** tab, or with `gh run watch`. It usually takes 20 to 25 minutes, most of it the quality gate.
+7. Follow the `Release` workflow in the repository's **Actions** tab, or with `gh run watch`. It usually takes 5 to 10 minutes, most of it building the release archives.
 8. Check the result: `docker buildx imagetools inspect ghcr.io/binarymeadow/opdsy-server:1.4.0` lists both platforms, `gh attestation verify oci://ghcr.io/binarymeadow/opdsy-server:1.4.0 --repo BinaryMeadow/opdsy-server` passes, and the release appears under the repository's **Releases**. Servers learn about new versions from this release.
 
 If you prefer not to use the script, `build/release.sh 1.4.0 --check` runs the same checks, and `git tag -a v1.4.0 -m "OPDSy Server 1.4.0" && git push origin v1.4.0` pushes the tag. The workflow checks everything again, so a tag that does not match publishes nothing.
@@ -186,17 +186,16 @@ Publishing also moves `latest` to the release. The next push to `main` that trig
 
 The workflow runs only in the official repository. Its jobs are:
 
-1. **validate**: reads the version from the tag and runs `build/release.sh <version> --check`, which stops the release unless `build/version.txt` gives the same `major.minor`, the patch number equals the commits since `build/version.txt` last changed (not checked for pre-releases), `CHANGELOG.md` has a `## [<version>]` section and the tagged commit is on `main`. It also computes the image tags: the version, `major.minor` and `latest` (pre-releases get only the version tag).
-2. **verify**: runs the full `ci.yml` quality gate on the tagged commit.
-3. **artefacts**: runs `build/release.sh <version> --ci`, which builds the same archives, SBOM, `SHA256SUMS` and provenance statement as a local dry run, without the image.
-4. **image**: after the quality gate passes, builds the image natively on an `amd64` runner and an `arm64` runner at the same time, each with buildx SBOM and provenance attestations, and pushes each by digest. A final step joins them into one multi-platform image with `docker buildx imagetools create`, tags it, adds a signed GitHub artifact attestation and scans it with Trivy.
-5. **release**: adds a signed GitHub artifact attestation for every release file and creates the GitHub release from the `CHANGELOG.md` section, with the archives, SBOM, provenance statement and checksums. Pre-releases are marked as such.
+1. **validate**: reads the version from the tag and runs `build/release.sh <version> --check`, which stops the release unless `build/version.txt` gives the same `major.minor`, the patch number equals the commits since `build/version.txt` last changed (not checked for pre-releases), `CHANGELOG.md` has a `## [<version>]` section and the tagged commit is on `main`. It then checks that the `verify` check of the `CI` workflow passed on the tagged commit, waiting up to 35 minutes while it is still running, and stops the release if it is missing, failed or cancelled. It also computes the image tags: the version, `major.minor` and `latest` (pre-releases get only the version tag).
+2. **artefacts**: runs `build/release.sh <version> --ci`, which builds the same archives, SBOM, `SHA256SUMS` and provenance statement as a local dry run, without the image.
+3. **image**: after the checks pass, builds the image natively on an `amd64` runner and an `arm64` runner at the same time, each with buildx SBOM and provenance attestations, and pushes each by digest. A final step joins them into one multi-platform image with `docker buildx imagetools create`, tags it, adds a signed GitHub artifact attestation and scans it with Trivy.
+4. **release**: adds a signed GitHub artifact attestation for every release file and creates the GitHub release from the `CHANGELOG.md` section, with the archives, SBOM, provenance statement and checksums. Pre-releases are marked as such.
 
 The image is built by the reusable [`image.yml`](../.github/workflows/image.yml) workflow, which the latest image workflow uses too. Each platform has its own BuildKit cache. Only runs on `main` save it, so a release reuses the cache of the last latest image build.
 
-If a job fails, fix the cause and use **Re-run failed jobs** on the run. Nothing is tagged on GHCR until the quality gate and both image builds pass. If the Trivy scan fails, the image is already tagged and the release is still created; the findings appear under **Security**, **Code scanning**. To release a fixed commit, delete the tag (`git push origin :v1.4.0 && git tag -d v1.4.0`) only if nothing was published, otherwise release the next patch version.
+If a job fails, fix the cause and use **Re-run failed jobs** on the run. Nothing is tagged on GHCR until the checks and both image builds pass. If `CI` was cancelled or failed on the tagged commit, re-run it from the **Actions** tab, then re-run the release. If the Trivy scan fails, the image is already tagged and the release is still created; the findings appear under **Security**, **Code scanning**. To release a fixed commit, delete the tag (`git push origin :v1.4.0 && git tag -d v1.4.0`) only if nothing was published, otherwise release the next patch version.
 
-To try the workflow without publishing, start it by hand from the **Actions** tab on any branch, optionally with a version. It runs every check (failures are warnings), the quality gate, the archives and both image builds, and pushes nothing.
+To try the workflow without publishing, start it by hand from the **Actions** tab on any branch, optionally with a version. It runs every check (failures are warnings, and a branch commit without a `CI` run is expected), the archives and both image builds, and pushes nothing.
 
 ### What the release script does
 

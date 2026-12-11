@@ -1,8 +1,8 @@
 name: Release
 
-# Pushing a v<version> tag (normally with `build/release.sh <version> --tag`) verifies the
-# tagged commit, builds the release archives and the multi-platform image natively, publishes
-# the image to GHCR and creates the GitHub release. See "Releases" in docs/operations.md.
+# Pushing a v<version> tag (normally with `build/release.sh <version> --tag`) checks that CI's
+# verify job passed on the tagged commit, builds the release archives and the multi-platform
+# image natively, publishes the image to GHCR and creates the GitHub release. See "Releases" in docs/operations.md.
 # Started by hand, it builds everything for the chosen branch and publishes nothing.
 
 on:
@@ -26,7 +26,10 @@ jobs:
   validate:
     if: github.repository == 'BinaryMeadow/opdsy-server'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      checks: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -85,9 +88,33 @@ jobs:
             build/release.sh "$VERSION" --check || echo "::warning::This dry run would not pass the release checks."
           fi
 
-  verify:
-    needs: validate
-    uses: ./.github/workflows/ci.yml
+      # The tag must point at a commit on main, and CI runs verify on every push to main, so
+      # the release relies on that run instead of repeating it. Waits while it is still running.
+      - name: Check that CI's verify job passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
+        run: |
+          fail() {
+            if [[ "$PUBLISH" == true ]]; then echo "::error::$1"; exit 1; fi
+            echo "::warning::$1 A tagged release would stop here."
+            exit 0
+          }
+          for _ in $(seq 1 70); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=verify&filter=latest" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | first // empty | "\(.status) \(.conclusion) \(.html_url)"')
+            read -r status conclusion url <<< "$run"
+            if [[ -z "$run" ]]; then
+              fail "CI has no verify check for $GITHUB_SHA. Tag a commit on main after its CI run, or re-run CI on it."
+            elif [[ "$status" == completed ]]; then
+              [[ "$conclusion" == success ]] || fail "CI's verify check on $GITHUB_SHA ended '$conclusion': $url"
+              echo "CI's verify check passed on $GITHUB_SHA: $url"
+              exit 0
+            fi
+            echo "CI's verify check is $status, waiting: $url"
+            sleep 30
+          done
+          fail "CI's verify check on $GITHUB_SHA did not finish within 35 minutes."
 
   artefacts:
     needs: validate
@@ -120,7 +147,7 @@ jobs:
           retention-days: 7
 
   image:
-    needs: [validate, verify]
+    needs: validate
     permissions:
       contents: read
       packages: write
@@ -135,11 +162,11 @@ jobs:
       push: ${{ needs.validate.outputs.publish == 'true' }}
 
   release:
-    needs: [validate, verify, artefacts, image]
+    needs: [validate, artefacts, image]
     # A failed image scan fails the image job after the image is tagged. The release still
     # goes out so the tags and the release agree; the scan shows in code scanning.
     if: >-
-      always() && needs.validate.outputs.publish == 'true' && needs.verify.result == 'success'
+      always() && needs.validate.outputs.publish == 'true' && needs.validate.result == 'success'
       && needs.artefacts.result == 'success' && needs.image.outputs.digest != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
