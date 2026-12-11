@@ -46,7 +46,7 @@ public sealed class MissingFileTests
         Assert.Equal("keep", Assert.Single(remaining).Title);
         Assert.Equal(0, counts.Images);
         Assert.Equal(1, counts.Links);
-        Assert.Empty(Directory.EnumerateFiles(Path.Combine(harness.Config, "cache"), "*", SearchOption.AllDirectories));
+        Assert.Empty(Directory.EnumerateFiles(Path.Join(harness.Config, "cache"), "*", SearchOption.AllDirectories));
     }
 
     [Fact]
@@ -83,8 +83,8 @@ public sealed class MissingFileTests
         using var directory = new TestDirectory("opdsy-walk-");
         foreach (var name in WalkDirectories)
         {
-            Directory.CreateDirectory(Path.Combine(directory.Path, name));
-            File.WriteAllText(Path.Combine(directory.Path, name, "book.epub"), "x");
+            Directory.CreateDirectory(Path.Join(directory.Path, name));
+            File.WriteAllText(Path.Join(directory.Path, name, "book.epub"), "x");
         }
 
         var root = new LibraryRoot(1, directory.Path, [], []);
@@ -94,7 +94,7 @@ public sealed class MissingFileTests
             if (found.Count == 0)
             {
                 var other = WalkDirectories.First(n => !file.StartsWith(n + "/", StringComparison.Ordinal));
-                Directory.Delete(Path.Combine(directory.Path, other), true);
+                Directory.Delete(Path.Join(directory.Path, other), true);
             }
 
             found.Add(file);
@@ -197,7 +197,7 @@ public sealed class MissingFileTests
         gone.Authors.Add(new EpubAuthor("Solo Author", "Author, Solo"));
         harness.AddBook("gone.epub", gone);
         await harness.ScanAsync();
-        var custom = new CustomCoverStore(Path.Combine(harness.Config, CustomCoverStore.DirectoryName));
+        var custom = new CustomCoverStore(Path.Join(harness.Config, CustomCoverStore.DirectoryName));
         var goneId = (await harness.PublicationsAsync()).Single(p => p.Title == "Gone").Identifier;
         await custom.WriteAsync(goneId, [1, 2, 3], Ct);
 

@@ -73,5 +73,5 @@ internal sealed record Options(
     }
 
     private static string DefaultSchemaCache() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "opdsy-conformance", "schemas");
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "opdsy-conformance", "schemas");
 }

@@ -66,6 +66,6 @@ public sealed class LoggingTests
 
     private static string Render(LogEvent logEvent) =>
         logEvent.RenderMessage(CultureInfo.InvariantCulture) + " "
-        + string.Join(' ', logEvent.Properties.Select(p => p.Key + "=" + p.Value.ToString()))
+        + string.Join(' ', logEvent.Properties.Select(p => p.Key + "=" + p.Value))
         + " " + logEvent.Exception;
 }

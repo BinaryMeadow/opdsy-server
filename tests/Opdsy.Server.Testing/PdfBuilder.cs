@@ -85,7 +85,7 @@ public sealed class PdfBuilder
 
     private static byte[] Assemble(List<string> objects)
     {
-        var output = new MemoryStream();
+        using var output = new MemoryStream();
         var offsets = new List<long>();
         Write(output, "%PDF-1.7\n%\u00e2\u00e3\u00cf\u00d3\n");
         for (var i = 0; i < objects.Count; i++)

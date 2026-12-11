@@ -61,14 +61,22 @@ internal static class Audiobooks
             return (null, $"{source} is not a valid Readium Web Publication Manifest: " + string.Join("; ", errors.Take(5).Select(e => $"{e.Path} {e.Kind}")));
         }
 
-        var document = JsonDocument.Parse(json);
-        if (Problem(source, document.RootElement) is { } problem)
+        JsonDocument? document = JsonDocument.Parse(json);
+        try
         {
-            document.Dispose();
-            return (null, problem);
-        }
+            if (Problem(source, document.RootElement) is { } problem)
+            {
+                return (null, problem);
+            }
 
-        return (document, null);
+            var valid = document;
+            document = null;
+            return (valid, null);
+        }
+        finally
+        {
+            document?.Dispose();
+        }
     }
 
     public static IReadOnlyList<JsonElement> ReadingOrder(JsonDocument manifest) =>
@@ -102,7 +110,7 @@ internal static class Audiobooks
             return $"{source} has an empty readingOrder.";
         }
 
-        if (items.Any(i => Opds.Text(i, "type")?.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) != true || Opds.Text(i, "href") is null || !(Duration(i) > 0)))
+        if (items.Any(i => Opds.Text(i, "type")?.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) != true || Opds.Text(i, "href") is null || Duration(i) is not > 0))
         {
             return $"{source} has a readingOrder item without an audio type, href and duration.";
         }

@@ -10,7 +10,7 @@ public sealed class PendingTransferStore(IOptions<LibraryOptions> options) : IDi
     public const string FileName = "pending.json";
     private readonly SemaphoreSlim gate = new(1, 1);
 
-    public string FilePath => Path.Combine(options.Value.ConfigDirectory, DirectoryName, FileName);
+    public string FilePath => Path.Join(options.Value.ConfigDirectory, DirectoryName, FileName);
 
     public void Dispose() => gate.Dispose();
 

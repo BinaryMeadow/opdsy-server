@@ -19,13 +19,9 @@ public sealed partial class PlainTextBookReader : IBookReader
     internal static BookMetadata Parse(string text)
     {
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var line in text.Split('\n').Take(HeaderLines))
+        foreach (var match in text.Split('\n').Take(HeaderLines).Select(line => HeaderLine().Match(line)).Where(m => m.Success))
         {
-            var match = HeaderLine().Match(line);
-            if (match.Success)
-            {
-                fields.TryAdd(match.Groups["key"].Value, match.Groups["value"].Value.Trim());
-            }
+            fields.TryAdd(match.Groups["key"].Value, match.Groups["value"].Value.Trim());
         }
 
         return new BookMetadata

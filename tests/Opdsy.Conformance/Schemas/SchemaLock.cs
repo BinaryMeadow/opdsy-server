@@ -8,7 +8,7 @@ internal sealed record SchemaLock(IReadOnlyList<SchemaSource> Sources)
 
     public static SchemaLock Load()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Schemas", "schemas.lock.json");
+        var path = Path.Join(AppContext.BaseDirectory, "Schemas", "schemas.lock.json");
         using var stream = File.OpenRead(path);
         return JsonSerializer.Deserialize<SchemaLock>(stream, JsonOptions)
             ?? throw new InvalidOperationException($"Could not read {path}.");
@@ -17,7 +17,7 @@ internal sealed record SchemaLock(IReadOnlyList<SchemaSource> Sources)
 
 internal sealed record SchemaSource(string Repository, string Commit, Uri BaseUri, IReadOnlyList<SchemaFile> Files)
 {
-    public string CacheFolder => Path.Combine(Repository.Replace('/', '_'), Commit);
+    public string CacheFolder => Path.Join(Repository.Replace('/', '_'), Commit);
 
     public Uri RawUri(SchemaFile file) =>
         new($"https://raw.githubusercontent.com/{Repository}/{Commit}/schema/{file.Path}");

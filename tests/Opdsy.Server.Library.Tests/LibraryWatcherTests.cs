@@ -13,7 +13,7 @@ public sealed class LibraryWatcherTests
         using var watcher = new LibraryWatcher(7, directory.Path, TimeSpan.FromMilliseconds(100), TimeProvider.System, id => signalled.TrySetResult(id));
         await Task.Delay(500, TestContext.Current.CancellationToken);
 
-        await File.WriteAllTextAsync(Path.Combine(directory.Path, "new.epub"), "x", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Join(directory.Path, "new.epub"), "x", TestContext.Current.CancellationToken);
 
         var completed = await Task.WhenAny(signalled.Task, Task.Delay(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
         Assert.Same(signalled.Task, completed);

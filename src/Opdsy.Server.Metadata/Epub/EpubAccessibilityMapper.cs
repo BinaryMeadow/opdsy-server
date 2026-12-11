@@ -82,7 +82,7 @@ internal static partial class EpubAccessibilityMapper
 
     private static IEnumerable<IReadOnlyList<string>> Sufficient(List<(string Key, string Value)> metas) =>
         Values(metas, "schema:accessModeSufficient")
-            .Select(v => (IReadOnlyList<string>)[.. Split(v).Where(SufficientModes.Contains).Distinct(StringComparer.Ordinal)])
+            .Select<string, IReadOnlyList<string>>(v => [.. Split(v).Where(SufficientModes.Contains).Distinct(StringComparer.Ordinal)])
             .Where(s => s.Count > 0)
             .DistinctBy(s => string.Join(',', s))
             .Take(20);

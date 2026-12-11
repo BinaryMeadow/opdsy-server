@@ -30,7 +30,7 @@ public sealed partial class ImportService(
 
     public OrganisationResult<string> StagingDirectory(int libraryId) =>
         catalogue.DefinitionOf(libraryId) is { } definition
-            ? new OrganisationResult<string>(Path.Combine(definition.RootPath, StagingDirectoryName), null)
+            ? new OrganisationResult<string>(Path.Join(definition.RootPath, StagingDirectoryName), null)
             : new OrganisationResult<string>(null, OrganisationError.NotFound("The library was not found."));
 
     public bool Accepts(int libraryId, string fileName) =>

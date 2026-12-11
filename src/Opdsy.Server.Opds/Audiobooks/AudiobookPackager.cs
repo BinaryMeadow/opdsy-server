@@ -53,9 +53,8 @@ internal static class AudiobookPackager
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(manifest);
-        foreach (var track in tracks)
+        foreach (var file in tracks.Select(track => track.File))
         {
-            var file = track.File;
             hash.AppendData(Encoding.UTF8.GetBytes(string.Join(
                 '|',
                 file.Id.ToString(CultureInfo.InvariantCulture),

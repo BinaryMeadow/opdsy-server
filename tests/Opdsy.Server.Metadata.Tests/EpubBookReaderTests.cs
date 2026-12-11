@@ -283,7 +283,7 @@ public sealed class EpubBookReaderTests : IDisposable
         await File.WriteAllBytesAsync(path, HostileEpubs.TraversalEntry(entryName), TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<InvalidBookException>(() => reader.ReadAsync(path, TestContext.Current.CancellationToken));
-        Assert.False(File.Exists(Path.Combine(directory.Path, "..", "evil.txt")));
+        Assert.False(File.Exists(Path.Join(directory.Path, "..", "evil.txt")));
     }
 
     [Fact]

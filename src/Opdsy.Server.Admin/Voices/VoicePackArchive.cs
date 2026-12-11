@@ -25,11 +25,11 @@ internal static class VoicePackArchive
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static bool IsInstalled(string directory) =>
-        RequiredFiles.All(file => File.Exists(Path.Combine(directory, file)));
+        RequiredFiles.All(file => File.Exists(Path.Join(directory, file)));
 
     public static PocketManifest? ReadManifest(string directory)
     {
-        var path = Path.Combine(directory, ManifestName);
+        var path = Path.Join(directory, ManifestName);
         return File.Exists(path) ? Validate(JsonSerializer.Deserialize<PocketManifest>(File.ReadAllBytes(path), Json)) : null;
     }
 
@@ -52,7 +52,11 @@ internal static class VoicePackArchive
                 return false;
             }
 
-            var target = Path.Combine(staging, name.Replace('/', Path.DirectorySeparatorChar));
+            if (EntryTarget(staging, name) is not { } target)
+            {
+                return false;
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             if (!await CopyAsync(entry, target, cancellationToken))
             {
@@ -61,6 +65,13 @@ internal static class VoicePackArchive
         }
 
         return RequiredFiles.All(written.Contains) && ReadManifest(staging) is not null;
+    }
+
+    internal static string? EntryTarget(string staging, string name)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(staging)) + Path.DirectorySeparatorChar;
+        var target = Path.GetFullPath(Path.Join(root, name.Replace('/', Path.DirectorySeparatorChar)));
+        return target.StartsWith(root, StringComparison.Ordinal) ? target : null;
     }
 
     private static async Task<bool> CopyAsync(ZipArchiveEntry entry, string target, CancellationToken cancellationToken)

@@ -197,7 +197,7 @@ internal static class ZipPackageWriter
         {
             Span<byte> buffer = stackalloc byte[2];
             BinaryPrimitives.WriteUInt16LittleEndian(buffer, (ushort)value);
-            stream.Write((ReadOnlySpan<byte>)buffer);
+            stream.Write(buffer);
             return this;
         }
 
@@ -205,7 +205,7 @@ internal static class ZipPackageWriter
         {
             Span<byte> buffer = stackalloc byte[4];
             BinaryPrimitives.WriteUInt32LittleEndian(buffer, value);
-            stream.Write((ReadOnlySpan<byte>)buffer);
+            stream.Write(buffer);
             return this;
         }
 
@@ -213,13 +213,13 @@ internal static class ZipPackageWriter
         {
             Span<byte> buffer = stackalloc byte[8];
             BinaryPrimitives.WriteUInt64LittleEndian(buffer, (ulong)value);
-            stream.Write((ReadOnlySpan<byte>)buffer);
+            stream.Write(buffer);
             return this;
         }
 
         public ByteWriter Bytes(byte[] value)
         {
-            stream.Write((ReadOnlySpan<byte>)value);
+            stream.Write(value);
             return this;
         }
 

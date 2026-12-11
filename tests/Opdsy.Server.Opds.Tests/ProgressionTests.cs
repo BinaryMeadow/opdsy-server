@@ -245,10 +245,10 @@ public sealed class ProgressionTests
         Assert.Equal(["Panels"], PaginationTests.Publications(feed));
         Assert.Equal("Continue reading", feed.RootElement.GetProperty("metadata").GetProperty("title").GetString());
         Assert.DoesNotContain(feed.RootElement.GetProperty("facets").EnumerateArray(), f => f.GetProperty("metadata").GetProperty("title").GetString() == "Read status");
-        Assert.NotNull(group);
-        Assert.Equal(1, group.Value.GetProperty("metadata").GetProperty("numberOfItems").GetInt32());
-        Assert.Equal("http://localhost/opds/v2/reading", group.Value.GetProperty("links")[0].GetProperty("href").GetString());
-        Assert.Equal("Panels", group.Value.GetProperty("publications")[0].GetProperty("metadata").GetProperty("title").GetString());
+        var continueReading = Assert.NotNull(group);
+        Assert.Equal(1, continueReading.GetProperty("metadata").GetProperty("numberOfItems").GetInt32());
+        Assert.Equal("http://localhost/opds/v2/reading", continueReading.GetProperty("links")[0].GetProperty("href").GetString());
+        Assert.Equal("Panels", continueReading.GetProperty("publications")[0].GetProperty("metadata").GetProperty("title").GetString());
         Assert.True((await StoredAsync(host, 1)).IsFinished);
         Assert.Equal(FakePageSource.PageCount, (await StoredAsync(host, 1)).Page);
         Assert.Null(ContinueReading(after));

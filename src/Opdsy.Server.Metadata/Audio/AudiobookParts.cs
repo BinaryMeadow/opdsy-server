@@ -18,7 +18,7 @@ public static class AudiobookParts
             }
             else
             {
-                books.AddRange(members.Select(m => (IReadOnlyList<AudiobookTrack>)[m]));
+                books.AddRange(members.Select<AudiobookTrack, IReadOnlyList<AudiobookTrack>>(m => [m]));
             }
         }
 

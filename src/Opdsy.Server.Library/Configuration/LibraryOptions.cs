@@ -80,16 +80,11 @@ public sealed class LibraryDefinition
         _ => LibraryOrganisation.Filesystem,
     };
 
-    private IEnumerable<PathTemplate> ParsedFallbacks()
-    {
-        foreach (var text in FallbackTemplates)
-        {
-            if (PathTemplate.TryParse(text, isFileTemplate: true, out var parsed, out _))
-            {
-                yield return parsed;
-            }
-        }
-    }
+    private IEnumerable<PathTemplate> ParsedFallbacks() =>
+        FallbackTemplates.Select(ParseFallback).OfType<PathTemplate>();
+
+    private static PathTemplate? ParseFallback(string text) =>
+        PathTemplate.TryParse(text, isFileTemplate: true, out var parsed, out _) ? parsed : null;
 }
 
 public sealed class ScanningOptions

@@ -1,0 +1,6 @@
+name: OPDSy CodeQL config
+
+# EF Core regenerates these files on every migration, so findings in them cannot be fixed by hand.
+paths-ignore:
+  - src/Opdsy.Server.Data/Migrations/*.Designer.cs
+  - src/Opdsy.Server.Data/Migrations/OpdsyDbContextModelSnapshot.cs

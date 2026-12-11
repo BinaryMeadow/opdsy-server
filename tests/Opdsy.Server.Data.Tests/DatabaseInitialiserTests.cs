@@ -51,14 +51,14 @@ public sealed class DatabaseInitialiserTests : IDisposable
             await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
         }
 
-        var older = Enumerable.Range(1, 4).Select(i => Path.Combine(directory.FullName, $"opdsy.db.pre-Old{i}-2026010{i}000000.bak")).ToList();
+        var older = Enumerable.Range(1, 4).Select(i => Path.Join(directory.FullName, $"opdsy.db.pre-Old{i}-2026010{i}000000.bak")).ToList();
         foreach (var (file, age) in older.Select((f, i) => (f, 10 - i)))
         {
             await File.WriteAllTextAsync(file, "old", TestContext.Current.CancellationToken);
             File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-age));
         }
 
-        var unrelated = Path.Combine(directory.FullName, "other.db.pre-Old-20260101000000.bak");
+        var unrelated = Path.Join(directory.FullName, "other.db.pre-Old-20260101000000.bak");
         await File.WriteAllTextAsync(unrelated, "keep", TestContext.Current.CancellationToken);
 
         var backup = await InitialiseAsync();

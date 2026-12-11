@@ -14,7 +14,7 @@ public sealed class FileIdentityTests : IDisposable
         await File.WriteAllBytesAsync(original, new EpubBuilder().Build(), TestContext.Current.CancellationToken);
         var before = await FileIdentity.ComputeAsync(original, TestContext.Current.CancellationToken);
 
-        var moved = Path.Combine(directory.CreateDirectory("sub"), "renamed.epub");
+        var moved = Path.Join(directory.CreateDirectory("sub"), "renamed.epub");
         File.Move(original, moved);
         var after = await FileIdentity.ComputeAsync(moved, TestContext.Current.CancellationToken);
 

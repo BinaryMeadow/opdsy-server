@@ -13,7 +13,7 @@ internal sealed class FakeFileResolver(OpdsyDbContext db) : IPublicationFileReso
             .FirstOrDefaultAsync(f => f.Id == fileId && f.PublicationId == publicationId && !f.IsMissing, cancellationToken);
         return file?.Library is null
             ? null
-            : new ResolvedPublicationFile(file.LibraryId, Path.Combine(file.Library.RootPath, file.RelativePath), file.MediaType, Path.GetFileName(file.RelativePath), file.Length, file.LastModified, file.ContentHash);
+            : new ResolvedPublicationFile(file.LibraryId, Path.Join(file.Library.RootPath, file.RelativePath), file.MediaType, Path.GetFileName(file.RelativePath), file.Length, file.LastModified, file.ContentHash);
     }
 }
 
@@ -21,12 +21,12 @@ internal sealed class FakeCoverSource(string directory) : ICoverImageSource
 {
     public Task<CoverImageFile?> OpenAsync(int publicationId, string rel, CancellationToken cancellationToken)
     {
-        var path = Path.Combine(directory, $"{publicationId}-{rel}.png");
+        var path = Path.Join(directory, $"{publicationId}-{rel}.png");
         return Task.FromResult(File.Exists(path) ? new CoverImageFile(path, "image/png") : null);
     }
 
     public static void Write(string directory, int publicationId, string rel, int width, int height) =>
-        File.WriteAllBytes(Path.Combine(directory, $"{publicationId}-{rel}.png"), TestImages.Png(width, height));
+        File.WriteAllBytes(Path.Join(directory, $"{publicationId}-{rel}.png"), TestImages.Png(width, height));
 }
 
 internal static class Seed
@@ -45,7 +45,7 @@ internal static class Seed
     {
         var relative = $"book-{number:D5}.epub";
         var content = new byte[1000 + number];
-        File.WriteAllBytes(Path.Combine(library.RootPath, relative), content);
+        File.WriteAllBytes(Path.Join(library.RootPath, relative), content);
         var publication = new Publication
         {
             Identifier = $"urn:uuid:00000000-0000-0000-0000-{number:D12}",
@@ -127,7 +127,7 @@ internal sealed class FakeAudiobookSource(OpdsyDbContext db, AudiobookFakeState 
     public async Task<IReadOnlyDictionary<int, string>> PathsAsync(IReadOnlyCollection<int> fileIds, CancellationToken cancellationToken)
     {
         var files = await db.LibraryFiles.AsNoTracking().Include(f => f.Library).Where(f => fileIds.Contains(f.Id)).ToListAsync(cancellationToken);
-        return files.ToDictionary(f => f.Id, f => Path.Combine(f.Library!.RootPath, f.RelativePath));
+        return files.ToDictionary(f => f.Id, f => Path.Join(f.Library!.RootPath, f.RelativePath));
     }
 
     public async Task<IReadOnlyDictionary<int, uint>> ChecksumsAsync(IReadOnlyCollection<int> fileIds, CancellationToken cancellationToken)

@@ -223,7 +223,7 @@ public sealed class ImportPlanner(BookExtractor extractor)
 
         public List<ImportPlanItem> Items { get; } = [];
 
-        public string FullSource(string source) => Path.Combine(incoming.Root, source);
+        public string FullSource(string source) => Path.Join(incoming.Root, source);
 
         public bool Claim(string target, string? source = null)
         {
@@ -232,7 +232,7 @@ public sealed class ImportPlanner(BookExtractor extractor)
                 return false;
             }
 
-            var full = Path.Combine(request.Root.Guard.Root, target);
+            var full = Path.Join(request.Root.Guard.Root, target);
             if (File.Exists(full) || Directory.Exists(full) || ExistsIgnoringCase(full))
             {
                 return false;
@@ -331,10 +331,10 @@ public static class ImportPaths
             return false;
         }
 
-        var full = Path.GetFullPath(Path.Combine(root.Root, target));
+        var full = Path.GetFullPath(Path.Join(root.Root, target));
         return root.Contains(full) && root.Contains(Path.GetDirectoryName(full)!);
     }
 
     public static string? Resolve(PathGuard root, string relative) =>
-        IsSafeTarget(root, relative) ? Path.GetFullPath(Path.Combine(root.Root, relative)) : null;
+        IsSafeTarget(root, relative) ? Path.GetFullPath(Path.Join(root.Root, relative)) : null;
 }

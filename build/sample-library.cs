@@ -5,8 +5,8 @@ using System.Security;
 using System.Text;
 
 var root = args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal) ? args[0] : "artifacts/sample-library";
-var fiction = Path.Combine(root, "fiction");
-var nonFiction = Path.Combine(root, "non-fiction");
+var fiction = Path.Join(root, "fiction");
+var nonFiction = Path.Join(root, "non-fiction");
 Directory.CreateDirectory(fiction);
 Directory.CreateDirectory(nonFiction);
 
@@ -23,16 +23,16 @@ for (var i = 1; i <= 55; i++)
         [tags[i % 3], tags[(i + 1) % 3]],
         i % 4 == 0 ? null : (series[i % series.Length], i),
         i % 5 != 0);
-    File.WriteAllBytes(Path.Combine(fiction, $"fiction-{i:D2}.epub"), SampleEpub.Build(book, i));
+    File.WriteAllBytes(Path.Join(fiction, $"fiction-{i:D2}.epub"), SampleEpub.Build(book, i));
 }
 
 for (var i = 1; i <= 5; i++)
 {
     var book = new SampleBook($"Field Notes {i}", authors[(i + 2) % authors.Length], "en", [tags[3 + (i % 2)]], null, true);
-    File.WriteAllBytes(Path.Combine(nonFiction, $"field-notes-{i}.epub"), SampleEpub.Build(book, 100 + i));
+    File.WriteAllBytes(Path.Join(nonFiction, $"field-notes-{i}.epub"), SampleEpub.Build(book, 100 + i));
 }
 
-var formats = Path.Combine(nonFiction, "formats");
+var formats = Path.Join(nonFiction, "formats");
 var written = SampleFormats.WriteAll(formats);
 Console.WriteLine($"Wrote 60 sample EPUBs and {written} publications in other formats to {Path.GetFullPath(root)}.");
 var bulkIndex = Array.IndexOf(args, "--bulk");
@@ -45,7 +45,7 @@ if (bulkIndex >= 0)
     }
 
     var (books, comics) = SampleBulk.Write(root, bulk);
-    Console.WriteLine($"Wrote {books} bulk EPUBs to {Path.GetFullPath(Path.Combine(root, "bulk"))} and {comics} bulk CBZ comics to {Path.GetFullPath(Path.Combine(root, "comics"))}.");
+    Console.WriteLine($"Wrote {books} bulk EPUBs to {Path.GetFullPath(Path.Join(root, "bulk"))} and {comics} bulk CBZ comics to {Path.GetFullPath(Path.Join(root, "comics"))}.");
 }
 
 return 0;
@@ -245,29 +245,29 @@ internal static class SampleFormats
     public static int WriteAll(string directory)
     {
         Directory.CreateDirectory(directory);
-        File.WriteAllBytes(Path.Combine(directory, "sample-document.pdf"), SamplePdf.Build("A Sample Document", "Penny Paper", 3));
-        File.WriteAllBytes(Path.Combine(directory, "sample-kindle.azw3"), SampleMobi.Build("A Sample Kindle Book", "Kit Kindle"));
-        File.WriteAllBytes(Path.Combine(directory, "sample-mobipocket.mobi"), SampleMobi.Build("A Sample Mobipocket Book", "Mo Pocket"));
-        File.WriteAllText(Path.Combine(directory, "sample-fiction.fb2"), Fb2(), new UTF8Encoding(false));
-        File.WriteAllText(Path.Combine(directory, "sample-notes.md"), Markdown(), new UTF8Encoding(false));
-        File.WriteAllText(Path.Combine(directory, "sample-plain.txt"), PlainText(), new UTF8Encoding(false));
+        File.WriteAllBytes(Path.Join(directory, "sample-document.pdf"), SamplePdf.Build("A Sample Document", "Penny Paper", 3));
+        File.WriteAllBytes(Path.Join(directory, "sample-kindle.azw3"), SampleMobi.Build("A Sample Kindle Book", "Kit Kindle"));
+        File.WriteAllBytes(Path.Join(directory, "sample-mobipocket.mobi"), SampleMobi.Build("A Sample Mobipocket Book", "Mo Pocket"));
+        File.WriteAllText(Path.Join(directory, "sample-fiction.fb2"), Fb2(), new UTF8Encoding(false));
+        File.WriteAllText(Path.Join(directory, "sample-notes.md"), Markdown(), new UTF8Encoding(false));
+        File.WriteAllText(Path.Join(directory, "sample-plain.txt"), PlainText(), new UTF8Encoding(false));
         var pages = Enumerable.Range(1, 3).Select(i => ($"page-{i:D2}.png", SamplePng.Solid(400 + i, 600 + i, (byte)(i * 70), 120, 200))).ToList();
         var withInfo = pages.Append(("ComicInfo.xml", Encoding.UTF8.GetBytes(ComicInfo()))).ToList();
-        File.WriteAllBytes(Path.Combine(directory, "sample-comic.cbz"), SampleArchives.Zip(withInfo));
-        File.WriteAllBytes(Path.Combine(directory, "sample-comic.cbr"), SampleArchives.Rar(pages));
-        File.WriteAllBytes(Path.Combine(directory, "sample-comic.cb7"), SampleArchives.SevenZip(pages));
-        File.WriteAllBytes(Path.Combine(directory, "sample-comic.cbt"), SampleArchives.Tar(pages));
+        File.WriteAllBytes(Path.Join(directory, "sample-comic.cbz"), SampleArchives.Zip(withInfo));
+        File.WriteAllBytes(Path.Join(directory, "sample-comic.cbr"), SampleArchives.Rar(pages));
+        File.WriteAllBytes(Path.Join(directory, "sample-comic.cb7"), SampleArchives.SevenZip(pages));
+        File.WriteAllBytes(Path.Join(directory, "sample-comic.cbt"), SampleArchives.Tar(pages));
         var webp = Convert.FromBase64String("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==");
-        File.WriteAllBytes(Path.Combine(directory, "sample-webp-comic.cbz"), SampleArchives.Zip([("page-01.webp", webp), ("page-02.webp", webp)]));
-        var audiobook = Path.Combine(directory, "sample-audiobook");
+        File.WriteAllBytes(Path.Join(directory, "sample-webp-comic.cbz"), SampleArchives.Zip([("page-01.webp", webp), ("page-02.webp", webp)]));
+        var audiobook = Path.Join(directory, "sample-audiobook");
         Directory.CreateDirectory(audiobook);
         for (var track = 1; track <= 2; track++)
         {
-            File.WriteAllBytes(Path.Combine(audiobook, $"{track:D2}.mp3"), SampleMp3.Build("A Sample Audiobook", "Nell Narrator", $"Part {track}", track));
+            File.WriteAllBytes(Path.Join(audiobook, $"{track:D2}.mp3"), SampleMp3.Build("A Sample Audiobook", "Nell Narrator", $"Part {track}", track));
         }
 
         var chapters = new (string Title, double Start)[] { ("Opening", 0), ("Middle", 200), ("Close", 400) };
-        File.WriteAllBytes(Path.Combine(directory, "sample-chaptered.m4b"), SampleM4b.Build("A Sample Chaptered Audiobook", "Cleo Chapters", 600, chapters));
+        File.WriteAllBytes(Path.Join(directory, "sample-chaptered.m4b"), SampleM4b.Build("A Sample Chaptered Audiobook", "Cleo Chapters", 600, chapters));
         return 13;
     }
 
@@ -444,7 +444,7 @@ internal static class SampleMp3
     public static byte[] Build(string album, string artist, string title, int track)
     {
         using var output = new MemoryStream();
-        var frames = new MemoryStream();
+        using var frames = new MemoryStream();
         TextFrame(frames, "TALB", album);
         TextFrame(frames, "TPE1", artist);
         TextFrame(frames, "TIT2", title);
@@ -645,7 +645,7 @@ internal static class SampleArchives
     public static byte[] SevenZip(IReadOnlyList<(string Name, byte[] Data)> entries)
     {
         var total = (ulong)entries.Sum(e => e.Data.Length);
-        var header = new MemoryStream();
+        using var header = new MemoryStream();
         header.Write([0x01, 0x04, 0x06]);
         Number(header, 0);
         Number(header, 1);
@@ -756,8 +756,8 @@ internal static class SampleBulk
 
     public static (int Books, int Comics) Write(string root, int count)
     {
-        var bulkRoot = Path.Combine(root, "bulk");
-        var comicsRoot = Path.Combine(root, "comics");
+        var bulkRoot = Path.Join(root, "bulk");
+        var comicsRoot = Path.Join(root, "comics");
         var covers = Enumerable.Range(0, 24).Select(i => SamplePng.Solid(300, 450, (byte)(i * 37), (byte)(i * 59), (byte)(i * 83))).ToArray();
         var pages = Enumerable.Range(1, 8).Select(i => ($"page-{i:D2}.png", SamplePng.Solid(800, 1200, (byte)(i * 30), 90, 160))).ToArray();
         var comics = 0;
@@ -767,16 +767,16 @@ internal static class SampleBulk
             var folder = $"{(i - 1) / PerFolder:D3}";
             if (i % ComicEvery == 0)
             {
-                var directory = Path.Combine(comicsRoot, folder);
+                var directory = Path.Join(comicsRoot, folder);
                 Directory.CreateDirectory(directory);
-                File.WriteAllBytes(Path.Combine(directory, $"comic-{i:D6}.cbz"), SampleArchives.Zip(pages));
+                File.WriteAllBytes(Path.Join(directory, $"comic-{i:D6}.cbz"), SampleArchives.Zip(pages));
                 Interlocked.Increment(ref comics);
                 return;
             }
 
-            var target = Path.Combine(bulkRoot, folder);
+            var target = Path.Join(bulkRoot, folder);
             Directory.CreateDirectory(target);
-            File.WriteAllBytes(Path.Combine(target, $"book-{i:D6}.epub"), SampleEpub.Build(Book(i), 1000 + i, covers[i % covers.Length]));
+            File.WriteAllBytes(Path.Join(target, $"book-{i:D6}.epub"), SampleEpub.Build(Book(i), 1000 + i, covers[i % covers.Length]));
             Interlocked.Increment(ref books);
         });
         return (books, comics);

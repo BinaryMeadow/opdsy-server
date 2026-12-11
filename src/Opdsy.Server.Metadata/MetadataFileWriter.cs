@@ -67,7 +67,7 @@ public static partial class MetadataFileWriter
     internal static async Task<T> ReplaceAsync<T>(string path, Func<string, Task<T>> write, CancellationToken cancellationToken)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-        var temp = Path.Combine(directory, $".{Path.GetFileName(path)}.opdsy-{Guid.NewGuid():N}.tmp");
+        var temp = Path.Join(directory, $".{Path.GetFileName(path)}.opdsy-{Guid.NewGuid():N}.tmp");
         try
         {
             var result = await write(temp);

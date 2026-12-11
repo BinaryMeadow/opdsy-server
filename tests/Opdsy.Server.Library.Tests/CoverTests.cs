@@ -26,7 +26,7 @@ public sealed class CoverTests
         Assert.Equal((256, 410), (small!.Width, small.Height));
         Assert.Equal((512, 819), (large!.Width, large.Height));
         Assert.Equal((256, 410), TestImages.Measure(await File.ReadAllBytesAsync(small.FilePath, Ct)));
-        Assert.StartsWith(Path.Combine(harness.Config, "cache"), small.FilePath, StringComparison.Ordinal);
+        Assert.StartsWith(Path.Join(harness.Config, "cache"), small.FilePath, StringComparison.Ordinal);
         Assert.Null(await store.OpenAsync(publication.Id, "unknown", Ct));
     }
 

@@ -33,7 +33,7 @@ public sealed class PathGuard
             return false;
         }
 
-        var candidate = Path.GetFullPath(Path.Combine(Root, relativePath.Replace('\\', '/')));
+        var candidate = Path.GetFullPath(Path.Join(Root, relativePath.Replace('\\', '/')));
         if (!IsWithin(candidate))
         {
             return false;
@@ -73,7 +73,7 @@ public sealed class PathGuard
         var current = Path.GetPathRoot(full) ?? "";
         foreach (var segment in full[current.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
         {
-            var next = Path.Combine(current, segment);
+            var next = Path.Join(current, segment);
             var target = LinkTarget(next);
             if (target is null)
             {

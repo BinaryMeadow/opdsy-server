@@ -65,7 +65,7 @@ public sealed class MetadataOverrideTests
 
         await WithServiceAsync(harness, s => s.ClearAsync(id, Ct));
         publication = (await harness.PublicationsAsync()).Single();
-        Assert.Equal((3d, (int?)null, "Calibre"), (publication.Rating!.Value, publication.RatingCount, publication.RatingSource));
+        Assert.Equal((3d, default(int?), "Calibre"), (publication.Rating!.Value, publication.RatingCount, publication.RatingSource));
     }
 
     [Fact]

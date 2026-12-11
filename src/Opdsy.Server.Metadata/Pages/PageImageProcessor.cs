@@ -61,14 +61,22 @@ public static class PageImageProcessor
         var scaled = codec.GetScaledDimensions((float)width / codec.Info.Width);
         var size = scaled.Width >= width && scaled.Height >= height ? scaled : new SKSizeI(codec.Info.Width, codec.Info.Height);
         var info = new SKImageInfo(size.Width, size.Height, SKImageInfo.PlatformColorType, codec.Info.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul);
-        var bitmap = new SKBitmap(info);
-        var result = codec.GetPixels(info, bitmap.GetPixels());
-        if (result is SKCodecResult.Success or SKCodecResult.IncompleteInput)
+        SKBitmap? bitmap = new SKBitmap(info);
+        try
         {
-            return bitmap;
-        }
+            var result = codec.GetPixels(info, bitmap.GetPixels());
+            if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+            {
+                return null;
+            }
 
-        bitmap.Dispose();
-        return null;
+            var decoded = bitmap;
+            bitmap = null;
+            return decoded;
+        }
+        finally
+        {
+            bitmap?.Dispose();
+        }
     }
 }

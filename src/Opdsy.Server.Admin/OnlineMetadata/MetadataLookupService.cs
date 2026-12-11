@@ -292,12 +292,13 @@ public sealed class MetadataLookupService(
     internal static Dictionary<string, MetadataCandidate> AutoPicks(AutoFillMode mode, PublicationContext context, IReadOnlyList<MetadataCandidate> group, OnlineMetadataSnapshot snapshot)
     {
         var picks = new Dictionary<string, MetadataCandidate>(StringComparer.Ordinal);
-        foreach (var field in TextFields.Where(f => Eligible(f, mode, context)))
+        var changed = TextFields
+            .Where(f => Eligible(f, mode, context))
+            .Select(f => (Field: f, Pick: Pick(f, group, snapshot)))
+            .Where(c => c.Pick is not null && !Same(c.Field, c.Pick, context.Current));
+        foreach (var (field, pick) in changed)
         {
-            if (Pick(field, group, snapshot) is { } pick && !Same(field, pick, context.Current))
-            {
-                picks[field] = pick;
-            }
+            picks[field] = pick!;
         }
 
         return picks;

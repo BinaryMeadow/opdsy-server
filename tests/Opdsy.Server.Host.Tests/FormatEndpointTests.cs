@@ -17,10 +17,10 @@ public sealed class FormatEndpointTests
         using var books = new TestDirectory("opdsy-host-formats-");
         var root = books.Combine("mixed");
         Directory.CreateDirectory(root);
-        new EpubBuilder { Title = "Hostile", Description = HostileFormats.XssDescription }.WriteTo(Path.Combine(root, "hostile.epub"));
-        new PdfBuilder { Title = "Paper", Subject = HostileFormats.XssDescription }.WriteTo(Path.Combine(root, "paper.pdf"));
-        ComicBuilder.WithPages(ComicFormat.Zip, "01.png", "02.png").WriteTo(Path.Combine(root, "comic.cbz"));
-        HostileFormats.WriteTo(Path.Combine(root, "broken.cbz"), HostileFormats.Garbage());
+        new EpubBuilder { Title = "Hostile", Description = HostileFormats.XssDescription }.WriteTo(Path.Join(root, "hostile.epub"));
+        new PdfBuilder { Title = "Paper", Subject = HostileFormats.XssDescription }.WriteTo(Path.Join(root, "paper.pdf"));
+        ComicBuilder.WithPages(ComicFormat.Zip, "01.png", "02.png").WriteTo(Path.Join(root, "comic.cbz"));
+        HostileFormats.WriteTo(Path.Join(root, "broken.cbz"), HostileFormats.Garbage());
         await using var factory = new OpdsyServerFactory(new Dictionary<string, string?>
         {
             ["Opdsy:Setup:AdminUser"] = Admin,

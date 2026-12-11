@@ -47,7 +47,7 @@ internal sealed class FeedSummaryCache(CatalogueVersion version) : IDisposable
             .Append(request.PathBase.ToUriComponent()).Append(request.Path.ToUriComponent())
             .Append('|').Append(query.Feed.Title)
             .Append('|').Append(query.Parameters.QueryString())
-            .Append('|').Append(query.Sort.ToString())
+            .Append('|').Append(query.Sort)
             .ToString();
     }
 }

@@ -48,7 +48,8 @@ public sealed class AudiobookFixtureTests : IDisposable
         var tag = new byte[] { (byte)'I', (byte)'D', (byte)'3', 4, 0, 0, 0, 0, 0, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
         var data = tag.Concat(AudioBuilder.LowBitrateMp3(100)).ToArray();
 
-        var excerpt = Mp3Trimmer.Trim(new MemoryStream(data), 1.0);
+        using var stream = new MemoryStream(data);
+        var excerpt = Mp3Trimmer.Trim(stream, 1.0);
 
         Assert.NotNull(excerpt);
         Assert.Equal(new ByteSpan(0, 20), excerpt.Spans[0]);
@@ -61,7 +62,8 @@ public sealed class AudiobookFixtureTests : IDisposable
     [Fact]
     public void Mp3_trimmer_stops_at_the_end_of_short_audio()
     {
-        var excerpt = Mp3Trimmer.Trim(new MemoryStream(AudioBuilder.RawMp3(10)), 300);
+        using var stream = new MemoryStream(AudioBuilder.RawMp3(10));
+        var excerpt = Mp3Trimmer.Trim(stream, 300);
 
         Assert.NotNull(excerpt);
         Assert.Single(excerpt.Spans);
@@ -75,7 +77,8 @@ public sealed class AudiobookFixtureTests : IDisposable
         var frames = AudioBuilder.RawMp3(5);
         "Xing"u8.CopyTo(frames.AsSpan(36));
 
-        var excerpt = Mp3Trimmer.Trim(new MemoryStream(frames), 300);
+        using var stream = new MemoryStream(frames);
+        var excerpt = Mp3Trimmer.Trim(stream, 300);
 
         Assert.NotNull(excerpt);
         Assert.Equal(new ByteSpan(417, 4 * 417), excerpt.Spans.Single());
@@ -84,8 +87,11 @@ public sealed class AudiobookFixtureTests : IDisposable
     [Fact]
     public void Mp3_trimmer_rejects_data_without_frames()
     {
-        Assert.Null(Mp3Trimmer.Trim(new MemoryStream(new byte[2048]), 10));
-        Assert.Null(Mp3Trimmer.Trim(new MemoryStream([0xFF, 0xFB, 0x90]), 10));
+        using var silence = new MemoryStream(new byte[2048]);
+        using var truncated = new MemoryStream([0xFF, 0xFB, 0x90]);
+
+        Assert.Null(Mp3Trimmer.Trim(silence, 10));
+        Assert.Null(Mp3Trimmer.Trim(truncated, 10));
     }
 
     [Theory]

@@ -134,6 +134,7 @@ public sealed partial class MetadataSuggestionScanner(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // Shutdown was requested, so stop quietly.
         }
     }
 

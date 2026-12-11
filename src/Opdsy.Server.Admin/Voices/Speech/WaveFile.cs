@@ -71,9 +71,16 @@ internal static class WaveFile
         return bytes;
     }
 
+    private static bool IsSupported(int format, int bits) => format switch
+    {
+        1 => bits is 16 or 24 or 32,
+        3 => bits == 32,
+        _ => false,
+    };
+
     private static float[] Decode(ReadOnlySpan<byte> body, int format, int channels, int bits)
     {
-        if (channels < 1 || !((format == 1 && bits is 16 or 24 or 32) || (format == 3 && bits == 32)))
+        if (channels < 1 || !IsSupported(format, bits))
         {
             throw new InvalidDataException("The voice uses an unsupported WAV format.");
         }

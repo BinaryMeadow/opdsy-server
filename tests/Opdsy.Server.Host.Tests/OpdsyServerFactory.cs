@@ -32,9 +32,9 @@ public sealed class OpdsyServerFactory : WebApplicationFactory<Program>
         settings = new Dictionary<string, string?>
         {
             ["Opdsy:ConfigDirectory"] = ConfigDirectory,
-            ["Opdsy:SecretsDirectory"] = Path.Combine(ConfigDirectory, "secrets"),
+            ["Opdsy:SecretsDirectory"] = Path.Join(ConfigDirectory, "secrets"),
             ["Opdsy:Updates:Enabled"] = "false",
-            [WebHostDefaults.StaticWebAssetsKey] = Path.Combine(ConfigDirectory, "no-static-web-assets.json"),
+            [WebHostDefaults.StaticWebAssetsKey] = Path.Join(ConfigDirectory, "no-static-web-assets.json"),
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
@@ -48,7 +48,7 @@ public sealed class OpdsyServerFactory : WebApplicationFactory<Program>
 
     public ConcurrentQueue<LogEvent> LogEvents { get; } = new();
 
-    public string SecretsDirectory => Path.Combine(ConfigDirectory, "secrets");
+    public string SecretsDirectory => Path.Join(ConfigDirectory, "secrets");
 
     public static AuthenticationHeaderValue Basic(string userName, string password) =>
         new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(userName + ":" + password)));

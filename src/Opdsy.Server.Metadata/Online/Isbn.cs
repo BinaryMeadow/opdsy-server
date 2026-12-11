@@ -2,6 +2,8 @@ namespace Opdsy.Server.Metadata.Online;
 
 public static class Isbn
 {
+    private static readonly string[] Prefixes = ["urn:isbn:", "isbn:", "isbn-13:", "isbn-10:", "isbn13:", "isbn10:", "isbn "];
+
     public static string? Normalise(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -129,7 +131,7 @@ public static class Isbn
 
     private static string StripPrefix(string value)
     {
-        foreach (var prefix in (string[])["urn:isbn:", "isbn:", "isbn-13:", "isbn-10:", "isbn13:", "isbn10:", "isbn "])
+        foreach (var prefix in Prefixes)
         {
             if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {
@@ -143,6 +145,8 @@ public static class Isbn
 
 public static class Asin
 {
+    private static readonly string[] Prefixes = ["urn:asin:", "asin:", "amazon:", "urn:amazon:"];
+
     public static string? Normalise(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -151,7 +155,7 @@ public static class Asin
         }
 
         var text = value.Trim();
-        foreach (var prefix in (string[])["urn:asin:", "asin:", "amazon:", "urn:amazon:"])
+        foreach (var prefix in Prefixes)
         {
             if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             {

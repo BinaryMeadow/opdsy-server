@@ -31,11 +31,11 @@ public sealed partial class VoiceService(
     private VoicePackProgress? progress;
     private Task? running;
 
-    public string Root => Path.Combine(options.Value.ConfigDirectory, DirectoryName);
+    public string Root => Path.Join(options.Value.ConfigDirectory, DirectoryName);
 
-    public string PackDirectory(string packId) => Path.Combine(Root, packId);
+    public string PackDirectory(string packId) => Path.Join(Root, packId);
 
-    public string VoicePath(string packId, string voiceId) => Path.Combine(Root, SpeakersDirectory, packId, voiceId + ".wav");
+    public string VoicePath(string packId, string voiceId) => Path.Join(Root, SpeakersDirectory, packId, voiceId + ".wav");
 
     public bool PackInstalled(string packId) => VoicePackArchive.IsInstalled(PackDirectory(packId));
 
@@ -50,6 +50,7 @@ public sealed partial class VoiceService(
         }
         catch (AggregateException)
         {
+            // Dispose only waits for the cancelled install to stop; its outcome no longer matters.
         }
 
         stopping.Dispose();
@@ -138,7 +139,7 @@ public sealed partial class VoiceService(
         try
         {
             ClearFailure(packId);
-            var speakers = Path.Combine(Root, SpeakersDirectory, packId);
+            var speakers = Path.Join(Root, SpeakersDirectory, packId);
             if (Directory.Exists(speakers))
             {
                 Directory.Delete(speakers, recursive: true);
@@ -211,8 +212,8 @@ public sealed partial class VoiceService(
     {
         Directory.CreateDirectory(Root);
         var suffix = Guid.NewGuid().ToString("N");
-        var archive = Path.Combine(Root, "." + pack.Id + "-" + suffix + ".zip");
-        var staging = Path.Combine(Root, "." + pack.Id + "-" + suffix);
+        var archive = Path.Join(Root, "." + pack.Id + "-" + suffix + ".zip");
+        var staging = Path.Join(Root, "." + pack.Id + "-" + suffix);
         try
         {
             using var client = httpClients.CreateClient(HttpClientName);

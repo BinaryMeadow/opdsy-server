@@ -252,12 +252,12 @@ internal sealed class AtomWriter(OpdsUrls urls, string serverTitle, IReadOnlyDic
 
     private void Groups(XmlWriter xml, IReadOnlyList<OpdsGroup>? groups, DateTimeOffset updated)
     {
-        foreach (var group in groups ?? [])
+        var linked = (groups ?? [])
+            .Select(group => (Group: group, Self: group.Links?.FirstOrDefault(l => l.Rel == "self")))
+            .Where(g => g.Self is not null);
+        foreach (var (group, self) in linked)
         {
-            if (group.Links?.FirstOrDefault(l => l.Rel == "self") is { } self)
-            {
-                NavigationEntry(xml, self, group.Metadata.Title, group.Metadata.NumberOfItems, updated);
-            }
+            NavigationEntry(xml, self!, group.Metadata.Title, group.Metadata.NumberOfItems, updated);
         }
     }
 

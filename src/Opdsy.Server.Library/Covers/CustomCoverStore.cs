@@ -39,13 +39,12 @@ public sealed class CustomCoverStore(string directory)
 
         var keep = publicationIdentifiers.Select(i => Path.GetFullPath(PathOf(i))).ToHashSet(StringComparer.Ordinal);
         var removed = 0;
-        foreach (var file in new DirectoryInfo(directory).EnumerateFiles())
+        var stale = new DirectoryInfo(directory).EnumerateFiles()
+            .Where(file => !keep.Contains(file.FullName) && file.LastWriteTimeUtc < writtenBefore.UtcDateTime);
+        foreach (var file in stale)
         {
-            if (!keep.Contains(file.FullName) && file.LastWriteTimeUtc < writtenBefore.UtcDateTime)
-            {
-                file.Delete();
-                removed++;
-            }
+            file.Delete();
+            removed++;
         }
 
         return removed;
@@ -55,6 +54,6 @@ public sealed class CustomCoverStore(string directory)
     {
         ArgumentNullException.ThrowIfNull(publicationIdentifier);
         var name = CoverStore.Prefix(publicationIdentifier)["covers/".Length..].TrimEnd('/');
-        return Path.Combine(directory, name + ".img");
+        return Path.Join(directory, name + ".img");
     }
 }
