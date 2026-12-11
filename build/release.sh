@@ -18,6 +18,62 @@ usage() {
 
 step() { printf '\n==> %s\n' "$1"; }
 fail() { echo "release: $1" >&2; exit 1; }
+warn() { echo "warning: $1" >&2; }
+
+MIN_FREE_GB="${OPDSY_RELEASE_MIN_FREE_GB:-15}"
+KEEP_CACHE_GB="${OPDSY_RELEASE_KEEP_CACHE_GB:-5}"
+SOURCE_LABEL="org.opencontainers.image.source=https://github.com/$OFFICIAL_REPOSITORY"
+
+# A container's root filesystem lives on Docker's data disk, so its free space is what
+# images and the BuildKit cache can still use, whether Docker runs in colima, Docker
+# Desktop or natively on Linux.
+docker_free_kb() {
+  docker run --rm --network none alpine:3 df -Pk / 2>/dev/null | awk 'NR == 2 { print $4 }'
+}
+
+check_docker_space() {
+  [[ "$MIN_FREE_GB" =~ ^[0-9]+$ ]] || fail "OPDSY_RELEASE_MIN_FREE_GB must be a whole number of GB (it is '$MIN_FREE_GB')."
+  local free_kb free_gb
+  free_kb="$(docker_free_kb || true)"
+  if [[ ! "$free_kb" =~ ^[0-9]+$ ]]; then
+    warn "could not measure Docker's free disk space; continuing without the check."
+    return
+  fi
+  free_gb=$((free_kb / 1024 / 1024))
+  echo "Docker has $free_gb GB free (at least $MIN_FREE_GB GB needed)."
+  if ((free_gb < MIN_FREE_GB)); then
+    fail "Docker has only $free_gb GB free and the image build needs at least $MIN_FREE_GB GB.
+Free space by trimming the BuildKit cache and removing dry-run images:
+  docker buildx prune -f --max-used-space ${KEEP_CACHE_GB}gb
+  docker image rm \$(docker image ls -q $DRY_RUN_IMAGE)
+See what else uses space with 'docker system df', or give the Docker VM a bigger disk (for example 'colima stop && colima start --disk 80').
+Set OPDSY_RELEASE_MIN_FREE_GB to change the threshold, or use --skip-image."
+  fi
+}
+
+# Removes opdsy-server images other than the given ID: dry-run tags, and untagged images
+# left behind when a tag moved to a newer build. Nothing else is touched.
+remove_old_images() {
+  local keep="$1" id ref
+  while read -r id ref; do
+    [[ -n "$id" && "$id" != "$keep" ]] || continue
+    if docker image rm "$ref" >/dev/null 2>&1; then
+      echo "Removed $ref"
+    else
+      warn "could not remove $ref (is a container using it?)."
+    fi
+  done < <(
+    docker image ls --no-trunc --format '{{.ID}} {{.Repository}}:{{.Tag}}' "$DRY_RUN_IMAGE"
+    docker image ls --no-trunc --filter dangling=true --filter "label=$SOURCE_LABEL" --format '{{.ID}} {{.ID}}'
+  )
+}
+
+prune_build_cache() {
+  [[ "$KEEP_CACHE_GB" =~ ^[0-9]+$ ]] || { warn "OPDSY_RELEASE_KEEP_CACHE_GB must be a whole number of GB; skipping the cache prune."; return; }
+  local limit=(--keep-storage "${KEEP_CACHE_GB}gb")
+  if grep -q -- '--max-used-space' < <(docker buildx prune --help 2>/dev/null); then limit=(--max-used-space "${KEEP_CACHE_GB}gb"); fi
+  docker buildx prune -f "${limit[@]}" | tail -1 || warn "could not prune the BuildKit cache."
+}
 
 VERSION="${1:-}"
 [[ -n "$VERSION" && "$VERSION" != --* ]] || usage
@@ -77,6 +133,11 @@ mkdir -p "$OUT/build"
 
 echo "Version $VERSION, mode $MODE, branding $BRANDING, official repository $OFFICIAL."
 echo "Image tags: $(printf "$IMAGE:%s " "${TAGS[@]}")"
+
+if [[ "$SKIP_IMAGE" == false ]]; then
+  step "Docker disk space"
+  check_docker_space
+fi
 
 step "Release notes from CHANGELOG.md"
 node - "$VERSION" "$MODE" "$OUT/RELEASE-NOTES.md" <<'EOF'
@@ -181,6 +242,8 @@ if [[ "$SKIP_IMAGE" == false ]]; then
     docker buildx build "${build_args[@]}" --load . >"$OUT/image-build.log" 2>&1 || { tail -40 "$OUT/image-build.log"; fail "the image build failed."; }
     IMAGE_ID="$(docker image inspect --format '{{.Id}}' "$IMAGE:$VERSION")"
     echo "Loaded $IMAGE_ID as $(printf "$IMAGE:%s " "${TAGS[@]}")"
+    step "Clean up older dry-run images"
+    remove_old_images "$IMAGE_ID"
   fi
 fi
 
@@ -219,6 +282,11 @@ if [[ "$MODE" == "publish" ]]; then
   step "Tag"
   git tag -a "v$VERSION" -m "OPDSy Server $VERSION"
   git push origin "v$VERSION"
+  if [[ "$SKIP_IMAGE" == false ]]; then
+    step "Clean up Docker"
+    remove_old_images ""
+    prune_build_cache
+  fi
   echo "Create the GitHub release with: gh release create v$VERSION --notes-file '$OUT/RELEASE-NOTES.md' $OUT/*.tar.gz $OUT/*.zip $OUT/*.spdx.json $OUT/provenance.intoto.json $OUT/SHA256SUMS"
 else
   step "Dry run complete"
