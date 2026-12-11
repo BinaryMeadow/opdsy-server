@@ -56,6 +56,7 @@ export interface WebFavouriteFolder {
   name: string;
   count: number;
   cover: string | null;
+  read?: boolean;
 }
 
 interface WebReason {
@@ -87,6 +88,7 @@ export interface WebFolder {
   count: number;
   cover: string | null;
   favourite?: boolean;
+  read?: boolean;
 }
 
 export interface WebFolders {

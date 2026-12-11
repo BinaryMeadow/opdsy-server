@@ -537,6 +537,24 @@ public sealed class WebLibraryEndpointTests
         {
             var starred = home.RootElement.GetProperty("folders").EnumerateArray().Single(f => f.GetProperty("path").GetString() == "Sci-Fi");
             Assert.Equal(cover, starred.GetProperty("cover").GetString());
+            Assert.False(starred.GetProperty("read").GetBoolean());
+        }
+
+        Assert.False(top.GetProperty("read").GetBoolean());
+        await ProgressAsync(session, ids["Dune"], 1);
+        using (var finished = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders"), Token)))
+        {
+            Assert.True(finished.RootElement.GetProperty("folders")[0].GetProperty("read").GetBoolean());
+        }
+
+        using (var finishedNested = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Sci-Fi"), Token)))
+        {
+            Assert.True(finishedNested.RootElement.GetProperty("folders")[0].GetProperty("read").GetBoolean());
+        }
+
+        using (var home = await JsonAsync(await session.GetAsync(Path("/api/library/home"), Token)))
+        {
+            Assert.True(home.RootElement.GetProperty("folders").EnumerateArray().Single(f => f.GetProperty("path").GetString() == "Sci-Fi").GetProperty("read").GetBoolean());
         }
 
         using var unknown = await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Nope"), Token);

@@ -1,8 +1,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initialiseI18n } from '../i18n';
-import { Cover } from './Cards';
+import { Cover, FolderCard } from './Cards';
 import { Rating } from './Rating';
 import type { WebCard } from './types';
 
@@ -59,6 +60,36 @@ describe('Cover badges', () => {
       root.render(<Cover card={card({ favourite: true })} />);
     });
     expect(labels()).toEqual(['Comic', 'Favourite']);
+  });
+});
+
+describe('Read badges', () => {
+  it('labels a finished book as Read', () => {
+    void act(() => {
+      root.render(
+        <Cover
+          card={card({
+            progress: { progression: 1, finished: true, modified: '2026-01-01T00:00:00Z' },
+          })}
+        />,
+      );
+    });
+    expect(host.textContent).toContain('Read');
+    expect(host.textContent).not.toContain('Finished');
+  });
+
+  it.each([
+    [true, 'Read'],
+    [false, ''],
+  ])('shows the folder Read badge when read is %s', (read, text) => {
+    void act(() => {
+      root.render(
+        <MemoryRouter>
+          <FolderCard name="Saga" count={2} cover={null} favourite={false} read={read} to="/" />
+        </MemoryRouter>,
+      );
+    });
+    expect(host.querySelector('[class*="readBadge"]')?.textContent ?? '').toBe(text);
   });
 });
 

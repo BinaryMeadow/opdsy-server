@@ -11,6 +11,7 @@ import styles from './browse.module.css';
 import book from './book.module.css';
 import { FavouriteBadge, FolderCard } from './Cards';
 import lib from './library.module.css';
+import { ReadBadge } from './ReadBadge';
 import type { BrowseState } from './query';
 import { activeFilters, browseParams } from './query';
 import type { WebFolder, WebLibrarySummary } from './types';
@@ -72,6 +73,7 @@ function FolderList({ state, folders }: ListProps): ReactNode {
             >
               <Icon name="folder" size={18} />
               <span className={styles.folderName}>{folder.name}</span>
+              {folder.read === true ? <ReadBadge small /> : null}
               {folder.favourite === true ? <FavouriteBadge small /> : null}
               <span className={lib.count}>{formatNumber(folder.count)}</span>
             </Link>
@@ -158,6 +160,7 @@ function FolderGrid({ state, folders }: ListProps): ReactNode {
             count={folder.count}
             cover={folder.cover}
             favourite={folder.favourite === true}
+            read={folder.read === true}
             to={search(state, folder.path)}
           />
         </li>

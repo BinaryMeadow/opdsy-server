@@ -99,6 +99,7 @@ export function HomePage(): ReactNode {
                             count={folder.count}
                             cover={folder.cover}
                             favourite
+                            read={folder.read === true}
                             to={folderLink(folder)}
                           />
                         ))
