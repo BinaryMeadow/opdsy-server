@@ -509,6 +509,8 @@
       "contents": "Contents",
       "contentsChapter": "Chapter {{chapter}}",
       "closeContents": "Close contents",
+      "closeChapters": "Close chapters",
+      "closeTracks": "Close tracks",
       "textSize": "Text size",
       "smaller": "Smaller text",
       "larger": "Larger text",

@@ -5,10 +5,9 @@ import { publicationPath } from '../api';
 import type { AudioPoint, ProgressionDocument } from '../progression';
 import { audioPoint, audioPosition } from '../progression';
 import type { WebAudiobook } from '../types';
-import { cx } from '../../components/format';
 import styles from './audio.module.css';
 import { ReaderShell } from './ReaderShell';
-import { AudioContents } from './AudioContents';
+import { useAudioDrawer } from './AudioContents';
 import { chapterStep, segmentAt, trackAt } from './audioSegments';
 import { AudioStage } from './AudioStage';
 import { useMediaSession } from './useMediaSession';
@@ -272,9 +271,21 @@ export function AudioReader(props: AudioReaderProps): ReactNode {
   const segment = segmentAt(book, point.track, absolute);
   const heading =
     segment.title ?? t('library.reader.track', { number: point.track + 1, count: tracks.length });
+  const drawer = useAudioDrawer({
+    book,
+    current: point.track,
+    absolute,
+    playing,
+    onChoose: player.choose,
+  });
   return (
-    <ReaderShell publicationId={publicationId} title={title} progress={progress}>
-      <div className={cx(styles.player, playing && styles.playing)}>
+    <ReaderShell
+      publicationId={publicationId}
+      title={title}
+      progress={progress}
+      controls={drawer.toggle}
+    >
+      <div className={styles.frame}>
         <AudioStage
           audioRef={audioRef}
           cover={cover}
@@ -290,16 +301,8 @@ export function AudioReader(props: AudioReaderProps): ReactNode {
           onSeekTo={player.seekTo}
           onSeek={player.seek}
           onToggle={player.toggle}
-          listed={book.chapters.length > 1 || book.tracks.length > 1}
-        >
-          <AudioContents
-            book={book}
-            current={point.track}
-            absolute={absolute}
-            playing={playing}
-            onChoose={player.choose}
-          />
-        </AudioStage>
+        />
+        {drawer.panel}
       </div>
       <audio ref={audioRef} src={source} preload="metadata" {...events}>
         <track kind="captions" />
