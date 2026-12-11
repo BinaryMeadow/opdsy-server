@@ -1,5 +1,16 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type {
+  InfiniteData,
+  UseInfiniteQueryResult,
+  UseMutationResult,
+  UseQueryResult,
+} from '@tanstack/react-query';
 import { ApiError, api } from '../api/client';
 import { formatLabel } from './formats';
 import type { ProgressionDocument } from './progression';
@@ -125,20 +136,36 @@ export function useFacets(state: BrowseState): UseQueryResult<WebFacets> {
 
 export type SearchableFacet = 'author' | 'series' | 'tag';
 
-export function useFacetSearch(
+export const FACET_PAGE = 50;
+
+function facetPagePath(
   kind: SearchableFacet,
   state: BrowseState,
   term: string,
-): UseQueryResult<WebFacetValue[]> {
-  const query = apiQuery({ ...state, sort: null, order: null }, 0, 1);
+  skip: number,
+): string {
+  const query = apiQuery({ ...state, sort: null, order: null }, skip, FACET_PAGE);
   const trimmed = term.trim();
-  return useQuery({
-    queryKey: ['library', 'facets', kind, query, trimmed],
-    queryFn: () =>
-      api.get<WebFacetValue[]>(
-        `${ROOT}/facets/${kind}?${query}&term=${encodeURIComponent(trimmed)}`,
-      ),
-    enabled: trimmed !== '',
+  return `${ROOT}/facets/${kind}?${query}${trimmed === '' ? '' : `&term=${encodeURIComponent(trimmed)}`}`;
+}
+
+export function useFacetPages(
+  kind: SearchableFacet,
+  state: BrowseState,
+  term: string,
+  paging: boolean,
+): UseInfiniteQueryResult<InfiniteData<WebFacetValue[], number>> {
+  const trimmed = term.trim();
+  // Without a term the first page comes from the facets request, so paging starts after it.
+  const start = trimmed === '' ? FACET_PAGE : 0;
+  return useInfiniteQuery({
+    queryKey: ['library', 'facets', kind, facetPagePath(kind, state, trimmed, start)],
+    queryFn: ({ pageParam }) =>
+      api.get<WebFacetValue[]>(facetPagePath(kind, state, trimmed, pageParam)),
+    initialPageParam: start,
+    getNextPageParam: (last, _pages, skip) =>
+      last.length < FACET_PAGE ? undefined : skip + FACET_PAGE,
+    enabled: trimmed !== '' || paging,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

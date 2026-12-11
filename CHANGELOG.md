@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - **Backups and data** has a **Delete old backups** setting that removes backups older than a chosen period (one week to one year, off by default). It runs after each backup and once an hour, works alongside `Opdsy:Backup:Retention`, and never deletes the newest backup.
+- The web library's author, series and tag filters are no longer capped at 50: **Show more** keeps loading the next 50, with or without a search term, and **Show fewer** collapses the list. `GET /api/library/facets/{kind}` takes `skip` and `take`, and `term` is now optional.
 
 ## [2.11.0] - 2026-12-07
 

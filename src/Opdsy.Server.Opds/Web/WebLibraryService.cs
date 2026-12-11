@@ -12,6 +12,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
     private const int FacetSize = 50;
     private const int SeriesLimit = 500;
     private const int WordsPerPage = 250;
+    private static readonly FacetPage FirstFacetPage = new(0, FacetSize);
     private static readonly string[] DetailImages = ["cover", "thumbnail-512", "thumbnail-256"];
     private static readonly string[] SmallImages = ["thumbnail-256", "thumbnail-512", "cover"];
 
@@ -150,9 +151,9 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         var formats = await files.GroupBy(f => f.MediaType)
             .Select(g => new { g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count() })
             .OrderByDescending(r => r.Count).ToListAsync(cancellationToken);
-        var authors = await AuthorFacetAsync(source, null, cancellationToken);
-        var series = await SeriesFacetAsync(source, null, cancellationToken);
-        var tags = await TagFacetAsync(source, null, cancellationToken);
+        var authors = await AuthorFacetAsync(source, null, FirstFacetPage, cancellationToken);
+        var series = await SeriesFacetAsync(source, null, FirstFacetPage, cancellationToken);
+        var tags = await TagFacetAsync(source, null, FirstFacetPage, cancellationToken);
         var languages = await source.Where(p => p.Language != null && p.Language != string.Empty)
             .GroupBy(p => p.Language!).Select(g => new { g.Key, Count = g.Count() })
             .OrderByDescending(r => r.Count).ToListAsync(cancellationToken);
@@ -169,16 +170,17 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
     {
         var source = filters.Apply(filter);
         var pattern = string.IsNullOrWhiteSpace(term) ? null : "%" + WebLibraryFilters.EscapeLike(term.Trim()) + "%";
+        var page = new FacetPage(filter.Query.Skip ?? 0, filter.Query.Take ?? FacetSize);
         return kind switch
         {
-            "author" => await AuthorFacetAsync(source, pattern, cancellationToken),
-            "series" => await SeriesFacetAsync(source, pattern, cancellationToken),
-            "tag" => await TagFacetAsync(source, pattern, cancellationToken),
+            "author" => await AuthorFacetAsync(source, pattern, page, cancellationToken),
+            "series" => await SeriesFacetAsync(source, pattern, page, cancellationToken),
+            "tag" => await TagFacetAsync(source, pattern, page, cancellationToken),
             _ => null,
         };
     }
 
-    private Task<List<WebFacetValue>> AuthorFacetAsync(IQueryable<Publication> source, string? pattern, CancellationToken cancellationToken)
+    private Task<List<WebFacetValue>> AuthorFacetAsync(IQueryable<Publication> source, string? pattern, FacetPage page, CancellationToken cancellationToken)
     {
         var rows = queries.Db.Contributors.AsNoTracking();
         if (pattern is not null)
@@ -186,10 +188,10 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             rows = rows.Where(c => EF.Functions.Like(c.Name, pattern, "\\"));
         }
 
-        return TopAsync(rows.Select(c => new FacetRow { Id = c.Id, Name = c.Name, Count = c.Publications.Count(pc => pc.Role == "author" && source.Any(p => p.Id == pc.PublicationId)) }), cancellationToken);
+        return TopAsync(rows.Select(c => new FacetRow { Id = c.Id, Name = c.Name, Count = c.Publications.Count(pc => pc.Role == "author" && source.Any(p => p.Id == pc.PublicationId)) }), page, cancellationToken);
     }
 
-    private Task<List<WebFacetValue>> SeriesFacetAsync(IQueryable<Publication> source, string? pattern, CancellationToken cancellationToken)
+    private Task<List<WebFacetValue>> SeriesFacetAsync(IQueryable<Publication> source, string? pattern, FacetPage page, CancellationToken cancellationToken)
     {
         var rows = queries.Db.Series.AsNoTracking();
         if (pattern is not null)
@@ -197,10 +199,10 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             rows = rows.Where(s => EF.Functions.Like(s.Name, pattern, "\\"));
         }
 
-        return TopAsync(rows.Select(s => new FacetRow { Id = s.Id, Name = s.Name, Count = s.Publications.Count(p => source.Any(v => v.Id == p.Id)) }), cancellationToken);
+        return TopAsync(rows.Select(s => new FacetRow { Id = s.Id, Name = s.Name, Count = s.Publications.Count(p => source.Any(v => v.Id == p.Id)) }), page, cancellationToken);
     }
 
-    private Task<List<WebFacetValue>> TagFacetAsync(IQueryable<Publication> source, string? pattern, CancellationToken cancellationToken)
+    private Task<List<WebFacetValue>> TagFacetAsync(IQueryable<Publication> source, string? pattern, FacetPage page, CancellationToken cancellationToken)
     {
         var rows = queries.Db.Tags.AsNoTracking();
         if (pattern is not null)
@@ -208,14 +210,18 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             rows = rows.Where(t => EF.Functions.Like(t.Name, pattern, "\\"));
         }
 
-        return TopAsync(rows.Select(t => new FacetRow { Id = t.Id, Name = t.Name, Count = t.Publications.Count(p => source.Any(v => v.Id == p.Id)) }), cancellationToken);
+        return TopAsync(rows.Select(t => new FacetRow { Id = t.Id, Name = t.Name, Count = t.Publications.Count(p => source.Any(v => v.Id == p.Id)) }), page, cancellationToken);
     }
 
-    private static async Task<List<WebFacetValue>> TopAsync(IQueryable<FacetRow> rows, CancellationToken cancellationToken)
+    private static async Task<List<WebFacetValue>> TopAsync(IQueryable<FacetRow> rows, FacetPage page, CancellationToken cancellationToken)
     {
-        var top = await rows.Where(r => r.Count > 0).OrderByDescending(r => r.Count).ThenBy(r => r.Name).Take(FacetSize).ToListAsync(cancellationToken);
+        var top = await rows.Where(r => r.Count > 0)
+            .OrderByDescending(r => r.Count).ThenBy(r => r.Name).ThenBy(r => r.Id)
+            .Skip(page.Skip).Take(page.Take).ToListAsync(cancellationToken);
         return [.. top.Select(r => new WebFacetValue(WebLibraryFilters.Number(r.Id), r.Name, r.Count))];
     }
+
+    private readonly record struct FacetPage(int Skip, int Take);
 
     private sealed class FacetRow
     {
