@@ -4,16 +4,26 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-11
+
 ### Added
 
 - In the web library, a folder whose books (including those in subfolders) you have all finished shows a **Read** badge in the accent colour, on folder covers, in the compact folder list and on the Home Favourites shelf. `/api/library/libraries/{id}/folders` and `/api/library/home` return a `read` flag for each folder.
 - **Backups and data** has a **Delete old backups** setting that removes backups older than a chosen period (one week to one year, off by default). It runs after each backup and once an hour, works alongside `Opdsy:Backup:Retention`, and never deletes the newest backup.
 - The web library's author, series and tag filters are no longer capped at 50: **Show more** keeps loading the next 50, with or without a search term, and **Show fewer** collapses the list. `GET /api/library/facets/{kind}` takes `skip` and `take`, and `term` is now optional.
 
+### Security
+
+- Patched two System.Text.Json advisories (GHSA-jhxf-6qff-p2jg and GHSA-mr7c-36pq-2g89) by pinning System.Text.Json 11.0.1 and updating Entity Framework Core to 10.0.16.
+- Resolved the CodeQL code scanning alerts: voice pack extraction is guarded against zip slip, paths that must stay relative use `Path.Join`, and disposal, null dereference, empty catch and LINQ findings are fixed. Generated Entity Framework migrations are excluded from analysis.
+- Updated minimatch to 11.0.10 in the admin interface's development tooling. It does not ship in the server image.
+
 ### Changed
 
+- The web library's home page shows **Recommended for you** below **Favourites**, or below **Continue reading** when you have no favourites.
 - The web library labels finished books, and the reading status filter option, **Read** instead of **Finished**.
 - The web library's audiobook player shows the artwork and the controls in two equal columns. Its chapter or track list moved into a drawer opened from the list button in the top bar, like the contents in the book reader.
+- The README has a fuller features section, and no longer claims a light theme.
 
 ## [2.11.0] - 2026-12-07
 
