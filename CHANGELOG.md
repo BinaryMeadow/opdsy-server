@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - The web library labels finished books, and the reading status filter option, **Read** instead of **Finished**.
+- The web library's audiobook player shows the artwork and the controls in two equal columns. Its chapter or track list moved into a drawer opened from the list button in the top bar, like the contents in the book reader.
 
 ## [2.11.0] - 2026-12-07
 

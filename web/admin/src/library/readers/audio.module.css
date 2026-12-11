@@ -1,3 +1,10 @@
+.frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
 .player {
   --audio-glow: color-mix(in srgb, var(--color-accent) 45%, transparent);
   --audio-wash: color-mix(in srgb, var(--color-accent) 14%, transparent);
@@ -5,6 +12,7 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  min-inline-size: 0;
   min-block-size: 0;
   padding: var(--space-5) var(--space-4) var(--space-6);
   overflow-y: auto;
@@ -287,28 +295,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-block-size: 0;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-text) 3%, var(--color-bg));
-  overflow: hidden;
-}
-
-.panelHeader {
-  display: flex;
+.drawerTitle {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  border-block-end: 1px solid var(--color-hairline);
-}
-
-.panelHeader h2 {
-  margin: 0;
-  font-size: 16px;
 }
 
 .count {
@@ -324,7 +314,7 @@
 
 .list {
   margin: 0;
-  padding: var(--space-2);
+  padding: 0 var(--space-2) var(--space-4);
   overflow-y: auto;
   list-style: none;
 }
@@ -448,13 +438,12 @@
 @media (width >= 960px) {
   .player {
     padding: var(--space-6) clamp(var(--space-6), 5vw, 96px);
-    overflow: hidden;
   }
 
   .stage {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1fr) minmax(380px, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
     gap: clamp(var(--space-6), 5vw, 96px);
     inline-size: min(1400px, 100%);
@@ -463,47 +452,12 @@
 
   .visual {
     justify-self: center;
+    gap: var(--space-5);
+    inline-size: min(100%, 56vh, 560px);
   }
 
   .art {
-    inline-size: min(100%, 68vh, 620px);
-  }
-
-  .console {
-    align-self: stretch;
-    justify-content: center;
-  }
-
-  .console > .panel {
-    flex: 0 1 auto;
-  }
-
-  .player:has(.listed) {
-    overflow-y: auto;
-  }
-
-  .listed {
-    grid-template-rows: minmax(0, 1fr);
-    block-size: 100%;
-  }
-
-  .listed .visual {
-    gap: var(--space-5);
-    inline-size: min(100%, 52vh, 560px);
-  }
-
-  .listed .art {
     inline-size: 100%;
-  }
-
-  .listed .console {
-    justify-content: flex-start;
-    gap: var(--space-4);
-  }
-
-  .listed .console > .panel {
-    flex: 1 1 0;
-    min-block-size: 180px;
   }
 
   .details {
