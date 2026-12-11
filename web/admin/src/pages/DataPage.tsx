@@ -18,6 +18,7 @@ import { Card, Page } from '../components/Page';
 import { TableWrap } from '../components/TableWrap';
 import styles from '../styles/ui.module.css';
 import { Icon } from '../components/Icon';
+import { BackupRetention } from './BackupRetentionSetting';
 
 function BackupList({
   status,
@@ -142,6 +143,7 @@ function Backups(): ReactNode {
         {(status) => (
           <>
             <BackupSchedule status={status} />
+            <BackupRetention status={status} />
             <BackupList status={status} busy={remove.isPending} onDelete={setPending} />
           </>
         )}

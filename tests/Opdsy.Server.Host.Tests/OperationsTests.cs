@@ -124,6 +124,69 @@ public sealed class OperationsTests
     }
 
     [Fact]
+    public async Task Administrators_can_set_a_maximum_backup_age()
+    {
+        using var books = new TestDirectory("opdsy-ops-");
+        await using var factory = CreateServer(books, new Dictionary<string, string?> { ["Opdsy:Backup:Enabled"] = "false" });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForLibraryAsync(admin);
+        using var reader = await CreateReaderAsync(factory, admin, "reader", "reader password one");
+        using var created = await admin.PostAsync(new Uri("/api/admin/backups", UriKind.Relative), null, Token);
+        using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
+        var newest = createdBody.RootElement.GetProperty("name").GetString()!;
+        var directory = Path.Join(factory.ConfigDirectory, "backups");
+        var recent = BackupName(DateTimeOffset.UtcNow.AddDays(-2));
+        File.Copy(Path.Join(directory, newest), Path.Join(directory, "opdsy-20200101T000000Z.db"));
+        File.Copy(Path.Join(directory, newest), Path.Join(directory, recent));
+        var retention = new Uri("/api/admin/backups/retention", UriKind.Relative);
+
+        using var forbidden = await reader.PutAsJsonAsync(retention, new { maxAgeDays = 30 }, Token);
+        using var tooShort = await admin.PutAsJsonAsync(retention, new { maxAgeDays = 0 }, Token);
+        using var tooLong = await admin.PutAsJsonAsync(retention, new { maxAgeDays = 3651 }, Token);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooShort.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Equal(3, Directory.GetFiles(directory, "*.db").Length);
+
+        using var set = await admin.PutAsJsonAsync(retention, new { maxAgeDays = 30 }, Token);
+        using var setBody = JsonDocument.Parse(await set.Content.ReadAsStringAsync(Token));
+        Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+        Assert.Equal(30, setBody.RootElement.GetProperty("maxAgeDays").GetInt32());
+        Assert.Equal([newest, recent], setBody.RootElement.GetProperty("backups").EnumerateArray().Select(b => b.GetProperty("name").GetString()));
+
+        using var cleared = await admin.PutAsJsonAsync(retention, new { maxAgeDays = (int?)null }, Token);
+        using var clearedBody = JsonDocument.Parse(await cleared.Content.ReadAsStringAsync(Token));
+        using var audit = await admin.GetAsync(new Uri("/api/admin/audit?limit=5", UriKind.Relative), Token);
+        Assert.Equal(JsonValueKind.Null, clearedBody.RootElement.GetProperty("maxAgeDays").ValueKind);
+        Assert.Contains("backup.retention-changed", await audit.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_scheduler_removes_old_backups_even_when_scheduled_backups_are_off()
+    {
+        using var books = new TestDirectory("opdsy-ops-");
+        await using var factory = CreateServer(books, new Dictionary<string, string?> { ["Opdsy:Backup:Enabled"] = "false" });
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForLibraryAsync(admin);
+        var service = factory.Services.GetRequiredService<Admin.Backups.BackupService>();
+        var newest = await service.CreateAsync(Token);
+        var old = Path.Join(service.Directory, "opdsy-20200101T000000Z.db");
+        File.Copy(newest.FullPath, old);
+        await factory.Services.GetRequiredService<Opdsy.Server.Admin.Settings.AdminSettingsStore>().SetStringAsync(Opdsy.Server.Admin.Backups.BackupService.MaxAgeKey, "30", Token);
+        using var scheduler = new Admin.Backups.BackupScheduler(service, Options.Create(new Admin.Backups.BackupOptions { Enabled = false }), TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Admin.Backups.BackupScheduler>.Instance);
+
+        await scheduler.StartAsync(Token);
+        await WaitUntilAsync(() => !File.Exists(old));
+        await scheduler.StopAsync(Token);
+
+        Assert.Equal([newest.Name], service.List().Select(b => b.Name));
+        Assert.Null(service.NextBackupAt);
+    }
+
+    private static string BackupName(DateTimeOffset at) =>
+        "opdsy-" + at.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture) + ".db";
+
+    [Fact]
     public async Task Disabled_backups_are_reported_and_never_scheduled()
     {
         using var books = new TestDirectory("opdsy-ops-");

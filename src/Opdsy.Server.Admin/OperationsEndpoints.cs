@@ -21,7 +21,8 @@ public static class OperationsEndpoints
     public static void MapOperations(RouteGroupBuilder admin)
     {
         ArgumentNullException.ThrowIfNull(admin);
-        admin.MapGet("/backups", (BackupService backups) => TypedResults.Ok(backups.Status()));
+        admin.MapGet("/backups", async (BackupService backups, CancellationToken ct) => TypedResults.Ok(await backups.StatusAsync(ct)));
+        admin.MapPut("/backups/retention", UpdateRetentionAsync);
         admin.MapPost("/backups", CreateBackupAsync);
         admin.MapGet("/backups/{name}", (string name, BackupService backups) =>
             backups.Find(name) is { } backup
@@ -46,6 +47,19 @@ public static class OperationsEndpoints
         {
             return TypedResults.Problem("The backup could not be created. Check the server log for details.", statusCode: StatusCodes.Status500InternalServerError, title: "Backup failed");
         }
+    }
+
+    private static async Task<IResult> UpdateRetentionAsync(BackupRetentionRequest request, HttpContext context, BackupService backups, IAuditLog audit, CancellationToken ct)
+    {
+        if (!BackupService.IsValidMaxAge(request.MaxAgeDays))
+        {
+            return Invalid($"The maximum age must be between 1 and {BackupService.MaxAgeDaysLimit} days.", []);
+        }
+
+        var removed = await backups.SetMaxAgeDaysAsync(request.MaxAgeDays, ct);
+        var policy = request.MaxAgeDays is { } days ? $"delete backups older than {days} days" : "keep backups regardless of age";
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.BackupRetentionChanged, AuditActor.From(context), $"Set backup retention to {policy}; removed {removed.Count} backups."), ct);
+        return TypedResults.Ok(await backups.StatusAsync(ct));
     }
 
     private static async Task<IResult> DeleteBackupAsync(string name, HttpContext context, BackupService backups, IAuditLog audit, CancellationToken ct)

@@ -87,7 +87,7 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 ### 🛠️ Operations
 
 - 🐳 **One container**: a single image for `linux/amd64` and `linux/arm64` with no external database, running as a non-root user
-- 💾 **Automatic backups**: a consistent SQLite backup every day, with retention, on-demand backups and downloads from the admin interface, and a `restore` command
+- 💾 **Automatic backups**: a consistent SQLite backup every day, with retention by count and optionally by age, on-demand backups and downloads from the admin interface, and a `restore` command
 - 📦 **Export and import**: a versioned archive of users, settings, metadata edits, reading progress, favourites and annotations, for moving to a new server or merging into another. Imports never overwrite existing data
 - ❤️ **Health checks and metrics**: liveness and readiness endpoints for monitoring, and optional Prometheus metrics protected by a token
 - 🔔 **Update notifications**: the admin interface shows when a new version is out, with the `docker pull` command to upgrade and the release notes

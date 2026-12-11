@@ -10,29 +10,39 @@ public sealed partial class BackupScheduler(
     TimeProvider time,
     ILogger<BackupScheduler> logger) : BackgroundService
 {
+    public static readonly TimeSpan PruneInterval = TimeSpan.FromHours(1);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Value.Enabled)
+        var enabled = options.Value.Enabled;
+        if (!enabled)
         {
             LogDisabled();
-            return;
         }
 
         var interval = options.Value.Interval;
-        var last = backups.List().Select(b => (DateTimeOffset?)b.CreatedAt).FirstOrDefault() ?? time.GetUtcNow();
+        var due = (backups.List().Select(b => (DateTimeOffset?)b.CreatedAt).FirstOrDefault() ?? time.GetUtcNow()) + interval;
         try
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                var due = last + interval;
-                backups.NextBackupAt = due;
-                var wait = due - time.GetUtcNow();
-                if (wait > TimeSpan.Zero)
+                if (enabled)
                 {
-                    await Task.Delay(wait, time, stoppingToken);
+                    backups.NextBackupAt = due;
                 }
 
-                last = await RunOnceAsync(stoppingToken);
+                await PruneAsync(stoppingToken);
+                var now = time.GetUtcNow();
+                var wake = enabled && due < now + PruneInterval ? due : now + PruneInterval;
+                if (wake > now)
+                {
+                    await Task.Delay(wake - now, time, stoppingToken);
+                }
+
+                if (enabled && time.GetUtcNow() >= due)
+                {
+                    due = await RunOnceAsync(stoppingToken) + interval;
+                }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -42,6 +52,18 @@ public sealed partial class BackupScheduler(
         finally
         {
             backups.NextBackupAt = null;
+        }
+    }
+
+    private async Task PruneAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await backups.PruneAsync(stoppingToken);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            LogPruneFailed(ex);
         }
     }
 
@@ -64,4 +86,7 @@ public sealed partial class BackupScheduler(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The automatic database backup failed; it will be retried at the next interval")]
     private partial void LogFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Old database backups could not be removed; this will be retried within the hour")]
+    private partial void LogPruneFailed(Exception exception);
 }
