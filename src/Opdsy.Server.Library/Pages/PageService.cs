@@ -116,7 +116,7 @@ public sealed partial class PageService(
 
     private async Task<PageContent> SelectAsync(PageSource source, PageListing listing, PageInfo page, int? maxWidth, bool compatible, CancellationToken cancellationToken)
     {
-        var resized = maxWidth is { } requested && !(page.Width <= NormaliseWidth(requested))
+        var resized = maxWidth is { } requested && (page.Width is null || page.Width > NormaliseWidth(requested))
             ? await ResizedAsync(source, listing, page, NormaliseWidth(requested), cancellationToken)
             : null;
         if (resized is not null && (!compatible || PageImageProcessor.IsCompatible(resized.MediaType)))
@@ -361,7 +361,7 @@ public sealed partial class PageService(
     private async Task<PageContent?> OpenCachedAsync(PageSource source, PageListing listing, PageInfo page, int? maxWidth, bool compatible, CancellationToken cancellationToken)
     {
         var compatibleKey = Key(source, page.Index, null, CompatibleSuffix);
-        if (maxWidth is { } requested && !(page.Width <= NormaliseWidth(requested)))
+        if (maxWidth is { } requested && (page.Width is null || page.Width > NormaliseWidth(requested)))
         {
             var resized = await OpenAsync(Key(source, page.Index, NormaliseWidth(requested)), page, cancellationToken);
             if (resized is null || !compatible || PageImageProcessor.IsCompatible(resized.MediaType))

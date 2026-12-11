@@ -76,7 +76,8 @@ internal static class TransferAnnotations
             return false;
         }
 
-        if (existing.TryGetValue((userId, item.Id), out var current) && current.Modified >= item.Modified)
+        var current = existing.GetValueOrDefault((userId, item.Id));
+        if (current is not null && current.Modified >= item.Modified)
         {
             return false;
         }

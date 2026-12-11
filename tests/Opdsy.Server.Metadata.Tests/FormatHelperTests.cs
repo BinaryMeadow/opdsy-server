@@ -74,7 +74,7 @@ public sealed class FormatHelperTests : IDisposable
         var sorted = input.Order(NaturalSortComparer.Instance).ToList();
 
         Assert.Equal([null, "a", "page", "page1.png", "page1a.png", "page01.png", "Page2.png", "page10.png"], sorted);
-        Assert.Equal(0, NaturalSortComparer.Instance.Compare("x", "x"));
+        Assert.Equal(0, NaturalSortComparer.Instance.Compare("x", new string('x', 1)));
     }
 
     [Fact]

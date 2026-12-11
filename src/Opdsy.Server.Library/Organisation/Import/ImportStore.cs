@@ -14,7 +14,7 @@ public sealed class ImportStore(string directory)
         batchId is { Length: 32 } && batchId.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
 
     public string BatchDirectory(string batchId) =>
-        IsValidBatchId(batchId) ? Path.Combine(Directory, batchId) : throw new ArgumentException("The batch id is not valid.", nameof(batchId));
+        IsValidBatchId(batchId) ? Path.Join(Directory, batchId) : throw new ArgumentException("The batch id is not valid.", nameof(batchId));
 
     public IReadOnlyList<string> BatchIds()
     {
@@ -40,7 +40,7 @@ public sealed class ImportStore(string directory)
         ArgumentNullException.ThrowIfNull(plan);
         var batch = BatchDirectory(plan.BatchId);
         System.IO.Directory.CreateDirectory(batch);
-        var path = Path.Combine(batch, PlanFileName);
+        var path = Path.Join(batch, PlanFileName);
         var temporary = path + ".tmp";
         using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
         {
@@ -58,7 +58,7 @@ public sealed class ImportStore(string directory)
             return null;
         }
 
-        var path = Path.Combine(BatchDirectory(batchId), PlanFileName);
+        var path = Path.Join(BatchDirectory(batchId), PlanFileName);
         if (!File.Exists(path))
         {
             return null;
@@ -72,27 +72,20 @@ public sealed class ImportStore(string directory)
     {
         ArgumentNullException.ThrowIfNull(record);
         var line = JsonSerializer.Serialize(record, ImportJsonContext.Default.JournalRecord) + "\n";
-        using var stream = new FileStream(Path.Combine(BatchDirectory(batchId), JournalFileName), FileMode.Append, FileAccess.Write, FileShare.Read);
+        using var stream = new FileStream(Path.Join(BatchDirectory(batchId), JournalFileName), FileMode.Append, FileAccess.Write, FileShare.Read);
         stream.Write(Encoding.UTF8.GetBytes(line));
         stream.Flush(flushToDisk: true);
     }
 
     public IReadOnlyList<JournalRecord> ReadJournal(string batchId)
     {
-        var path = Path.Combine(BatchDirectory(batchId), JournalFileName);
+        var path = Path.Join(BatchDirectory(batchId), JournalFileName);
         if (!File.Exists(path))
         {
             return [];
         }
 
-        var records = new List<JournalRecord>();
-        foreach (var line in File.ReadLines(path))
-        {
-            if (TryParse(line) is { } record)
-            {
-                records.Add(record);
-            }
-        }
+        var records = new List<JournalRecord>(File.ReadLines(path).Select(TryParse).OfType<JournalRecord>());
 
         return records;
     }

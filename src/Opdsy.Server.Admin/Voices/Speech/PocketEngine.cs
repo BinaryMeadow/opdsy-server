@@ -44,15 +44,15 @@ internal sealed class PocketEngine : IDisposable
             EnableCpuMemArena = false,
             EnableMemoryPattern = false,
         };
-        var models = Path.Combine(directory, "models");
-        _encoder = new InferenceSession(Path.Combine(models, "mimi_encoder.onnx"), _options);
-        _text = new InferenceSession(Path.Combine(models, "text_conditioner.onnx"), _options);
-        _flow = new InferenceSession(Path.Combine(models, "flow_lm_flow.onnx"), _options);
-        _mainSession = new InferenceSession(Path.Combine(models, "flow_lm_main.onnx"), _options);
-        _decoderSession = new InferenceSession(Path.Combine(models, "mimi_decoder.onnx"), _options);
+        var models = Path.Join(directory, "models");
+        _encoder = new InferenceSession(Path.Join(models, "mimi_encoder.onnx"), _options);
+        _text = new InferenceSession(Path.Join(models, "text_conditioner.onnx"), _options);
+        _flow = new InferenceSession(Path.Join(models, "flow_lm_flow.onnx"), _options);
+        _mainSession = new InferenceSession(Path.Join(models, "flow_lm_main.onnx"), _options);
+        _decoderSession = new InferenceSession(Path.Join(models, "mimi_decoder.onnx"), _options);
         _main = new StatefulModel(_mainSession);
         _decoder = new StatefulModel(_decoderSession);
-        using (var stream = File.OpenRead(Path.Combine(models, "tokenizer.model")))
+        using (var stream = File.OpenRead(Path.Join(models, "tokenizer.model")))
         {
             _tokenizer = SentencePieceTokenizer.Create(stream, addBeginningOfSentence: false, addEndOfSentence: false);
         }
@@ -209,10 +209,15 @@ internal sealed class PocketEngine : IDisposable
         }
         finally
         {
-            foreach (var output in outputs.Values)
-            {
-                output.Dispose();
-            }
+            DisposeAll(outputs.Values);
+        }
+    }
+
+    private static void DisposeAll(IEnumerable<OrtValue> values)
+    {
+        foreach (var value in values)
+        {
+            value.Dispose();
         }
     }
 

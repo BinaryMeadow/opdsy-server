@@ -26,9 +26,9 @@ public sealed class LibraryHarness : IAsyncDisposable
 
     public ManualTimeProvider Clock { get; }
 
-    public string Books => Path.Combine(directory.Path, "books");
+    public string Books => Path.Join(directory.Path, "books");
 
-    public string Config => Path.Combine(directory.Path, "config");
+    public string Config => Path.Join(directory.Path, "config");
 
     public string Scratch => directory.Path;
 
@@ -39,12 +39,12 @@ public sealed class LibraryHarness : IAsyncDisposable
         Action<IServiceCollection>? services = null)
     {
         var directory = new TestDirectory("opdsy-library-");
-        Directory.CreateDirectory(Path.Combine(directory.Path, "books"));
-        Directory.CreateDirectory(Path.Combine(directory.Path, "config"));
+        Directory.CreateDirectory(Path.Join(directory.Path, "books"));
+        Directory.CreateDirectory(Path.Join(directory.Path, "config"));
         var settings = new Dictionary<string, string?>
         {
-            ["Opdsy:ConfigDirectory"] = Path.Combine(directory.Path, "config"),
-            ["Opdsy:BooksDirectory"] = Path.Combine(directory.Path, "books"),
+            ["Opdsy:ConfigDirectory"] = Path.Join(directory.Path, "config"),
+            ["Opdsy:BooksDirectory"] = Path.Join(directory.Path, "books"),
             ["Opdsy:Scanning:ThrottleDelay"] = "00:00:00",
             ["Opdsy:Scanning:WatcherEnabled"] = "false",
             ["Opdsy:Scanning:BatchSize"] = "2",
@@ -56,7 +56,7 @@ public sealed class LibraryHarness : IAsyncDisposable
         collection.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         collection.AddLogging();
         collection.AddSingleton(realTime ? TimeProvider.System : clock);
-        collection.AddOpdsyData(_ => Path.Combine(directory.Path, "config"));
+        collection.AddOpdsyData(_ => Path.Join(directory.Path, "config"));
         services?.Invoke(collection);
         if (decorate is not null)
         {
@@ -73,7 +73,7 @@ public sealed class LibraryHarness : IAsyncDisposable
         return new LibraryHarness(directory, provider, clock);
     }
 
-    public string Book(string relativePath) => Path.Combine(Books, relativePath);
+    public string Book(string relativePath) => Path.Join(Books, relativePath);
 
     public string AddBook(string relativePath, EpubBuilder? builder = null) =>
         (builder ?? new EpubBuilder { Title = Path.GetFileNameWithoutExtension(relativePath) }).WriteTo(Book(relativePath));
@@ -107,7 +107,7 @@ public sealed class LibraryHarness : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await Services.DisposeAsync();
-        using (var connection = new SqliteConnection(DataServiceCollectionExtensions.BuildConnectionString(Path.Combine(directory.Path, "config"))))
+        using (var connection = new SqliteConnection(DataServiceCollectionExtensions.BuildConnectionString(Path.Join(directory.Path, "config"))))
         {
             SqliteConnection.ClearPool(connection);
         }

@@ -212,12 +212,12 @@ public sealed class EpubContentReader(FormatLimits limits)
         var opfPath = RootFile(zip);
         var opf = Load(zip, opfPath);
         var types = new Dictionary<string, string?>(StringComparer.Ordinal);
-        foreach (var item in opf.Root?.Element(Opf + "manifest")?.Elements(Opf + "item") ?? [])
+        var items = (opf.Root?.Element(Opf + "manifest")?.Elements(Opf + "item") ?? [])
+            .Select(item => (Href: Resolve(opfPath, (string?)item.Attribute("href")), Type: (string?)item.Attribute("media-type")))
+            .Where(item => item.Href is not null);
+        foreach (var (href, type) in items)
         {
-            if (Resolve(opfPath, (string?)item.Attribute("href")) is { } href)
-            {
-                types.TryAdd(href, (string?)item.Attribute("media-type"));
-            }
+            types.TryAdd(href!, type);
         }
 
         return types;

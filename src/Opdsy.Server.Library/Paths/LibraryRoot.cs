@@ -29,7 +29,7 @@ public sealed class LibraryRoot
 
     public PathGuard Guard { get; }
 
-    public string FullPath(string relativePath) => Path.Combine(Guard.Root, relativePath);
+    public string FullPath(string relativePath) => Path.Join(Guard.Root, relativePath);
 
     public bool Matches(string relativePath) => matcher.Match(relativePath).HasMatches;
 

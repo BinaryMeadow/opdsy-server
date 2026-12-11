@@ -142,9 +142,13 @@ public static partial class CandidateScorer
     }
 
     private static bool IdentifierMatches(MetadataQuery query, MetadataCandidate candidate) =>
-        candidate.MatchedByIdentifier
-        || (query.Isbn is not null && (query.Isbn == candidate.Isbn13 || Isbn.Normalise(candidate.Isbn10) == query.Isbn))
-        || (query.Asin is not null && string.Equals(query.Asin, candidate.Asin, StringComparison.OrdinalIgnoreCase));
+        candidate.MatchedByIdentifier || IsbnMatches(query, candidate) || AsinMatches(query, candidate);
+
+    private static bool IsbnMatches(MetadataQuery query, MetadataCandidate candidate) =>
+        query.Isbn is not null && (query.Isbn == candidate.Isbn13 || Isbn.Normalise(candidate.Isbn10) == query.Isbn);
+
+    private static bool AsinMatches(MetadataQuery query, MetadataCandidate candidate) =>
+        query.Asin is not null && string.Equals(query.Asin, candidate.Asin, StringComparison.OrdinalIgnoreCase);
 
     private static void Add(ref double total, ref double weights, double? value, double weight)
     {

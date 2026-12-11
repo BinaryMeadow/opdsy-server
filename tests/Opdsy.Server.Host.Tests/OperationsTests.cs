@@ -50,7 +50,7 @@ public sealed class OperationsTests
         var remaining = listedBody.RootElement.GetProperty("backups").EnumerateArray().Select(b => b.GetProperty("name").GetString()).ToList();
         Assert.Equal(2, remaining.Count);
         Assert.DoesNotContain(names[0], remaining);
-        Assert.True(File.Exists(Path.Combine(factory.ConfigDirectory, "backups", names[2])));
+        Assert.True(File.Exists(Path.Join(factory.ConfigDirectory, "backups", names[2])));
 
         using var download = await admin.GetAsync(new Uri($"/api/admin/backups/{names[2]}", UriKind.Relative), Token);
         var bytes = await download.Content.ReadAsByteArrayAsync(Token);
@@ -79,14 +79,14 @@ public sealed class OperationsTests
         using var created = await admin.PostAsync(new Uri("/api/admin/backups", UriKind.Relative), null, Token);
         using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
         var name = createdBody.RootElement.GetProperty("name").GetString()!;
-        var path = Path.Combine(factory.ConfigDirectory, "backups", name);
+        var path = Path.Join(factory.ConfigDirectory, "backups", name);
 
         using var forbidden = await reader.DeleteAsync(new Uri($"/api/admin/backups/{name}", UriKind.Relative), Token);
         using var traversal = await admin.DeleteAsync(new Uri("/api/admin/backups/..%2Fopdsy.db", UriKind.Relative), Token);
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, traversal.StatusCode);
         Assert.True(File.Exists(path));
-        Assert.True(File.Exists(Path.Combine(factory.ConfigDirectory, "opdsy.db")));
+        Assert.True(File.Exists(Path.Join(factory.ConfigDirectory, "opdsy.db")));
 
         using var deleted = await admin.DeleteAsync(new Uri($"/api/admin/backups/{name}", UriKind.Relative), Token);
         using var again = await admin.DeleteAsync(new Uri($"/api/admin/backups/{name}", UriKind.Relative), Token);
@@ -152,7 +152,7 @@ public sealed class OperationsTests
             using var createdBody = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Token));
             var name = createdBody.RootElement.GetProperty("name").GetString()!;
             backupPath = saved.Combine(name);
-            File.Copy(Path.Combine(original.ConfigDirectory, "backups", name), backupPath);
+            File.Copy(Path.Join(original.ConfigDirectory, "backups", name), backupPath);
         }
 
         await using var restored = CreateServer(books, new Dictionary<string, string?> { ["Opdsy:Setup:AdminUser"] = null, ["Opdsy:Setup:AdminPassword"] = null });

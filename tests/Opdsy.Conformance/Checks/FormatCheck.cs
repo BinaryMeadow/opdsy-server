@@ -101,12 +101,9 @@ internal sealed class FormatCheck : ICheck
             return;
         }
 
-        foreach (var link in Opds.Links(publication).Where(IsAcquisition))
+        foreach (var type in Opds.Links(publication).Where(IsAcquisition).Select(link => Opds.Text(link, "type")).OfType<string>())
         {
-            if (Opds.Text(link, "type") is { } type)
-            {
-                found.TryAdd(type, self);
-            }
+            found.TryAdd(type, self);
         }
     }
 
@@ -121,7 +118,7 @@ internal sealed class FormatCheck : ICheck
         using (document)
         {
             var metadata = document.RootElement.GetProperty("metadata");
-            if (Paged.Contains(mediaType) && !(Opds.Number(metadata, "numberOfPages") > 0))
+            if (Paged.Contains(mediaType) && Opds.Number(metadata, "numberOfPages") is not > 0)
             {
                 return $"{self} is served as {mediaType} but has no numberOfPages.";
             }

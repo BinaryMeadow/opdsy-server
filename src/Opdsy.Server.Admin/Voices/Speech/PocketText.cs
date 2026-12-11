@@ -39,12 +39,9 @@ internal static class PocketText
     public static (string Text, int EosExtra) Prepare(string raw)
     {
         var text = new StringBuilder(raw.Length);
-        foreach (var c in raw)
+        foreach (var c in raw.Where(c => c is not ('"' or '`' or '\u201C' or '\u201D')))
         {
-            if (c is not ('"' or '`' or '\u201C' or '\u201D'))
-            {
-                text.Append(c is '\n' or '\r' ? ' ' : c);
-            }
+            text.Append(c is '\n' or '\r' ? ' ' : c);
         }
 
         var trimmed = text.ToString().Trim('\'', '`', '\u2018', '\u2019').Trim(Whitespace);

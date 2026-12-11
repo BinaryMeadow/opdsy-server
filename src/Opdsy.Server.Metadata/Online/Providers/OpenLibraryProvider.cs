@@ -284,7 +284,7 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
             return (null, null);
         }
 
-        foreach (var separator in (string[])[" ; ", ", no. ", " no. ", " #", " - book ", ", book ", ": book ", " book ", ", ", " ("])
+        foreach (var separator in SeriesSeparators)
         {
             var index = text.LastIndexOf(separator, StringComparison.OrdinalIgnoreCase);
             if (index > 0)
@@ -299,6 +299,8 @@ public sealed class OpenLibraryProvider : IMetadataProvider, IAuthorMetadataProv
 
         return (text, null);
     }
+
+    private static readonly string[] SeriesSeparators = [" ; ", ", no. ", " no. ", " #", " - book ", ", book ", ": book ", " book ", ", ", " ("];
 
     private static readonly string[] NumberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 

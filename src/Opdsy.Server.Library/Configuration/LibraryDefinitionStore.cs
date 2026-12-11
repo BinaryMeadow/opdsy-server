@@ -31,7 +31,7 @@ public sealed class LibraryDefinitionStore(IOptions<LibraryOptions> options) : I
 
     public void Dispose() => gate.Dispose();
 
-    private string FilePath => Path.Combine(options.Value.ConfigDirectory, FileName);
+    private string FilePath => Path.Join(options.Value.ConfigDirectory, FileName);
 
     public IReadOnlyList<StoredLibrary> List()
     {

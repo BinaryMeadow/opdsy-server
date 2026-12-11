@@ -40,7 +40,7 @@ public sealed class PageServiceTests
         Assert.Equal(builder.Entries[0].Data, page!.Data);
         Assert.Equal(("image/png", 40, 60), (page.MediaType, page.Width!.Value, page.Height!.Value));
         Assert.Equal(before, Directory.GetFiles(harness.Scratch, "*", SearchOption.AllDirectories).Length);
-        Assert.False(Directory.Exists(Path.Combine(harness.Config, "cache", PageCache.DirectoryName)));
+        Assert.False(Directory.Exists(Path.Join(harness.Config, "cache", PageCache.DirectoryName)));
         var stored = await harness.QueryAsync(db => db.PageEntries.CountAsync(e => e.LibraryFileId == file.Id, Ct));
         Assert.Equal(3, stored);
         Assert.Null(await service.GetPageAsync(file.Id, 3, null, Ct));
@@ -72,7 +72,7 @@ public sealed class PageServiceTests
         Assert.Equal((640, 960), TestImages.Measure(first.Data));
         Assert.Equal(first.Data, second!.Data);
         Assert.Equal(100, small!.Width);
-        var cached = Directory.GetFiles(Path.Combine(harness.Config, "cache", PageCache.DirectoryName), "*-w640.page", SearchOption.AllDirectories);
+        var cached = Directory.GetFiles(Path.Join(harness.Config, "cache", PageCache.DirectoryName), "*-w640.page", SearchOption.AllDirectories);
         Assert.Single(cached);
     }
 
@@ -130,7 +130,7 @@ public sealed class PageServiceTests
         await harness.ScanAsync();
         var file = Assert.Single(await harness.FilesAsync());
         var service = harness.Services.GetRequiredService<PageService>();
-        var cacheDirectory = Path.Combine(harness.Config, "cache", PageCache.DirectoryName);
+        var cacheDirectory = Path.Join(harness.Config, "cache", PageCache.DirectoryName);
 
         var original = await service.GetPageAsync(file.Id, 0, null, Ct);
         var first = await service.GetPageAsync(file.Id, 0, null, compatible: true, Ct);
@@ -179,7 +179,7 @@ public sealed class PageServiceTests
         await harness.ScanAsync();
         var file = Assert.Single(await harness.FilesAsync());
         var service = harness.Services.GetRequiredService<PageService>();
-        var cacheDirectory = Path.Combine(harness.Config, "cache", PageCache.DirectoryName);
+        var cacheDirectory = Path.Join(harness.Config, "cache", PageCache.DirectoryName);
 
         var pages = await service.GetPagesAsync(file.Id, Ct);
         var cachedCount = Directory.GetFiles(cacheDirectory, "*.page", SearchOption.AllDirectories).Length;
@@ -255,7 +255,7 @@ public sealed class PageServiceTests
         Assert.Equal("image/jpeg", first!.MediaType);
         Assert.Equal(first.Data, second!.Data);
         Assert.Equal(160, resized!.Width);
-        Assert.Equal(2, Directory.GetFiles(Path.Combine(harness.Config, "cache", PageCache.DirectoryName), "*.page", SearchOption.AllDirectories).Length);
+        Assert.Equal(2, Directory.GetFiles(Path.Join(harness.Config, "cache", PageCache.DirectoryName), "*.page", SearchOption.AllDirectories).Length);
     }
 
     [Fact]

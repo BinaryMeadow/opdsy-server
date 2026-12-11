@@ -92,8 +92,8 @@ public sealed class AdminSupportTests
     public async Task Managed_libraries_persist_and_apply_without_a_restart()
     {
         await using var harness = await LibraryHarness.CreateAsync();
-        Directory.CreateDirectory(Path.Combine(harness.Books, "comics"));
-        Directory.CreateDirectory(Path.Combine(harness.Books, "novels"));
+        Directory.CreateDirectory(Path.Join(harness.Books, "comics"));
+        Directory.CreateDirectory(Path.Join(harness.Books, "novels"));
         var store = harness.Services.GetRequiredService<LibraryDefinitionStore>();
         var catalogue = harness.Services.GetRequiredService<LibraryCatalogue>();
 
@@ -105,7 +105,7 @@ public sealed class AdminSupportTests
         Assert.True((await store.UpdateAsync(LibraryOptions.DefaultLibraryName, new LibraryDefinition { Name = LibraryOptions.DefaultLibraryName, Path = "novels" }, Ct)).Succeeded);
         var added = await store.AddAsync(new LibraryDefinition { Name = "Comics", Path = "comics" }, Ct);
         Assert.True(added.Succeeded, string.Join(", ", added.Errors));
-        Assert.True(File.Exists(Path.Combine(harness.Config, LibraryDefinitionStore.FileName)));
+        Assert.True(File.Exists(Path.Join(harness.Config, LibraryDefinitionStore.FileName)));
         await catalogue.SynchroniseAsync(Ct);
         Assert.Equal(2, catalogue.ConfiguredLibraryIds.Count);
 

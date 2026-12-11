@@ -12,9 +12,9 @@ public sealed class PathGuardTests : IDisposable
     public PathGuardTests()
     {
         root = directory.CreateDirectory("books");
-        Directory.CreateDirectory(Path.Combine(root, "Author"));
-        File.WriteAllText(Path.Combine(root, "Author", "book.epub"), "x");
-        File.WriteAllText(Path.Combine(root, "caf\u00e9.epub"), "x");
+        Directory.CreateDirectory(Path.Join(root, "Author"));
+        File.WriteAllText(Path.Join(root, "Author", "book.epub"), "x");
+        File.WriteAllText(Path.Join(root, "caf\u00e9.epub"), "x");
         directory.CreateDirectory("books-evil");
         File.WriteAllText(directory.Combine("secret.txt"), "secret");
         guard = new PathGuard(root);
@@ -59,7 +59,7 @@ public sealed class PathGuardTests : IDisposable
     public void Re_entering_the_root_by_name_stays_inside()
     {
         Assert.True(guard.TryResolve("../books/Author/book.epub", out var full));
-        Assert.Equal(Path.Combine(guard.Root, "Author", "book.epub"), full);
+        Assert.Equal(Path.Join(guard.Root, "Author", "book.epub"), full);
     }
 
     [Fact]
@@ -82,28 +82,28 @@ public sealed class PathGuardTests : IDisposable
     [Fact]
     public void Symlink_escaping_the_root_is_rejected()
     {
-        File.CreateSymbolicLink(Path.Combine(root, "escape.epub"), directory.Combine("secret.txt"));
-        Directory.CreateSymbolicLink(Path.Combine(root, "outside"), directory.Path);
+        File.CreateSymbolicLink(Path.Join(root, "escape.epub"), directory.Combine("secret.txt"));
+        Directory.CreateSymbolicLink(Path.Join(root, "outside"), directory.Path);
 
         Assert.False(guard.TryResolve("escape.epub", out _));
         Assert.False(guard.TryResolve("outside/secret.txt", out _));
-        Assert.False(guard.Contains(Path.Combine(root, "escape.epub")));
+        Assert.False(guard.Contains(Path.Join(root, "escape.epub")));
     }
 
     [Fact]
     public void Symlink_inside_the_root_resolves_to_its_target()
     {
-        File.CreateSymbolicLink(Path.Combine(root, "alias.epub"), Path.Combine(root, "Author", "book.epub"));
+        File.CreateSymbolicLink(Path.Join(root, "alias.epub"), Path.Join(root, "Author", "book.epub"));
 
         Assert.True(guard.TryResolve("alias.epub", out var full));
-        Assert.Equal(Path.Combine(guard.Root, "Author", "book.epub"), full);
+        Assert.Equal(Path.Join(guard.Root, "Author", "book.epub"), full);
     }
 
     [Fact]
     public void Symlink_loops_are_rejected()
     {
-        File.CreateSymbolicLink(Path.Combine(root, "loop-a"), Path.Combine(root, "loop-b"));
-        File.CreateSymbolicLink(Path.Combine(root, "loop-b"), Path.Combine(root, "loop-a"));
+        File.CreateSymbolicLink(Path.Join(root, "loop-a"), Path.Join(root, "loop-b"));
+        File.CreateSymbolicLink(Path.Join(root, "loop-b"), Path.Join(root, "loop-a"));
 
         Assert.False(guard.TryResolve("loop-a", out _));
     }
@@ -123,7 +123,7 @@ public sealed class PathGuardTests : IDisposable
     [Fact]
     public void Contains_checks_absolute_paths()
     {
-        Assert.True(guard.Contains(Path.Combine(root, "Author", "book.epub")));
+        Assert.True(guard.Contains(Path.Join(root, "Author", "book.epub")));
         Assert.True(guard.Contains(root));
         Assert.False(guard.Contains(directory.Combine("secret.txt")));
         Assert.False(guard.Contains("relative/path"));

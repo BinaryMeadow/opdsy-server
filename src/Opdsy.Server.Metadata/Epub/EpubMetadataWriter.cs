@@ -18,7 +18,7 @@ public static class EpubMetadataWriter
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(update);
         var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-        var temp = Path.Combine(directory, $".{Path.GetFileName(path)}.opdsy-{Guid.NewGuid():N}.tmp");
+        var temp = Path.Join(directory, $".{Path.GetFileName(path)}.opdsy-{Guid.NewGuid():N}.tmp");
         try
         {
             await using (var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))

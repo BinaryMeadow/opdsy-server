@@ -201,6 +201,7 @@ public sealed partial class ScanCoordinator(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            // Shutdown was requested, so stop quietly.
         }
     }
 
@@ -228,14 +229,18 @@ public sealed partial class ScanCoordinator(
             if (path is not null)
             {
                 var root = new PathGuard(path).Root;
-                var watcher = new LibraryWatcher(libraryId, root, scanning.WatcherDebounce, timeProvider, RequestScan);
-                if (watchers.TryAdd(libraryId, watcher))
+                LibraryWatcher? watcher = new LibraryWatcher(libraryId, root, scanning.WatcherDebounce, timeProvider, RequestScan);
+                try
                 {
-                    LogWatching(libraryId, root);
+                    if (watchers.TryAdd(libraryId, watcher))
+                    {
+                        watcher = null;
+                        LogWatching(libraryId, root);
+                    }
                 }
-                else
+                finally
                 {
-                    watcher.Dispose();
+                    watcher?.Dispose();
                 }
             }
         }

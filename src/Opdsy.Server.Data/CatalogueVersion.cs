@@ -61,9 +61,9 @@ public sealed partial class CatalogueVersion
     private static int Classify(string commandText)
     {
         var flags = 0;
-        foreach (Match match in WrittenTable().Matches(SeenMarker().Replace(commandText, string.Empty)))
+        var tables = WrittenTable().Matches(SeenMarker().Replace(commandText, string.Empty)).Select(match => match.Groups["table"].Value);
+        foreach (var table in tables)
         {
-            var table = match.Groups["table"].Value;
             if (string.Equals(table, "ReadingProgress", StringComparison.OrdinalIgnoreCase) || string.Equals(table, "Favourites", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(table, "FolderFavourites", StringComparison.OrdinalIgnoreCase))
             {

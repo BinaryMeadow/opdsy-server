@@ -47,13 +47,9 @@ public static partial class DescriptionSanitiser
         }
 
         var builder = new StringBuilder();
-        foreach (var paragraph in paragraphs)
+        foreach (var cleaned in paragraphs.Select(p => WhitespaceRun().Replace(p, " ").Trim()).Where(c => c.Length > 0))
         {
-            var cleaned = WhitespaceRun().Replace(paragraph, " ").Trim();
-            if (cleaned.Length > 0)
-            {
-                builder.Append("<p>").Append(WebUtility.HtmlEncode(cleaned)).Append("</p>");
-            }
+            builder.Append("<p>").Append(WebUtility.HtmlEncode(cleaned)).Append("</p>");
         }
 
         return builder.Length == 0 ? null : builder.ToString();

@@ -68,17 +68,18 @@ public sealed partial class DatabaseInitialiser(
                 file.Delete();
                 LogBackupRemoved(file.FullName);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-            }
-            catch (UnauthorizedAccessException)
-            {
+                LogBackupRemoveFailed(file.FullName, ex.Message);
             }
         }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Removed old pre-migration backup {BackupPath}")]
     private partial void LogBackupRemoved(string backupPath);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not remove old pre-migration backup {BackupPath}: {Reason}")]
+    private partial void LogBackupRemoveFailed(string backupPath, string reason);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Database backed up to {BackupPath} before migrating")]
     private partial void LogBackupCreated(string backupPath);

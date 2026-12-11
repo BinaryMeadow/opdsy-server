@@ -28,7 +28,9 @@ public sealed class AudiobookTests
     {
         var data = Enumerable.Range(0, 300_000).Select(i => (byte)(i * 7)).ToArray();
 
-        Assert.Equal(Crc32.Compute(data), await Crc32.ComputeAsync(new MemoryStream(data), Ct));
+        using var stream = new MemoryStream(data);
+
+        Assert.Equal(Crc32.Compute(data), await Crc32.ComputeAsync(stream, Ct));
     }
 
     [Fact]

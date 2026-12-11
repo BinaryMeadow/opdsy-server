@@ -110,7 +110,7 @@ public sealed class LibraryOptionsTests
         Assert.Equal(ids, again);
         Assert.Equal(["Fiction", "Comics"], libraries.Select(l => l.Name));
         Assert.Equal(["tmp/**"], libraries[1].ExcludePatterns);
-        Assert.Equal(Path.Combine(harness.Books, "comics"), catalogue.RootPathOf(ids[1]));
+        Assert.Equal(Path.Join(harness.Books, "comics"), catalogue.RootPathOf(ids[1]));
         Assert.Null(catalogue.RootPathOf(999));
 
         await harness.QueryAsync(async db =>

@@ -67,7 +67,9 @@ internal static partial class EpubCoverFinder
             return null;
         }
 
-        var key = Normalise(Path.Combine(directory ?? string.Empty, Uri.UnescapeDataString(path)));
+        var unescaped = Uri.UnescapeDataString(path);
+        // A rooted href is relative to the package root, so it replaces the manifest directory.
+        var key = Normalise(Path.IsPathRooted(unescaped) ? unescaped : Path.Join(directory, unescaped));
         return files.TryGetLocalFileRefByKey(key, out var file) ? file : files.Local.FirstOrDefault(f => string.Equals(Normalise(Uri.UnescapeDataString(f.Key)), key, StringComparison.OrdinalIgnoreCase));
     }
 

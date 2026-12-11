@@ -21,13 +21,13 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [Microsoft.CodeAnalysis.CSharp.Workspaces 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp.Workspaces/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.Workspaces.Common 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Workspaces.Common/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.Workspaces.MSBuild 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Workspaces.MSBuild/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.Data.Sqlite.Core 10.0.15](https://www.nuget.org/packages/Microsoft.Data.Sqlite.Core/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Abstractions 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Abstractions/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Design 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Relational 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Sqlite 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
-- [Microsoft.EntityFrameworkCore.Sqlite.Core 10.0.15](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.Data.Sqlite.Core 10.0.16](https://www.nuget.org/packages/Microsoft.Data.Sqlite.Core/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore 10.0.16](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Abstractions 10.0.16](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Abstractions/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Design 10.0.16](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Relational 10.0.16](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Sqlite 10.0.16](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
+- [Microsoft.EntityFrameworkCore.Sqlite.Core 10.0.16](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.Extensions.Configuration 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Configuration/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.Extensions.Configuration.Abstractions 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Configuration.Abstractions/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.Extensions.Configuration.Binder 11.0.0](https://www.nuget.org/packages/Microsoft.Extensions.Configuration.Binder/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
@@ -71,10 +71,10 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.159.0): MIT. © Microsoft Corporation. All rights reserved.
 - [SkiaSharp.NativeAssets.macOS 4.159.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.macOS/4.159.0): MIT. © Microsoft Corporation. All rights reserved.
 - [SkiaSharp.NativeAssets.Win32 4.159.0](https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/4.159.0): MIT. © Microsoft Corporation. All rights reserved.
-- [SQLitePCLRaw.bundle_e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.bundle_e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
-- [SQLitePCLRaw.core 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.core/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
-- [SQLitePCLRaw.lib.e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
-- [SQLitePCLRaw.provider.e_sqlite3 2.1.13](https://www.nuget.org/packages/SQLitePCLRaw.provider.e_sqlite3/2.1.13): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SQLitePCLRaw.bundle_e_sqlite3 2.1.14](https://www.nuget.org/packages/SQLitePCLRaw.bundle_e_sqlite3/2.1.14): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SQLitePCLRaw.core 2.1.14](https://www.nuget.org/packages/SQLitePCLRaw.core/2.1.14): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SQLitePCLRaw.lib.e_sqlite3 2.1.14](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/2.1.14): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
+- [SQLitePCLRaw.provider.e_sqlite3 2.1.14](https://www.nuget.org/packages/SQLitePCLRaw.provider.e_sqlite3/2.1.14): Apache-2.0. Copyright 2014-2024 SourceGear, LLC
 - [System.CodeDom 6.0.0](https://www.nuget.org/packages/System.CodeDom/6.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition 9.0.0](https://www.nuget.org/packages/System.Composition/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition.AttributedModel 9.0.0](https://www.nuget.org/packages/System.Composition.AttributedModel/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
@@ -83,10 +83,10 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [System.Composition.Runtime 9.0.0](https://www.nuget.org/packages/System.Composition.Runtime/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Composition.TypedParts 9.0.0](https://www.nuget.org/packages/System.Composition.TypedParts/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Diagnostics.DiagnosticSource 11.0.0](https://www.nuget.org/packages/System.Diagnostics.DiagnosticSource/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
-- [System.IO.Pipelines 11.0.0](https://www.nuget.org/packages/System.IO.Pipelines/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [System.IO.Pipelines 11.0.1](https://www.nuget.org/packages/System.IO.Pipelines/11.0.1): MIT. © Microsoft Corporation. All rights reserved.
 - [System.Numerics.Tensors 9.0.0](https://www.nuget.org/packages/System.Numerics.Tensors/9.0.0): MIT. © Microsoft Corporation. All rights reserved.
-- [System.Text.Encodings.Web 11.0.0](https://www.nuget.org/packages/System.Text.Encodings.Web/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
-- [System.Text.Json 11.0.0](https://www.nuget.org/packages/System.Text.Json/11.0.0): MIT. © Microsoft Corporation. All rights reserved.
+- [System.Text.Encodings.Web 11.0.1](https://www.nuget.org/packages/System.Text.Encodings.Web/11.0.1): MIT. © Microsoft Corporation. All rights reserved.
+- [System.Text.Json 11.0.1](https://www.nuget.org/packages/System.Text.Json/11.0.1): MIT. © Microsoft Corporation. All rights reserved.
 - [Ude.NetStandard 1.2.0](https://www.nuget.org/packages/Ude.NetStandard/1.2.0): see COPYING in the package
 - [VersOne.Epub 3.3.6](https://www.nuget.org/packages/VersOne.Epub/3.3.6): Unlicense. Unlicense
 - [YamlDotNet 18.1.0](https://www.nuget.org/packages/YamlDotNet/18.1.0): MIT. Copyright (c) Antoine Aubry and contributors

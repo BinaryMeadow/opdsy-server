@@ -27,7 +27,7 @@ public sealed class ImportTests
         Assert.Equal(ImportItemState.Skipped, result.Items.Single(i => i.Source == "notes.xyz").State);
         Assert.True(File.Exists(import.Harness.Book("Frank Herbert/Dune Chronicles/Dune.epub")));
         Assert.True(File.Exists(import.Harness.Book("Jane Austen/Emma.epub")));
-        Assert.True(File.Exists(Path.Combine(import.Source, "notes.xyz")));
+        Assert.True(File.Exists(Path.Join(import.Source, "notes.xyz")));
         Assert.Empty(import.Store.BatchIds());
         var types = await import.Harness.QueryAsync(db => db.AuditEvents.Select(e => e.Type).ToListAsync(Ct));
         Assert.Equal([ImportService.ImportedEvent], types);
@@ -44,7 +44,7 @@ public sealed class ImportTests
 
         Assert.Equal("Frank Herbert/Dune.epub", Assert.Single(result.Items).Target);
         Assert.True(File.Exists(import.Harness.Book("Frank Herbert/Dune.epub")));
-        Assert.Equal(Path.Combine(import.Harness.Books, ImportService.StagingDirectoryName), import.Service.StagingDirectory(import.LibraryId).Value);
+        Assert.Equal(Path.Join(import.Harness.Books, ImportService.StagingDirectoryName), import.Service.StagingDirectory(import.LibraryId).Value);
         Assert.True(import.Service.Accepts(import.LibraryId, "dune.epub"));
     }
 
@@ -74,10 +74,10 @@ public sealed class ImportTests
         var import = await ImportHarness.ForAsync(harness);
         var existing = import.Harness.AddBook("Frank Herbert/Dune.epub", OrganisationFolderTests.Book("Dune", "Frank Herbert"));
         import.Add("a/dune.epub", null);
-        File.Copy(existing, Path.Combine(import.Source, "a/dune.epub"), overwrite: true);
+        File.Copy(existing, Path.Join(import.Source, "a/dune.epub"), overwrite: true);
         import.Add("b/emma.epub", OrganisationFolderTests.Book("Emma", "Jane Austen"));
         import.Add("c/emma.epub", null);
-        File.Copy(Path.Combine(import.Source, "b/emma.epub"), Path.Combine(import.Source, "c/emma.epub"), overwrite: true);
+        File.Copy(Path.Join(import.Source, "b/emma.epub"), Path.Join(import.Source, "c/emma.epub"), overwrite: true);
 
         var result = await import.ImportAsync();
 
@@ -88,7 +88,7 @@ public sealed class ImportTests
         Assert.Equal(ImportItemState.Skipped, items["c/emma.epub"].State);
         Assert.Single(Directory.GetFiles(import.Harness.Book("Frank Herbert")));
         Assert.Single(Directory.GetFiles(import.Harness.Book("Jane Austen")));
-        Assert.True(File.Exists(Path.Combine(import.Source, "a/dune.epub")));
+        Assert.True(File.Exists(Path.Join(import.Source, "a/dune.epub")));
     }
 
     [Fact]
@@ -96,8 +96,8 @@ public sealed class ImportTests
     {
         await using var harness = await ImportHarness.CreateAsync();
         var import = await ImportHarness.ForAsync(harness);
-        new AudioBuilder { Title = "Part One", Album = "Spoken", Artist = "Narrator Person", TrackNumber = 1 }.WriteTo(Path.Combine(import.Source, "Spoken", "1.mp3"));
-        new AudioBuilder { Title = "Part Two", Album = "Spoken", Artist = "Narrator Person", TrackNumber = 2 }.WriteTo(Path.Combine(import.Source, "Spoken", "2.mp3"));
+        new AudioBuilder { Title = "Part One", Album = "Spoken", Artist = "Narrator Person", TrackNumber = 1 }.WriteTo(Path.Join(import.Source, "Spoken", "1.mp3"));
+        new AudioBuilder { Title = "Part Two", Album = "Spoken", Artist = "Narrator Person", TrackNumber = 2 }.WriteTo(Path.Join(import.Source, "Spoken", "2.mp3"));
 
         var result = await import.ImportAsync();
 
@@ -110,8 +110,8 @@ public sealed class ImportTests
     {
         await using var harness = await ImportHarness.CreateAsync();
         var import = await ImportHarness.ForAsync(harness);
-        new M4bBuilder { Album = "Spoken", Artist = "Narrator Person", TrackNumber = 1 }.WriteTo(Path.Combine(import.Source, "Spoken", "a.m4b"));
-        new M4bBuilder { Album = "Spoken", Artist = "Narrator Person", TrackNumber = 2, DataLength = 4000 }.WriteTo(Path.Combine(import.Source, "Spoken", "b.m4b"));
+        new M4bBuilder { Album = "Spoken", Artist = "Narrator Person", TrackNumber = 1 }.WriteTo(Path.Join(import.Source, "Spoken", "a.m4b"));
+        new M4bBuilder { Album = "Spoken", Artist = "Narrator Person", TrackNumber = 2, DataLength = 4000 }.WriteTo(Path.Join(import.Source, "Spoken", "b.m4b"));
 
         var result = await import.ImportAsync();
 
@@ -140,7 +140,7 @@ public sealed class ImportTests
         Assert.Equal(ImportBatchState.Interrupted, recovered.State);
         Assert.Equal(firstMoved ? ImportItemState.Moved : ImportItemState.Pending, recovered.Items[0].State);
         Assert.Equal(firstMoved, File.Exists(import.Harness.Book("Author One/Alpha.epub")));
-        Assert.NotEqual(firstMoved, File.Exists(Path.Combine(import.Source, "a.epub")));
+        Assert.NotEqual(firstMoved, File.Exists(Path.Join(import.Source, "a.epub")));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class ImportTests
         import.Harness.Services.GetRequiredService<ImportRecoveryService>().RecoverAll();
 
         Assert.Equal(ImportItemState.Moved, import.Replay().ToView().Items[0].State);
-        Assert.False(File.Exists(Path.Combine(import.Source, "a.epub")));
+        Assert.False(File.Exists(Path.Join(import.Source, "a.epub")));
         Assert.True(File.Exists(import.Harness.Book("Author One/Alpha.epub")));
     }
 
@@ -201,8 +201,8 @@ public sealed class ImportTests
         var outside = import.Harness.AddBook("../outside.epub", OrganisationFolderTests.Book("Outside", "Someone"));
         if (!OperatingSystem.IsWindows())
         {
-            File.CreateSymbolicLink(Path.Combine(import.Source, "link.epub"), outside);
-            Directory.CreateSymbolicLink(Path.Combine(import.Source, "linked"), Path.GetDirectoryName(outside)!);
+            File.CreateSymbolicLink(Path.Join(import.Source, "link.epub"), outside);
+            Directory.CreateSymbolicLink(Path.Join(import.Source, "linked"), Path.GetDirectoryName(outside)!);
         }
 
         var result = await import.ImportAsync(".hidden.epub", ".secret/inner.epub", "link.epub", "linked/outside.epub");
@@ -218,7 +218,7 @@ public sealed class ImportTests
         var import = await ImportHarness.ForAsync(harness);
         import.Add("a.epub", OrganisationFolderTests.Book("Alpha", "Author One"));
         await Assert.ThrowsAsync<SimulatedCrashException>(import.ImportAsync);
-        await File.AppendAllTextAsync(Path.Combine(import.Store.BatchDirectory(import.Store.BatchIds().Single()), ImportStore.JournalFileName), "{\"Op\":\"mov", Ct);
+        await File.AppendAllTextAsync(Path.Join(import.Store.BatchDirectory(import.Store.BatchIds().Single()), ImportStore.JournalFileName), "{\"Op\":\"mov", Ct);
 
         Assert.Equal(ImportBatchState.Running, import.Replay().State);
     }
@@ -296,7 +296,7 @@ public sealed class ImportTests
 
         public int LibraryId { get; }
 
-        public string Source => Path.Combine(Harness.Scratch, "staging");
+        public string Source => Path.Join(Harness.Scratch, "staging");
 
         public ImportService Service => Harness.Services.GetRequiredService<ImportService>();
 
@@ -314,13 +314,13 @@ public sealed class ImportTests
 
         public static async Task<ImportHarness> ForAsync(LibraryHarness harness)
         {
-            Directory.CreateDirectory(Path.Combine(harness.Scratch, "staging"));
+            Directory.CreateDirectory(Path.Join(harness.Scratch, "staging"));
             return new ImportHarness(harness, await harness.SynchroniseAsync());
         }
 
         public void Add(string relativePath, EpubBuilder? builder)
         {
-            var path = Path.Combine(Source, relativePath);
+            var path = Path.Join(Source, relativePath);
             if (builder is null)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);

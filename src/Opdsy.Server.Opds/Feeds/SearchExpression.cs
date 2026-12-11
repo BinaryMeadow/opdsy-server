@@ -58,12 +58,12 @@ internal static class SearchExpression
             if (SearchText.IsUnsegmented(rune))
             {
                 Flush(word, terms);
-                ideographs.Append(ideographs.Length > 0 ? " " : string.Empty).Append(rune.ToString());
+                ideographs.Append(ideographs.Length > 0 ? " " : string.Empty).Append(rune);
             }
             else if (IsTokenRune(rune))
             {
                 Flush(ideographs, terms);
-                word.Append(rune.ToString());
+                word.Append(rune);
             }
             else
             {

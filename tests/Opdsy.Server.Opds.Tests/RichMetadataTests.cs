@@ -38,8 +38,8 @@ public sealed class RichMetadataTests : IAsyncLifetime
             first.MediaType = "audio/mpeg";
             first.RelativePath = "listen/02.mp3";
             first.Position = 1;
-            File.Move(Path.Combine(library.RootPath, "book-00002.epub"), Directory.CreateDirectory(Path.Combine(library.RootPath, "listen")).FullName + "/02.mp3");
-            await File.WriteAllBytesAsync(Path.Combine(library.RootPath, "listen", "01.mp3"), new byte[500], TestContext.Current.CancellationToken);
+            File.Move(Path.Join(library.RootPath, "book-00002.epub"), Directory.CreateDirectory(Path.Join(library.RootPath, "listen")).FullName + "/02.mp3");
+            await File.WriteAllBytesAsync(Path.Join(library.RootPath, "listen", "01.mp3"), new byte[500], TestContext.Current.CancellationToken);
             audiobook.Files.Add(new LibraryFile
             {
                 Library = library,

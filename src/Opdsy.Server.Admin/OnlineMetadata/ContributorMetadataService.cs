@@ -75,7 +75,7 @@ public sealed class ContributorMetadataService(
 
     public async Task<int> DeleteUnusedPhotosAsync(DateTimeOffset writtenBefore, CancellationToken cancellationToken)
     {
-        var directory = Path.Combine(options.Value.ConfigDirectory, DirectoryName);
+        var directory = Path.Join(options.Value.ConfigDirectory, DirectoryName);
         if (!Directory.Exists(directory))
         {
             return 0;
@@ -86,13 +86,12 @@ public sealed class ContributorMetadataService(
             .ToListAsync(cancellationToken);
         var keep = photos.Select(p => Path.GetFullPath(PhotoPath(p.Id, p.PhotoMediaType!))).ToHashSet(StringComparer.Ordinal);
         var removed = 0;
-        foreach (var file in new DirectoryInfo(directory).EnumerateFiles())
+        var stale = new DirectoryInfo(directory).EnumerateFiles()
+            .Where(file => !keep.Contains(file.FullName) && file.LastWriteTimeUtc < writtenBefore.UtcDateTime);
+        foreach (var file in stale)
         {
-            if (!keep.Contains(file.FullName) && file.LastWriteTimeUtc < writtenBefore.UtcDateTime)
-            {
-                file.Delete();
-                removed++;
-            }
+            file.Delete();
+            removed++;
         }
 
         return removed;
@@ -167,7 +166,7 @@ public sealed class ContributorMetadataService(
         }
 
         var photo = processed.Thumbnails[0];
-        var directory = Path.Combine(options.Value.ConfigDirectory, DirectoryName);
+        var directory = Path.Join(options.Value.ConfigDirectory, DirectoryName);
         Directory.CreateDirectory(directory);
         var path = PhotoPath(id, photo.MediaType);
         var temporary = path + ".tmp";
@@ -182,7 +181,7 @@ public sealed class ContributorMetadataService(
     }
 
     private string PhotoPath(int id, string mediaType) =>
-        Path.Combine(options.Value.ConfigDirectory, DirectoryName, $"{id}{Extension(mediaType)}");
+        Path.Join(options.Value.ConfigDirectory, DirectoryName, $"{id}{Extension(mediaType)}");
 
     private static string Extension(string mediaType) => mediaType switch
     {

@@ -26,7 +26,7 @@ public sealed class ImageCacheTests : IDisposable
         Assert.True(cache.Contains("a/1.jpg"));
         Assert.False(cache.Contains("b/1.jpg"));
         Assert.True(cache.Contains("c/1.jpg"));
-        Assert.False(File.Exists(Path.Combine(directory.Path, "b", "1.jpg")));
+        Assert.False(File.Exists(Path.Join(directory.Path, "b", "1.jpg")));
         Assert.Equal(200, cache.TotalBytes);
     }
 
@@ -47,7 +47,7 @@ public sealed class ImageCacheTests : IDisposable
         Assert.False(cache.Contains("1.jpg"));
         Assert.True(cache.Contains("2.jpg"));
         Assert.True(cache.Contains("new.jpg"));
-        Assert.False(File.Exists(Path.Combine(directory.Path, "1.jpg")));
+        Assert.False(File.Exists(Path.Join(directory.Path, "1.jpg")));
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class ImageCacheTests : IDisposable
     {
         var cache = new ImageCache(directory.Path, 1000, clock);
         await cache.WriteAsync("a.jpg", new byte[10], Ct);
-        var path = Path.Combine(directory.Path, "a.jpg");
+        var path = Path.Join(directory.Path, "a.jpg");
         var written = File.GetLastWriteTimeUtc(path);
 
         clock.Advance(TimeSpan.FromMinutes(30));
@@ -74,10 +74,10 @@ public sealed class ImageCacheTests : IDisposable
         await first.WriteAsync("old.jpg", new byte[100], Ct);
         clock.Advance(TimeSpan.FromHours(1));
         await first.WriteAsync("new.jpg", new byte[100], Ct);
-        await File.WriteAllBytesAsync(Path.Combine(directory.Path, "stale.jpg.tmp"), new byte[10], Ct);
-        File.SetLastWriteTimeUtc(Path.Combine(directory.Path, "stale.jpg.tmp"), clock.GetUtcNow().UtcDateTime.AddHours(-1));
-        await File.WriteAllBytesAsync(Path.Combine(directory.Path, "fresh.jpg.tmp"), new byte[10], Ct);
-        File.SetLastWriteTimeUtc(Path.Combine(directory.Path, "fresh.jpg.tmp"), clock.GetUtcNow().UtcDateTime.AddHours(1));
+        await File.WriteAllBytesAsync(Path.Join(directory.Path, "stale.jpg.tmp"), new byte[10], Ct);
+        File.SetLastWriteTimeUtc(Path.Join(directory.Path, "stale.jpg.tmp"), clock.GetUtcNow().UtcDateTime.AddHours(-1));
+        await File.WriteAllBytesAsync(Path.Join(directory.Path, "fresh.jpg.tmp"), new byte[10], Ct);
+        File.SetLastWriteTimeUtc(Path.Join(directory.Path, "fresh.jpg.tmp"), clock.GetUtcNow().UtcDateTime.AddHours(1));
 
         var second = new ImageCache(directory.Path, 170, clock);
         clock.Advance(TimeSpan.FromHours(1));
@@ -86,8 +86,8 @@ public sealed class ImageCacheTests : IDisposable
         Assert.False(second.Contains("old.jpg"));
         Assert.True(second.Contains("new.jpg"));
         Assert.True(second.Contains("newest.jpg"));
-        Assert.False(File.Exists(Path.Combine(directory.Path, "stale.jpg.tmp")));
-        Assert.True(File.Exists(Path.Combine(directory.Path, "fresh.jpg.tmp")));
+        Assert.False(File.Exists(Path.Join(directory.Path, "stale.jpg.tmp")));
+        Assert.True(File.Exists(Path.Join(directory.Path, "fresh.jpg.tmp")));
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class ImageCacheTests : IDisposable
     {
         var cache = new ImageCache(directory.Path, 1000, clock);
         await cache.WriteAsync("x/y.jpg", new byte[5], Ct);
-        File.Delete(Path.Combine(directory.Path, "x", "y.jpg"));
+        File.Delete(Path.Join(directory.Path, "x", "y.jpg"));
 
         Assert.False(cache.TryGetPath("x/y.jpg", out _));
         Assert.False(cache.Contains("x/y.jpg"));

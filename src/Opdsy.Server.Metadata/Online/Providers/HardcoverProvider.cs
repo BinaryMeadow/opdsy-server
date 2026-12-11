@@ -175,8 +175,8 @@ public sealed class HardcoverProvider : IMetadataProvider
         var isbns = document.Strings("isbns", 50);
         var slug = document.Str("slug");
         var featured = document.Obj("featured_series");
-        var (series, position) = featured?.Obj("series")?.Str("name") is { } name
-            ? (name, Json.Decimal(featured.Value.Str("position")) ?? Json.Decimal(document.Str("featured_series_position")))
+        var (series, position) = featured is { } featuredSeries && featuredSeries.Obj("series")?.Str("name") is { } name
+            ? (name, Json.Decimal(featuredSeries.Str("position")) ?? Json.Decimal(document.Str("featured_series_position")))
             : OpenLibraryProvider.SplitSeries(document.FirstString("series_names"));
         var parts = RetailTitle.Parse(title, document.Str("subtitle"));
         return new MetadataCandidate

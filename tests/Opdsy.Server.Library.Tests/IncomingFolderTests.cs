@@ -15,10 +15,10 @@ public sealed class IncomingFolderTests
         await using var harness = await CreateAsync();
         var libraryId = await harness.SynchroniseAsync();
         var service = harness.Services.GetRequiredService<IncomingFolderService>();
-        var incoming = Path.Combine(harness.Scratch, "incoming");
-        Write(Path.Combine(incoming, "new", "dune.epub"), OrganisationFolderTests.Book("Dune", "Frank Herbert", series: "Dune Chronicles"));
+        var incoming = Path.Join(harness.Scratch, "incoming");
+        Write(Path.Join(incoming, "new", "dune.epub"), OrganisationFolderTests.Book("Dune", "Frank Herbert", series: "Dune Chronicles"));
         Directory.CreateDirectory(incoming);
-        await File.WriteAllTextAsync(Path.Combine(incoming, "notes.xyz"), "not a book", Ct);
+        await File.WriteAllTextAsync(Path.Join(incoming, "notes.xyz"), "not a book", Ct);
 
         await service.CheckAllAsync(Ct);
 
@@ -30,17 +30,17 @@ public sealed class IncomingFolderTests
 
         var status = service.StatusOf(libraryId)!;
         Assert.True(File.Exists(harness.Book("Frank Herbert/Dune Chronicles/Dune.epub")));
-        Assert.False(Directory.Exists(Path.Combine(incoming, "new")));
+        Assert.False(Directory.Exists(Path.Join(incoming, "new")));
         Assert.Equal(1, status.Filed);
         Assert.Equal(0, status.Settling);
         Assert.Equal("notes.xyz", Assert.Single(status.Waiting).Path);
-        Assert.True(File.Exists(Path.Combine(incoming, "notes.xyz")));
+        Assert.True(File.Exists(Path.Join(incoming, "notes.xyz")));
 
         await service.CheckAllAsync(Ct);
 
         Assert.Single(service.StatusOf(libraryId)!.Waiting);
 
-        Write(Path.Combine(incoming, "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen"));
+        Write(Path.Join(incoming, "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen"));
         await service.CheckAllAsync(Ct);
 
         Assert.Equal(1, service.StatusOf(libraryId)!.Settling);
@@ -52,13 +52,13 @@ public sealed class IncomingFolderTests
         await using var harness = await CreateAsync();
         var libraryId = await harness.SynchroniseAsync();
         var service = harness.Services.GetRequiredService<IncomingFolderService>();
-        var incoming = Path.Combine(harness.Scratch, "incoming");
+        var incoming = Path.Join(harness.Scratch, "incoming");
 
         var empty = await service.CheckNowAsync(libraryId, Ct);
 
         Assert.True(Directory.Exists(incoming));
         Assert.True(empty!.Exists);
-        Write(Path.Combine(incoming, "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen"));
+        Write(Path.Join(incoming, "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen"));
 
         var status = await service.CheckNowAsync(libraryId, Ct);
 
@@ -83,9 +83,9 @@ public sealed class IncomingFolderTests
         });
         var libraryId = await harness.SynchroniseAsync();
         var service = harness.Services.GetRequiredService<IncomingFolderService>();
-        var incoming = Path.Combine(harness.Scratch, "incoming");
-        new PdfBuilder { Title = "Field Guide", Author = "Ada Writer" }.WriteTo(Path.Combine(incoming, "scan-001.pdf"));
-        new PdfBuilder { Title = null, Author = null }.WriteTo(Path.Combine(incoming, "Tax Return 2024.pdf"));
+        var incoming = Path.Join(harness.Scratch, "incoming");
+        new PdfBuilder { Title = "Field Guide", Author = "Ada Writer" }.WriteTo(Path.Join(incoming, "scan-001.pdf"));
+        new PdfBuilder { Title = null, Author = null }.WriteTo(Path.Join(incoming, "Tax Return 2024.pdf"));
 
         var status = await service.CheckNowAsync(libraryId, Ct);
 
@@ -101,31 +101,31 @@ public sealed class IncomingFolderTests
         await using var harness = await CreateAsync();
         var libraryId = await harness.SynchroniseAsync();
         var service = harness.Services.GetRequiredService<IncomingFolderService>();
-        var incoming = Path.Combine(harness.Scratch, "incoming");
-        Write(Path.Combine(incoming, "Frank Herbert", "Dune (1)", "Dune.epub"), OrganisationFolderTests.Book("Dune", "Frank Herbert"));
-        Clutter(Path.Combine(incoming, "Frank Herbert", "Dune (1)", "@eaDir", "Dune.epub@SynoEAStream"));
-        Clutter(Path.Combine(incoming, "Frank Herbert", "@eaDir", "Dune (1)@SynoEAStream"));
-        Clutter(Path.Combine(incoming, "Frank Herbert", ".DS_Store"));
-        Clutter(Path.Combine(incoming, "Frank Herbert", "Thumbs.db"));
-        Clutter(Path.Combine(incoming, "@eaDir", "Frank Herbert@SynoEAStream"));
-        Clutter(Path.Combine(incoming, "Kept", "notes.xyz"));
-        Clutter(Path.Combine(incoming, "Kept", "@eaDir", "notes.xyz@SynoEAStream"));
+        var incoming = Path.Join(harness.Scratch, "incoming");
+        Write(Path.Join(incoming, "Frank Herbert", "Dune (1)", "Dune.epub"), OrganisationFolderTests.Book("Dune", "Frank Herbert"));
+        Clutter(Path.Join(incoming, "Frank Herbert", "Dune (1)", "@eaDir", "Dune.epub@SynoEAStream"));
+        Clutter(Path.Join(incoming, "Frank Herbert", "@eaDir", "Dune (1)@SynoEAStream"));
+        Clutter(Path.Join(incoming, "Frank Herbert", ".DS_Store"));
+        Clutter(Path.Join(incoming, "Frank Herbert", "Thumbs.db"));
+        Clutter(Path.Join(incoming, "@eaDir", "Frank Herbert@SynoEAStream"));
+        Clutter(Path.Join(incoming, "Kept", "notes.xyz"));
+        Clutter(Path.Join(incoming, "Kept", "@eaDir", "notes.xyz@SynoEAStream"));
 
         var status = await service.CheckNowAsync(libraryId, Ct);
 
         Assert.Equal(1, status!.Filed);
         Assert.Equal("Kept/notes.xyz", Assert.Single(status.Waiting).Path);
-        Assert.False(Directory.Exists(Path.Combine(incoming, "Frank Herbert")));
-        Assert.True(File.Exists(Path.Combine(incoming, "Kept", "@eaDir", "notes.xyz@SynoEAStream")));
+        Assert.False(Directory.Exists(Path.Join(incoming, "Frank Herbert")));
+        Assert.True(File.Exists(Path.Join(incoming, "Kept", "@eaDir", "notes.xyz@SynoEAStream")));
 
-        File.Delete(Path.Combine(incoming, "Kept", "notes.xyz"));
-        Clutter(Path.Combine(incoming, "Old", "@eaDir", "gone.epub@SynoEAStream"));
+        File.Delete(Path.Join(incoming, "Kept", "notes.xyz"));
+        Clutter(Path.Join(incoming, "Old", "@eaDir", "gone.epub@SynoEAStream"));
 
         status = await service.CheckNowAsync(libraryId, Ct);
 
         Assert.Empty(status!.Waiting);
-        Assert.False(Directory.Exists(Path.Combine(incoming, "Kept")));
-        Assert.False(Directory.Exists(Path.Combine(incoming, "Old")));
+        Assert.False(Directory.Exists(Path.Join(incoming, "Kept")));
+        Assert.False(Directory.Exists(Path.Join(incoming, "Old")));
         Assert.True(Directory.Exists(incoming));
     }
 
@@ -133,7 +133,7 @@ public sealed class IncomingFolderTests
     public async Task A_book_that_arrives_while_a_pass_is_filing_is_picked_up_by_the_next_check()
     {
         var incoming = "";
-        var mover = new ArrivingMover(() => Write(Path.Combine(incoming, "late", "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen")));
+        var mover = new ArrivingMover(() => Write(Path.Join(incoming, "late", "emma.epub"), OrganisationFolderTests.Book("Emma", "Jane Austen")));
         await using var harness = await LibraryHarness.CreateAsync(
             s =>
             {
@@ -145,16 +145,16 @@ public sealed class IncomingFolderTests
             services: c => c.AddSingleton<IFileMover>(mover));
         var libraryId = await harness.SynchroniseAsync();
         var service = harness.Services.GetRequiredService<IncomingFolderService>();
-        incoming = Path.Combine(harness.Scratch, "incoming");
-        Write(Path.Combine(incoming, "dune.epub"), OrganisationFolderTests.Book("Dune", "Frank Herbert"));
+        incoming = Path.Join(harness.Scratch, "incoming");
+        Write(Path.Join(incoming, "dune.epub"), OrganisationFolderTests.Book("Dune", "Frank Herbert"));
 
         Assert.Equal(1, (await service.CheckNowAsync(libraryId, Ct))!.Filed);
-        Assert.True(File.Exists(Path.Combine(incoming, "late", "emma.epub")));
+        Assert.True(File.Exists(Path.Join(incoming, "late", "emma.epub")));
 
         await service.CheckAllAsync(Ct);
 
         Assert.True(File.Exists(harness.Book("Jane Austen/Emma.epub")));
-        Assert.False(Directory.Exists(Path.Combine(incoming, "late")));
+        Assert.False(Directory.Exists(Path.Join(incoming, "late")));
     }
 
     [Fact]

@@ -43,7 +43,7 @@ public sealed class HostPipelineTests
         await using var factory = new OpdsyServerFactory();
         using var client = factory.CreateClient();
 
-        Assert.True(File.Exists(Path.Combine(factory.ConfigDirectory, "opdsy.db")));
+        Assert.True(File.Exists(Path.Join(factory.ConfigDirectory, "opdsy.db")));
     }
 
     [Fact]

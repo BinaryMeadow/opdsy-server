@@ -58,7 +58,7 @@ public sealed class DictionaryEndpointTests
         Assert.Equal(HttpStatusCode.NotFound, invalid.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, removedAgain.StatusCode);
-        Assert.False(Directory.Exists(System.IO.Path.Combine(factory.ConfigDirectory, "dictionaries", "test")));
+        Assert.False(Directory.Exists(System.IO.Path.Join(factory.ConfigDirectory, "dictionaries", "test")));
         Assert.Contains("dictionary.installed", audit, StringComparison.Ordinal);
         Assert.Contains("dictionary.removed", audit, StringComparison.Ordinal);
     }
@@ -77,7 +77,7 @@ public sealed class DictionaryEndpointTests
 
         Assert.Equal(HttpStatusCode.BadGateway, install.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
-        Assert.False(Directory.Exists(System.IO.Path.Combine(factory.ConfigDirectory, "dictionaries", "test")));
+        Assert.False(Directory.Exists(System.IO.Path.Join(factory.ConfigDirectory, "dictionaries", "test")));
     }
 
     [Fact]

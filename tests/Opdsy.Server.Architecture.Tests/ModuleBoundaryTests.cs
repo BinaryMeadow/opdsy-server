@@ -40,7 +40,7 @@ public sealed class ModuleBoundaryTests
     [Fact]
     public void Every_source_project_is_covered_by_the_rules()
     {
-        var projects = Directory.GetDirectories(Path.Combine(RepositoryRoot(), "src"))
+        var projects = Directory.GetDirectories(Path.Join(RepositoryRoot(), "src"))
             .Select(Path.GetFileName)
             .Where(n => n != "Opdsy.Server.Host");
 
@@ -49,7 +49,7 @@ public sealed class ModuleBoundaryTests
 
     private static IEnumerable<string> ProjectReferences(string module)
     {
-        var project = XDocument.Load(Path.Combine(RepositoryRoot(), "src", module, $"{module}.csproj"));
+        var project = XDocument.Load(Path.Join(RepositoryRoot(), "src", module, $"{module}.csproj"));
         return project.Descendants("ProjectReference")
             .Select(r => Path.GetFileNameWithoutExtension(r.Attribute("Include")!.Value.Replace('\\', '/')));
     }
@@ -57,7 +57,7 @@ public sealed class ModuleBoundaryTests
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Opdsy.Server.slnx")))
+        while (directory is not null && !File.Exists(Path.Join(directory.FullName, "Opdsy.Server.slnx")))
         {
             directory = directory.Parent;
         }

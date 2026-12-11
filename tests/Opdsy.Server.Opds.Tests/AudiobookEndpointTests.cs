@@ -309,13 +309,13 @@ public sealed class AudiobookEndpointTests
             Added = Seed.Time,
             Duration = tracks.Sum(t => t.Duration),
         };
-        var directory = Path.Combine(library.RootPath, folder);
+        var directory = Path.Join(library.RootPath, folder);
         Directory.CreateDirectory(directory);
         var position = 0;
         foreach (var (name, type, duration, trackTitle) in tracks)
         {
             var content = Enumerable.Range(0, 3000 + position * 100).Select(i => (byte)((i * 13) + number + position)).ToArray();
-            var path = Path.Combine(directory, name);
+            var path = Path.Join(directory, name);
             File.WriteAllBytes(path, content);
             publication.Files.Add(new LibraryFile
             {

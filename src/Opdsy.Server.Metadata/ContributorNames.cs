@@ -133,12 +133,9 @@ public static partial class ContributorNames
         }
 
         var builder = new StringBuilder(name.Length);
-        foreach (var c in name.Normalize(NormalizationForm.FormD))
+        foreach (var c in name.Normalize(NormalizationForm.FormD).Where(char.IsLetterOrDigit))
         {
-            if (char.IsLetterOrDigit(c))
-            {
-                builder.Append(char.ToLowerInvariant(c));
-            }
+            builder.Append(char.ToLowerInvariant(c));
         }
 
         return builder.ToString();

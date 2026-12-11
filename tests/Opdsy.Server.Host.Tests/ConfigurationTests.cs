@@ -32,7 +32,7 @@ public sealed class ConfigurationTests
         var secrets = Directory.CreateTempSubdirectory("opdsy-secrets-");
         try
         {
-            File.WriteAllText(Path.Combine(secrets.FullName, "Opdsy__BooksDirectory"), "/srv/books");
+            File.WriteAllText(Path.Join(secrets.FullName, "Opdsy__BooksDirectory"), "/srv/books");
             using var json = new MemoryStream(Encoding.UTF8.GetBytes("""{ "Opdsy": { "BooksDirectory": "/books" } }"""));
 
             var configuration = new ConfigurationBuilder()
@@ -52,7 +52,7 @@ public sealed class ConfigurationTests
     public void Missing_secrets_directory_is_ignored()
     {
         var configuration = new ConfigurationBuilder()
-            .AddOpdsyOverrides(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")))
+            .AddOpdsyOverrides(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")))
             .Build();
 
         Assert.Null(configuration["Opdsy:DoesNotExist"]);
@@ -63,8 +63,8 @@ public sealed class ConfigurationTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Opdsy:SecretsDirectory"] = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")),
-            ["Opdsy:ConfigDirectory"] = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")),
+            ["Opdsy:SecretsDirectory"] = Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")),
+            ["Opdsy:ConfigDirectory"] = Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")),
             [key] = value,
         });
         builder.WebHost.UseTestServer();

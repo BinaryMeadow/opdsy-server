@@ -63,6 +63,7 @@ public sealed partial class HousekeepingService(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // Shutdown was requested, so stop quietly.
         }
     }
 

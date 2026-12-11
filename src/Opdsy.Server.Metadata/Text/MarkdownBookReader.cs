@@ -76,7 +76,11 @@ public sealed class MarkdownBookReader : IBookReader
     private static Dictionary<string, YamlNode> ParseYaml(string frontMatter)
     {
         var stream = new YamlStream();
-        stream.Load(new StringReader(frontMatter));
+        using (var reader = new StringReader(frontMatter))
+        {
+            stream.Load(reader);
+        }
+
         var result = new Dictionary<string, YamlNode>(StringComparer.OrdinalIgnoreCase);
         if (stream.Documents.Count > 0 && stream.Documents[0].RootNode is YamlMappingNode mapping)
         {

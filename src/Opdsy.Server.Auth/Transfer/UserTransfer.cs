@@ -146,15 +146,15 @@ public sealed class UserTransfer(OpdsyDbContext db)
             yield break;
         }
 
-        foreach (var appPassword in appPasswords)
+        foreach (var _ in appPasswords.Where(IsInvalid))
         {
-            if (appPassword is null || CredentialRules.ValidateAppPasswordName(appPassword.Name) is not null
-                || appPassword.Prefix is not { Length: AppPasswordService.PrefixLength } || !IsPasswordHash(appPassword.PasswordHash))
-            {
-                yield return $"{label}: an app password is invalid.";
-            }
+            yield return $"{label}: an app password is invalid.";
         }
     }
+
+    private static bool IsInvalid(AppPasswordRecord? appPassword) =>
+        appPassword is null || CredentialRules.ValidateAppPasswordName(appPassword.Name) is not null
+        || appPassword.Prefix is not { Length: AppPasswordService.PrefixLength } || !IsPasswordHash(appPassword.PasswordHash);
 
     private static User ToEntity(UserRecord record, string name, Dictionary<string, int> libraries)
     {
@@ -180,12 +180,9 @@ public sealed class UserTransfer(OpdsyDbContext db)
             });
         }
 
-        foreach (var library in record.Libraries.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var library in record.Libraries.Distinct(StringComparer.OrdinalIgnoreCase).Where(libraries.ContainsKey))
         {
-            if (libraries.TryGetValue(library, out var libraryId))
-            {
-                user.LibraryAccess.Add(new LibraryUserAccess { LibraryId = libraryId });
-            }
+            user.LibraryAccess.Add(new LibraryUserAccess { LibraryId = libraries[library] });
         }
 
         return user;

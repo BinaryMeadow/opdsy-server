@@ -47,7 +47,7 @@ public static class LibraryServiceCollectionExtensions
         {
             var value = sp.GetRequiredService<IOptions<LibraryOptions>>().Value;
             return new ImageCache(
-                Path.Combine(value.ConfigDirectory, CacheDirectoryName),
+                Path.Join(value.ConfigDirectory, CacheDirectoryName),
                 value.Cache.SizeLimitMegabytes * 1024L * 1024L,
                 sp.GetRequiredService<TimeProvider>(),
                 [PageCache.DirectoryName]);
@@ -56,14 +56,14 @@ public static class LibraryServiceCollectionExtensions
         {
             var value = sp.GetRequiredService<IOptions<LibraryOptions>>().Value;
             return new PageCache(new ImageCache(
-                Path.Combine(value.ConfigDirectory, CacheDirectoryName, PageCache.DirectoryName),
+                Path.Join(value.ConfigDirectory, CacheDirectoryName, PageCache.DirectoryName),
                 value.Pages.CacheSizeLimitMegabytes * 1024L * 1024L,
                 sp.GetRequiredService<TimeProvider>()));
         });
         services.TryAddSingleton(sp => new ComicPageReader(sp.GetRequiredService<FormatLimits>()));
         services.TryAddSingleton(sp => new PdfPageRenderer(sp.GetRequiredService<FormatLimits>()));
         services.TryAddSingleton<PageService>();
-        services.TryAddSingleton(sp => new CustomCoverStore(Path.Combine(sp.GetRequiredService<IOptions<LibraryOptions>>().Value.ConfigDirectory, CustomCoverStore.DirectoryName)));
+        services.TryAddSingleton(sp => new CustomCoverStore(Path.Join(sp.GetRequiredService<IOptions<LibraryOptions>>().Value.ConfigDirectory, CustomCoverStore.DirectoryName)));
         services.TryAddSingleton<CoverStore>();
         services.TryAddSingleton<BookExtractor>();
         services.TryAddSingleton<PublicationWriter>();
@@ -73,7 +73,7 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddSingleton<LibraryDefinitionStore>();
         AddCatalogue(services);
         services.TryAddSingleton<FolderIndexer>();
-        services.TryAddSingleton(sp => new ImportStore(Path.Combine(sp.GetRequiredService<IOptions<LibraryOptions>>().Value.ConfigDirectory, OrganisationDirectoryName, "batches")));
+        services.TryAddSingleton(sp => new ImportStore(Path.Join(sp.GetRequiredService<IOptions<LibraryOptions>>().Value.ConfigDirectory, OrganisationDirectoryName, "batches")));
         services.TryAddSingleton<IFileMover, FileMover>();
         services.TryAddSingleton<ImportPlanner>();
         services.TryAddSingleton<ImportExecutor>();

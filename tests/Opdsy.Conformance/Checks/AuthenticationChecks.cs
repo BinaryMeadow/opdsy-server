@@ -26,9 +26,8 @@ internal static class Auth
             return null;
         }
 
-        foreach (var value in values.SelectMany(v => v.Split(',')))
+        foreach (var parts in values.SelectMany(v => v.Split(',')).Select(value => value.Split(';', StringSplitOptions.TrimEntries)))
         {
-            var parts = value.Split(';', StringSplitOptions.TrimEntries);
             if (parts.Length > 1
                 && parts[0].StartsWith('<') && parts[0].EndsWith('>')
                 && parts.Skip(1).Any(p => string.Equals(p, $"rel=\"{DocumentRel}\"", StringComparison.Ordinal))

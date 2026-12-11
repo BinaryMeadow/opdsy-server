@@ -62,7 +62,7 @@ public static class RestoreCommand
         }
 
         var directory = BackupService.ResolveDirectory(backupDirectory, configDirectory);
-        var candidate = Path.Combine(directory, value);
+        var candidate = Path.Join(directory, value);
         return File.Exists(candidate) ? candidate : null;
     }
 }

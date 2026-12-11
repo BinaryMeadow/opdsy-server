@@ -27,7 +27,7 @@ public sealed partial class DictionaryService(
     private readonly Dictionary<string, PackManifest?> manifests = new(StringComparer.Ordinal);
     private readonly LinkedList<(string Key, Dictionary<string, PackRecord> Records)> shards = new();
 
-    public string Root => Path.Combine(options.Value.ConfigDirectory, DirectoryName);
+    public string Root => Path.Join(options.Value.ConfigDirectory, DirectoryName);
 
     public void Dispose() => installGate.Dispose();
 
@@ -98,7 +98,7 @@ public sealed partial class DictionaryService(
         await installGate.WaitAsync(cancellationToken);
         try
         {
-            var directory = Path.Combine(Root, id);
+            var directory = Path.Join(Root, id);
             if (!Directory.Exists(directory))
             {
                 return false;
@@ -214,7 +214,7 @@ public sealed partial class DictionaryService(
             }
         }
 
-        var path = Path.Combine(Root, id, file);
+        var path = Path.Join(Root, id, file);
         if (!File.Exists(path))
         {
             return null;
@@ -253,7 +253,7 @@ public sealed partial class DictionaryService(
         }
 
         PackManifest? manifest = null;
-        var path = Path.Combine(Root, id, ManifestName);
+        var path = Path.Join(Root, id, ManifestName);
         if (File.Exists(path))
         {
             try
@@ -384,16 +384,16 @@ public sealed partial class DictionaryService(
     private async Task WriteAsync(string id, Dictionary<string, byte[]> files, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Root);
-        var staging = Path.Combine(Root, "." + id + "-" + Guid.NewGuid().ToString("N"));
+        var staging = Path.Join(Root, "." + id + "-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
         try
         {
             foreach (var (name, data) in files)
             {
-                await File.WriteAllBytesAsync(Path.Combine(staging, name), data, cancellationToken);
+                await File.WriteAllBytesAsync(Path.Join(staging, name), data, cancellationToken);
             }
 
-            var target = Path.Combine(Root, id);
+            var target = Path.Join(Root, id);
             if (Directory.Exists(target))
             {
                 Directory.Delete(target, recursive: true);

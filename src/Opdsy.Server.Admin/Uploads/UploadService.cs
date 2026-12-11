@@ -39,7 +39,7 @@ public sealed partial class UploadService(
         }
 
         var folder = "upload-" + time.GetUtcNow().ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..8];
-        var directory = Path.Combine(target.Value!, folder);
+        var directory = Path.Join(target.Value!, folder);
         Directory.CreateDirectory(directory);
         try
         {
@@ -95,7 +95,7 @@ public sealed partial class UploadService(
             return Rejected(original, $"This library does not hold {Path.GetExtension(name).TrimStart('.').ToUpperInvariant()} files.");
         }
 
-        var staging = Path.Combine(directory, StagingPrefix + Guid.NewGuid().ToString("N") + Path.GetExtension(name));
+        var staging = Path.Join(directory, StagingPrefix + Guid.NewGuid().ToString("N") + Path.GetExtension(name));
         try
         {
             if (await CopyAsync(body, staging, cancellationToken) is { } tooLarge)
@@ -114,7 +114,7 @@ public sealed partial class UploadService(
                 return Rejected(original, "No free file name was found.");
             }
 
-            File.Move(staging, Path.Combine(directory, stored), overwrite: false);
+            File.Move(staging, Path.Join(directory, stored), overwrite: false);
             return new UploadFileResult(original, UploadFileState.Accepted, stored, null, null);
         }
         finally
@@ -216,7 +216,7 @@ public sealed partial class UploadService(
         for (var n = 1; n <= MaxDuplicateSuffix; n++)
         {
             var candidate = n == 1 ? name : $"{stem} ({n}){extension}";
-            if (!File.Exists(Path.Combine(directory, candidate)) && claimed.Add(candidate))
+            if (!File.Exists(Path.Join(directory, candidate)) && claimed.Add(candidate))
             {
                 return candidate;
             }

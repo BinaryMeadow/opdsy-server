@@ -130,7 +130,7 @@ internal sealed class MobiFile
         (index + 1 < offsets.Length ? offsets[index + 1] : fileLength) - offsets[index];
 
     private static bool IsImage(byte[] data) =>
-        data.Length > 4 && ((data[0] == 0xFF && data[1] == 0xD8) || (data[0] == 0x89 && data[1] == 0x50) || (data[0] == 0x47 && data[1] == 0x49));
+        data.Length > 4 && (data[0], data[1]) is (0xFF, 0xD8) or (0x89, 0x50) or (0x47, 0x49);
 
     private static byte[] ReadExactly(Stream stream, long offset, int length)
     {
