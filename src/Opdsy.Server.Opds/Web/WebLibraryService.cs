@@ -71,7 +71,45 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             }
         }
 
-        return [.. favourites.Select(f => new WebFavouriteFolder(f.LibraryId, f.Path, f.Name, f.Count, f.First is null ? null : covers.GetValueOrDefault((f.LibraryId, f.First))))];
+        var read = new HashSet<(int, string)>();
+        foreach (var favourite in favourites)
+        {
+            if (!await Unread(FolderTree.Within(queries.VisibleFiles(), favourite.LibraryId, favourite.Path)).AnyAsync(cancellationToken))
+            {
+                read.Add((favourite.LibraryId, favourite.Path));
+            }
+        }
+
+        return [.. favourites.Select(f => new WebFavouriteFolder(f.LibraryId, f.Path, f.Name, f.Count, f.First is null ? null : covers.GetValueOrDefault((f.LibraryId, f.First)), read.Contains((f.LibraryId, f.Path))))];
+    }
+
+    private IQueryable<LibraryFile> Unread(IQueryable<LibraryFile> files)
+    {
+        var userId = queries.Scope.UserId ?? 0;
+        var finished = queries.Db.ReadingProgress.Where(r => r.UserId == userId && r.IsFinished);
+        return files.Where(f => f.PublicationId != null && !finished.Any(r => r.PublicationId == f.PublicationId));
+    }
+
+    private async Task<HashSet<string>> ReadFoldersAsync(int libraryId, string folder, List<FolderChild> children, CancellationToken cancellationToken)
+    {
+        var read = new HashSet<string>(StringComparer.Ordinal);
+        if (queries.Scope.UserId is null || children.Count == 0)
+        {
+            return read;
+        }
+
+        var unread = await Unread(FolderTree.Within(queries.VisibleFiles(), libraryId, folder))
+            .Select(f => f.FolderPath!).Distinct().ToListAsync(cancellationToken);
+        foreach (var child in children.Where(c => c.Count > 0))
+        {
+            var prefix = child.Path + "/";
+            if (!unread.Any(p => string.Equals(p, child.Path, StringComparison.Ordinal) || p.StartsWith(prefix, StringComparison.Ordinal)))
+            {
+                read.Add(child.Path);
+            }
+        }
+
+        return read;
     }
 
     public async Task<List<WebLibrarySummary>> LibrariesAsync(CancellationToken cancellationToken)
@@ -97,6 +135,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         }
 
         var covers = await FolderCoversAsync(libraryId, children, cancellationToken);
+        var read = await ReadFoldersAsync(libraryId, folder, children, cancellationToken);
         bool? favourite = null;
         var favourites = new HashSet<string>(StringComparer.Ordinal);
         if (queries.Scope.UserId is { } userId)
@@ -109,7 +148,7 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             favourite = favourites.Contains(folder);
         }
 
-        return Results.Ok(new WebFolders(libraryId, folder, [.. children.Select(c => new WebFolder(c.Name, c.Path, c.Count, c.First is null ? null : covers.GetValueOrDefault(c.First), favourites.Contains(c.Path)))], favourite));
+        return Results.Ok(new WebFolders(libraryId, folder, [.. children.Select(c => new WebFolder(c.Name, c.Path, c.Count, c.First is null ? null : covers.GetValueOrDefault(c.First), favourites.Contains(c.Path), read.Contains(c.Path)))], favourite));
     }
 
     private async Task<Dictionary<string, string?>> FolderCoversAsync(int libraryId, List<FolderChild> children, CancellationToken cancellationToken)

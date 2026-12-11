@@ -11,6 +11,7 @@ import styles from './library.module.css';
 import shelf from './shelf.module.css';
 import type { WebCard } from './types';
 import { Rating } from './Rating';
+import { ReadBadge } from './ReadBadge';
 import { useRail } from './useRail';
 
 const KIND_BADGES: Record<string, BadgeKind> = {
@@ -104,10 +105,16 @@ interface FolderCardProps {
   count: number;
   cover: string | null;
   favourite: boolean;
+  read?: boolean | undefined;
   to: To;
 }
 
-function FolderCover({ name, cover, favourite }: Omit<FolderCardProps, 'count' | 'to'>): ReactNode {
+function FolderCover({
+  name,
+  cover,
+  favourite,
+  read = false,
+}: Omit<FolderCardProps, 'count' | 'to'>): ReactNode {
   const [failed, setFailed] = useState(false);
   return (
     <div className={styles.cover}>
@@ -128,11 +135,19 @@ function FolderCover({ name, cover, favourite }: Omit<FolderCardProps, 'count' |
       )}
       <KindBadge kind="folder" />
       {favourite ? <FavouriteBadge /> : null}
+      {read ? <ReadBadge /> : null}
     </div>
   );
 }
 
-export function FolderCard({ name, count, cover, favourite, to }: FolderCardProps): ReactNode {
+export function FolderCard({
+  name,
+  count,
+  cover,
+  favourite,
+  read = false,
+  to,
+}: FolderCardProps): ReactNode {
   const { t } = useTranslation();
   return (
     <article className={styles.card}>
@@ -141,7 +156,7 @@ export function FolderCard({ name, count, cover, favourite, to }: FolderCardProp
         className={styles.cardLink}
         aria-label={t('library.folders.open', { name, count })}
       >
-        <FolderCover name={name} cover={cover} favourite={favourite} />
+        <FolderCover name={name} cover={cover} favourite={favourite} read={read} />
         <h3 className={styles.cardTitle}>{name}</h3>
       </Link>
       <p className={styles.cardMeta}>{t('library.browse.total', { count })}</p>

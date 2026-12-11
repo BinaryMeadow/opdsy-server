@@ -6,7 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- In the web library, a folder whose books (including those in subfolders) you have all finished shows a **Read** badge in the accent colour, on folder covers, in the compact folder list and on the Home Favourites shelf. `/api/library/libraries/{id}/folders` and `/api/library/home` return a `read` flag for each folder.
 - **Backups and data** has a **Delete old backups** setting that removes backups older than a chosen period (one week to one year, off by default). It runs after each backup and once an hour, works alongside `Opdsy:Backup:Retention`, and never deletes the newest backup.
+
+### Changed
+
+- The web library labels finished books, and the reading status filter option, **Read** instead of **Finished**.
 
 ## [2.11.0] - 2026-12-07
 

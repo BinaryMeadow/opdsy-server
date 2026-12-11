@@ -288,7 +288,7 @@
       "ready": "Ready",
       "unread": "Not started",
       "reading": "In progress",
-      "read": "Finished"
+      "read": "Read"
     },
     "counts": {
       "publications": "Publications",
@@ -313,7 +313,7 @@
       "recommended": "Recommended for you"
     },
     "progress": {
-      "finished": "Finished",
+      "finished": "Read",
       "percent": "{{percent}}% read"
     },
     "bulk": {
