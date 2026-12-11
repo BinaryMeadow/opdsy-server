@@ -163,53 +163,67 @@ Each server has its own accounts, settings, backups and metrics. Behind a revers
 
 ## Releases
 
-Container images are built, scanned and published by the `docker-latest.yml` workflow on every push to `main` that changes the server, and every pull request runs the `ci.yml` workflow (see [ADR 0034](adr/0034-public-repository-checks.md)). [`build/release.sh`](../build/release.sh) is still available to build and publish a release from your own machine.
+Releases are built and published by GitHub Actions. Pushing a `v<version>` tag starts the [`Release`](../.github/workflows/release.yml) workflow, which verifies the tagged commit, builds the release archives and the container image, publishes the image to `ghcr.io/binarymeadow/opdsy-server` and creates the GitHub release. Between releases, the [`Docker latest`](#latest-image) workflow publishes `latest` on every push to `main` that changes the server, and every pull request runs the `ci.yml` workflow (see [ADR 0034](adr/0034-public-repository-checks.md)). [`build/release.sh`](../build/release.sh) checks and tags a release, and can build everything locally as a dry run.
 
 ### Making a release
 
-You need the .NET SDK, Node.js, Docker with the buildx plugin and an engine that can build `linux/amd64` and `linux/arm64`, and the GitHub CLI signed in with the `write:packages` scope (`gh auth refresh -h github.com -s write:packages,read:packages`).
+You need Git and push access to the repository. A local dry run also needs the .NET SDK, Node.js and Docker with the buildx plugin.
 
 1. Merge the changes for the release into `main`, check it out and pull: `git switch main && git pull`.
-2. Choose the version with [Semantic Versioning](https://semver.org/): a new major version for breaking changes, minor for new features, patch for fixes only. Add `-rc.1` for a pre-release.
-3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.4.0] - <date>` and add a new empty `## [Unreleased]` above it.
-4. Commit the changelog and push it: `git commit -am "chore(release): 1.4.0" && git push`.
-5. Run the quality gate: `./verify.sh`.
-6. Build everything without publishing, and check the output in `artifacts/release/1.4.0/`: `build/release.sh 1.4.0 --dry-run`.
-7. Sign Docker in to the registry: `gh auth token | docker login ghcr.io -u <your GitHub user> --password-stdin`.
-8. Publish the image and push the tag: `build/release.sh 1.4.0 --publish`.
-9. Run the `gh release create` command the script prints last. It creates the GitHub release with the notes, archives, SBOM, provenance and checksums. Servers learn about new versions from this release, so do not skip it.
-10. Check the result: `docker buildx imagetools inspect ghcr.io/binarymeadow/opdsy-server:1.4.0` lists both platforms, and the release appears under the repository's **Releases**.
+2. Choose the version with [Semantic Versioning](https://semver.org/) (see [Choosing the version number](#choosing-the-version-number)). Add `-rc.1` for a pre-release.
+3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.4.0] - <date>` and add a new empty `## [Unreleased]` above it. For a major or minor release, change `build/version.txt` in the same commit.
+4. Commit the changes and push them: `git commit -am "chore(release): 1.4.0" && git push`. Wait for the `CI` run of that commit to pass.
+5. Optionally, build everything without publishing and check the output in `artifacts/release/1.4.0/`: `build/release.sh 1.4.0 --dry-run`.
+6. Check the release and push the tag: `build/release.sh 1.4.0 --tag`.
+7. Follow the `Release` workflow in the repository's **Actions** tab, or with `gh run watch`. It usually takes 20 to 25 minutes, most of it the quality gate.
+8. Check the result: `docker buildx imagetools inspect ghcr.io/binarymeadow/opdsy-server:1.4.0` lists both platforms, `gh attestation verify oci://ghcr.io/binarymeadow/opdsy-server:1.4.0 --repo BinaryMeadow/opdsy-server` passes, and the release appears under the repository's **Releases**. Servers learn about new versions from this release.
 
-Publishing also moves `latest` to the release. The next push to `main` that triggers the [latest image](#latest-image) workflow moves it on again.
+If you prefer not to use the script, `build/release.sh 1.4.0 --check` runs the same checks, and `git tag -a v1.4.0 -m "OPDSy Server 1.4.0" && git push origin v1.4.0` pushes the tag. The workflow checks everything again, so a tag that does not match publishes nothing.
+
+Publishing also moves `latest` to the release. The next push to `main` that triggers the [latest image](#latest-image) workflow moves it on again. The release commit itself can trigger that workflow too, so both may push the same version tags from the same commit; whichever finishes last owns them, and both images are built from identical sources and attested.
+
+### What the release workflow does
+
+The workflow runs only in the official repository. Its jobs are:
+
+1. **validate**: reads the version from the tag and runs `build/release.sh <version> --check`, which stops the release unless `build/version.txt` gives the same `major.minor`, the patch number equals the commits since `build/version.txt` last changed (not checked for pre-releases), `CHANGELOG.md` has a `## [<version>]` section and the tagged commit is on `main`. It also computes the image tags: the version, `major.minor` and `latest` (pre-releases get only the version tag).
+2. **verify**: runs the full `ci.yml` quality gate on the tagged commit.
+3. **artefacts**: runs `build/release.sh <version> --ci`, which builds the same archives, SBOM, `SHA256SUMS` and provenance statement as a local dry run, without the image.
+4. **image**: after the quality gate passes, builds the image natively on an `amd64` runner and an `arm64` runner at the same time, each with buildx SBOM and provenance attestations, and pushes each by digest. A final step joins them into one multi-platform image with `docker buildx imagetools create`, tags it, adds a signed GitHub artifact attestation and scans it with Trivy.
+5. **release**: adds a signed GitHub artifact attestation for every release file and creates the GitHub release from the `CHANGELOG.md` section, with the archives, SBOM, provenance statement and checksums. Pre-releases are marked as such.
+
+The image is built by the reusable [`image.yml`](../.github/workflows/image.yml) workflow, which the latest image workflow uses too. Each platform has its own BuildKit cache. Only runs on `main` save it, so a release reuses the cache of the last latest image build.
+
+If a job fails, fix the cause and use **Re-run failed jobs** on the run. Nothing is tagged on GHCR until the quality gate and both image builds pass. If the Trivy scan fails, the image is already tagged and the release is still created; the findings appear under **Security**, **Code scanning**. To release a fixed commit, delete the tag (`git push origin :v1.4.0 && git tag -d v1.4.0`) only if nothing was published, otherwise release the next patch version.
+
+To try the workflow without publishing, start it by hand from the **Actions** tab on any branch, optionally with a version. It runs every check (failures are warnings), the quality gate, the archives and both image builds, and pushes nothing.
 
 ### What the release script does
 
-`build/release.sh <version>`:
+`build/release.sh <version>` has four modes:
 
-1. checks that the version is a semantic version and computes the image tags: the version, `major.minor` and `latest` (pre-releases get only the version tag);
-2. takes the release notes from the `## [1.4.0]` section of `CHANGELOG.md` (a dry run falls back to `[Unreleased]`);
+- `--dry-run`, the default, builds every artefact and loads the image locally as `opdsy-server-dry-run:<tag>`. It never pushes an image or creates a tag. The release checks print warnings, and the release notes fall back to `[Unreleased]` when the version has no `CHANGELOG.md` section.
+- `--tag` works only from the official repository with a clean working tree. It fetches `origin/main`, runs the release checks, then creates and pushes an annotated `v<version>` tag, which starts the release workflow. It builds nothing.
+- `--check` runs only the release checks, and fails if any of them fail.
+- `--ci` is used by the release workflow to build the release files without the image.
+
+A dry run:
+
+1. checks that the version is a semantic version and runs the release checks;
+2. takes the release notes from the `## [1.4.0]` section of `CHANGELOG.md`;
 3. builds the admin interface and the server, checks `THIRD-PARTY-NOTICES.md` is current and writes an SPDX 2.3 SBOM;
 4. builds self-contained servers for Linux (x64 and Arm64), macOS (x64 and Arm64) and Windows (x64), each with the licence, notices and trade mark files, and starts the one for the current machine to check it becomes ready;
-5. checks that Docker has enough free disk space, then builds the container image with `docker buildx`;
+5. checks that Docker has enough free disk space, then builds the container image for the current machine with `docker buildx`;
 6. writes `SHA256SUMS` and an in-toto provenance statement for the artefacts;
-7. cleans up old images and, after publishing, the BuildKit cache.
+7. removes older dry-run images.
 
-Everything goes to `artifacts/release/<version>/`.
+Everything goes to `artifacts/release/<version>/`. The old `--publish` mode has been removed: the release workflow publishes instead, so a local publish would race it.
 
 **Branding.** Builds use the placeholder branding unless the script runs in a clone whose `origin` is `github.com/BinaryMeadow/opdsy-server`. Asking for `--branding opdsy` anywhere else stops the script, and placeholder builds are checked by hash to contain no OPDSy brand files. See [`TRADEMARKS.md`](../TRADEMARKS.md).
 
-**Dry run.** `--dry-run` is the default. It builds every artefact and loads the image locally as `opdsy-server-dry-run:<tag>`, and never pushes an image or creates a tag.
+**Disk space.** Before it builds the image, the script runs a small `alpine` container and reads the free space of its root file system, which is on Docker's data disk. This works the same with colima, Docker Desktop and Docker on Linux. If less than 15 GB is free, the script stops before it builds anything and prints the commands that free space. Change the threshold with `OPDSY_RELEASE_MIN_FREE_GB` (for example `OPDSY_RELEASE_MIN_FREE_GB=25 build/release.sh 1.4.0`). If the space cannot be measured, the script prints a warning and continues. `--skip-image` skips the check. To give a colima VM a bigger disk, run `colima stop && colima start --disk 80`.
 
-**Publishing.** `--publish` works only from the official repository with a clean working tree and a `CHANGELOG.md` section for the version. It pushes a multi-platform image (`linux/amd64` and `linux/arm64`) to `ghcr.io/binarymeadow/opdsy-server` with buildx SBOM and provenance attestations, then creates and pushes an annotated `v<version>` tag and prints the `gh release create` command that uploads the artefacts. It refuses to publish with a buildx too old to create attestations. Tags and images are not signed yet.
-
-**Disk space.** Before it builds the image, the script runs a small `alpine` container and reads the free space of its root file system, which is on Docker's data disk. This works the same with colima, Docker Desktop and Docker on Linux. If less than 15 GB is free, the script stops before it builds anything and prints the commands that free space. Change the threshold with `OPDSY_RELEASE_MIN_FREE_GB` (for example `OPDSY_RELEASE_MIN_FREE_GB=25 build/release.sh 1.4.0 --publish`). If the space cannot be measured, the script prints a warning and continues. `--skip-image` skips the check. A multi-platform publish from a Mac emulates `linux/amd64` and can use several GB of cache, so a colima VM with the default disk fills up after a few releases. To give it a bigger disk, run `colima stop && colima start --disk 80`.
-
-**Clean-up.** The script only removes images that belong to OPDSy Server: `opdsy-server-dry-run` tags, and untagged images with the `org.opencontainers.image.source` label of this repository. Other images, containers and volumes are not touched.
-
-- After a dry run, it keeps the image it has just loaded and removes all other `opdsy-server-dry-run` tags and old untagged OPDSy Server images.
-- After a successful publish, it removes all `opdsy-server-dry-run` images and old untagged OPDSy Server images, then prunes the BuildKit cache of the current builder down to 5 GB (`docker buildx prune --max-used-space`). The most recently used cache, such as the base image layers, stays, so the next release is still fast. Change the size with `OPDSY_RELEASE_KEEP_CACHE_GB`. The cache is shared by every build on that builder, so this can also trim cache from other projects.
-
-If an image cannot be removed, for example because a container uses it, the script prints a warning and carries on.
+**Clean-up.** After a dry run, the script keeps the image it has just loaded and removes all other `opdsy-server-dry-run` tags and old untagged images with the `org.opencontainers.image.source` label of this repository. Other images, containers and volumes are not touched. If an image cannot be removed, for example because a container uses it, the script prints a warning and carries on.
 
 `THIRD-PARTY-NOTICES.md` is generated from the server's dependency manifest and the admin interface's lock file with `dotnet run build/third-party-notices.cs`. The quality gate fails when it is out of date, so run the command after changing a package.
 
@@ -223,8 +237,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Decide the bump from
 | Any `feat:` commit, or an **Added** section in the CHANGELOG | Minor | Set `build/version.txt` to the next minor, such as `2.9`, and commit it, so the patch number returns to 0. |
 | Only `fix:`, `docs:`, `refactor:`, `chore:` and similar      | Patch | Leave `build/version.txt` alone; the patch number is the commit count since it last changed.               |
 
-The tag, the GitHub release, the CHANGELOG heading and the image version must all match. Commit the `build/version.txt` change in the same push as the release, then work out the version the image will get (`base.<commits since build/version.txt changed>`) before tagging.
+The tag, the GitHub release, the CHANGELOG heading and the image version must all match. Commit the `build/version.txt` change in the same push as the release, then work out the version the image will get (`base.<commits since build/version.txt changed>`) before tagging. `build/release.sh <version> --check` tells you if the version does not match.
 
 ### Latest image
 
-Between releases, the [`Docker latest`](../.github/workflows/docker-latest.yml) workflow builds the image for `linux/amd64` and `linux/arm64` with the OPDSy branding, SBOM and provenance attestations, and pushes it to `ghcr.io/binarymeadow/opdsy-server` as `latest`, its version and `sha-<commit>`. It runs on every push to `main` that changes the server, the admin interface, the Dockerfile or the dependencies, and can be started by hand from the Actions tab. Its version is `major.minor.patch`: the major and minor numbers come from [`build/version.txt`](../build/version.txt), and the patch number is the count of commits since that file last changed, so it goes up with every push and returns to 0 when you change the file (for example from `2.0` to `2.1`). Choose versions for `build/release.sh` above the latest built one, or the update check will not offer them. It creates no git tag or release, and runs only in the official repository. The package's **Manage Actions access** setting must give this repository the **Write** role.
+Between releases, the [`Docker latest`](../.github/workflows/docker-latest.yml) workflow builds the image natively for `linux/amd64` and `linux/arm64` on separate runners, using the same [`image.yml`](../.github/workflows/image.yml) workflow as releases, with the OPDSy branding, SBOM and provenance attestations, and pushes it to `ghcr.io/binarymeadow/opdsy-server` as `latest`, its version and `sha-<commit>`, with a signed GitHub artifact attestation. A run usually takes under 10 minutes. It runs on every push to `main` that changes the server, the admin interface, the Dockerfile or the dependencies, and can be started by hand from the Actions tab. Its version is `major.minor.patch`: the major and minor numbers come from [`build/version.txt`](../build/version.txt), and the patch number is the count of commits since that file last changed, so it goes up with every push and returns to 0 when you change the file (for example from `2.0` to `2.1`). Choose release versions above the latest built one, or the update check will not offer them. It creates no git tag or release, and runs only in the official repository. The package's **Manage Actions access** setting must give this repository the **Write** role.

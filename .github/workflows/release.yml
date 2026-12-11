@@ -1,0 +1,176 @@
+name: Release
+
+# Pushing a v<version> tag (normally with `build/release.sh <version> --tag`) verifies the
+# tagged commit, builds the release archives and the multi-platform image natively, publishes
+# the image to GHCR and creates the GitHub release. See "Releases" in docs/operations.md.
+# Started by hand, it builds everything for the chosen branch and publishes nothing.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version for the dry run, for example 2.13.0. Leave empty to use build/version.txt and the commit count.
+        required: false
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.repository == 'BinaryMeadow/opdsy-server'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      publish: ${{ steps.version.outputs.publish }}
+      tags: ${{ steps.version.outputs.tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - id: version
+        name: Work out the version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            publish=true
+          elif [[ -n "$INPUT_VERSION" ]]; then
+            version="$INPUT_VERSION"
+            publish=false
+          else
+            base=$(tr -d '[:space:]' < build/version.txt)
+            since=$(git log -1 --format=%H -- build/version.txt)
+            version="$base.$(git rev-list --count "$since..HEAD")"
+            publish=false
+          fi
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          [[ "$version" =~ $semver ]] || { echo "::error::'$version' is not a release version such as 2.13.0 or 2.13.0-rc.1."; exit 1; }
+          prerelease=false
+          tags="type=raw,value=$version"
+          if [[ -n "${BASH_REMATCH[4]}" ]]; then
+            prerelease=true
+          else
+            tags+=$'\n'"type=raw,value=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"$'\n'"type=raw,value=latest"
+          fi
+          {
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+            echo "publish=$publish"
+            echo "tags<<EOF"
+            echo "$tags"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $version, pre-release $prerelease, publish $publish."
+
+      - name: Check the version, build/version.txt, CHANGELOG.md and main
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
+        run: |
+          if [[ "$PUBLISH" == true ]]; then
+            build/release.sh "$VERSION" --check
+          else
+            build/release.sh "$VERSION" --check || echo "::warning::This dry run would not pass the release checks."
+          fi
+
+  verify:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  artefacts:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.1"
+
+      - name: Build the release archives, SBOM, checksums and provenance
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: build/release.sh "$VERSION" --ci --branding opdsy
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ needs.validate.outputs.version }}
+          path: artifacts/release/${{ needs.validate.outputs.version }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  image:
+    needs: [validate, verify]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+      security-events: write
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      tags: ${{ needs.validate.outputs.tags }}
+      push: ${{ needs.validate.outputs.publish == 'true' }}
+
+  release:
+    needs: [validate, verify, artefacts, image]
+    # A failed image scan fails the image job after the image is tagged. The release still
+    # goes out so the tags and the release agree; the scan shows in code scanning.
+    if: >-
+      always() && needs.validate.outputs.publish == 'true' && needs.verify.result == 'success'
+      && needs.artefacts.result == 'success' && needs.image.outputs.digest != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ needs.validate.outputs.version }}
+          path: release
+
+      - name: Check the checksums
+        working-directory: release
+        run: sha256sum --check SHA256SUMS
+
+      - name: Attest the release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS
+
+      - name: Create the GitHub release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          flags=(--verify-tag --notes-file RELEASE-NOTES.md)
+          if [[ "$PRERELEASE" == true ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" "${flags[@]}" ./*.tar.gz ./*.zip ./*.spdx.json provenance.intoto.json SHA256SUMS
