@@ -34,17 +34,64 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 | 👨‍👩‍👧 **Made for a household**       | Accounts for everyone, including kids' accounts that only see the libraries you choose and can sign in without a password at home. App passwords for reading apps.          |
 | 🔒 **Private by design**          | A single container with no external database, running as a non-root user. No telemetry, and online lookups are off until you turn them on.                                  |
 
-## Features
+## ✨ Features
 
-- Strict conformance to OPDS 2.0, the Readium Web Publication Manifest, Authentication for OPDS 1.0 and OPDS Progression, proven by an automated [conformance suite](docs/conformance.md).
-- Filesystem, managed and hybrid library organisation.
-- Curated collections, uploads into any library, an incoming folder that files new books by template, and duplicate detection.
-- Optional online metadata from Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover, off by default, with suggestions, **Fix match**, field locks and undo.
-- A web library where every user can browse and read in the browser (EPUB, comics, PDF and audiobooks), with progress shared with the OPDSy app, or turned off for an OPDS-only server.
-- Read aloud in the EPUB reader with the browser's voices or natural voices generated on the server by the same Pocket TTS models as the OPDSy app, and word look-up from an English dictionary stored on the server. An administrator downloads the voices and dictionary once, and no book text leaves the server.
-- Users with roles, per-library access, app passwords for reading apps, reader accounts without a password for the local network, and lockout after repeated failed sign-ins.
-- A single container with no external database, running as a non-root user.
-- No telemetry.
+### 📡 Catalogue and standards
+
+- 📚 **Every common format**: EPUB, PDF, Kindle (MOBI, AZW and AZW3), FictionBook, Markdown and plain text, comic archives (CBZ, CBR, CB7 and CBT) and audio (MP3, M4A, M4B, OGG, Opus, FLAC, AAC and WAV). Libraries can hold one kind of content or mix them all
+- 🌐 **OPDS 2.0 and OPDS 1.2**: every feed is served as OPDS 2.0 JSON at `/opds/v2` and as Atom at `/opds/v1.2`, so current and older reading apps both work. One address covers every library an account can open
+- ✅ **Proven conformance**: strict conformance to OPDS 2.0, the Readium Web Publication Manifest, Authentication for OPDS 1.0 and OPDS Progression, checked by an automated [conformance suite](docs/conformance.md) that runs in the quality gate
+- 🧭 **Rich navigation**: browse by library, folder, author, series, tag, collection and language, with feeds for recently added, currently reading, finished and favourites. Facets filter by format, language, series and read status, and feeds can be sorted by title, date added, series order and more
+- 🔍 **Search**: free text, or a narrower title and author search, through a templated OPDS 2.0 search link and an OpenSearch description for OPDS 1.2 apps
+- 🖼️ **Page streaming**: DiViNa manifests for OPDS 2.0 and OPDS Page Streaming for OPDS 1.2, so apps can read comics and PDFs page by page without downloading the whole file
+- 🎧 **Audiobooks**: Readium audiobook manifests with chapters from M4B files or track titles, samples, and the whole audiobook as one package. A folder of audio files becomes a single audiobook, ordered by disc, track and file name
+- 🔄 **Reading progress sync**: positions are stored as OPDS Progression documents, so a book started in the browser carries on in the OPDSy app and the other way round. A stale save from a device that was offline never overwrites a newer position. Favourites, highlights, notes and bookmarks sync with the OPDSy app too
+
+### 📖 Web library and readers
+
+- 🏠 **Web library**: every user can browse at `/library`, with home shelves for continue reading, recommended for you, recently added and each library. Switch between a cover grid and a dense table, search, filter by library, format, author, series, tag, language and read status, and sort by title, author, dates, series order or rating. Filters live in the address, so a view can be bookmarked or shared. Turn it off for an OPDS-only server
+- 📄 **EPUB and MOBI reader**: chapter by chapter with the table of contents, font size and light, dark or sepia themes. MOBI books are converted on the server and open in the same reader. Book content runs in a sandboxed frame where scripts cannot run
+- 🦸 **Comic and PDF reader**: one or two pages at a time, fit to width or height, left to right or right to left, with a strip of page previews, keyboard and swipe controls, and the next pages loaded ahead. PDFs are rendered on the server, so PDF comics read like any other comic
+- 🎵 **Audiobook player**: large artwork, the chapter or track list, a seek bar with time left, 30 second skips, speeds from 0.75 to 2 times, an LED-style spectrum analyser, and media key and lock screen controls
+- 🗣️ **Read aloud**: the EPUB reader speaks each chapter, highlighting every word as it goes, with the browser's voices or natural voices generated on the server by the same Pocket TTS models as the OPDSy app. Voice packs are available for English, German, Spanish, Italian and Portuguese, and no book text leaves the server
+- 📕 **Dictionary look-up**: select a word and press **Define** to see its meaning from an English dictionary (Open English WordNet) that an administrator downloads once. Every look-up is answered by your server
+- 🖍️ **Highlights, notes and bookmarks**: highlight text in a choice of colours, attach notes and bookmark pages in EPUBs, and bookmark pages in comics and PDFs, all listed in one place and synced with the OPDSy app
+- ⭐ **Ratings and recommendations**: star ratings from book files or online metadata, sorting by rating, and a **Recommended for you** shelf that suggests the next book in a series, more from an author you have finished, or highly rated books
+- 📁 **Folders and favourites**: filesystem and hybrid libraries show their folders as covers with book counts, and favourite books and folders carry a heart, just like in the OPDSy app
+
+### 🗂️ Library management
+
+- 🗃️ **Three organisation modes**: keep your own folder structure (filesystem), let the server file books with a folder template and fallbacks (managed), or regroup chosen folders with rules (hybrid). Each library picks its own mode, and a preview shows how the library would be arranged before anything moves. See [library organisation](docs/library-organisation.md)
+- 👀 **Automatic scanning**: library folders are watched and rescanned shortly after a change, with a scheduled full rescan from every hour to every week to catch anything missed. An unmounted share marks its library offline instead of emptying the catalogue, and a missing book keeps its identity and reading progress if it reappears within the grace period
+- ⬆️ **Uploads**: drag books, comics, PDFs and audiobooks into any library from the browser. Every file is checked for a safe name, a supported format, matching content and size before it is filed, and an existing file is never overwritten
+- 📥 **Incoming folder**: drop files into a library's incoming folder and the server files them into place with the library's template
+- 🏷️ **Curated collections**: build shelves such as "Book club" or "Staff picks" from any library, in the order you choose, with up to 10,000 books each. Add books one at a time, as a selection or every book matching a search, and readers see each collection as its own feed
+- 👯 **Duplicate detection**: exact duplicates by content hash, likely duplicates by title and author across formats, and author names spelt several ways, which can be merged in one step as an edit that can be undone
+
+### 🔎 Metadata
+
+- 🌍 **Optional online metadata**: matching against Open Library, Google Books, ComicVine, Apple Books, Audnexus and Hardcover. It is off by default, and nothing is sent to any provider until you turn it on
+- 🪄 **Fix match and suggestions**: look books up by ISBN, ASIN or title and author, compare each result field by field with a match score, and apply it in one click. Suggestion scans queue matches for review side by side, singly or in bulk
+- 🤖 **Automatic matching**: optionally apply confident matches as soon as books are added, from 85% by default. Each book remembers which provider it was matched to, so it does not flip between sources on the next scan
+- 🔒 **Field locks, history and undo**: every edit is kept in the publication's history and any earlier version can be restored. Locked fields are never changed by matching, and your edits survive rescans
+- ✍️ **Write back to files**: optionally write corrected fields into EPUB, CBZ, FB2, PDF, M4B, M4A and MP3 files, so other apps see them too
+- 👤 **Author details**: biographies and photos from Open Library or Audnexus on each author's page
+
+### 👨‍👩‍👧 Users and security
+
+- 👥 **Made for a household**: administrator and reader roles, per-library access, preset animal avatars, and reader accounts without a password, such as a child's account, that can only sign in from your local network
+- 🔑 **App passwords**: up to 25 per user, one for each device, each revoked on its own without changing the main password
+- 🛡️ **Hardened sign-in**: credentials are refused over plain HTTP unless you allow it for local addresses, with lockout after repeated failed sign-ins, rate limits, trusted reverse proxy settings and an audit log of sign-ins and administrative changes
+- 🕵️ **Private by design**: no telemetry. Online lookups are off until you turn them on, and the update check can be turned off so the server makes no outbound requests at all
+
+### 🛠️ Operations
+
+- 🐳 **One container**: a single image for `linux/amd64` and `linux/arm64` with no external database, running as a non-root user
+- 💾 **Automatic backups**: a consistent SQLite backup every day, with retention, on-demand backups and downloads from the admin interface, and a `restore` command
+- 📦 **Export and import**: a versioned archive of users, settings, metadata edits, reading progress, favourites and annotations, for moving to a new server or merging into another. Imports never overwrite existing data
+- ❤️ **Health checks and metrics**: liveness and readiness endpoints for monitoring, and optional Prometheus metrics protected by a token
+- 🔔 **Update notifications**: the admin interface shows when a new version is out, with the `docker pull` command to upgrade and the release notes
+- ♿ **Accessible and translated**: the interface comes in the OPDSy app's languages, including right-to-left layouts, works with a keyboard alone and on screens from 320 pixels wide, with light and dark themes in the web library
 
 ## Quick start
 
