@@ -6,7 +6,7 @@ import { cx, formatNumber } from '../components/format';
 import { Icon } from '../components/Icon';
 import { useDebounced } from '../hooks/useDebounced';
 import type { SearchableFacet } from './api';
-import { useFacetSearch } from './api';
+import { FACET_PAGE, useFacetPages } from './api';
 import styles from './filterBar.module.css';
 import browse from './browse.module.css';
 import lib from './library.module.css';
@@ -21,7 +21,20 @@ export interface OptionsProps {
   onPick: (value: string | null) => void;
 }
 
-export function FacetOptions({ values, active, onPick }: OptionsProps): ReactNode {
+interface PagingProps {
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onMore?: () => void;
+}
+
+export function FacetOptions({
+  values,
+  active,
+  onPick,
+  hasMore = false,
+  loadingMore = false,
+  onMore,
+}: OptionsProps & PagingProps): ReactNode {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? values : values.slice(0, VISIBLE);
@@ -49,15 +62,37 @@ export function FacetOptions({ values, active, onPick }: OptionsProps): ReactNod
           );
         })}
       </ul>
-      {values.length > VISIBLE ? (
+      {!expanded && (values.length > VISIBLE || hasMore) ? (
         <button
           type="button"
           className={browse.more}
           onClick={() => {
-            setExpanded(!expanded);
+            setExpanded(true);
           }}
         >
-          {expanded ? t('library.filters.fewer') : t('library.filters.more')}
+          {t('library.filters.more')}
+        </button>
+      ) : null}
+      {expanded && hasMore ? (
+        <button
+          type="button"
+          className={browse.more}
+          disabled={loadingMore}
+          aria-busy={loadingMore}
+          onClick={onMore}
+        >
+          {t('library.filters.more')}
+        </button>
+      ) : null}
+      {expanded ? (
+        <button
+          type="button"
+          className={browse.more}
+          onClick={() => {
+            setExpanded(false);
+          }}
+        >
+          {t('library.filters.fewer')}
         </button>
       ) : null}
     </>
@@ -80,6 +115,24 @@ function searchLabel(kind: SearchableFacet, t: TFunction): string {
   }
 }
 
+interface MoreState {
+  searching: boolean;
+  paging: boolean;
+  loaded: boolean;
+  hasNextPage: boolean;
+  count: number;
+}
+
+function morePages({ searching, paging, loaded, hasNextPage, count }: MoreState): boolean {
+  if (searching) {
+    return hasNextPage;
+  }
+  if (paging) {
+    return !loaded || hasNextPage;
+  }
+  return count >= FACET_PAGE;
+}
+
 export function FacetSearch({ kind, state, values, active, onPick }: SearchProps): ReactNode {
   const { t } = useTranslation();
   const [term, setTerm] = useState('');
@@ -88,9 +141,19 @@ export function FacetSearch({ kind, state, values, active, onPick }: SearchProps
   useEffect(() => {
     input.current?.focus();
   }, []);
-  const results = useFacetSearch(kind, state, debounced);
   const searching = term.trim() !== '';
-  const shown = searching ? (results.data ?? []) : values;
+  const searched = debounced.trim() !== '';
+  const [paging, setPaging] = useState(false);
+  const pages = useFacetPages(kind, state, debounced, paging);
+  const loaded = pages.data?.pages.flat() ?? [];
+  const shown = searching ? loaded : [...values, ...(paging ? loaded : [])];
+  const hasMore = morePages({
+    searching,
+    paging,
+    loaded: pages.data !== undefined,
+    hasNextPage: pages.hasNextPage,
+    count: values.length,
+  });
   const label = searchLabel(kind, t);
   return (
     <>
@@ -110,10 +173,23 @@ export function FacetSearch({ kind, state, values, active, onPick }: SearchProps
       </div>
       <SearchStatus
         searching={searching}
-        pending={results.isFetching || term !== debounced}
+        pending={pages.isFetching || term !== debounced}
         empty={shown.length === 0}
       />
-      <FacetOptions values={shown} active={active} onPick={onPick} />
+      <FacetOptions
+        values={shown}
+        active={active}
+        onPick={onPick}
+        hasMore={hasMore}
+        loadingMore={pages.isFetching}
+        onMore={() => {
+          if (!searched && !paging) {
+            setPaging(true);
+          } else {
+            void pages.fetchNextPage();
+          }
+        }}
+      />
     </>
   );
 }

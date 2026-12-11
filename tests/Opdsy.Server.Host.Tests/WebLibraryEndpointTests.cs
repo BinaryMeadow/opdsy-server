@@ -355,6 +355,44 @@ public sealed class WebLibraryEndpointTests
     }
 
     [Fact]
+    public async Task Facet_values_can_be_paged_without_a_term_in_a_stable_order()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        await using var factory = CreateServer(books);
+        var atlas = new EpubBuilder { Title = "Atlas" };
+        atlas.Authors.Clear();
+        atlas.Authors.AddRange([new("Zed Author", "Author, Zed"), new("Ann Other", "Other, Ann")]);
+        atlas.WriteTo(books.Combine("library", "atlas.epub"));
+        var bard = new EpubBuilder { Title = "Bard" };
+        bard.Authors.Clear();
+        bard.Authors.Add(new("Ann Other", "Other, Ann"));
+        bard.WriteTo(books.Combine("library", "bard.epub"));
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await PrepareAsync(admin);
+        await WaitForTitleAsync(admin, "Atlas");
+        await WaitForTitleAsync(admin, "Bard");
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+
+        using var all = await JsonAsync(await reader.GetAsync(Path("/api/library/facets/author"), Token));
+        Assert.Equal(["Ann Other", "Jane Writer", "Zed Author"], Labels(all));
+
+        var paged = new List<string?>();
+        for (var skip = 0; skip < 4; skip++)
+        {
+            using var page = await JsonAsync(await reader.GetAsync(Path($"/api/library/facets/author?skip={skip}&take=1"), Token));
+            paged.AddRange(Labels(page));
+        }
+
+        Assert.Equal(["Ann Other", "Jane Writer", "Zed Author"], paged);
+        using var searched = await JsonAsync(await reader.GetAsync(Path("/api/library/facets/author?term=er&skip=1&take=1"), Token));
+        Assert.Equal(["Jane Writer"], Labels(searched));
+        using var invalid = await reader.GetAsync(Path("/api/library/facets/author?take=0"), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+
+        static List<string?> Labels(JsonDocument document) => [.. document.RootElement.EnumerateArray().Select(a => a.GetProperty("label").GetString())];
+    }
+
+    [Fact]
     public async Task Epub_resources_are_sandboxed_and_cannot_escape_the_archive()
     {
         using var books = new TestDirectory("opdsy-web-");
