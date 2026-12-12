@@ -96,6 +96,8 @@ internal sealed class WebLibraryCards(CatalogueQueries queries)
         return files.Any(f => f.MediaType == OpdsMediaTypes.Pdf) ? "pdf" : "book";
     }
 
+    public static bool CanPackage(IReadOnlyCollection<LibraryFile> files) => AudiobookManifests.CanPackage(AudiobookManifests.Tracks(files));
+
     public static WebReaders Readers(IReadOnlyCollection<LibraryFile> files)
     {
         var usable = files.Where(f => !f.IsMissing && f.Library is not { IsOffline: true }).ToList();

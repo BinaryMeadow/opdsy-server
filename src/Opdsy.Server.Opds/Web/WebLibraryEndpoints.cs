@@ -1,14 +1,11 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Opds.Access;
-using Opdsy.Server.Opds.Audiobooks;
 using Opdsy.Server.Opds.Endpoints;
-using Opdsy.Server.Opds.Feeds;
 using Opdsy.Server.Opds.Http;
 
 namespace Opdsy.Server.Opds.Web;
@@ -64,7 +61,7 @@ public static class WebLibraryEndpoints
         group.MapGet("/publications/{id:int}/files/{fileId:int}/inline", InlineAsync);
         group.MapGet("/publications/{id:int}/pages", PagesAsync);
         group.MapGet("/publications/{id:int}/pages/{index:int}", PageHandlers.PageAsync);
-        group.MapGet("/publications/{id:int}/audiobook", AudiobookAsync);
+        WebAudiobookEndpoints.Map(group);
         group.MapGet("/publications/{id:int}/epub", EpubAsync);
         group.MapGet("/publications/{id:int}/epub/{**path}", EpubResourceAsync);
         group.MapGet("/publications/{id:int}/progression", ProgressionHandlers.GetAsync);
@@ -182,22 +179,6 @@ public static class WebLibraryEndpoints
             file.MediaType,
             file.Publication?.ReadingProgression,
             [.. listed.Select((p, i) => new WebPageItem(i, p.MediaType, p.Width is > 0 ? p.Width : null, p.Height is > 0 ? p.Height : null))]));
-    }
-
-    private static async Task<IResult> AudiobookAsync(int id, CatalogueQueries queries, WebLibraryService service, [FromServices] IAudiobookSource source, CancellationToken cancellationToken)
-    {
-        var publication = (await queries.LoadAsync([id], cancellationToken)).FirstOrDefault();
-        var tracks = publication is null ? [] : AudiobookManifests.Tracks(publication.Files);
-        if (tracks.Count == 0)
-        {
-            return await NotFoundAsync(id, service, queries.Scope, "The publication is not an audiobook.", cancellationToken);
-        }
-
-        var chapters = await source.ChaptersAsync(id, cancellationToken);
-        return Results.Ok(new WebAudiobook(
-            tracks.Sum(t => t.Duration),
-            [.. tracks.Select(t => new WebTrack(t.Index, t.File.Id, t.File.MediaType, t.File.TrackTitle, t.Duration, t.Start))],
-            [.. chapters.Select(c => new WebChapter(c.Title, c.Start))]));
     }
 
     private static async Task<IResult> EpubAsync(int id, WebLibraryService service, IPublicationFileResolver resolver, IEpubContentSource epubs, CatalogueScope scope, CancellationToken cancellationToken)

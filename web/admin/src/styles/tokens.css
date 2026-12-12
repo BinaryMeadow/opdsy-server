@@ -17,6 +17,8 @@
   --font-family:
     system-ui, -apple-system, 'Segoe UI', roboto, 'Noto Sans', 'Noto Sans Arabic', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', menlo, consolas, monospace;
+  --font-display:
+    'Iowan Old Style', 'Palatino Linotype', palatino, charter, 'Noto Serif', georgia, serif;
   --font-title-size: 28px;
   --font-title-weight: 800;
   --font-heading-size: 20px;
@@ -40,6 +42,7 @@
   --topbar-height: 92px;
   --font-stat-size: 30px;
   --duration-fast: 140ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --color-scrim: #000000b8;
   --color-on-scrim: #ffffff;
   --reader-light-bg: #ffffff;

@@ -38,6 +38,8 @@ internal static class AudiobookManifests
     public static AudiobookTrack? SampleBoundary(IReadOnlyList<AudiobookTrack> tracks) =>
         tracks.FirstOrDefault(t => t.Start < SampleSeconds && t.End > SampleSeconds);
 
+    public static bool CanPackage(IReadOnlyList<AudiobookTrack> tracks) => tracks.Count >= 2;
+
     public static bool HasSample(IReadOnlyList<AudiobookTrack> tracks) =>
         tracks.Count > 0 && (SampleBoundary(tracks) is not { } boundary || string.Equals(boundary.File.MediaType, OpdsMediaTypes.Mp3, StringComparison.OrdinalIgnoreCase));
 

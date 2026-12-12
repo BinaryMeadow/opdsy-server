@@ -257,7 +257,7 @@ internal static partial class PublicationMapper
             links.Add(new OpdsLink { Href = urls.AudiobookSample(publication.Id), Rel = OpdsMediaTypes.Sample, Type = OpdsMediaTypes.Audiobook });
         }
 
-        if (tracks.Count < 2)
+        if (!AudiobookManifests.CanPackage(tracks))
         {
             return;
         }

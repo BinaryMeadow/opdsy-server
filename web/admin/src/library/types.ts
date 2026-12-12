@@ -150,6 +150,7 @@ export interface WebPublicationDetail {
   preview: string | null;
   favourite: boolean;
   identifier: string;
+  audiobookPackage: boolean;
 }
 
 export interface WebListing {

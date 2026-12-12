@@ -24,28 +24,41 @@ function pageCount(detail: WebPublicationDetail, t: TFunction): string | null {
     : t('library.book.estimatedPages', { pages: formatNumber(detail.estimatedPages) });
 }
 
-export function BookFacts({ detail }: { detail: WebPublicationDetail }): ReactNode {
+export function BookColophon({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const { t, i18n } = useTranslation();
   const card = detail.card;
-  const rows: [string, ReactNode][] = [];
-  const push = (label: string, value: ReactNode): void => {
+  const rows: [string, string][] = [];
+  const push = (label: string, value: string | null): void => {
     if (value !== null && value !== '') {
       rows.push([label, value]);
     }
   };
-  push(t('library.book.format'), formatLabels(card.formats));
-  push(t('library.book.publisher'), detail.publisher);
-  push(t('library.book.published'), card.published === null ? null : formatDate(card.published));
-  push(
-    t('library.book.language'),
-    card.language === null ? null : languageName(card.language, i18n.language),
-  );
   push(t('library.book.pages'), pageCount(detail, t));
   push(
     t('library.book.duration'),
     detail.duration === null ? null : formatDuration(detail.duration),
   );
+  push(t('library.book.published'), card.published === null ? null : formatDate(card.published));
+  push(
+    t('library.book.language'),
+    card.language === null ? null : languageName(card.language, i18n.language),
+  );
+  push(t('library.book.publisher'), detail.publisher);
   push(t('library.book.added'), formatDate(card.added));
+  return (
+    <dl className={styles.colophon} aria-label={t('library.book.details')}>
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function BookCredits({ detail }: { detail: WebPublicationDetail }): ReactNode {
+  const { t } = useTranslation();
   const roles: Record<string, string> = {
     translator: t('library.roles.translator'),
     illustrator: t('library.roles.illustrator'),
@@ -64,14 +77,9 @@ export function BookFacts({ detail }: { detail: WebPublicationDetail }): ReactNo
       byRole.set(person.role, [...(byRole.get(person.role) ?? []), person]);
     }
   }
+  const formats = formatLabels(detail.card.formats);
   return (
-    <dl className={styles.facts}>
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
+    <dl className={styles.credits}>
       {[...byRole].map(([role, people]) => (
         <div key={role}>
           <dt className={styles.role}>
@@ -89,6 +97,12 @@ export function BookFacts({ detail }: { detail: WebPublicationDetail }): ReactNo
           </dd>
         </div>
       ))}
+      {formats === '' ? null : (
+        <div>
+          <dt>{t('library.book.format')}</dt>
+          <dd>{formats}</dd>
+        </div>
+      )}
     </dl>
   );
 }
