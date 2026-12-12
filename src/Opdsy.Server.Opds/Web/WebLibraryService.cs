@@ -304,7 +304,8 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
             WebLibraryCards.Readers(files),
             preview.Cover == card.Cover ? null : preview.Cover,
             favourite,
-            publication.Identifier);
+            publication.Identifier,
+            WebLibraryCards.CanPackage(files));
     }
 
     private static int? EstimatedPages(Publication publication) =>

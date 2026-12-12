@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -662,6 +663,53 @@ public sealed class WebLibraryEndpointTests
         }
 
         throw new TimeoutException("The folders were not indexed in time.");
+    }
+
+    [Fact]
+    public async Task Sessions_download_zipped_audiobooks_from_libraries_they_can_access()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        foreach (var (folder, album) in new[] { ("library", "Long Listen"), ("private", "Hidden Listen") })
+        {
+            for (var track = 1; track <= 2; track++)
+            {
+                new AudioBuilder { Title = $"Part {track}", Album = album, Artist = "Lou Author", TrackNumber = track, LowBitrate = true, Frames = 200 }
+                    .WriteTo(books.Combine(folder, album, $"0{track}.mp3"));
+            }
+        }
+
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var ids = await PrepareAsync(admin);
+        var listen = await WaitForTitleAsync(admin, "Long Listen");
+        var hidden = await WaitForTitleAsync(admin, "Hidden Listen");
+        using var reader = await SignInAsync(factory, Reader, ReaderPassword);
+
+        using (var detail = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{listen}"), Token)))
+        {
+            Assert.True(detail.RootElement.GetProperty("audiobookPackage").GetBoolean());
+        }
+
+        using (var epub = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{ids["Dune"]}"), Token)))
+        {
+            Assert.False(epub.RootElement.GetProperty("audiobookPackage").GetBoolean());
+        }
+
+        using (var package = await reader.GetAsync(Path($"/api/library/publications/{listen}/audiobook/package"), Token))
+        {
+            Assert.Equal(HttpStatusCode.OK, package.StatusCode);
+            Assert.Equal("application/audiobook+zip", package.Content.Headers.ContentType?.MediaType);
+            await using var zip = new ZipArchive(await package.Content.ReadAsStreamAsync(Token), ZipArchiveMode.Read);
+            Assert.Equal(3, zip.Entries.Count);
+        }
+
+        using var denied = await reader.GetAsync(Path($"/api/library/publications/{hidden}/audiobook/package"), Token);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        using var notAudio = await reader.GetAsync(Path($"/api/library/publications/{ids["Dune"]}/audiobook/package"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, notAudio.StatusCode);
+        using var anonymous = factory.CreateClient();
+        using var signedOut = await anonymous.GetAsync(Path($"/api/library/publications/{listen}/audiobook/package"), Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, signedOut.StatusCode);
     }
 
     private static Uri Path(string path) => new(path, UriKind.Relative);

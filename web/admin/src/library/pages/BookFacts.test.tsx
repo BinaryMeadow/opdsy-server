@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initialiseI18n } from '../../i18n';
 import type { WebPublicationDetail } from '../types';
-import { BookFacts } from './BookFacts';
+import { BookColophon } from './BookFacts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -32,7 +32,7 @@ function pages(numberOfPages: number | null, estimatedPages: number | null): str
   void act(() => {
     root.render(
       <MemoryRouter>
-        <BookFacts detail={detail} />
+        <BookColophon detail={detail} />
       </MemoryRouter>,
     );
   });
@@ -42,7 +42,7 @@ function pages(numberOfPages: number | null, estimatedPages: number | null): str
   return row?.querySelector('dd')?.textContent ?? null;
 }
 
-describe('BookFacts pages', () => {
+describe('BookColophon pages', () => {
   it('shows the exact page count when the book has one', () => {
     expect(pages(312, null)).toBe('312');
   });

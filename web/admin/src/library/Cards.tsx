@@ -249,7 +249,7 @@ interface ShelfProps {
   notes?: ReadonlyMap<number, string>;
 }
 
-function ShelfArrows({
+export function ShelfArrows({
   canBack,
   canForward,
   scroll,

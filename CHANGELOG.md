@@ -4,8 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The web library's book page has **Download all** for audiobooks with two or more tracks, which downloads every track as one zipped audiobook package, the same package OPDS offers. `GET /api/library/publications/{id}/audiobook/package` serves it with the web library's usual sign-in and library access rules, and `GET /api/library/publications/{id}` returns an `audiobookPackage` flag.
+
 ### Changed
 
+- The web library's book page has a new editorial layout. The title is set in a serif face beside a book jacket cover, with the series, authors, rating and formats above and below it. The details sit in a row under the header, the description has a drop cap and the credits, files and collections sit in a side column. The series is a numbered shelf with the current book marked. Books with more than four files, such as long audiobooks, show a short summary with **Show all N files**, which opens a panel with a filter (a bottom sheet on phones), so the file list no longer pushes the rest of the page down.
 - The web library's book page has a new action dock in place of the row of buttons. A large **Read** or **Resume** button shows your progress in a ring, and favourite, mark as read or unread, the other formats and the admin actions sit beside it with new icons. The favourite heart fills with the accent colour and pops when you tap it, and a highlight slides between actions as you hover or tab. On narrow screens the read button takes its own row and the admin actions move into a **More** menu. Animations are reduced when the system asks for less motion.
 - Releases are built and published by GitHub Actions. `build/release.sh <version> --tag` checks the release and pushes the tag, and the new Release workflow checks that CI passed on the tagged commit, builds the archives and the image, publishes the image with signed GitHub artifact attestations and creates the GitHub release. `--publish` is gone; `--dry-run` still builds everything locally.
 - Container images for `linux/amd64` and `linux/arm64` are built on native runners in parallel and then merged, instead of emulating Arm64, so the latest image is published much sooner after a push to `main`.

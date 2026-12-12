@@ -77,7 +77,8 @@ public sealed record WebPublicationDetail(
     WebReaders Readers,
     string? Preview,
     bool Favourite,
-    string Identifier);
+    string Identifier,
+    bool AudiobookPackage);
 
 public sealed record WebSeries(int Id, string Name, int Total, IReadOnlyList<WebCard> Items);
 
