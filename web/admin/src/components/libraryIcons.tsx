@@ -65,4 +65,17 @@ export const LIBRARY_ICONS = {
       <line x1={10.3} y1={11.5} x2={13.7} y2={11.5} />
     </>
   ),
+  'check-circle': (
+    <>
+      <circle cx={12} cy={12} r={9} />
+      <path d="M8 12.4l2.8 2.8 5.4-5.6" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx={5.5} cy={12} r={1.2} />
+      <circle cx={12} cy={12} r={1.2} />
+      <circle cx={18.5} cy={12} r={1.2} />
+    </>
+  ),
 };

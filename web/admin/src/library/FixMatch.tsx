@@ -16,6 +16,7 @@ interface FixMatchProps {
   publicationId: number;
   title: string;
   author: string | null;
+  triggerClassName?: string | undefined;
 }
 
 function Thumb({ src }: { src: string | null }): ReactNode {
@@ -209,7 +210,12 @@ function DialogHeader({ id, onClose }: { id: string; onClose: () => void }): Rea
   );
 }
 
-export function FixMatch({ publicationId, title, author }: FixMatchProps): ReactNode {
+export function FixMatch({
+  publicationId,
+  title,
+  author,
+  triggerClassName,
+}: FixMatchProps): ReactNode {
   const { t } = useTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -232,9 +238,9 @@ export function FixMatch({ publicationId, title, author }: FixMatchProps): React
 
   return (
     <>
-      <button type="button" className={ui.button} onClick={start}>
+      <button type="button" className={triggerClassName ?? ui.button} onClick={start}>
         <Icon name="search" size={18} />
-        {t('library.fixMatch.open')}
+        <span>{t('library.fixMatch.open')}</span>
       </button>
       <Status tone="success" message={apply.isSuccess ? t('library.fixMatch.applied') : null} />
       <dialog
