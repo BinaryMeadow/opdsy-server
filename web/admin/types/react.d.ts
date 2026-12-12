@@ -306,6 +306,8 @@ declare module 'react' {
     fill?: string | undefined;
     stroke?: string | undefined;
     strokeWidth?: number | string | undefined;
+    strokeDasharray?: number | string | undefined;
+    strokeDashoffset?: number | string | undefined;
     strokeLinecap?: 'butt' | 'round' | 'square' | undefined;
     strokeLinejoin?: 'miter' | 'round' | 'bevel' | undefined;
     shapeRendering?: string | undefined;

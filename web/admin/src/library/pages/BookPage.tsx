@@ -2,98 +2,22 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isAdmin, useSession } from '../../api/session';
-import { ErrorMessage, QueryState } from '../../components/Feedback';
+import { QueryState } from '../../components/Feedback';
 import { formatBytes, formatDate, formatDuration } from '../../components/format';
 import { BookDescription } from '../BookDescription';
 import { Icon } from '../../components/Icon';
 import ui from '../../styles/ui.module.css';
 import { AddToCollection } from '../AddToCollection';
 import { Backdrop } from '../Backdrop';
-import { FixMatch } from '../FixMatch';
-import { DeleteBook } from '../DeleteBook';
-import { publicationPath, useMarkProgress, usePublication } from '../api';
-import { FavouriteButton } from '../FavouriteButton';
+import { BookActions } from '../BookActions';
+import { publicationPath, usePublication } from '../api';
 import styles from '../book.module.css';
 import { Cover, Shelf } from '../Cards';
 import { formatLabel } from '../formats';
-import { deviceId, toDocument } from '../progression';
 import { LibraryPage } from '../LibraryPage';
-import type { WebPublicationDetail, WebReaders } from '../types';
+import type { WebPublicationDetail } from '../types';
 import { Rating } from '../Rating';
 import { BookFacts, BookTags } from './BookFacts';
-
-type ReaderKind = keyof WebReaders;
-
-const READER_ORDER: ReaderKind[] = ['epub', 'pages', 'audio', 'pdf'];
-
-function ReadButtons({ detail }: { detail: WebPublicationDetail }): ReactNode {
-  const { t } = useTranslation();
-  const kinds = READER_ORDER.filter((kind) => detail.readers[kind]);
-  const labels: Record<ReaderKind, string> = {
-    epub: t('library.book.read'),
-    pages: t('library.book.readComic'),
-    audio: t('library.book.listen'),
-    pdf: t('library.book.readPdf'),
-  };
-  const progress = detail.card.progress;
-  const resume = progress !== null && !progress.finished && progress.progression > 0;
-  return (
-    <>
-      {kinds.map((kind, index) => (
-        <Link
-          key={kind}
-          to={`/books/${String(detail.card.id)}/read?as=${kind}`}
-          className={index === 0 ? ui.primary : ui.button}
-        >
-          <Icon name={kind === 'audio' ? 'play' : 'book'} size={18} />
-          {index === 0 && resume ? t('library.book.resume') : labels[kind]}
-        </Link>
-      ))}
-    </>
-  );
-}
-
-function MarkProgress({ detail }: { detail: WebPublicationDetail }): ReactNode {
-  const { t } = useTranslation();
-  const mark = useMarkProgress(detail.card.id);
-  const progress = detail.card.progress;
-  return (
-    <>
-      {progress?.finished === true ? null : (
-        <button
-          type="button"
-          className={ui.button}
-          disabled={mark.isPending}
-          onClick={() => {
-            mark.mutate(
-              toDocument(
-                { progression: 1 },
-                { id: deviceId(), name: t('library.reader.deviceName') },
-              ),
-            );
-          }}
-        >
-          <Icon name="check" size={18} />
-          {t('library.book.markRead')}
-        </button>
-      )}
-      {progress === null ? null : (
-        <button
-          type="button"
-          className={ui.button}
-          disabled={mark.isPending}
-          onClick={() => {
-            mark.mutate(null);
-          }}
-        >
-          <Icon name="retry" size={18} />
-          {t('library.book.markUnread')}
-        </button>
-      )}
-      {mark.isError ? <ErrorMessage error={mark.error} /> : null}
-    </>
-  );
-}
 
 function Files({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const { t } = useTranslation();
@@ -199,25 +123,7 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
         ) : null}
         <Progress detail={detail} />
         {card.unavailable ? <p className={ui.notice}>{t('library.book.unavailable')}</p> : null}
-        <div className={styles.actions}>
-          <ReadButtons detail={detail} />
-          <MarkProgress detail={detail} />
-          <FavouriteButton detail={detail} />
-          {admin ? (
-            <>
-              <a className={ui.button} href={`/admin/publications/${String(card.id)}`}>
-                <Icon name="edit" size={18} />
-                {t('library.book.edit')}
-              </a>
-              <FixMatch
-                publicationId={card.id}
-                title={card.title}
-                author={card.authors[0]?.name ?? null}
-              />
-              <DeleteBook publicationId={card.id} title={card.title} />
-            </>
-          ) : null}
-        </div>
+        <BookActions detail={detail} admin={admin} />
         <BookDescription html={detail.description} />
         <BookTags detail={detail} />
       </div>

@@ -1,0 +1,514 @@
+.actions {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  container: book-actions / inline-size;
+  margin-block: var(--space-2);
+}
+
+.dock {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  max-inline-size: 100%;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+  box-shadow:
+    var(--shadow-raised),
+    inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+
+.glide {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border-radius: 16px;
+  background: var(--color-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 280ms var(--ease-out),
+    inline-size 280ms var(--ease-out),
+    opacity 160ms ease;
+}
+
+.glide[data-visible] {
+  opacity: 1;
+}
+
+/* Primary read or resume call to action */
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 58px;
+  margin-inline-end: 4px;
+  padding-block: 6px;
+  padding-inline: 8px 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  box-shadow: var(--shadow-accent);
+  color: var(--color-on-accent);
+  text-decoration: none;
+  transition:
+    transform 220ms var(--ease-spring),
+    box-shadow 220ms ease;
+}
+
+.cta:hover {
+  box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--color-accent) 80%, transparent);
+  transform: translateY(-2px) scale(1.02);
+}
+
+.cta:active {
+  transform: scale(0.97);
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-on-accent) 14%, transparent);
+}
+
+.ringGauge {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  transform: rotate(-90deg);
+}
+
+.ringIcon {
+  transition: transform 200ms var(--ease-spring);
+}
+
+.cta:hover .ringIcon {
+  transform: translateX(2px) scale(1.08);
+}
+
+.ringTrack,
+.ringValue {
+  fill: none;
+  stroke-width: 3;
+}
+
+.ringTrack {
+  stroke: color-mix(in srgb, var(--color-on-accent) 22%, transparent);
+}
+
+.ringValue {
+  stroke: var(--color-on-accent);
+  stroke-linecap: round;
+  animation: ring-in 800ms var(--ease-out) both;
+  transition: stroke-dashoffset 800ms var(--ease-out);
+}
+
+@keyframes ring-in {
+  from {
+    stroke-dashoffset: 113.1;
+  }
+}
+
+.ctaText {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+
+.ctaLabel {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.ctaNote {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* Secondary dock items */
+
+.item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-inline-size: 56px;
+  min-block-size: 64px;
+  padding-block: 6px 5px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-fast) ease;
+}
+
+.item > svg {
+  inline-size: 22px;
+  block-size: 22px;
+  transition: transform 260ms var(--ease-spring);
+}
+
+.heart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: transform 260ms var(--ease-spring);
+}
+
+.item:hover,
+.item:focus-visible {
+  color: var(--color-text);
+}
+
+.item:hover > svg,
+.item:focus-visible > svg,
+.item:hover .heart,
+.item:focus-visible .heart {
+  transform: translateY(-3px) scale(1.14);
+}
+
+.item:active > svg,
+.item:active .heart {
+  transform: scale(0.9);
+}
+
+.item:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.item:disabled > svg {
+  transform: none;
+}
+
+.danger:hover,
+.danger:focus-visible {
+  color: var(--color-danger);
+}
+
+.divider {
+  align-self: stretch;
+  inline-size: 1px;
+  margin-block: 10px;
+  margin-inline: 4px;
+  background: var(--color-border);
+}
+
+/* Favourite: accent heart that pops and bursts */
+
+.heartIcon {
+  inline-size: 22px;
+  block-size: 22px;
+  fill: transparent;
+  transition:
+    fill 180ms ease,
+    stroke 180ms ease;
+}
+
+.pop > .heartIcon {
+  animation: heart-pop 520ms var(--ease-spring);
+}
+
+.unpop > .heartIcon {
+  animation: heart-out 260ms ease;
+}
+
+.favourite[aria-pressed='true'] {
+  color: var(--color-text);
+}
+
+.favourite[aria-pressed='true'] .heartIcon {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+}
+
+.pip {
+  position: absolute;
+  inset-block-end: 3px;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+  transform: scale(0);
+  transition:
+    opacity 220ms ease,
+    transform 220ms var(--ease-spring);
+}
+
+.favourite[aria-pressed='true'] .pip {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.burst {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  pointer-events: none;
+}
+
+.burst::before {
+  position: absolute;
+  inset-block-start: -14px;
+  inset-inline-start: -14px;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  content: '';
+}
+
+.burst i {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-start: -3px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+}
+
+.burst i:nth-child(1) {
+  --angle: 0deg;
+}
+
+.burst i:nth-child(2) {
+  --angle: 36deg;
+}
+
+.burst i:nth-child(3) {
+  --angle: 72deg;
+}
+
+.burst i:nth-child(4) {
+  --angle: 108deg;
+}
+
+.burst i:nth-child(5) {
+  --angle: 144deg;
+}
+
+.burst i:nth-child(6) {
+  --angle: 180deg;
+}
+
+.burst i:nth-child(7) {
+  --angle: 216deg;
+}
+
+.burst i:nth-child(8) {
+  --angle: 252deg;
+}
+
+.burst i:nth-child(9) {
+  --angle: 288deg;
+}
+
+.burst i:nth-child(10) {
+  --angle: 324deg;
+}
+
+.burst i:nth-child(even) {
+  inset-block-start: -2px;
+  inset-inline-start: -2px;
+  inline-size: 4px;
+  block-size: 4px;
+  background: color-mix(in srgb, var(--color-accent) 55%, var(--color-text));
+}
+
+.pop .burst::before {
+  animation: burst-ring 520ms ease-out;
+}
+
+.pop .burst i {
+  animation: spark 620ms var(--ease-out);
+}
+
+@keyframes heart-pop {
+  25% {
+    transform: scale(0.7);
+  }
+
+  60% {
+    transform: scale(1.32);
+  }
+}
+
+@keyframes heart-out {
+  50% {
+    transform: scale(0.82);
+  }
+}
+
+@keyframes burst-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.2);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-6px);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-26px) scale(0.3);
+  }
+}
+
+/* Admin actions sit in the dock, or in a More menu when space is short */
+
+.admin,
+.adminItems {
+  display: contents;
+}
+
+.more {
+  display: none;
+}
+
+.dock [role='status']:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.dock [role='status']:not(:empty),
+.dock [role='alert'] {
+  flex-basis: 100%;
+  margin: var(--space-1);
+}
+
+@container book-actions (width < 720px) {
+  .admin {
+    position: relative;
+    display: flex;
+    align-self: stretch;
+  }
+
+  .more {
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  .adminItems {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-2));
+    inset-inline-end: 0;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 200px;
+    padding: var(--space-2);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .admin[data-open] .adminItems {
+    display: flex;
+  }
+
+  .adminItems .item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-block-size: var(--target-size);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+  }
+
+  .adminItems .item:hover,
+  .adminItems .item:focus-visible {
+    background: var(--color-hover);
+  }
+
+  .adminItems .item > svg {
+    inline-size: 20px;
+    block-size: 20px;
+    transform: none;
+  }
+
+  .adminItems .danger:hover,
+  .adminItems .danger:focus-visible {
+    background: var(--color-danger-soft);
+  }
+}
+
+@container book-actions (width < 520px) {
+  .dock {
+    display: flex;
+  }
+
+  .cta {
+    flex: 1 0 100%;
+    margin-block-end: 4px;
+    margin-inline-end: 0;
+  }
+
+  .item,
+  .admin {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .admin > .divider {
+    display: none;
+  }
+
+  .item {
+    min-inline-size: 0;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .adminItems .item {
+    white-space: nowrap;
+    text-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+}

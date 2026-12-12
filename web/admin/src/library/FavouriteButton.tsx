@@ -1,28 +1,54 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorMessage } from '../components/Feedback';
+import { cx } from '../components/format';
 import { Icon } from '../components/Icon';
-import ui from '../styles/ui.module.css';
 import { useFavourite } from './api';
-import styles from './book.module.css';
+import styles from './bookActions.module.css';
 import type { WebPublicationDetail } from './types';
 
-export function FavouriteButton({ detail }: { detail: WebPublicationDetail }): ReactNode {
+const SPARKS = Array.from({ length: 10 }, (_, index) => index);
+
+export function FavouriteButton({
+  detail,
+  className,
+}: {
+  detail: WebPublicationDetail;
+  className?: string | undefined;
+}): ReactNode {
   const { t } = useTranslation();
   const favourite = useFavourite(detail.card.id);
+  const [toggles, setToggles] = useState(0);
+  const pressed = favourite.isPending ? favourite.variables : detail.favourite;
+  let animation: string | undefined;
+  if (toggles > 0) {
+    animation = pressed ? styles.pop : styles.unpop;
+  }
   return (
     <>
       <button
         type="button"
-        className={ui.button}
-        aria-pressed={detail.favourite}
-        disabled={favourite.isPending}
+        className={cx(className, styles.favourite)}
+        aria-pressed={pressed}
         onClick={() => {
+          if (favourite.isPending) {
+            return;
+          }
+          setToggles((count) => count + 1);
           favourite.mutate(!detail.favourite);
         }}
       >
-        <Icon name="heart" size={18} className={detail.favourite ? styles.favourited : undefined} />
-        {detail.favourite ? t('library.book.unfavourite') : t('library.book.favourite')}
+        <span key={toggles} className={cx(styles.heart, animation)}>
+          <Icon name="heart" className={styles.heartIcon} />
+          <span className={styles.burst} aria-hidden="true">
+            {SPARKS.map((spark) => (
+              <i key={spark} />
+            ))}
+          </span>
+        </span>
+        <span className={styles.label}>{t('library.book.favourite')}</span>
+        <span className={styles.pip} aria-hidden="true" />
       </button>
       {favourite.isError ? <ErrorMessage error={favourite.error} /> : null}
     </>

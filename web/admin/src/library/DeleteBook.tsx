@@ -11,9 +11,11 @@ import ui from '../styles/ui.module.css';
 export function DeleteBook({
   publicationId,
   title,
+  triggerClassName,
 }: {
   publicationId: number;
   title: string;
+  triggerClassName?: string | undefined;
 }): ReactNode {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -26,7 +28,7 @@ export function DeleteBook({
     <>
       <button
         type="button"
-        className={ui.danger}
+        className={triggerClassName ?? ui.danger}
         disabled={!canDelete || remove.isPending}
         title={publication.data && !canDelete ? t('publication.cannotDelete') : undefined}
         onClick={() => {
@@ -34,7 +36,7 @@ export function DeleteBook({
         }}
       >
         <Icon name="trash" size={18} />
-        {t('publication.delete')}
+        <span>{t('publication.delete')}</span>
       </button>
       {remove.isError ? <ErrorMessage error={remove.error} /> : null}
       <ConfirmDialog
