@@ -536,6 +536,12 @@
 
   .colophon {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0;
+    clip-path: none;
+  }
+
+  .colophon > div:nth-child(odd) {
+    padding-inline-start: 0;
   }
 
   .colophon dd {
