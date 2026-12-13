@@ -197,8 +197,15 @@ function speakNatural(state: SpeakerState, turn: Turn, voice: string): void {
 function speakFrom(state: SpeakerState, at: number): void {
   state.generation += 1;
   const current = state.generation;
-  silence(state);
   const chunk = state.chunks.find((item) => item.end > at);
+  const voice = state.options.settings().natural;
+  if (state.map === null || chunk === undefined || voice === null) {
+    silence(state);
+  } else {
+    // natural.play replaces the current audio itself; cancelling here would abort the
+    // prefetched next chunk and force a full re-synthesis at every chunk boundary.
+    state.synth?.cancel();
+  }
   if (state.map === null || chunk === undefined) {
     finish(state);
     return;
@@ -206,7 +213,6 @@ function speakFrom(state: SpeakerState, at: number): void {
   const start = Math.max(at, chunk.start);
   state.offset = start;
   highlight(state, start, wordLength(state.map.text, start));
-  const voice = state.options.settings().natural;
   if (voice === null) {
     speakBrowser(state, { current, start, chunk }, state.map.text);
   } else {
