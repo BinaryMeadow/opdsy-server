@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Security
+
+- The container image now has glibc 2.39-0ubuntu8.13, which fixes CVE-2026-136270 (privilege escalation through the `OUTPUT_CHARSET` environment variable in `AT_SECURE` programs). The .NET base image still ships the older version, so the image build now cuts the same Ubuntu chisel slices from the current Ubuntu archive and adds the .NET runtime from Microsoft's image. The image stays chiseled, with no shell or package manager, and its chisel manifest and dpkg status list the patched packages so scanners report them correctly. The GCC runtime libraries also move to 14.2.0-4ubuntu2~24.04.2.
+
 ## [2.13.0] - 2026-12-12
 
 ### Added
