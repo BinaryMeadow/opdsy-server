@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MatchCandidate } from '../api/metadata';
 import { candidateCover, matchChanges, useApplyMatch, useMatchSearch } from '../api/metadata';
-import { ErrorMessage, Status } from '../components/Feedback';
+import { ErrorMessage } from '../components/Feedback';
 import dialogStyles from '../components/ConfirmDialog.module.css';
 import { cx } from '../components/format';
 import { Icon } from '../components/Icon';
@@ -17,6 +17,7 @@ interface FixMatchProps {
   title: string;
   author: string | null;
   triggerClassName?: string | undefined;
+  onApplied?: (() => void) | undefined;
 }
 
 function Thumb({ src }: { src: string | null }): ReactNode {
@@ -215,6 +216,7 @@ export function FixMatch({
   title,
   author,
   triggerClassName,
+  onApplied,
 }: FixMatchProps): ReactNode {
   const { t } = useTranslation();
   const id = useId();
@@ -233,7 +235,12 @@ export function FixMatch({
     setOpen(true);
   };
   const use = (candidate: MatchCandidate): void => {
-    apply.mutate(matchChanges(candidate), { onSuccess: close });
+    apply.mutate(matchChanges(candidate), {
+      onSuccess: () => {
+        close();
+        onApplied?.();
+      },
+    });
   };
 
   return (
@@ -242,7 +249,6 @@ export function FixMatch({
         <Icon name="search" size={18} />
         <span>{t('library.fixMatch.open')}</span>
       </button>
-      <Status tone="success" message={apply.isSuccess ? t('library.fixMatch.applied') : null} />
       <dialog
         ref={ref}
         className={cx(dialogStyles.dialog, styles.wide)}

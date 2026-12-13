@@ -21,6 +21,9 @@
     var(--shadow-raised),
     inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent);
   backdrop-filter: blur(16px) saturate(1.4);
+
+  /* Lifts the dock's stacking context so the More menu paints above later page sections. */
+  z-index: 1;
 }
 
 .glide {
@@ -401,15 +404,6 @@
   display: none;
 }
 
-.dock [role='status']:empty {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.dock [role='status']:not(:empty),
 .dock [role='alert'] {
   flex-basis: 100%;
   margin: var(--space-1);

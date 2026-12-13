@@ -29,9 +29,36 @@ vi.mock('../api/publications', () => ({
 
 vi.mock('../api/metadata', () => ({
   candidateCover: () => null,
-  matchChanges: () => [],
-  useApplyMatch: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
-  useMatchSearch: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  matchChanges: () => ({ fields: ['title'], includeCover: false }),
+  useApplyMatch: () => ({
+    mutate: (_changes: unknown, options: { onSuccess: () => void }) => {
+      options.onSuccess();
+    },
+    reset: vi.fn(),
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
+  useMatchSearch: () => ({
+    mutate: vi.fn(),
+    data: {
+      publicationId: 7,
+      candidates: [
+        {
+          provider: 'test',
+          providerName: 'Test',
+          candidateId: '1',
+          score: 0.9,
+          sourceUrl: null,
+          values: { title: 'Dune', authors: [], published: null, series: null },
+          fields: [],
+        },
+      ],
+    },
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -40,7 +67,15 @@ const host = document.createElement('div');
 document.body.append(host);
 const root = createRoot(host);
 
-beforeAll(() => initialiseI18n('en-GB'));
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+  };
+  return initialiseI18n('en-GB');
+});
 
 afterEach(() => {
   state.favourite.mockClear();
@@ -127,5 +162,23 @@ describe('BookActions', () => {
     expect(button('Fix match')).toBeDefined();
     expect(button('Delete book')).toBeDefined();
     expect(host.querySelector('[aria-label="More actions"]')).not.toBeNull();
+  });
+
+  it('confirms an applied match below the dock without reflowing its items', () => {
+    render(book(null), true);
+    void act(() => {
+      button('Fix match')?.click();
+    });
+    void act(() => {
+      button('Use this match')?.click();
+    });
+    const dock = host.querySelector('[role="group"]');
+    expect(dock?.querySelector('[role="status"]')).toBeNull();
+    const status = [...host.querySelectorAll('[role="status"]')].find(
+      (element) => element.textContent === 'Match applied',
+    );
+    expect(status).toBeDefined();
+    expect(dock?.contains(status ?? null)).toBe(false);
+    expect(dock?.contains(button('Delete book') ?? null)).toBe(true);
   });
 });
