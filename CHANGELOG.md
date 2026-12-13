@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - On the web library's book page, applying a match with **Fix match** no longer breaks the action dock. The "Match applied" confirmation used to sit inside the dock and push **Delete book** onto a line of its own; it now shows below the dock. On narrow screens the **More** menu also opens above the book details instead of behind them, so its items can be clicked.
 - Read aloud with a server voice no longer goes quiet for long stretches on slower servers. Moving to the next part of the text used to cancel the request that was already preparing it and ask for it again from the start, so on a server that takes longer to make the speech than to play it, read aloud said a few words and then stopped for a long time. The reader now keeps the prepared part and plays it as soon as it is ready.
+- On the web library's book page, a long credit such as a Standard Ebooks contributors list no longer squeezes its label into broken pieces like "Cont/ribut/ors". Labels stay on one line and the long value wraps instead.
 
 ### Security
 

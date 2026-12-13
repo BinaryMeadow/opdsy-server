@@ -327,10 +327,13 @@
 }
 
 .credits dt {
+  flex-shrink: 0;
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .credits dd {
+  min-inline-size: 0;
   margin: 0;
   font-weight: 700;
   text-align: end;
