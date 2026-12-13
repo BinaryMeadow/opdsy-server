@@ -9,14 +9,33 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 interface TransportProps {
   playing: boolean;
+  chapter: number;
+  count: number;
   onSeek: (delta: number) => void;
+  onStep: (delta: number) => void;
   onToggle: () => void;
 }
 
-export function AudioTransport({ playing, onSeek, onToggle }: TransportProps): ReactNode {
+export function AudioTransport(props: TransportProps): ReactNode {
+  const { playing, chapter, count, onSeek, onStep, onToggle } = props;
   const { t } = useTranslation();
+  const stepping = count > 1;
   return (
     <div className={styles.transport}>
+      {stepping ? (
+        <button
+          type="button"
+          className={styles.step}
+          aria-label={t('library.reader.previousChapter')}
+          title={t('library.reader.previousChapter')}
+          disabled={chapter <= 0}
+          onClick={() => {
+            onStep(-1);
+          }}
+        >
+          <Icon name="track-previous" size={20} />
+        </button>
+      ) : null}
       <button
         type="button"
         className={styles.skip}
@@ -47,6 +66,20 @@ export function AudioTransport({ playing, onSeek, onToggle }: TransportProps): R
       >
         <Icon name="skip-forward" size={24} />
       </button>
+      {stepping ? (
+        <button
+          type="button"
+          className={styles.step}
+          aria-label={t('library.reader.nextChapter')}
+          title={t('library.reader.nextChapter')}
+          disabled={chapter >= count - 1}
+          onClick={() => {
+            onStep(1);
+          }}
+        >
+          <Icon name="track-next" size={20} />
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -63,21 +96,23 @@ export function SpeedPicker({ speed, onSpeed, elapsed, total }: SpeedPickerProps
   const speedId = useId();
   return (
     <div className={styles.speed}>
-      <label htmlFor={speedId}>{t('library.reader.speed')}</label>
-      <select
-        id={speedId}
-        className={styles.speedSelect}
-        value={speed}
-        onChange={(event) => {
-          onSpeed(Number(event.target.value));
-        }}
-      >
-        {SPEEDS.map((value) => (
-          <option key={value} value={value}>
-            {t('library.reader.speedValue', { value })}
-          </option>
-        ))}
-      </select>
+      <span className={styles.speedControl}>
+        <label htmlFor={speedId}>{t('library.reader.speed')}</label>
+        <select
+          id={speedId}
+          className={styles.speedSelect}
+          value={speed}
+          onChange={(event) => {
+            onSpeed(Number(event.target.value));
+          }}
+        >
+          {SPEEDS.map((value) => (
+            <option key={value} value={value}>
+              {t('library.reader.speedValue', { value })}
+            </option>
+          ))}
+        </select>
+      </span>
       <span className={styles.total}>
         {t('library.reader.elapsed', {
           elapsed: formatDuration(elapsed),

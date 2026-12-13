@@ -17,7 +17,7 @@
   padding: var(--space-5) var(--space-4) var(--space-6);
   overflow-y: auto;
   background:
-    radial-gradient(60% 55% at 22% 18%, var(--audio-wash), transparent 70%),
+    radial-gradient(60% 45% at 50% 22%, var(--audio-wash), transparent 70%),
     radial-gradient(
       45% 40% at 90% 95%,
       color-mix(in srgb, var(--color-accent) 8%, transparent),
@@ -53,7 +53,7 @@
 
 .art {
   position: relative;
-  inline-size: min(360px, 78vw, 42vh);
+  inline-size: min(260px, 64vw, 32vh);
   aspect-ratio: 1;
 }
 
@@ -85,11 +85,17 @@
 .cover {
   position: absolute;
   inset: 0;
-  inline-size: auto;
-  block-size: auto;
-  max-inline-size: 100%;
-  max-block-size: 100%;
   margin: auto;
+}
+
+.cover[data-shape='wide'] {
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.cover[data-shape='tall'] {
+  inline-size: auto;
+  block-size: 100%;
 }
 
 .placeholder {
@@ -106,7 +112,7 @@
 .spectrum {
   display: block;
   inline-size: 100%;
-  block-size: clamp(72px, 14vh, 140px);
+  block-size: 56px;
 }
 
 .details {
@@ -116,7 +122,8 @@
   text-align: center;
 }
 
-.details p {
+.details p,
+.details h2 {
   margin: 0;
 }
 
@@ -128,26 +135,37 @@
   color: var(--color-accent-text);
   font-size: 12px;
   font-weight: var(--font-heading-weight);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
+.position::before {
+  content: '·';
+  margin-inline-end: var(--space-2);
+}
+
 .heading {
-  font-size: clamp(20px, 2.4vw, 28px);
-  font-weight: var(--font-heading-weight);
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 7vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .book {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .author {
-  font-size: 14px;
+  color: var(--color-text);
+  font-weight: 800;
 }
 
 .seek {
@@ -222,7 +240,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-6);
+  gap: clamp(var(--space-2), 2.5vw, var(--space-6));
 }
 
 .skip,
@@ -241,6 +259,32 @@
   block-size: 56px;
   background: transparent;
   color: var(--color-text);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.step:hover {
+  background: var(--color-hover);
+  color: var(--color-accent-text);
+}
+
+.step:disabled {
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0.35;
+  cursor: default;
 }
 
 .skip:hover {
@@ -274,10 +318,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: var(--space-2) var(--space-3);
   color: var(--color-text-muted);
   font-size: 14px;
+}
+
+.speedControl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .speedSelect {
@@ -406,6 +456,7 @@
 }
 
 .skip:focus-visible,
+.step:focus-visible,
 .play:focus-visible,
 .range:focus-visible,
 .speedSelect:focus-visible,
@@ -438,6 +489,13 @@
 @media (width >= 960px) {
   .player {
     padding: var(--space-6) clamp(var(--space-6), 5vw, 96px);
+    background:
+      radial-gradient(42% 60% at 27% 52%, var(--audio-wash), transparent 70%),
+      radial-gradient(
+        45% 40% at 90% 95%,
+        color-mix(in srgb, var(--color-accent) 8%, transparent),
+        transparent 70%
+      );
   }
 
   .stage {
@@ -452,8 +510,16 @@
 
   .visual {
     justify-self: center;
-    gap: var(--space-5);
-    inline-size: min(100%, 56vh, 560px);
+    inline-size: min(100%, 62vh, 520px);
+  }
+
+  .console {
+    gap: var(--space-6);
+    max-inline-size: 560px;
+  }
+
+  .spectrum {
+    block-size: 64px;
   }
 
   .art {
@@ -464,16 +530,22 @@
     text-align: start;
   }
 
-  .status {
+  .status,
+  .book {
     justify-content: flex-start;
   }
 
-  .heading {
-    font-size: clamp(24px, 2.6vw, 34px);
+  .status::before {
+    flex: none;
+    inline-size: 28px;
+    block-size: 2px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    content: '';
   }
 
-  .speed {
-    justify-content: space-between;
+  .heading {
+    font-size: clamp(32px, 3.4vw, 46px);
   }
 }
 

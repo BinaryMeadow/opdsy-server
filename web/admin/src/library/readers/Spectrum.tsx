@@ -9,6 +9,8 @@ const HIGHEST = 12000;
 const PEAK_HOLD = 24;
 const PEAK_FALL = 0.015;
 const GAP = 3;
+const GHOST = 0.08;
+const BASELINE = 0.25;
 
 interface Graph {
   context: AudioContext;
@@ -153,7 +155,15 @@ function segmentColour(segment: number, palette: Palette): string {
   return ratio >= 0.6 ? palette.mid : palette.low;
 }
 
-function draw(canvas: HTMLCanvasElement, meter: Meter, palette: Palette): void {
+// While paused only a faint baseline is drawn, so the idle meter does not read as a grid of noise.
+function unlitAlpha(segment: number, playing: boolean): number {
+  if (segment === 0) {
+    return BASELINE;
+  }
+  return playing ? GHOST : 0;
+}
+
+function draw(canvas: HTMLCanvasElement, meter: Meter, palette: Palette, playing: boolean): void {
   const context = canvas.getContext('2d');
   if (context === null) {
     return;
@@ -172,7 +182,7 @@ function draw(canvas: HTMLCanvasElement, meter: Meter, palette: Palette): void {
     for (let segment = 0; segment < SEGMENTS; segment += 1) {
       const y = height - (segment + 1) * segmentHeight - segment * gap;
       const isPeak = segment === peak && peak >= lit;
-      context.globalAlpha = segment < lit || isPeak ? 1 : 0.1;
+      context.globalAlpha = segment < lit || isPeak ? 1 : unlitAlpha(segment, playing);
       context.fillStyle = isPeak ? palette.peak : segmentColour(segment, palette);
       context.fillRect(x, y, barWidth, segmentHeight);
     }
@@ -239,12 +249,12 @@ export function Spectrum({
       const graph = playing && element !== null ? graphs.get(element) : undefined;
       measure(graph, data, target);
       const moving = settle(meter, target);
-      draw(canvas, meter, palette);
+      draw(canvas, meter, palette, playing);
       frame = playing || moving ? requestAnimationFrame(tick) : 0;
     };
     const observer = new ResizeObserver(() => {
       fit(canvas);
-      draw(canvas, meter, palette);
+      draw(canvas, meter, palette, playing);
     });
     observer.observe(canvas);
     if (!still) {
