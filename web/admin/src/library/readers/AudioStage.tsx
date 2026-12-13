@@ -1,4 +1,5 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode, RefObject, SyntheticEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../components/format';
 import { Icon } from '../../components/Icon';
@@ -16,16 +17,26 @@ interface AudioStageProps {
   heading: string;
   playing: boolean;
   segment: AudioSegment;
+  segmentCount: number;
   absolute: number;
   duration: number;
   speed: number;
   onSpeed: (speed: number) => void;
   onSeekTo: (absolute: number) => void;
   onSeek: (delta: number) => void;
+  onStep: (delta: number) => void;
   onToggle: () => void;
 }
 
+type CoverShape = 'wide' | 'tall';
+
+function shapeOf(event: SyntheticEvent<HTMLImageElement>): CoverShape {
+  const { naturalWidth, naturalHeight } = event.currentTarget;
+  return naturalHeight > naturalWidth ? 'tall' : 'wide';
+}
+
 function Artwork({ cover }: { cover: string | null }): ReactNode {
+  const [shape, setShape] = useState<CoverShape>('wide');
   return (
     <div className={styles.art}>
       <span className={styles.halo} aria-hidden="true" />
@@ -34,7 +45,15 @@ function Artwork({ cover }: { cover: string | null }): ReactNode {
           <Icon name="headphones" size={96} />
         </span>
       ) : (
-        <img className={styles.cover} src={cover} alt="" />
+        <img
+          className={styles.cover}
+          src={cover}
+          alt=""
+          data-shape={shape}
+          onLoad={(event) => {
+            setShape(shapeOf(event));
+          }}
+        />
       )}
     </div>
   );
@@ -48,21 +67,42 @@ export function AudioStage(props: AudioStageProps): ReactNode {
       <section className={styles.stage} aria-label={t('library.reader.nowPlaying')}>
         <div className={styles.visual}>
           <Artwork cover={props.cover} />
-          <Spectrum audioRef={props.audioRef} playing={playing} />
         </div>
         <div className={styles.console}>
+          <Spectrum audioRef={props.audioRef} playing={playing} />
           <div className={styles.details}>
-            <p className={styles.status} aria-live="polite">
-              {playing ? t('library.reader.nowPlaying') : t('library.reader.paused')}
+            <p className={styles.status}>
+              <span aria-live="polite">
+                {playing ? t('library.reader.nowPlaying') : t('library.reader.paused')}
+              </span>
+              {props.segmentCount > 1 ? (
+                <span className={styles.position}>
+                  {t('library.reader.chapterOf', {
+                    chapter: props.segment.index + 1,
+                    count: props.segmentCount,
+                  })}
+                </span>
+              ) : null}
             </p>
-            <p className={styles.heading}>{props.heading}</p>
+            <h2 className={styles.heading}>{props.heading}</h2>
             <p className={styles.book}>
               {props.heading === props.title ? null : <span>{props.title}</span>}
-              {props.author === '' ? null : <span className={styles.author}>{props.author}</span>}
+              {props.author === '' ? null : (
+                <span>
+                  {t('library.book.byline')} <span className={styles.author}>{props.author}</span>
+                </span>
+              )}
             </p>
           </div>
           <AudioSeekBar segment={props.segment} absolute={props.absolute} onSeek={props.onSeekTo} />
-          <AudioTransport playing={playing} onSeek={props.onSeek} onToggle={props.onToggle} />
+          <AudioTransport
+            playing={playing}
+            chapter={props.segment.index}
+            count={props.segmentCount}
+            onSeek={props.onSeek}
+            onStep={props.onStep}
+            onToggle={props.onToggle}
+          />
           <SpeedPicker
             speed={props.speed}
             onSpeed={props.onSpeed}

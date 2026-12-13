@@ -220,6 +220,18 @@ export const ADMIN_ICONS = {
       <rect x={14} y={5} width={3.5} height={14} rx={1.2} />
     </>
   ),
+  'track-previous': (
+    <>
+      <line x1={6} y1={5.5} x2={6} y2={18.5} />
+      <path d="M18 5.5v13L8.5 12z" />
+    </>
+  ),
+  'track-next': (
+    <>
+      <line x1={18} y1={5.5} x2={18} y2={18.5} />
+      <path d="M6 5.5v13l9.5-6.5z" />
+    </>
+  ),
   'skip-back': (
     <>
       <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />

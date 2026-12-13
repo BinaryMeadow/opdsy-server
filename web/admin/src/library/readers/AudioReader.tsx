@@ -231,6 +231,10 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
     },
     [book, choose, playing, tracks],
   );
+  const stepChapter = (delta: number): void => {
+    const target = chapterStep(book, (track?.start ?? 0) + model.clock, delta);
+    (target === null ? step : seekTo)(target ?? delta);
+  };
   useMediaSession({
     title,
     author,
@@ -239,14 +243,7 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
     onPlay: play,
     onPause: pause,
     onSeek: seek,
-    onTrack: (delta) => {
-      const target = chapterStep(book, (track?.start ?? 0) + model.clock, delta);
-      if (target === null) {
-        step(delta);
-      } else {
-        seekTo(target);
-      }
-    },
+    onTrack: stepChapter,
   });
 
   useEffect(() => {
@@ -258,7 +255,7 @@ function useAudioPlayer({ publicationId, title, author, cover, book, initial }: 
   useEffect(() => {
     save(audioPosition(point, tracks));
   }, [save, point, tracks]);
-  return { ...model, track, source, seek, seekTo, toggle, choose, events };
+  return { ...model, track, source, seek, seekTo, stepChapter, toggle, choose, events };
 }
 
 export function AudioReader(props: AudioReaderProps): ReactNode {
@@ -294,12 +291,14 @@ export function AudioReader(props: AudioReaderProps): ReactNode {
           heading={heading}
           playing={playing}
           segment={segment}
+          segmentCount={book.chapters.length > 1 ? book.chapters.length : tracks.length}
           absolute={absolute}
           duration={book.duration}
           speed={player.speed}
           onSpeed={player.setSpeed}
           onSeekTo={player.seekTo}
           onSeek={player.seek}
+          onStep={player.stepChapter}
           onToggle={player.toggle}
         />
         {drawer.panel}
