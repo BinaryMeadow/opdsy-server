@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- On the web library's book page, applying a match with **Fix match** no longer breaks the action dock. The "Match applied" confirmation used to sit inside the dock and push **Delete book** onto a line of its own; it now shows below the dock. On narrow screens the **More** menu also opens above the book details instead of behind them, so its items can be clicked.
+
 ### Security
 
 - The container image now has glibc 2.39-0ubuntu8.13, which fixes CVE-2026-136270 (privilege escalation through the `OUTPUT_CHARSET` environment variable in `AT_SECURE` programs). The .NET base image still ships the older version, so the image build now cuts the same Ubuntu chisel slices from the current Ubuntu archive and adds the .NET runtime from Microsoft's image. The image stays chiseled, with no shell or package manager, and its chisel manifest and dpkg status list the patched packages so scanners report them correctly. The GCC runtime libraries also move to 14.2.0-4ubuntu2~24.04.2.

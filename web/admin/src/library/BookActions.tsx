@@ -1,8 +1,8 @@
 import type { FocusEvent, PointerEvent, ReactNode, RefObject } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { ErrorMessage } from '../components/Feedback';
+import { ErrorMessage, Status } from '../components/Feedback';
 import { cx } from '../components/format';
 import { Icon, type IconName } from '../components/Icon';
 import { useDisclosure } from '../hooks/useDisclosure';
@@ -132,7 +132,13 @@ function MarkProgress({ detail }: { detail: WebPublicationDetail }): ReactNode {
   );
 }
 
-function AdminActions({ detail }: { detail: WebPublicationDetail }): ReactNode {
+function AdminActions({
+  detail,
+  onMatched,
+}: {
+  detail: WebPublicationDetail;
+  onMatched: () => void;
+}): ReactNode {
   const { t } = useTranslation();
   const { open, setOpen, root, trigger, id: menuId } = useDisclosure<HTMLDivElement>();
   const card = detail.card;
@@ -163,6 +169,7 @@ function AdminActions({ detail }: { detail: WebPublicationDetail }): ReactNode {
           title={card.title}
           author={card.authors[0]?.name ?? null}
           triggerClassName={styles.item}
+          onApplied={onMatched}
         />
         <DeleteBook
           publicationId={card.id}
@@ -265,6 +272,7 @@ export function BookActions({
   const labels = useReaderLabels();
   const { dock, glide, handlers } = useGlide();
   const [primary, ...others] = READER_ORDER.filter((kind) => detail.readers[kind]);
+  const [matchedId, setMatchedId] = useState<number | null>(null);
   return (
     <div className={styles.actions}>
       <div
@@ -284,8 +292,20 @@ export function BookActions({
           </Link>
         ))}
         <MarkProgress detail={detail} />
-        {admin ? <AdminActions detail={detail} /> : null}
+        {admin ? (
+          <AdminActions
+            detail={detail}
+            onMatched={() => {
+              setMatchedId(detail.card.id);
+            }}
+          />
+        ) : null}
       </div>
+      {/* Kept outside the dock so the confirmation cannot reflow the dock's items. */}
+      <Status
+        tone="success"
+        message={matchedId === detail.card.id ? t('library.fixMatch.applied') : null}
+      />
     </div>
   );
 }
