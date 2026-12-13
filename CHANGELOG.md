@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.13.6] - 2026-12-13
+
 ### Fixed
 
 - On the web library's book page, applying a match with **Fix match** no longer breaks the action dock. The "Match applied" confirmation used to sit inside the dock and push **Delete book** onto a line of its own; it now shows below the dock. On narrow screens the **More** menu also opens above the book details instead of behind them, so its items can be clicked.
