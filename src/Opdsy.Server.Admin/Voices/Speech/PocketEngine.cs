@@ -20,6 +20,7 @@ internal sealed class PocketEngine : IDisposable
 
     private readonly SessionOptions _options;
     private readonly RunOptions _run = new();
+    private readonly RunOptions _decodeRun = new();
     private readonly InferenceSession _encoder;
     private readonly InferenceSession _text;
     private readonly InferenceSession _flow;
@@ -44,6 +45,9 @@ internal sealed class PocketEngine : IDisposable
             EnableCpuMemArena = false,
             EnableMemoryPattern = false,
         };
+
+        // Idle ONNX threads would otherwise spin, taking CPU from the main and decoder sessions running side by side.
+        _options.AddSessionConfigEntry("session.intra_op.allow_spinning", "0");
         var models = Path.Join(directory, "models");
         _encoder = new InferenceSession(Path.Join(models, "mimi_encoder.onnx"), _options);
         _text = new InferenceSession(Path.Join(models, "text_conditioner.onnx"), _options);
@@ -101,6 +105,7 @@ internal sealed class PocketEngine : IDisposable
         _text.Dispose();
         _flow.Dispose();
         _run.Dispose();
+        _decodeRun.Dispose();
         _options.Dispose();
     }
 
@@ -158,7 +163,9 @@ internal sealed class PocketEngine : IDisposable
             Condition(embedded[0]);
         }
 
+        // The decoder runs on its own thread while the next frames are generated, as the mobile engine does.
         _decoder.Reset();
+        using var pipeline = new DecodePipeline<float[]>(latents => Decode(latents, samples));
         var previous = Enumerable.Repeat(float.NaN, LatentSize).ToArray();
         var batch = new List<float[]>(MaxBatch);
         var first = true;
@@ -177,15 +184,17 @@ internal sealed class PocketEngine : IDisposable
             batch.Add(latent);
             if (batch.Count >= (first ? FirstBatch : MaxBatch))
             {
-                Decode(batch, samples);
+                pipeline.Add(Flatten(batch));
                 first = false;
             }
         }
 
         if (batch.Count > 0)
         {
-            Decode(batch, samples);
+            pipeline.Add(Flatten(batch));
         }
+
+        pipeline.Complete();
     }
 
     private float[]? NextLatent(float[] previous, OrtValue emptyText, ref int extra, int eosExtra)
@@ -246,7 +255,7 @@ internal sealed class PocketEngine : IDisposable
         return x;
     }
 
-    private void Decode(List<float[]> batch, List<float> samples)
+    private static float[] Flatten(List<float[]> batch)
     {
         var latents = new float[batch.Count * LatentSize];
         for (var i = 0; i < batch.Count; i++)
@@ -255,8 +264,13 @@ internal sealed class PocketEngine : IDisposable
         }
 
         batch.Clear();
+        return latents;
+    }
+
+    private void Decode(float[] latents, List<float> samples)
+    {
         using var latent = OrtValue.CreateTensorValueFromMemory(latents, [1, latents.Length / LatentSize, LatentSize]);
-        var outputs = _decoder.Run(_run, new Dictionary<string, OrtValue> { ["latent"] = latent });
+        var outputs = _decoder.Run(_decodeRun, new Dictionary<string, OrtValue> { ["latent"] = latent });
         foreach (var (name, output) in outputs)
         {
             if (name == "audio_frame")

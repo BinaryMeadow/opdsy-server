@@ -76,4 +76,87 @@ public sealed class SpeechTextTests
         Assert.Equal(samples.Length, read.Length);
         Assert.All(samples.Zip(read), pair => Assert.Equal(pair.First, pair.Second, 0.001f));
     }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(4, 4)]
+    [InlineData(18, 4)]
+    public void Speech_engine_uses_one_thread_per_available_cpu_up_to_four(int processors, int threads)
+    {
+        Assert.Equal(threads, SpeechService.EngineThreads(processors));
+    }
+
+    [Fact]
+    public void Decode_pipeline_decodes_in_order_on_another_thread_while_the_producer_continues()
+    {
+        var decoded = new List<int>();
+        var producer = Environment.CurrentManagedThreadId;
+        var decoderThreads = new HashSet<int>();
+        using var release = new ManualResetEventSlim();
+        using (var pipeline = new DecodePipeline<int>(item =>
+        {
+            decoderThreads.Add(Environment.CurrentManagedThreadId);
+            release.Wait(TimeSpan.FromSeconds(5));
+            decoded.Add(item);
+        }))
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                pipeline.Add(i);
+            }
+
+            Assert.Empty(decoded);
+            release.Set();
+            pipeline.Complete();
+        }
+
+        Assert.Equal([0, 1, 2, 3, 4], decoded);
+        Assert.DoesNotContain(producer, decoderThreads);
+    }
+
+    [Fact]
+    public void Decode_pipeline_reports_a_decode_failure_to_the_producer()
+    {
+        using var pipeline = new DecodePipeline<int>(item => throw new InvalidOperationException($"bad {item}"));
+        pipeline.Add(1);
+
+        var error = Assert.Throws<InvalidOperationException>(pipeline.Complete);
+        Assert.Equal("bad 1", error.Message);
+    }
+
+    [Fact]
+    public async Task Abandoned_decode_pipeline_waits_for_the_running_decode_and_skips_the_rest()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var decoded = new List<int>();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var pipeline = new DecodePipeline<int>(item =>
+        {
+            started.Set();
+            release.Wait(TimeSpan.FromSeconds(5), token);
+            decoded.Add(item);
+        });
+        try
+        {
+            pipeline.Add(1);
+            pipeline.Add(2);
+            pipeline.Add(3);
+            Assert.True(started.Wait(TimeSpan.FromSeconds(5), token));
+
+            var disposing = Task.Run(pipeline.Dispose, token);
+            await Task.Delay(100, token);
+            Assert.False(disposing.IsCompleted);
+            release.Set();
+            await disposing.WaitAsync(TimeSpan.FromSeconds(5), token);
+        }
+        finally
+        {
+            release.Set();
+            pipeline.Dispose();
+        }
+
+        Assert.Equal([1], decoded);
+    }
 }
