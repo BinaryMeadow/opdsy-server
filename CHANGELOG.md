@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - The web library's audiobook player has a new layout to match the book page. The cover sits on the left and the audio visualiser moves to the right, above a "Now playing, chapter N of M" line, the chapter title in a serif face and the book's title and author. The visualiser shows a faint baseline while paused. New **Previous chapter** and **Next chapter** buttons sit either side of the 30 second skip buttons; they are disabled on the first and last chapters, keep playback playing or paused, and are hidden for books with a single chapter or track.
+- Server voices make speech faster, most of all on servers with few cores or a container CPU limit. The engine now uses one thread per available CPU, up to four, instead of always at least two, and its idle threads no longer keep the CPU busy while they wait. It also turns each batch of generated sound into audio on a second thread while it works out the next batch, as the OPDSy app does, instead of doing the two steps in turn.
 
 ## [2.13.6] - 2026-12-13
 

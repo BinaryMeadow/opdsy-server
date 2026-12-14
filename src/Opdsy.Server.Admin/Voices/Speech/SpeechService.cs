@@ -113,6 +113,9 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
         cache.Clear();
     }
 
+    // Environment.ProcessorCount respects container CPU limits, and more threads than cores starves the engine.
+    internal static int EngineThreads(int processors) => Math.Clamp(processors, 1, 4);
+
     private PocketEngine EngineFor(string packId)
     {
         if (engine is not null && enginePack == packId)
@@ -123,7 +126,7 @@ public sealed partial class SpeechService(VoiceService voices, ILogger<SpeechSer
         Unload();
         var directory = voices.PackDirectory(packId);
         var manifest = VoicePackArchive.ReadManifest(directory) ?? throw new InvalidDataException("The voice pack manifest is missing.");
-        var threads = Math.Max(manifest.Threads, Math.Min(8, Environment.ProcessorCount / 2));
+        var threads = EngineThreads(Environment.ProcessorCount);
         engine = new PocketEngine(directory, manifest, threads);
         enginePack = packId;
         LogEngineLoaded(logger, packId, threads);
