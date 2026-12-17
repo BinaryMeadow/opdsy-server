@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The web library's comic and page-by-page PDF reader has a clean reading view. Tap or click the centre of the page to hide the top menu, page previews and page slider, and tap the centre again to bring them back. Taps on the left and right of the page still turn pages. On computers, the new **Hide controls** toolbar button also enters the clean view, and Escape leaves it. The reader always opens with the controls shown.
+
 ## [2.13.10] - 2026-12-14
 
 ### Changed

@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../components/format';
@@ -17,6 +17,7 @@ import { PageBookmarkButtons } from './PageBookmarkButtons';
 import { PageSeeker } from './PageSeeker';
 import { isNavigationKeyIgnored } from './readerEvents';
 import { ReaderButton, ReaderShell } from './ReaderShell';
+import { useCleanView, useSwipe } from './comicGestures';
 import { useProgressionSaver } from './useProgressionSaver';
 import { oneOf, usePreference } from './usePreference';
 
@@ -33,39 +34,6 @@ const PDF = 'application/pdf';
 
 function pageUrl(publicationId: number, index: number): string {
   return publicationPath(publicationId, `/pages/${String(index)}`);
-}
-
-function useSwipe(
-  target: RefObject<HTMLElement | null>,
-  onMove: (dx: number, dy: number) => void,
-): void {
-  useEffect(() => {
-    const element = target.current;
-    if (element === null) {
-      return undefined;
-    }
-    let start: { x: number; y: number } | null = null;
-    const down = (event: TouchEvent): void => {
-      const touch = event.touches[0];
-      start =
-        touch === undefined || event.touches.length > 1
-          ? null
-          : { x: touch.clientX, y: touch.clientY };
-    };
-    const up = (event: TouchEvent): void => {
-      const touch = event.changedTouches[0];
-      if (start !== null && touch !== undefined) {
-        onMove(touch.clientX - start.x, touch.clientY - start.y);
-      }
-      start = null;
-    };
-    element.addEventListener('touchstart', down, { passive: true });
-    element.addEventListener('touchend', up, { passive: true });
-    return () => {
-      element.removeEventListener('touchstart', down);
-      element.removeEventListener('touchend', up);
-    };
-  }, [target, onMove]);
 }
 
 function useArrowKeys(go: (direction: Move | null) => void, rtl: boolean): void {
@@ -166,7 +134,8 @@ function useComicReader({ publicationId, manifest, initial }: ComicReaderProps) 
     [go, rtl],
   );
   useSwipe(frame, onSwipe);
-  return { ...state, groups, current, group, shown, go };
+  const view = useCleanView(stage);
+  return { ...state, ...view, groups, current, group, shown, go };
 }
 
 export function ComicReader(props: ComicReaderProps): ReactNode {
@@ -187,6 +156,7 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
       publicationId={publicationId}
       title={title}
       progress={count === 0 ? 0 : (shown + 1) / count}
+      chromeHidden={reader.clean}
       controls={
         <>
           <PageBookmarkButtons
@@ -211,6 +181,14 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
             pressed={reader.seeker}
             onClick={() => {
               reader.setSeeker(!reader.seeker);
+            }}
+          />
+          <ReaderButton
+            icon="eye-off"
+            label={t('library.reader.hideControls')}
+            className={styles.pointerOnly}
+            onClick={() => {
+              reader.setClean(true);
             }}
           />
           {original === undefined ? null : (
@@ -281,24 +259,26 @@ export function ComicReader(props: ComicReaderProps): ReactNode {
           }}
         />
       </div>
-      {reader.seeker ? (
-        <PageSeeker
-          publicationId={publicationId}
-          groups={reader.groups}
-          current={reader.current}
+      <div className={styles.chrome} inert={reader.clean}>
+        {reader.seeker ? (
+          <PageSeeker
+            publicationId={publicationId}
+            groups={reader.groups}
+            current={reader.current}
+            rtl={rtl}
+            onSelect={reader.setPage}
+          />
+        ) : null}
+        <ComicFooter
+          count={count}
+          shown={shown}
           rtl={rtl}
-          onSelect={reader.setPage}
+          onGo={go}
+          onPage={(index) => {
+            reader.setPage(index);
+          }}
         />
-      ) : null}
-      <ComicFooter
-        count={count}
-        shown={shown}
-        rtl={rtl}
-        onGo={go}
-        onPage={(index) => {
-          reader.setPage(index);
-        }}
-      />
+      </div>
     </ReaderShell>
   );
 }

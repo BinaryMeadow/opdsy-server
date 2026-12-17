@@ -20,6 +20,7 @@ interface ReaderShellProps {
   progress: number | null;
   controls?: ReactNode;
   tone?: 'dark' | 'light' | 'sepia' | 'black' | undefined;
+  chromeHidden?: boolean;
   children: ReactNode;
 }
 
@@ -29,6 +30,7 @@ export function ReaderShell({
   progress,
   controls,
   tone,
+  chromeHidden = false,
   children,
 }: ReaderShellProps): ReactNode {
   const { t } = useTranslation();
@@ -37,8 +39,14 @@ export function ReaderShell({
   }, [t, title]);
   const percent = progress === null ? null : Math.round(progress * 100);
   return (
-    <div className={cx(styles.reader, tone === undefined ? undefined : TONES[tone])}>
-      <header className={styles.bar}>
+    <div
+      className={cx(
+        styles.reader,
+        tone === undefined ? undefined : TONES[tone],
+        chromeHidden && styles.clean,
+      )}
+    >
+      <header className={cx(styles.bar, styles.chrome)} inert={chromeHidden}>
         <Link
           to={`/books/${String(publicationId)}`}
           className={cx(ui.ghost, styles.back)}
@@ -67,14 +75,22 @@ interface ToggleProps {
   label: string;
   pressed?: boolean;
   disabled?: boolean;
+  className?: string | undefined;
   onClick: () => void;
 }
 
-export function ReaderButton({ icon, label, pressed, disabled, onClick }: ToggleProps): ReactNode {
+export function ReaderButton({
+  icon,
+  label,
+  pressed,
+  disabled,
+  className,
+  onClick,
+}: ToggleProps): ReactNode {
   return (
     <button
       type="button"
-      className={cx(styles.tool, pressed === true && styles.toolActive)}
+      className={cx(styles.tool, pressed === true && styles.toolActive, className)}
       aria-label={label}
       title={label}
       aria-pressed={pressed}

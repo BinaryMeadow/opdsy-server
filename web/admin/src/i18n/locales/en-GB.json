@@ -560,6 +560,7 @@
       "seeker": "Page previews",
       "showSeeker": "Show page previews",
       "hideSeeker": "Hide page previews",
+      "hideControls": "Hide controls (tap the centre of the page or press Escape to show them)",
       "seekerPage": "Page {{page}}",
       "seekerPages": "Pages {{pages}}",
       "define": "Define",
