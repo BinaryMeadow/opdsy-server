@@ -173,6 +173,36 @@
   background: var(--reader-black-bg);
 }
 
+.chrome {
+  flex: none;
+  transition:
+    opacity 160ms ease,
+    display 160ms allow-discrete;
+}
+
+.clean .chrome {
+  display: none;
+  opacity: 0;
+}
+
+@starting-style {
+  .chrome {
+    opacity: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .pointerOnly {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chrome {
+    transition: none;
+  }
+}
+
 .swatchActive {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 2px var(--color-accent-tint-strong);
