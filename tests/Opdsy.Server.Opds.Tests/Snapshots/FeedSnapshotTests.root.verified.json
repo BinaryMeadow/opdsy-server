@@ -88,6 +88,14 @@
       "properties": {
         "numberOfItems": 2
       }
+    },
+    {
+      "href": "{origin}/opds/v2/favourites",
+      "type": "application/opds+json",
+      "title": "Favourites",
+      "properties": {
+        "numberOfItems": 0
+      }
     }
   ],
   "groups": [

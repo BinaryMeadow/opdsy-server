@@ -74,11 +74,13 @@ internal static class StandardCatalogue
         orphan.Tags.Add(new Tag { Name = "Hidden" });
         db.Publications.Add(orphan);
 
-        var picks = new Collection { Name = "Staff picks", Description = "Chosen by the staff.", CreatedAt = Seed.Time, UpdatedAt = Seed.Time };
+        var owner = new User { UserName = "curator", PasswordHash = "x", CreatedAt = Seed.Time };
+        db.Users.Add(owner);
+        var picks = new Collection { Uid = Guid.NewGuid(), Owner = owner, Name = "Staff picks", Description = "Chosen by the staff.", CreatedAt = Seed.Time, UpdatedAt = Seed.Time };
         picks.Items.Add(new CollectionItem { Publication = third, Position = 0 });
         picks.Items.Add(new CollectionItem { Publication = first, Position = 1 });
         db.Collections.Add(picks);
-        var hidden = new Collection { Name = "Hidden picks", CreatedAt = Seed.Time, UpdatedAt = Seed.Time };
+        var hidden = new Collection { Uid = Guid.NewGuid(), Owner = owner, Name = "Hidden picks", CreatedAt = Seed.Time, UpdatedAt = Seed.Time };
         hidden.Items.Add(new CollectionItem { Publication = orphan, Position = 0 });
         db.Collections.Add(hidden);
     }

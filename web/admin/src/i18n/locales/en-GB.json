@@ -497,9 +497,9 @@
     "collections": {
       "eyebrow": "Collections",
       "title": "Collections",
-      "description": "Groups of books put together by your administrator.",
+      "description": "Groups of books you have put together.",
       "emptyTitle": "No collections yet",
-      "emptyMessage": "Collections your administrator creates appear here."
+      "emptyMessage": "Collections you create appear here."
     },
     "reader": {
       "deviceName": "Web browser",

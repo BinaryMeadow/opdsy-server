@@ -131,7 +131,13 @@ internal sealed class WebLibraryFilters(CatalogueQueries queries)
         source = query.Author is { } author ? source.Where(p => p.Contributors.Any(c => c.ContributorId == author)) : source;
         source = query.Series is { } series ? source.Where(p => p.SeriesId == series) : source;
         source = query.Tag is { } tag ? source.Where(p => p.Tags.Any(t => t.Id == tag)) : source;
-        return query.Collection is { } collection ? source.Where(p => p.CollectionItems.Any(i => i.CollectionId == collection)) : source;
+        if (query.Collection is not { } collection)
+        {
+            return source;
+        }
+
+        var owned = queries.OwnCollections().Where(c => c.Id == collection).Select(c => c.Id);
+        return source.Where(p => p.CollectionItems.Any(i => owned.Contains(i.CollectionId)));
     }
 
     private IQueryable<Publication> Searched(IQueryable<Publication> source, SearchPlan plan)

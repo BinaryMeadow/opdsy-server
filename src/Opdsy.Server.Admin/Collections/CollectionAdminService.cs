@@ -19,10 +19,10 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
     public const int MaxIdsPerRequest = 500;
     private const string NotFound = "Collection not found.";
 
-    public async Task<PagedResult<CollectionSummary>> ListAsync(string? query, int skip, int take, CancellationToken cancellationToken)
+    public async Task<PagedResult<CollectionSummary>> ListAsync(int ownerId, string? query, int skip, int take, CancellationToken cancellationToken)
     {
         (skip, take) = (Math.Max(0, skip), take <= 0 ? 50 : Math.Min(take, PublicationAdminService.MaxTake));
-        var collections = db.Collections.AsNoTracking();
+        var collections = Owned(ownerId).AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query))
         {
             var pattern = "%" + query.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
@@ -34,16 +34,16 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
         return new PagedResult<CollectionSummary>(total, skip, take, items);
     }
 
-    public async Task<IReadOnlyList<CollectionSummary>> ForPublicationAsync(int publicationId, CancellationToken cancellationToken) =>
-        await Summaries(db.Collections.AsNoTracking().Where(c => c.Items.Any(i => i.PublicationId == publicationId)).OrderBy(c => c.Name))
+    public async Task<IReadOnlyList<CollectionSummary>> ForPublicationAsync(int ownerId, int publicationId, CancellationToken cancellationToken) =>
+        await Summaries(Owned(ownerId).AsNoTracking().Where(c => c.Items.Any(i => i.PublicationId == publicationId)).OrderBy(c => c.Name))
             .ToListAsync(cancellationToken);
 
     public Task<bool> PublicationExistsAsync(int publicationId, CancellationToken cancellationToken) =>
         db.Publications.AnyAsync(p => p.Id == publicationId, cancellationToken);
 
-    public async Task<CollectionDetail?> GetAsync(int id, CancellationToken cancellationToken)
+    public async Task<CollectionDetail?> GetAsync(int ownerId, int id, CancellationToken cancellationToken)
     {
-        var collection = await db.Collections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var collection = await Owned(ownerId).AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (collection is null)
         {
             return null;
@@ -72,14 +72,19 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
             return AdminResult.Fail<CollectionSummary>(StatusCodes.Status400BadRequest, invalid);
         }
 
+        if (actor.UserId is not { } ownerId)
+        {
+            return NoOwner<CollectionSummary>();
+        }
+
         var name = request.Name!.Trim();
-        if (await NameTakenAsync(name, null, cancellationToken))
+        if (await NameTakenAsync(ownerId, name, null, cancellationToken))
         {
             return Duplicate<CollectionSummary>();
         }
 
         var now = time.GetUtcNow();
-        var collection = new Collection { Name = name, Description = Clean(request.Description), CreatedAt = now, UpdatedAt = now };
+        var collection = new Collection { Uid = Guid.NewGuid(), OwnerUserId = ownerId, Name = name, Description = Clean(request.Description), CreatedAt = now, UpdatedAt = now };
         db.Collections.Add(collection);
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.CollectionCreated, actor, $"Created collection {collection.Id} '{collection.Name}'."), cancellationToken);
@@ -95,14 +100,14 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
             return AdminResult.Fail<CollectionSummary>(StatusCodes.Status400BadRequest, invalid);
         }
 
-        var collection = await db.Collections.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var collection = await Owned(actor.UserId).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (collection is null)
         {
             return Missing<CollectionSummary>();
         }
 
         var name = request.Name!.Trim();
-        if (await NameTakenAsync(name, id, cancellationToken))
+        if (await NameTakenAsync(collection.OwnerUserId, name, id, cancellationToken))
         {
             return Duplicate<CollectionSummary>();
         }
@@ -118,13 +123,16 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
     public async Task<AdminResult<bool>> DeleteAsync(int id, AuditActor actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        var collection = await db.Collections.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var collection = await Owned(actor.UserId).Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (collection is null)
         {
             return Missing<bool>();
         }
 
-        db.Collections.Remove(collection);
+        var now = time.GetUtcNow();
+        collection.Items.Clear();
+        collection.DeletedAt = now;
+        collection.UpdatedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.CollectionDeleted, actor, $"Deleted collection {id} '{collection.Name}'."), cancellationToken);
         return AdminResult.Ok(true);
@@ -140,7 +148,7 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
             return AdminResult.Fail<CollectionDetail>(StatusCodes.Status400BadRequest, $"Give between 1 and {MaxIdsPerRequest} publication ids.");
         }
 
-        var collection = await db.Collections.Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var collection = await Owned(actor.UserId).Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (collection is null)
         {
             return Missing<CollectionDetail>();
@@ -162,7 +170,7 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
         var next = collection.Items.Count == 0 ? 0 : collection.Items.Max(i => i.Position) + 1;
         foreach (var publicationId in added)
         {
-            collection.Items.Add(new CollectionItem { PublicationId = publicationId, Position = next++ });
+            collection.Items.Add(new CollectionItem { PublicationId = publicationId, Position = next++, AddedAt = time.GetUtcNow() });
         }
 
         return await TouchAsync(collection, actor, $"Added {added.Count} publications to collection {id}.", cancellationToken);
@@ -177,7 +185,7 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
             return AdminResult.Fail<CollectionMatchResult>(StatusCodes.Status400BadRequest, "Status must be suggested, edited, not-edited or unavailable.");
         }
 
-        var collection = await db.Collections.Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var collection = await Owned(actor.UserId).Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (collection is null)
         {
             return Missing<CollectionMatchResult>();
@@ -195,7 +203,7 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
         var next = collection.Items.Count == 0 ? 0 : collection.Items.Max(i => i.Position) + 1;
         foreach (var publicationId in added)
         {
-            collection.Items.Add(new CollectionItem { PublicationId = publicationId, Position = next++ });
+            collection.Items.Add(new CollectionItem { PublicationId = publicationId, Position = next++, AddedAt = time.GetUtcNow() });
         }
 
         var result = await TouchAsync(collection, actor, $"Added {added.Count} matching publications to collection {id}.", cancellationToken);
@@ -205,7 +213,7 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
     public async Task<AdminResult<CollectionDetail>> RemoveItemAsync(int id, int publicationId, AuditActor actor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        var collection = await db.Collections.Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var collection = await Owned(actor.UserId).Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (collection is null)
         {
             return Missing<CollectionDetail>();
@@ -231,7 +239,7 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(actor);
-        var collection = await db.Collections.Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var collection = await Owned(actor.UserId).Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (collection is null)
         {
             return Missing<CollectionDetail>();
@@ -257,7 +265,7 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
         collection.UpdatedAt = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.CollectionUpdated, actor, detail), cancellationToken);
-        return AdminResult.Ok((await GetAsync(collection.Id, cancellationToken))!);
+        return AdminResult.Ok((await GetAsync(collection.OwnerUserId, collection.Id, cancellationToken))!);
     }
 
     private async Task<CollectionSummary> SummaryAsync(int id, CancellationToken cancellationToken) =>
@@ -273,8 +281,11 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
             c.CreatedAt,
             c.UpdatedAt));
 
-    private Task<bool> NameTakenAsync(string name, int? except, CancellationToken cancellationToken) =>
-        db.Collections.AnyAsync(c => c.Name == name && c.Id != except, cancellationToken);
+    private IQueryable<Collection> Owned(int? ownerId) =>
+        db.Collections.Where(c => c.OwnerUserId == ownerId && c.DeletedAt == null);
+
+    private Task<bool> NameTakenAsync(int ownerId, string name, int? except, CancellationToken cancellationToken) =>
+        Owned(ownerId).AnyAsync(c => c.Name == name && c.Id != except, cancellationToken);
 
     private static string? Validate(CollectionRequest request)
     {
@@ -294,6 +305,8 @@ public sealed class CollectionAdminService(OpdsyDbContext db, TimeProvider time,
     private static string? Clean(string? description) => string.IsNullOrWhiteSpace(description) ? null : description.Trim();
 
     private static AdminResult<T> Missing<T>() => AdminResult.Fail<T>(StatusCodes.Status404NotFound, NotFound);
+
+    private static AdminResult<T> NoOwner<T>() => AdminResult.Fail<T>(StatusCodes.Status403Forbidden, "Collections belong to a signed-in user.");
 
     private static AdminResult<T> Duplicate<T>() => AdminResult.Fail<T>(StatusCodes.Status409Conflict, "A collection with this name already exists.");
 }

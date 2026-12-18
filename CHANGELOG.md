@@ -6,7 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Collections sync with the OPDSy app. Apps read a user's collections from `GET /opds/v2/me/collections` and save each one, with its name, description, Show on Home setting, home order and ordered books, with `PUT /opds/v2/me/collections/{uuid}`. The newest change wins, and deletes are kept as tombstones so that every device learns of them. See [the API guide](docs/api.md#collections) and ADR 0035.
+
 - The web library's comic and page-by-page PDF reader has a clean reading view. Tap or click the centre of the page to hide the top menu, page previews and page slider, and tap the centre again to bring them back. Taps on the left and right of the page still turn pages. On computers, the new **Hide controls** toolbar button also enters the clean view, and Escape leaves it. The reader always opens with the controls shown.
+
+### Changed
+
+- Collections now belong to users instead of being shared by the whole server. Each user sees only their own collections in the catalogue, the web library and the admin interface, and any user can have them. When you upgrade, each existing collection moves to the administrator who created it, or to the first administrator if the creator is unknown.
 
 ## [2.13.10] - 2026-12-14
 

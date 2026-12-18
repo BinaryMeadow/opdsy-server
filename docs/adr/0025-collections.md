@@ -1,6 +1,6 @@
 # 0025. Collections
 
-- Status: Proposed
+- Status: Superseded by [0035](0035-user-collections.md)
 - Plan tasks: 14.1
 
 ## Context

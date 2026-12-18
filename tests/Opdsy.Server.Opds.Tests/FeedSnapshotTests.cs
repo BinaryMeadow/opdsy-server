@@ -11,6 +11,7 @@ public sealed class FeedSnapshotTests : IAsyncLifetime
     {
         host = await OpdsTestHost.StartAsync();
         await StandardCatalogue.SeedAsync(host);
+        host.Access.UserId = 1;
     }
 
     public async ValueTask DisposeAsync() => await host.DisposeAsync();

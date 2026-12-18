@@ -124,6 +124,37 @@ public sealed class DatabaseInitialiserTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Upgrading_gives_existing_collections_to_their_creator_or_the_first_admin()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using (var db = CreateContext())
+        {
+            await db.GetService<IMigrator>().MigrateAsync("20261129182330_MetadataMatch", token);
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO Users (UserName, PasswordHash, IsAdmin, IsDisabled, CreatedAt) VALUES ('reader', 'x', 0, 0, '2025-03-04 05:06:07+00:00');
+                INSERT INTO Users (UserName, PasswordHash, IsAdmin, IsDisabled, CreatedAt) VALUES ('first', 'x', 1, 0, '2025-03-04 05:06:07+00:00');
+                INSERT INTO Users (UserName, PasswordHash, IsAdmin, IsDisabled, CreatedAt) VALUES ('curator', 'x', 1, 0, '2025-03-04 05:06:07+00:00');
+                INSERT INTO Publications (Identifier, Title, SortTitle, Modified, Added) VALUES ('urn:uuid:a', 'A', 'A', '2025-03-04 05:06:07+00:00', '2025-03-04 05:06:07+00:00');
+                INSERT INTO Collections (Name, CreatedAt, UpdatedAt) VALUES ('Picks', '2025-03-04 05:06:07+00:00', '2025-03-04 05:06:07+00:00');
+                INSERT INTO Collections (Name, CreatedAt, UpdatedAt) VALUES ('Orphans', '2025-03-04 05:06:07+00:00', '2025-03-04 05:06:07+00:00');
+                INSERT INTO CollectionItems (CollectionId, PublicationId, Position) VALUES (1, 1, 0);
+                INSERT INTO AuditEvents (OccurredAt, Type, UserId, Detail) VALUES ('2025-03-04 05:06:07+00:00', 'collection.created', 3, 'Created collection 1 ''Picks''.');
+                INSERT INTO AuditEvents (OccurredAt, Type, UserId, Detail) VALUES ('2025-03-04 05:06:07+00:00', 'collection.created', 1, 'Created collection 12 ''Other''.');
+                """, token);
+        }
+
+        await InitialiseAsync();
+
+        await using var after = CreateContext();
+        var collections = await after.Collections.AsNoTracking().Include(c => c.Items).OrderBy(c => c.Id).ToListAsync(token);
+        Assert.Equal([3, 2], collections.Select(c => c.OwnerUserId));
+        Assert.All(collections, c => Assert.NotEqual(Guid.Empty, c.Uid));
+        Assert.NotEqual(collections[0].Uid, collections[1].Uid);
+        Assert.All(collections, c => Assert.Null(c.DeletedAt));
+        Assert.Equal(new DateTimeOffset(2025, 3, 4, 5, 6, 7, TimeSpan.Zero), Assert.Single(collections[0].Items).AddedAt);
+    }
+
     public void Dispose()
     {
         using (var connection = new SqliteConnection(DataServiceCollectionExtensions.BuildConnectionString(directory.FullName)))
