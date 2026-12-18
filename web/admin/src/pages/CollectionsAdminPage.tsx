@@ -14,6 +14,7 @@ import { Card, Page } from '../components/Page';
 import { Pager } from '../components/Pager';
 import { TableWrap } from '../components/TableWrap';
 import styles from '../styles/ui.module.css';
+import pageStyles from './CollectionsAdminPage.module.css';
 import formStyles from './forms.module.css';
 import { CollectionForm } from './CollectionForm';
 
@@ -56,7 +57,9 @@ function CollectionRow({ item, onDelete }: RowProps): ReactNode {
       <td>
         <Link to={`/collections/${String(item.id)}`}>{item.name}</Link>
         {item.description === null ? null : (
-          <span className={styles.caption}>{item.description}</span>
+          <p className={pageStyles.description} title={item.description}>
+            {item.description}
+          </p>
         )}
       </td>
       <td>{formatNumber(item.itemCount)}</td>

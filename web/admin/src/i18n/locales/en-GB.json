@@ -1133,7 +1133,7 @@
   },
   "collections": {
     "title": "Collections",
-    "description": "Hand picked groups of books, in the order you choose. Readers see them in the web library and OPDS apps.",
+    "description": "Your own groups of books, in the order you choose. They appear in your web library and OPDS apps, and sync with the OPDSy app. Each user has their own collections.",
     "list": "All collections",
     "add": "New collection",
     "create": "Create collection",
