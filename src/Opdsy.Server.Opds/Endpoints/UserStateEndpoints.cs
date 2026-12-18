@@ -18,5 +18,8 @@ internal static class UserStateEndpoints
         group.MapPut("/annotations/{id:guid}", AnnotationHandlers.PutAsync);
         group.MapDelete("/annotations/{id:guid}", AnnotationHandlers.DeleteAsync);
         group.MapMethods("/publications/{id:int}/annotations", ReadMethods, AnnotationHandlers.PublicationAsync);
+        group.MapMethods("/me/collections", ReadMethods, CollectionSyncHandlers.ListAsync);
+        group.MapPut("/me/collections/{id:guid}", CollectionSyncHandlers.PutAsync);
+        group.MapDelete("/me/collections/{id:guid}", CollectionSyncHandlers.DeleteAsync);
     }
 }

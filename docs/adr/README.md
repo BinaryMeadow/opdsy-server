@@ -28,7 +28,7 @@ Decisions D1 to D11 from the [implementation plan](../implementation-plan.md), o
 | [0022](0022-admin-ui.md)                    | Admin interface architecture                        | Proposed   |
 | [0023](0023-backup-export-metrics.md)       | Backups, data transfer, readiness and metrics       | Proposed   |
 | [0024](0024-feed-summary-cache.md)          | Feed summary cache                                  | Proposed   |
-| [0025](0025-collections.md)                 | Collections                                         | Proposed   |
+| [0025](0025-collections.md)                 | Collections                                         | Superseded |
 | [0026](0026-uploads.md)                     | Uploads                                             | Proposed   |
 | [0027](0027-duplicate-detection.md)         | Duplicate detection                                 | Proposed   |
 | [0028](0028-online-metadata.md)             | Online metadata                                     | Proposed   |
@@ -38,5 +38,6 @@ Decisions D1 to D11 from the [implementation plan](../implementation-plan.md), o
 | [0032](0032-annotations.md)                 | Highlights and notes                                | Proposed   |
 | [0033](0033-ratings-and-recommendations.md) | Ratings and recommendations                         | Proposed   |
 | [0034](0034-public-repository-checks.md)    | Checks and scanning for the public repository       | Accepted   |
+| [0035](0035-user-collections.md)            | Collections belong to users                         | Proposed   |
 
 Proposed records await the maintainer's confirmation before the tasks that depend on them start.

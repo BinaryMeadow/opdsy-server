@@ -1,0 +1,12 @@
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 60ch;
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-caption-size);
+  font-weight: var(--font-caption-weight);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

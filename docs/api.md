@@ -1,8 +1,8 @@
 # Endpoints for app developers
 
-This page is for people building reading apps or tools against OPDSy Server. It lists the public endpoints, how to authenticate, the query parameters feeds accept, and how reading progress, favourites and annotations are synchronised. To add the server to an existing app, see [reading apps](clients.md) instead.
+This page is for people building reading apps or tools against OPDSy Server. It lists the public endpoints, how to authenticate, the query parameters feeds accept, and how reading progress, favourites, annotations and collections are synchronised. To add the server to an existing app, see [reading apps](clients.md) instead.
 
-The OPDS catalogue, progression, favourites and annotations are the stable public interface. Everything else is described at the end of this page.
+The OPDS catalogue, progression, favourites, annotations and collections are the stable public interface. Everything else is described at the end of this page.
 
 ## Base addresses
 
@@ -42,7 +42,7 @@ Every feed below is served under both `/opds/v2` and `/opds/v1.2`.
 | `/authors`     | Authors and other contributors.                |
 | `/series`      | Series.                                        |
 | `/tags`        | Tags and genres.                               |
-| `/collections` | Collections.                                   |
+| `/collections` | The user's own collections.                    |
 | `/languages`   | Languages.                                     |
 
 ### Acquisition feeds
@@ -215,6 +215,53 @@ Rules:
 - Use `highlighting` or `commenting` for highlights and notes, and `bookmarking` for bookmarks.
 - Colours are `yellow`, `green`, `blue`, `pink` or `orange`.
 - Documents are limited to 32 KB and notes to 10,000 characters.
+
+## Collections
+
+Each user has their own collections, and the `/collections` feeds list only the signed-in user's collections. Apps sync them under `/opds/v2/me/collections`, with the same account as the catalogue. The design is in [ADR 0035](adr/0035-user-collections.md).
+
+| Method and path                         | Answer                                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /opds/v2/me/collections`           | `200` with all of the user's collections, deleted ones included. Supports `ETag` with `If-None-Match`, and `Last-Modified`.                                  |
+| `PUT /opds/v2/me/collections/{uuid}`    | `201` when created, `200` when replaced or when the stored copy is newer. The body of both is the stored collection. `409` when another user has the `uuid`. |
+| `DELETE /opds/v2/me/collections/{uuid}` | `204`, also when the collection is unknown or already deleted.                                                                                               |
+
+`GET` answers:
+
+```json
+{
+  "collections": [
+    {
+      "id": "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b",
+      "name": "Weekend",
+      "description": null,
+      "showOnHome": true,
+      "homeOrder": 0,
+      "updatedAt": "2026-03-01T09:35:00.123+00:00",
+      "deletedAt": null,
+      "items": [
+        {
+          "publicationId": 12,
+          "position": 0,
+          "addedAt": "2026-03-01T09:30:00+00:00"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`PUT` sends one collection in the same shape, as `application/json`. `id` and `deletedAt` may be left out.
+
+Rules:
+
+- The app chooses the `uuid`. `publicationId` is the number in the publication's OPDS 2.0 `self` link, `/opds/v2/publications/{id}`.
+- The newest `updatedAt` wins. When the stored `updatedAt` is newer than the one sent, nothing changes and the answer is the stored collection. When they are equal, the write is applied. `updatedAt` is required and may be at most 10 minutes ahead of the server clock.
+- `name` is required unless `deletedAt` is set, and is at most 200 characters. `description` is at most 2,000 characters. Names do not have to be unique.
+- Items are sorted by `position`, then by their order in the array, and renumbered from 0. Unknown publication ids, publications the user cannot read and repeated ids are dropped without an error, so check the answer for what was stored. `addedAt` is optional.
+- `GET` leaves out items the user can no longer read.
+- `DELETE`, or a `PUT` with `deletedAt`, keeps a tombstone with no items so that other devices learn of the delete. A later `PUT` with a newer `updatedAt` and no `deletedAt` restores the collection.
+- Times are returned in UTC with their full precision. A body is at most 1 MiB and holds at most 10,000 items.
 
 ## Health and metrics
 

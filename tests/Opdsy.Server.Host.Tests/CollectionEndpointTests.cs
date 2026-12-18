@@ -150,6 +150,43 @@ public sealed class CollectionEndpointTests
         Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
     }
 
+    [Fact]
+    public async Task Every_user_sees_only_their_own_collections()
+    {
+        using var books = new TestDirectory("opdsy-collections-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (dune, emma) = await WaitForPublicationsAsync(admin);
+        using (var user = await admin.PostAsJsonAsync(Path("/api/admin/users"), new { userName = "reader", password = "reader password 1", role = "reader" }, Token))
+        {
+            Assert.Equal(HttpStatusCode.Created, user.StatusCode);
+        }
+
+        using (var created = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = "Staff picks" }, Token))
+        {
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        }
+
+        using var reader = factory.CreateClient("reader", "reader password 1");
+        var uid = Guid.NewGuid();
+        using var put = await reader.PutAsJsonAsync(
+            Path($"/opds/v2/me/collections/{uid}"),
+            new { name = "Holiday", updatedAt = DateTimeOffset.UtcNow, items = new[] { new { publicationId = emma, position = 0 }, new { publicationId = dune, position = 1 } } },
+            Token);
+        using var readerFeed = await JsonAsync(await reader.GetAsync(Path("/opds/v2/collections"), Token));
+        using var readerSync = await JsonAsync(await reader.GetAsync(Path("/opds/v2/me/collections"), Token));
+        using var adminList = await JsonAsync(await admin.GetAsync(Path("/api/admin/collections"), Token));
+        using var adminSync = await JsonAsync(await admin.GetAsync(Path("/opds/v2/me/collections"), Token));
+
+        Assert.Equal(HttpStatusCode.Created, put.StatusCode);
+        Assert.Equal(["Holiday"], readerFeed.RootElement.GetProperty("navigation").EnumerateArray().Select(n => n.GetProperty("title").GetString()));
+        var synced = Assert.Single(readerSync.RootElement.GetProperty("collections").EnumerateArray());
+        Assert.Equal(uid, synced.GetProperty("id").GetGuid());
+        Assert.Equal([emma, dune], synced.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("publicationId").GetInt32()));
+        Assert.Equal(["Staff picks"], adminList.RootElement.GetProperty("items").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+        Assert.Equal(["Staff picks"], adminSync.RootElement.GetProperty("collections").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+    }
+
     private static Uri Path(string path) => new(path, UriKind.Relative);
 
     private static async Task<int[]> IdsAsync(HttpClient client, string path)

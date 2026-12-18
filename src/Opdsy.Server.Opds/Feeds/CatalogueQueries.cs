@@ -139,16 +139,22 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, 
         return db.Series.AsNoTracking().Where(s => s.Publications.Any(p => files.Any(f => f.PublicationId == p.Id)));
     }
 
+    public IQueryable<Collection> OwnCollections()
+    {
+        var userId = scope.UserId;
+        return db.Collections.AsNoTracking().Where(c => userId != null && c.OwnerUserId == userId && c.DeletedAt == null);
+    }
+
     public IQueryable<Collection> Collections()
     {
         var files = VisibleFiles();
-        return db.Collections.AsNoTracking().Where(c => c.Items.Any(i => files.Any(f => f.PublicationId == i.PublicationId)));
+        return OwnCollections().Where(c => c.Items.Any(i => files.Any(f => f.PublicationId == i.PublicationId)));
     }
 
     public IQueryable<Collection> ReachableCollections()
     {
         var files = VisibleFiles();
-        return db.Collections.AsNoTracking().Where(c => !c.Items.Any() || c.Items.Any(i => files.Any(f => f.PublicationId == i.PublicationId)));
+        return OwnCollections().Where(c => !c.Items.Any() || c.Items.Any(i => files.Any(f => f.PublicationId == i.PublicationId)));
     }
 
     public Task<List<int>> CollectionOrderAsync(int collectionId, IQueryable<Publication> publications, CancellationToken cancellationToken) =>
@@ -182,12 +188,13 @@ internal sealed class CatalogueQueries(OpdsyDbContext db, CatalogueScope scope, 
         }
 
         var libraries = scope.LibraryIds;
+        var userId = scope.UserId;
         var loaded = await db.Publications.AsNoTracking().AsSplitQuery()
             .Include(p => p.Contributors).ThenInclude(c => c.Contributor)
             .Include(p => p.Tags)
             .Include(p => p.Series)
             .Include(p => p.Images)
-            .Include(p => p.CollectionItems).ThenInclude(i => i.Collection)
+            .Include(p => p.CollectionItems.Where(i => userId != null && i.Collection!.OwnerUserId == userId && i.Collection.DeletedAt == null)).ThenInclude(i => i.Collection)
             .Where(p => ids.Contains(p.Id))
             .ToListAsync(cancellationToken);
         var byId = loaded.ToDictionary(p => p.Id);

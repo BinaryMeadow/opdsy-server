@@ -194,7 +194,9 @@ public sealed class OpdsyDbContext(DbContextOptions<OpdsyDbContext> options) : D
         {
             e.Property(x => x.Name).HasMaxLength(200).UseCollation("NOCASE");
             e.Property(x => x.Description).HasMaxLength(2000);
-            e.HasIndex(x => x.Name).IsUnique();
+            e.HasIndex(x => x.Uid).IsUnique();
+            e.HasIndex(x => new { x.OwnerUserId, x.DeletedAt });
+            e.HasOne(x => x.Owner).WithMany().HasForeignKey(x => x.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<CollectionItem>(e =>

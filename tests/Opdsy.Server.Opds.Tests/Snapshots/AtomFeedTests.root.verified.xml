@@ -63,6 +63,13 @@
     <link rel="subsection" href="{origin}/opds/v1.2/languages" type="application/atom+xml;profile=opds-catalog;kind=navigation" title="Languages" thr:count="2" />
   </entry>
   <entry>
+    <title>Favourites</title>
+    <id>{origin}/opds/v1.2/favourites</id>
+    <updated>2025-03-05T05:06:07Z</updated>
+    <content type="text">0 items</content>
+    <link rel="subsection" href="{origin}/opds/v1.2/favourites" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Favourites" thr:count="0" />
+  </entry>
+  <entry>
     <title>Recently added</title>
     <id>{origin}/opds/v1.2/recent</id>
     <updated>2025-03-05T05:06:07Z</updated>

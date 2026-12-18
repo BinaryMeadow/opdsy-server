@@ -125,10 +125,16 @@ public sealed class Publication
 public sealed class Collection
 {
     public int Id { get; set; }
+    public Guid Uid { get; set; }
+    public int OwnerUserId { get; set; }
+    public User? Owner { get; set; }
     public required string Name { get; set; }
     public string? Description { get; set; }
+    public bool ShowOnHome { get; set; }
+    public int? HomeOrder { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset? DeletedAt { get; set; }
     public ICollection<CollectionItem> Items { get; } = [];
 }
 
@@ -139,6 +145,7 @@ public sealed class CollectionItem
     public int PublicationId { get; set; }
     public Publication? Publication { get; set; }
     public int Position { get; set; }
+    public DateTimeOffset AddedAt { get; set; }
 }
 
 public sealed class PublicationAccessibility
