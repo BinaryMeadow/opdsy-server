@@ -924,7 +924,16 @@
     "time": "Time",
     "level": "Level",
     "message": "Message",
-    "none": "No messages."
+    "none": "No messages.",
+    "storage": "Kept in memory only. The server log is cleared when the server restarts and is not included in backups. For a lasting record, use your container or service logs.",
+    "retention": {
+      "label": "Messages to keep",
+      "hint": "When the log is full, the oldest messages are dropped. A smaller size drops the oldest messages straight away. Larger sizes use more memory.",
+      "default": "Server default ({{label}})",
+      "messages_one": "{{formatted}} message",
+      "messages_other": "{{formatted}} messages",
+      "saved": "Server log size saved"
+    }
   },
   "audit": {
     "title": "Security events",
@@ -932,7 +941,31 @@
     "user": "User",
     "address": "Address",
     "detail": "Detail",
-    "none": "No security events."
+    "none": "No security events.",
+    "storage": "Stored in the server database. Security events are kept across restarts and included in backups.",
+    "retention": {
+      "label": "Delete old security events",
+      "hint": "Events older than this are deleted straight away and then once a day. The server default comes from Opdsy:Housekeeping:AuditRetention.",
+      "default_one": "Server default ({{formatted}} day)",
+      "default_other": "Server default ({{formatted}} days)",
+      "week": "After 1 week",
+      "twoWeeks": "After 2 weeks",
+      "month": "After 1 month (30 days)",
+      "threeMonths": "After 3 months (90 days)",
+      "sixMonths": "After 6 months (180 days)",
+      "year": "After 1 year (365 days)",
+      "twoYears": "After 2 years (730 days)",
+      "fiveYears": "After 5 years (1,825 days)",
+      "tenYears": "After 10 years (3,650 days)",
+      "days_one": "After {{count}} day",
+      "days_other": "After {{count}} days",
+      "saved": "Security event retention saved",
+      "confirmTitle_one": "Delete {{count}} old security event?",
+      "confirmTitle_other": "Delete {{count}} old security events?",
+      "confirmMessage_one": "{{count}} security event is older than this limit and will be deleted straight away. This cannot be undone.",
+      "confirmMessage_other": "{{count}} security events are older than this limit and will be deleted straight away. This cannot be undone.",
+      "confirm": "Delete old events"
+    }
   },
   "settings": {
     "title": "Settings",

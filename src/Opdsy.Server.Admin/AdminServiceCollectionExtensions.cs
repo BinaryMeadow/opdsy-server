@@ -30,6 +30,8 @@ public static class AdminServiceCollectionExtensions
         services.TryAddSingleton<ServerClock>();
         services.AddHostedService(provider => provider.GetRequiredService<ServerClock>());
         services.TryAddSingleton<AdminSettingsStore>();
+        services.TryAddSingleton<LogRetentionService>();
+        services.AddHostedService(sp => sp.GetRequiredService<LogRetentionService>());
         services.TryAddSingleton<UpdateChecker>();
         services.TryAddSingleton<ReleaseNotes>();
         services.TryAddSingleton<DictionaryCatalogue>();
@@ -101,6 +103,7 @@ public static class AdminServiceCollectionExtensions
         services.TryAddSingleton<BackupService>();
         services.AddHostedService<BackupScheduler>();
         services.AddOptions<Maintenance.HousekeepingOptions>().BindConfiguration(Maintenance.HousekeepingOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+        services.TryAddSingleton<Maintenance.AuditRetentionService>();
         services.TryAddSingleton<Maintenance.HousekeepingService>();
         services.AddHostedService(sp => sp.GetRequiredService<Maintenance.HousekeepingService>());
         services.TryAddSingleton<PendingTransferStore>();

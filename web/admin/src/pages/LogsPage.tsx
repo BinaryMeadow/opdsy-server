@@ -10,6 +10,8 @@ import { QueryState } from '../components/Feedback';
 import { formatDateTime } from '../components/format';
 import { Card, Page } from '../components/Page';
 import styles from '../styles/ui.module.css';
+import { AuditRetentionSetting } from './AuditRetentionSetting';
+import { LogRetentionSetting } from './LogRetentionSetting';
 import logStyles from './LogsPage.module.css';
 
 const LEVELS = ['Information', 'Warning', 'Error', 'Debug'] as const;
@@ -130,6 +132,10 @@ export function LogsPage(): ReactNode {
   return (
     <Page icon="logs" title={t('logs.title')} description={t('logs.description')}>
       <Card title={t('logs.server')} icon="server">
+        <p className={styles.muted}>{t('logs.storage')}</p>
+        <div className={logStyles.filter}>
+          <LogRetentionSetting />
+        </div>
         <div className={logStyles.filter}>
           <Field label={t('logs.minimumLevel')}>
             {({ id, describedBy }) => (
@@ -154,6 +160,10 @@ export function LogsPage(): ReactNode {
         <QueryState query={logs}>{(items) => <LogTable items={items} />}</QueryState>
       </Card>
       <Card title={t('audit.title')} icon="activity">
+        <p className={styles.muted}>{t('audit.storage')}</p>
+        <div className={logStyles.filter}>
+          <AuditRetentionSetting />
+        </div>
         <QueryState query={audit}>{(items) => <AuditTable items={items} />}</QueryState>
       </Card>
     </Page>

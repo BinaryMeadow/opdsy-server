@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The **Logs** page has a retention setting on each card, with a note on where the data is kept. **Delete old security events** sets how long security events are kept in the database, from one week to ten years, and deletes older events straight away after asking you to confirm how many will go. **Messages to keep** sets how many server log messages are kept in memory, from 500 to 10,000. Both settings are stored in the database, so they survive restarts and are included in backups, and each change is audited as `audit.retention-changed` or `logs.retention-changed`. See [operations: log retention](docs/operations.md#log-retention).
+
+### Changed
+
+- Every server now trims its logs by default, including servers upgraded from earlier versions with no setting saved. Security events older than 365 days (or `Opdsy:Housekeeping:AuditRetention`, if set) are deleted by the daily housekeeping, which first runs five minutes after start-up, and the in-memory server log keeps the newest 1,000 messages. Neither setting offers "keep forever".
+
 ## [2.14.0] - 2026-12-18
 
 ### Added

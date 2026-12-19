@@ -137,7 +137,7 @@ public static class AdminEndpoints
         admin.MapPut("/settings", async (SettingsRequest? request, HttpContext context, SystemAdminService service, CancellationToken ct) =>
             request is null ? BodyRequired() : ValueResult(await service.UpdateSettingsAsync(request, AuditActor.From(context), ct)));
         admin.MapGet("/logs", (string? level, int? limit, LogBuffer logs) =>
-            TypedResults.Ok(logs.Read(level, Math.Clamp(limit ?? LogBuffer.Capacity, 1, LogBuffer.Capacity))));
+            TypedResults.Ok(logs.Read(level, Math.Clamp(limit ?? logs.Capacity, 1, logs.Capacity))));
         admin.MapGet("/update", async (UpdateChecker checker, CancellationToken ct) => TypedResults.Ok(await checker.GetAsync(false, ct)));
         admin.MapGet("/update/notes", (UpdateChecker checker, ReleaseNotes notes) =>
             TypedResults.Ok(new VersionNotes(checker.CurrentVersion, notes.For(checker.CurrentVersion))));

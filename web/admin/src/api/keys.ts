@@ -20,5 +20,7 @@ export const keys = {
   files: (state: string, skip: number) => ['files', state, skip] as const,
   logs: (level: string) => ['logs', level] as const,
   audit: ['audit'] as const,
+  auditRetention: ['audit', 'retention'] as const,
+  logRetention: ['logs-retention'] as const,
   backups: ['backups'] as const,
 };

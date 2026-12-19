@@ -165,11 +165,11 @@ The [operations guide](operations.md) explains backups, restore, export and impo
 
 ## Housekeeping
 
-The server keeps its own data from growing without limit. Once a day, starting five minutes after start-up, it removes audit events older than `Opdsy:Housekeeping:AuditRetention`, author photos of authors that no longer exist and custom covers of books that no longer exist; files written in the last hour are left alone. Each scan also removes authors, series and tags no longer used by any book, and keeps the newest 100 finished scans of each library. Logs are kept in memory only, capped at 1,000 entries.
+The server keeps its own data from growing without limit. Once a day, starting five minutes after start-up, it removes audit events (the **Security events** on the **Logs** page) older than the age chosen on that page, or `Opdsy:Housekeeping:AuditRetention` when none is chosen, author photos of authors that no longer exist and custom covers of books that no longer exist; files written in the last hour are left alone. Each scan also removes authors, series and tags no longer used by any book, and keeps the newest 100 finished scans of each library. Server log messages are kept in memory only, capped at 1,000 entries unless a different size is chosen on the **Logs** page. See [operations: log retention](operations.md#log-retention).
 
-| Key                                 | Environment variable                  | Default        | Notes                                                      |
-| ----------------------------------- | ------------------------------------- | -------------- | ---------------------------------------------------------- |
-| `Opdsy:Housekeeping:AuditRetention` | `Opdsy__Housekeeping__AuditRetention` | `365.00:00:00` | How long audit events are kept, from 7 days to 3,650 days. |
+| Key                                 | Environment variable                  | Default        | Notes                                                                                                                    |
+| ----------------------------------- | ------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `Opdsy:Housekeeping:AuditRetention` | `Opdsy__Housekeeping__AuditRetention` | `365.00:00:00` | Default for how long audit events are kept, from 7 days to 3,650 days. A value chosen on the **Logs** page wins over it. |
 
 ## Online metadata
 
