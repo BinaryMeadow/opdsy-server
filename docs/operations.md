@@ -81,6 +81,19 @@ Each export and import is written to the audit log.
 
 Neither endpoint needs an account, and neither reveals folder paths. A missing library folder makes the server not ready, for example when a network share is not mounted, but the OPDS catalogue keeps serving every other library and marks the missing one offline. Use `/health/ready` for load balancers and monitoring, and `/health/live` for restarting a stuck process.
 
+## Log retention
+
+The **Logs** page shows two kinds of record, and each card has its own retention setting. Both settings are stored in the database `Settings` table, so they survive restarts and are included in backups, and every change is written to the audit log.
+
+| Card            | Where it is kept                                                                       | Setting                        | Default                                                         | Choices                                                |
+| --------------- | -------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------ |
+| Security events | The `AuditEvents` table in the database. Kept across restarts and included in backups. | **Delete old security events** | 365 days, or `Opdsy:Housekeeping:AuditRetention` when it is set | 1 week, 2 weeks, 1, 3 or 6 months, 1, 2, 5 or 10 years |
+| Server log      | Memory only. Cleared when the server restarts and never written to disk or backups.    | **Messages to keep**           | 1,000 messages                                                  | 500, 1,000, 2,000, 5,000 or 10,000 messages            |
+
+There is no "keep forever" choice. A server with nothing saved, including one upgraded from an earlier version, uses the defaults: housekeeping deletes security events older than 365 days five minutes after start-up and then once a day, and the server log keeps the newest 1,000 messages.
+
+If a new age would remove existing security events, the admin interface says how many and asks you to confirm, and they are deleted as soon as you save. A smaller server log drops its oldest messages straight away. The API equivalents are `PUT /api/admin/audit/retention` with `{ "maxAgeDays": 30 }` (7 to 3,650, or `null` for the default) and `PUT /api/admin/logs/retention` with `{ "capacity": 2000 }` (100 to 10,000, or `null` for the default). The server log on the **Logs** page is a short diagnostic view; for a lasting record of server messages, use your container or service logs, which follow your Docker or system log settings.
+
 ## Metrics
 
 Metrics are off by default. When enabled, the server exposes them in the Prometheus text format.

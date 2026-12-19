@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Opdsy.Server.Admin.Backups;
+using Opdsy.Server.Admin.Logs;
+using Opdsy.Server.Admin.Maintenance;
 using Opdsy.Server.Admin.Transfer;
 using Opdsy.Server.Auth;
 using Opdsy.Server.Auth.Audit;
@@ -24,6 +26,11 @@ public static class OperationsEndpoints
         admin.MapGet("/backups", async (BackupService backups, CancellationToken ct) => TypedResults.Ok(await backups.StatusAsync(ct)));
         admin.MapPut("/backups/retention", UpdateRetentionAsync);
         admin.MapPost("/backups", CreateBackupAsync);
+        admin.MapGet("/audit/retention", async (AuditRetentionService retention, CancellationToken ct) => TypedResults.Ok(await retention.StatusAsync(ct)));
+        admin.MapGet("/audit/retention/expired", ExpiredAuditEventsAsync);
+        admin.MapPut("/audit/retention", UpdateAuditRetentionAsync);
+        admin.MapGet("/logs/retention", async (LogRetentionService retention, CancellationToken ct) => TypedResults.Ok(await retention.StatusAsync(ct)));
+        admin.MapPut("/logs/retention", UpdateLogRetentionAsync);
         admin.MapGet("/backups/{name}", (string name, BackupService backups) =>
             backups.Find(name) is { } backup
                 ? Results.File(backup.FullPath, BackupMediaType, backup.Name)
@@ -61,6 +68,42 @@ public static class OperationsEndpoints
         await audit.WriteAsync(new AuditEntry(AuditEventTypes.BackupRetentionChanged, AuditActor.From(context), $"Set backup retention to {policy}; removed {removed.Count} backups."), ct);
         return TypedResults.Ok(await backups.StatusAsync(ct));
     }
+
+    private static async Task<IResult> ExpiredAuditEventsAsync(int? days, AuditRetentionService retention, CancellationToken ct) =>
+        days is { } value && AuditRetentionService.IsValidMaxAge(value)
+            ? TypedResults.Ok(new AuditRetentionPreview(await retention.CountExpiredAsync(value, ct)))
+            : InvalidAuditAge();
+
+    private static async Task<IResult> UpdateAuditRetentionAsync(AuditRetentionRequest request, HttpContext context, AuditRetentionService retention, IAuditLog audit, CancellationToken ct)
+    {
+        if (!AuditRetentionService.IsValidMaxAge(request.MaxAgeDays))
+        {
+            return InvalidAuditAge();
+        }
+
+        var removed = await retention.SetMaxAgeDaysAsync(request.MaxAgeDays, ct);
+        var status = await retention.StatusAsync(ct);
+        var policy = request.MaxAgeDays is { } days ? $"{days} days" : $"the server default of {status.DefaultDays} days";
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.AuditRetentionChanged, AuditActor.From(context), $"Set security event retention to {policy}; removed {removed} events."), ct);
+        return TypedResults.Ok(status);
+    }
+
+    private static async Task<IResult> UpdateLogRetentionAsync(LogRetentionRequest request, HttpContext context, LogRetentionService retention, IAuditLog audit, CancellationToken ct)
+    {
+        if (!LogRetentionService.IsValidCapacity(request.Capacity))
+        {
+            return Invalid($"The server log size must be between {LogBuffer.MinCapacity} and {LogBuffer.MaxCapacity} messages.", []);
+        }
+
+        await retention.SetCapacityAsync(request.Capacity, ct);
+        var status = await retention.StatusAsync(ct);
+        var policy = request.Capacity is null ? $"the default of {status.EffectiveCapacity}" : status.EffectiveCapacity.ToString(CultureInfo.InvariantCulture);
+        await audit.WriteAsync(new AuditEntry(AuditEventTypes.LogRetentionChanged, AuditActor.From(context), $"Set the server log size to {policy} messages."), ct);
+        return TypedResults.Ok(status);
+    }
+
+    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult InvalidAuditAge() =>
+        Invalid($"The maximum age must be between {AuditRetentionService.MinDays} and {AuditRetentionService.MaxDays} days.", []);
 
     private static async Task<IResult> DeleteBackupAsync(string name, HttpContext context, BackupService backups, IAuditLog audit, CancellationToken ct)
     {

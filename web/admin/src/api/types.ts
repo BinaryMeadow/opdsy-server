@@ -304,6 +304,18 @@ export interface BackupStatus {
   maxAgeDays: number | null;
 }
 
+export interface AuditRetentionStatus {
+  maxAgeDays: number | null;
+  defaultDays: number;
+  effectiveDays: number;
+}
+
+export interface LogRetentionStatus {
+  capacity: number | null;
+  defaultCapacity: number;
+  effectiveCapacity: number;
+}
+
 export interface ImportSummary {
   usersImported: number;
   usersSkipped: string[];

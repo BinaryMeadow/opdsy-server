@@ -65,6 +65,8 @@ public static class AuditEventTypes
     public const string BackupCreated = "backup.created";
     public const string BackupDeleted = "backup.deleted";
     public const string BackupRetentionChanged = "backup.retention-changed";
+    public const string AuditRetentionChanged = "audit.retention-changed";
+    public const string LogRetentionChanged = "logs.retention-changed";
     public const string MetadataSettingsChanged = "metadata.settings-changed";
     public const string MetadataApplied = "metadata.applied";
     public const string MetadataLocksChanged = "metadata.locks-changed";
