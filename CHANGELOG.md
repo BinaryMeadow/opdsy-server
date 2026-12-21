@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- Searching a folder library in the web library now matches folder names at any depth below the current folder, not just books, and shows each matching folder with its location. Book results are unchanged, and the search box reads "Search folders, titles, authors". See [web library](docs/web-library.md).
+
 - Every server now trims its logs by default, including servers upgraded from earlier versions with no setting saved. Security events older than 365 days (or `Opdsy:Housekeeping:AuditRetention`, if set) are deleted by the daily housekeeping, which first runs five minutes after start-up, and the in-memory server log keeps the newest 1,000 messages. Neither setting offers "keep forever".
 
 ## [2.14.0] - 2026-12-18

@@ -72,8 +72,8 @@ public static class WebLibraryEndpoints
 
     private static Task<List<WebLibrarySummary>> LibrariesAsync(WebLibraryService service, CancellationToken cancellationToken) => service.LibrariesAsync(cancellationToken);
 
-    private static Task<IResult> FoldersAsync(int id, string? path, WebLibraryService service, CancellationToken cancellationToken) =>
-        service.FoldersAsync(id, path, cancellationToken);
+    private static Task<IResult> FoldersAsync(int id, string? path, string? q, WebLibraryService service, CancellationToken cancellationToken) =>
+        service.FoldersAsync(id, path, q, cancellationToken);
 
     private static Task<List<WebCollectionSummary>> CollectionsAsync(WebLibraryService service, CancellationToken cancellationToken) => service.CollectionsAsync(cancellationToken);
 

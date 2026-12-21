@@ -12,10 +12,11 @@ import { SORTS } from './query';
 
 interface SearchProps {
   value: string;
+  folders: boolean;
   onSearch: (value: string) => void;
 }
 
-function SearchBox({ value, onSearch }: SearchProps): ReactNode {
+function SearchBox({ value, folders, onSearch }: SearchProps): ReactNode {
   const { t } = useTranslation();
   const [text, setText] = useState(value);
   const [synced, setSynced] = useState(value);
@@ -36,7 +37,9 @@ function SearchBox({ value, onSearch }: SearchProps): ReactNode {
         type="search"
         className={styles.searchInput}
         aria-label={t('library.search.label')}
-        placeholder={t('library.search.placeholder')}
+        placeholder={
+          folders ? t('library.search.folderPlaceholder') : t('library.search.placeholder')
+        }
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -80,6 +83,7 @@ interface ToolbarProps {
   total: number | undefined;
   filtersOpen: boolean;
   filtersId: string;
+  folders?: boolean;
   onChange: (state: BrowseState) => void;
   onToggleFilters: () => void;
 }
@@ -89,6 +93,7 @@ export function BrowseToolbar({
   total,
   filtersOpen,
   filtersId,
+  folders = false,
   onChange,
   onToggleFilters,
 }: ToolbarProps): ReactNode {
@@ -112,6 +117,7 @@ export function BrowseToolbar({
     <div className={styles.toolbar}>
       <SearchBox
         value={state.q}
+        folders={folders}
         onSearch={(q) => {
           onChange({ ...state, q, page: 1 });
         }}

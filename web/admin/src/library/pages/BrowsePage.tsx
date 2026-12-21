@@ -151,6 +151,7 @@ export function BrowsePage(): ReactNode {
         total={total}
         filtersOpen={filtersOpen}
         filtersId={filtersId}
+        folders={folderView.enabled}
         onChange={update}
         onToggleFilters={() => {
           setFiltersOpen(!filtersOpen);

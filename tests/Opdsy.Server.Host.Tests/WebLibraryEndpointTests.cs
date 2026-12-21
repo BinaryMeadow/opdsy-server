@@ -610,6 +610,46 @@ public sealed class WebLibraryEndpointTests
     }
 
     [Fact]
+    public async Task Folder_search_matches_folder_names_at_any_depth_not_authors()
+    {
+        using var books = new TestDirectory("opdsy-web-");
+        foreach (var (folder, title) in new[] { ("Comics/DC/Batman", "Year One"), ("Comics/DC/Batman/Annuals", "Annual"), ("Novels/Batman Begins", "Begins"), ("Novels/Crime/Écrits", "Notes") })
+        {
+            var directory = books.Combine(["library", .. folder.Split('/')]);
+            Directory.CreateDirectory(directory);
+            var epub = new EpubBuilder { Title = title };
+            epub.Authors[0] = new EpubAuthor("Frank Miller");
+            epub.WriteTo(System.IO.Path.Combine(directory, $"{title}.epub"));
+        }
+
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        await WaitForTitleAsync(admin, "Notes");
+        using var session = await SignInAsync(factory, Admin, AdminPassword);
+        using var libraries = await JsonAsync(await session.GetAsync(Path("/api/library/libraries"), Token));
+        var id = libraries.RootElement.EnumerateArray().Single(l => l.GetProperty("name").GetString() == "Books").GetProperty("id").GetInt32();
+
+        async Task<(string?, string?, int)[]> SearchAsync(string query)
+        {
+            using var body = await JsonAsync(await session.GetAsync(Path($"/api/library/libraries/{id}/folders?{query}"), Token));
+            return [.. body.RootElement.GetProperty("folders").EnumerateArray().Select(f => (f.GetProperty("name").GetString(), f.GetProperty("path").GetString(), f.GetProperty("count").GetInt32()))];
+        }
+
+        Assert.Equal([("Batman", "Comics/DC/Batman", 2), ("Batman Begins", "Novels/Batman Begins", 1)], await SearchAsync("q=batman"));
+        Assert.Equal([("Batman Begins", "Novels/Batman Begins", 1)], await SearchAsync("q=batman&path=Novels"));
+        Assert.Equal([("Batman Begins", "Novels/Batman Begins", 1)], await SearchAsync("q=begins%20BAT"));
+        Assert.Equal([("Écrits", "Novels/Crime/Écrits", 1)], await SearchAsync("q=ecrits"));
+        Assert.Empty(await SearchAsync("q=miller"));
+        Assert.Empty(await SearchAsync("q=%21%21"));
+        Assert.Equal(["Comics", "Novels", "Sci-Fi"], (await SearchAsync("q=%20")).Select(f => f.Item1));
+
+        using var unknown = await session.GetAsync(Path($"/api/library/libraries/{id}/folders?path=Nope&q=batman"), Token);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        using var tooLong = await session.GetAsync(Path($"/api/library/libraries/{id}/folders?q={new string('a', 257)}"), Token);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
+
+    [Fact]
     public async Task Series_pages_and_lists_accept_up_to_two_hundred_items()
     {
         using var books = new TestDirectory("opdsy-web-");

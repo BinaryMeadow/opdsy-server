@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Opdsy.Server.Data.Entities;
@@ -123,14 +124,25 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         return [.. rows.Select(r => new WebLibrarySummary(r.Id, r.Name, r.Count, r.Kind, r.OrganisationMode))];
     }
 
-    public async Task<IResult> FoldersAsync(int libraryId, string? path, CancellationToken cancellationToken)
+    public async Task<IResult> FoldersAsync(int libraryId, string? path, string? q, CancellationToken cancellationToken)
     {
         if (!await queries.Libraries().AnyAsync(l => l.Id == libraryId, cancellationToken))
         {
             return await queries.LibraryExistsAsync(libraryId, cancellationToken) ? queries.Scope.Denied() : Problems.NotFound("The library does not exist.");
         }
 
-        if (FolderTree.Normalise(path) is not { } folder || await FolderTree.ChildrenAsync(queries, libraryId, folder, cancellationToken) is not { } children)
+        var searching = !string.IsNullOrWhiteSpace(q);
+        var terms = searching ? SearchExpression.Terms(q) : [];
+        if (q?.Length > SearchExpression.MaximumLength || terms.Count > SearchExpression.MaximumTerms)
+        {
+            return Problems.BadRequest($"q must be at most {SearchExpression.MaximumLength.ToString(CultureInfo.InvariantCulture)} characters and {SearchExpression.MaximumTerms.ToString(CultureInfo.InvariantCulture)} terms.");
+        }
+
+        var folder = FolderTree.Normalise(path);
+        var children = folder is null ? null
+            : searching ? await FolderTree.MatchingAsync(queries, libraryId, folder, terms, cancellationToken)
+            : await FolderTree.ChildrenAsync(queries, libraryId, folder, cancellationToken);
+        if (folder is null || children is null)
         {
             return Problems.NotFound("The folder does not exist.");
         }
