@@ -299,7 +299,8 @@
     "seriesPosition": "{{name}} #{{position}}",
     "search": {
       "label": "Search the library",
-      "placeholder": "Search titles, authors, series"
+      "placeholder": "Search titles, authors, series",
+      "folderPlaceholder": "Search folders, titles, authors"
     },
     "home": {
       "continue": "Continue reading",

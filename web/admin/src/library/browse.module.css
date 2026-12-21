@@ -292,6 +292,14 @@
   white-space: nowrap;
 }
 
+.folderParent {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-caption-size);
+  text-overflow: ellipsis;
+}
+
 .nowrap {
   white-space: nowrap;
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Opdsy.Server.Data;
 
@@ -11,6 +12,7 @@ internal static class FolderTree
 {
     public const int MaximumPath = 1024;
     public const int MaximumFavourites = 500;
+    public const int MaximumMatches = 100;
 
     public static string? Normalise(string? path)
     {
@@ -67,23 +69,67 @@ internal static class FolderTree
 
     public static async Task<List<FolderChild>?> ChildrenAsync(CatalogueQueries queries, int libraryId, string folder, CancellationToken cancellationToken)
     {
-        var prefix = folder.Length == 0 ? "" : folder + "/";
-        var rows = await Within(queries.VisibleFiles(), libraryId, folder)
-            .GroupBy(f => f.FolderPath!)
-            .Select(g => new { Path = g.Key, Count = g.Select(f => f.PublicationId).Distinct().Count(), First = g.Min(f => EF.Functions.Collate(f.RelativePath, NaturalCollation.Name)) })
-            .ToListAsync(cancellationToken);
-        var counts = folder.Length == 0
-            ? rows
-            : [.. rows.Where(r => string.Equals(r.Path, folder, StringComparison.Ordinal) || r.Path.StartsWith(prefix, StringComparison.Ordinal))];
-        if (folder.Length > 0 && counts.Count == 0)
+        if (await RowsAsync(queries, libraryId, folder, cancellationToken) is not { } rows)
         {
             return null;
         }
 
-        return [.. counts
+        var prefix = Prefix(folder);
+        return [.. rows
             .Where(c => c.Path.Length > prefix.Length)
             .GroupBy(c => c.Path[prefix.Length..].Split('/')[0], StringComparer.Ordinal)
             .Select(g => new FolderChild(g.Key, prefix + g.Key, g.Sum(c => c.Count), g.Select(c => c.First).Min(NaturalCollation.Comparer)))
             .OrderBy(c => c.Name, NaturalCollation.Comparer)];
     }
+
+    public static async Task<List<FolderChild>?> MatchingAsync(CatalogueQueries queries, int libraryId, string folder, IReadOnlyList<string> terms, CancellationToken cancellationToken)
+    {
+        if (await RowsAsync(queries, libraryId, folder, cancellationToken) is not { } rows)
+        {
+            return null;
+        }
+
+        var prefix = Prefix(folder);
+        var descendants = new Dictionary<string, List<FolderRow>>(StringComparer.Ordinal);
+        foreach (var row in rows.Where(r => r.Path.Length > prefix.Length))
+        {
+            var end = prefix.Length;
+            do
+            {
+                end = row.Path.IndexOf('/', end + 1);
+                var path = end < 0 ? row.Path : row.Path[..end];
+                if (Matches(path[(path.LastIndexOf('/') + 1)..], terms))
+                {
+                    (descendants.TryGetValue(path, out var list) ? list : descendants[path] = []).Add(row);
+                }
+            }
+            while (end >= 0);
+        }
+
+        return [.. descendants
+            .Select(d => new FolderChild(d.Key[(d.Key.LastIndexOf('/') + 1)..], d.Key, d.Value.Sum(r => r.Count), d.Value.Select(r => r.First).Min(NaturalCollation.Comparer)))
+            .OrderBy(c => c.Name, NaturalCollation.Comparer)
+            .ThenBy(c => c.Path, NaturalCollation.Comparer)
+            .Take(MaximumMatches)];
+    }
+
+    private static bool Matches(string name, IReadOnlyList<string> terms) =>
+        terms.Count > 0 && terms.All(t => CultureInfo.InvariantCulture.CompareInfo.IndexOf(name, t, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+
+    private static string Prefix(string folder) => folder.Length == 0 ? "" : folder + "/";
+
+    private static async Task<List<FolderRow>?> RowsAsync(CatalogueQueries queries, int libraryId, string folder, CancellationToken cancellationToken)
+    {
+        var prefix = Prefix(folder);
+        var rows = await Within(queries.VisibleFiles(), libraryId, folder)
+            .GroupBy(f => f.FolderPath!)
+            .Select(g => new FolderRow(g.Key, g.Select(f => f.PublicationId).Distinct().Count(), g.Min(f => EF.Functions.Collate(f.RelativePath, NaturalCollation.Name))))
+            .ToListAsync(cancellationToken);
+        var counts = folder.Length == 0
+            ? rows
+            : [.. rows.Where(r => string.Equals(r.Path, folder, StringComparison.Ordinal) || r.Path.StartsWith(prefix, StringComparison.Ordinal))];
+        return folder.Length > 0 && counts.Count == 0 ? null : counts;
+    }
+
+    private sealed record FolderRow(string Path, int Count, string? First);
 }

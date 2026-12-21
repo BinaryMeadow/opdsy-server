@@ -54,13 +54,16 @@ export function useFolders(
   libraryId: number,
   path: string,
   enabled: boolean,
+  q = '',
 ): UseQueryResult<WebFolders> {
+  const params = new URLSearchParams({ path });
+  if (q !== '') {
+    params.set('q', q);
+  }
   return useQuery({
-    queryKey: ['library', 'folders', libraryId, path],
+    queryKey: ['library', 'folders', libraryId, path, q],
     queryFn: () =>
-      api.get<WebFolders>(
-        `${ROOT}/libraries/${String(libraryId)}/folders?${new URLSearchParams({ path }).toString()}`,
-      ),
+      api.get<WebFolders>(`${ROOT}/libraries/${String(libraryId)}/folders?${params.toString()}`),
     enabled,
     placeholderData: keepPreviousData,
   });

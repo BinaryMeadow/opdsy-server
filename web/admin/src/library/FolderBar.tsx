@@ -55,30 +55,46 @@ function Crumbs({ state, root }: CrumbsProps): ReactNode {
 interface ListProps {
   state: BrowseState;
   folders: readonly WebFolder[];
+  searching?: boolean;
 }
 
-function FolderList({ state, folders }: ListProps): ReactNode {
+function parentPath(state: BrowseState, folder: WebFolder): string {
+  const parent = folder.path.slice(0, Math.max(0, folder.path.lastIndexOf('/')));
+  const base = state.folder ?? '';
+  return base !== '' && parent.startsWith(base) ? parent.slice(base.length + 1) : parent;
+}
+
+function FolderList({ state, folders, searching = false }: ListProps): ReactNode {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   const shown = all ? folders : folders.slice(0, VISIBLE);
   return (
     <>
       <ul className={styles.folderList}>
-        {shown.map((folder) => (
-          <li key={folder.path}>
-            <Link
-              className={styles.folderTile}
-              to={search(state, folder.path)}
-              aria-label={t('library.folders.open', { name: folder.name, count: folder.count })}
-            >
-              <Icon name="folder" size={18} />
-              <span className={styles.folderName}>{folder.name}</span>
-              {folder.read === true ? <ReadBadge small /> : null}
-              {folder.favourite === true ? <FavouriteBadge small /> : null}
-              <span className={lib.count}>{formatNumber(folder.count)}</span>
-            </Link>
-          </li>
-        ))}
+        {shown.map((folder) => {
+          const parent = searching ? parentPath(state, folder) : '';
+          return (
+            <li key={folder.path}>
+              <Link
+                className={styles.folderTile}
+                to={search({ ...state, q: '' }, folder.path)}
+                aria-label={t('library.folders.open', {
+                  name: parent === '' ? folder.name : `${parent}/${folder.name}`,
+                  count: folder.count,
+                })}
+              >
+                <Icon name="folder" size={18} />
+                <span className={styles.folderName}>
+                  {folder.name}
+                  {parent === '' ? null : <span className={styles.folderParent}>{parent}</span>}
+                </span>
+                {folder.read === true ? <ReadBadge small /> : null}
+                {folder.favourite === true ? <FavouriteBadge small /> : null}
+                <span className={lib.count}>{formatNumber(folder.count)}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {folders.length > VISIBLE ? (
         <button
@@ -129,23 +145,29 @@ interface FolderView {
   favourite: boolean | null;
   enabled: boolean;
   browsing: boolean;
+  searching: boolean;
   ready: boolean;
+}
+
+function onlyLibrary(state: BrowseState, q: string): boolean {
+  const filters = activeFilters(state);
+  return q === '' && filters.length === 1 && filters[0] === 'library';
 }
 
 export function useFolderView(state: BrowseState): FolderView {
   const libraries = useWebLibraries(state.library !== null);
   const library = libraries.data?.find((item) => item.id === state.library);
   const enabled = library !== undefined && library.organisation !== 'Managed';
-  const folders = useFolders(library?.id ?? 0, state.folder ?? '', enabled);
-  const filters = activeFilters(state);
-  const browsing =
-    enabled && state.q.trim() === '' && filters.length === 1 && filters[0] === 'library';
+  const q = state.q.trim();
+  const folders = useFolders(library?.id ?? 0, state.folder ?? '', enabled, q);
+  const browsing = enabled && onlyLibrary(state, q);
   return {
     library,
     folders: folders.data?.folders ?? [],
     favourite: folders.data?.favourite ?? null,
     enabled,
     browsing,
+    searching: enabled && q !== '',
     ready: state.library === null || libraries.data !== undefined || libraries.isError,
   };
 }
@@ -171,7 +193,7 @@ function FolderGrid({ state, folders }: ListProps): ReactNode {
 
 export function FolderBar({ state, view }: { state: BrowseState; view: FolderView }): ReactNode {
   const { t } = useTranslation();
-  const { library, folders, enabled, browsing, favourite } = view;
+  const { library, folders, enabled, browsing, searching, favourite } = view;
   if (!enabled || library === undefined || (folders.length === 0 && state.folder === null)) {
     return null;
   }
@@ -180,7 +202,12 @@ export function FolderBar({ state, view }: { state: BrowseState; view: FolderVie
     list = browsing ? (
       <FolderGrid state={state} folders={folders} />
     ) : (
-      <FolderList key={state.folder ?? ''} state={state} folders={folders} />
+      <FolderList
+        key={`${state.folder ?? ''}\n${state.q.trim()}`}
+        state={state}
+        folders={folders}
+        searching={searching}
+      />
     );
   }
   return (
