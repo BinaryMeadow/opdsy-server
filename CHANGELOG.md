@@ -19,6 +19,10 @@ All notable changes to this project are documented in this file. The format foll
 
 - Every server now trims its logs by default, including servers upgraded from earlier versions with no setting saved. Security events older than 365 days (or `Opdsy:Housekeeping:AuditRetention`, if set) are deleted by the daily housekeeping, which first runs five minutes after start-up, and the in-memory server log keeps the newest 1,000 messages. Neither setting offers "keep forever".
 
+### Security
+
+- YamlDotNet is updated from 18.1.0 to 18.1.2, which fixes GHSA-r5w3-c3gf-w53h (recursive node hashing on a crafted YAML document could exhaust the stack). Restores no longer fail the NuGet audit with NU1903.
+
 ## [2.14.0] - 2026-12-18
 
 ### Added
