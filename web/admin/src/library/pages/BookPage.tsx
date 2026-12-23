@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
-import { Fragment } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { isAdmin, useSession } from '../../api/session';
-import { QueryState } from '../../components/Feedback';
+import { useCollectionAction } from '../collectionsApi';
+import { ErrorMessage, QueryState, Status } from '../../components/Feedback';
 import { cx, formatDate, plainText } from '../../components/format';
+import { Icon } from '../../components/Icon';
 import ui from '../../styles/ui.module.css';
-import { AddToCollection } from '../AddToCollection';
 import { Backdrop } from '../Backdrop';
 import { BookActions } from '../BookActions';
+import { CollectionPicker } from '../CollectionPicker';
 import { BookDescription } from '../BookDescription';
 import { BookFiles } from '../BookFiles';
 import { usePublication } from '../api';
@@ -93,7 +95,17 @@ function Metaline({ card }: { card: WebPublicationDetail['card'] }): ReactNode {
   );
 }
 
-function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean }): ReactNode {
+function Hero({
+  detail,
+  admin,
+  picker,
+  onPicker,
+}: {
+  detail: WebPublicationDetail;
+  admin: boolean;
+  picker: HTMLElement | null;
+  onPicker: (anchor: HTMLElement) => void;
+}): ReactNode {
   const { t } = useTranslation();
   const card = detail.card;
   return (
@@ -110,7 +122,12 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
         <Byline card={card} />
         <Metaline card={card} />
         <div className={styles.dock}>
-          <BookActions detail={detail} admin={admin} />
+          <BookActions
+            detail={detail}
+            admin={admin}
+            collectionsOpen={picker !== null}
+            onCollections={onPicker}
+          />
         </div>
         <Progress detail={detail} />
         {card.unavailable ? (
@@ -123,32 +140,63 @@ function Hero({ detail, admin }: { detail: WebPublicationDetail; admin: boolean 
 
 function Collections({
   detail,
-  admin,
+  onAdd,
 }: {
   detail: WebPublicationDetail;
-  admin: boolean;
+  onAdd: (anchor: HTMLElement) => void;
 }): ReactNode {
   const { t } = useTranslation();
-  if (!admin && detail.collections.length === 0) {
-    return null;
-  }
+  const action = useCollectionAction();
+  const [message, setMessage] = useState<string | null>(null);
+  const title = detail.card.title;
   return (
     <section aria-labelledby="book-collections">
-      <h2 id="book-collections">{t('library.book.collections')}</h2>
-      {admin ? (
-        <AddToCollection
-          publicationId={detail.card.id}
-          collectionHref={(id) => `/library/collections/${String(id)}`}
-        />
-      ) : (
-        <ul className={styles.links}>
-          {detail.collections.map((collection) => (
-            <li key={collection.id}>
-              <Link to={`/collections/${String(collection.id)}`}>{collection.name}</Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <h2 id="book-collections">{t('library.picker.yourCollections')}</h2>
+      {detail.collections.length === 0 ? (
+        <p className={ui.muted}>{t('library.picker.noMemberships')}</p>
+      ) : null}
+      <ul className={styles.chips}>
+        {detail.collections.map((collection) => (
+          <li key={collection.id} className={styles.chip}>
+            <Link className={styles.chipLink} to={`/collections/${String(collection.id)}`}>
+              {collection.name}
+            </Link>
+            <button
+              type="button"
+              className={styles.chipRemove}
+              aria-label={t('library.picker.removeBook', { title, name: collection.name })}
+              title={t('library.picker.removeTooltip')}
+              disabled={action.isPending}
+              onClick={() => {
+                action.mutate(
+                  { kind: 'remove', id: collection.id, publicationIds: [detail.card.id] },
+                  {
+                    onSuccess: () => {
+                      setMessage(t('library.picker.removed', { name: collection.name }));
+                    },
+                  },
+                );
+              }}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </li>
+        ))}
+        <li>
+          <button
+            type="button"
+            className={cx(styles.chip, styles.chipAdd)}
+            onClick={(event) => {
+              onAdd(event.currentTarget);
+            }}
+          >
+            <Icon name="plus" size={14} />
+            {t('library.picker.add')}
+          </button>
+        </li>
+      </ul>
+      {action.isError ? <ErrorMessage error={action.error} /> : null}
+      <Status tone="success" message={message} />
     </section>
   );
 }
@@ -184,6 +232,10 @@ function Files({ detail }: { detail: WebPublicationDetail }): ReactNode {
 function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const { t } = useTranslation();
   const admin = isAdmin(useSession().data);
+  const [picker, setPicker] = useState<HTMLElement | null>(null);
+  const closePicker = useCallback(() => {
+    setPicker(null);
+  }, []);
   const series = detail.card.series;
   // Without a description the files take the wide column, so a long track list has room.
   const about = hasAbout(detail);
@@ -191,7 +243,7 @@ function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
     <>
       <Backdrop area="book" src={detail.card.cover} preview={detail.preview} />
       <div className={styles.book}>
-        <Hero detail={detail} admin={admin} />
+        <Hero detail={detail} admin={admin} picker={picker} onPicker={setPicker} />
         <BookColophon detail={detail} />
         <div className={styles.body}>
           {about ? (
@@ -207,13 +259,14 @@ function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
               <BookCredits detail={detail} />
             </section>
             {about ? <Files detail={detail} /> : null}
-            <Collections detail={detail} admin={admin} />
+            <Collections detail={detail} onAdd={setPicker} />
           </aside>
         </div>
         {series !== null && detail.seriesItems.length > 1 ? (
           <SeriesShelf series={series} cards={detail.seriesItems} current={detail.card.id} />
         ) : null}
       </div>
+      <CollectionPicker detail={detail} anchor={picker} onClose={closePicker} />
     </>
   );
 }

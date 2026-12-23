@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CollectionSummary } from '../api/collections';
-import { useCollectionAction, usePublicationCollections } from '../api/collections';
+import { useCollectionAction, useCollectionMemberships } from './collectionsApi';
 import { ErrorMessage, Status } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import ui from '../styles/ui.module.css';
 import styles from './browse.module.css';
 import { CollectionSearch } from './CollectionSearch';
+import type { WebNamed } from './types';
 
 interface AddToCollectionProps {
   publicationId: number;
@@ -15,16 +15,16 @@ interface AddToCollectionProps {
 }
 
 interface MembershipsProps {
-  collections: readonly CollectionSummary[];
+  collections: readonly WebNamed[];
   collectionHref: (id: number) => string;
   busy: boolean;
-  onRemove: (collection: CollectionSummary) => void;
+  onRemove: (collection: WebNamed) => void;
 }
 
 function Memberships({ collections, collectionHref, busy, onRemove }: MembershipsProps): ReactNode {
   const { t } = useTranslation();
   if (collections.length === 0) {
-    return <p className={ui.muted}>{t('collections.noMemberships')}</p>;
+    return <p className={ui.muted}>{t('library.picker.noMemberships')}</p>;
   }
   return (
     <ul className={styles.memberships}>
@@ -34,7 +34,7 @@ function Memberships({ collections, collectionHref, busy, onRemove }: Membership
           <button
             type="button"
             className={ui.ghost}
-            aria-label={t('collections.removeFrom', { name: collection.name })}
+            aria-label={t('library.picker.removeFrom', { name: collection.name })}
             disabled={busy}
             onClick={() => {
               onRemove(collection);
@@ -53,22 +53,23 @@ export function AddToCollection({
   collectionHref,
 }: AddToCollectionProps): ReactNode {
   const { t } = useTranslation();
-  const member = usePublicationCollections(publicationId);
+  const memberships = useCollectionMemberships(publicationId);
   const action = useCollectionAction();
   const [message, setMessage] = useState<string | null>(null);
-  const memberIds = new Set((member.data ?? []).map((item) => item.id));
+  const members = (memberships.data ?? []).filter((item) => item.contains);
+  const memberIds = new Set(members.map((item) => item.id));
   return (
     <div className={ui.stack}>
       <Memberships
-        collections={member.data ?? []}
+        collections={members}
         collectionHref={collectionHref}
         busy={action.isPending}
         onRemove={(collection) => {
           action.mutate(
-            { kind: 'remove', id: collection.id, publicationId },
+            { kind: 'remove', id: collection.id, publicationIds: [publicationId] },
             {
               onSuccess: () => {
-                setMessage(t('collections.removed', { name: collection.name }));
+                setMessage(t('library.picker.removed', { name: collection.name }));
               },
             },
           );
@@ -82,7 +83,7 @@ export function AddToCollection({
             { kind: 'add', id: collection.id, publicationIds: [publicationId] },
             {
               onSuccess: () => {
-                setMessage(t('collections.addedTo', { name: collection.name }));
+                setMessage(t('library.picker.added', { name: collection.name }));
               },
             },
           );

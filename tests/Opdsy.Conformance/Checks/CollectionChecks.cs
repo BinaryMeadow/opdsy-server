@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 
 namespace Opdsy.Conformance.Checks;
 
@@ -15,7 +14,7 @@ internal sealed class CollectionCheck : ICheck
     {
         if (context.Credentials is null)
         {
-            return Opds.Skip("Creating a collection needs administrator credentials.");
+            return Opds.Skip("Creating a collection needs credentials.");
         }
 
         var (publication, self, error) = await Opds.FirstPublicationAsync(context, _ => true, cancellationToken);
@@ -32,17 +31,13 @@ internal sealed class CollectionCheck : ICheck
             }
         }
 
-        var token = await TokenAsync(context, cancellationToken);
-        if (token is null)
-        {
-            return Opds.Skip("The credentials cannot use the admin API.");
-        }
-
-        var name = "Conformance " + Guid.NewGuid().ToString("N")[..8];
-        var id = await CreateAsync(context, token, name, int.Parse(self.Segments[^1], CultureInfo.InvariantCulture), cancellationToken);
+        var uid = Guid.NewGuid();
+        var name = "Conformance " + uid.ToString("N")[..8];
+        var sync = new Uri(context.BaseUrl, "opds/v2/me/collections/" + uid.ToString("D"));
+        var id = await CreateAsync(context, sync, name, int.Parse(self.Segments[^1], CultureInfo.InvariantCulture), cancellationToken);
         if (id is null)
         {
-            return CheckOutcome.Fail("The admin API did not create a collection.");
+            return CheckOutcome.Fail("The sync API did not create a collection that the Collections feed lists.");
         }
 
         try
@@ -53,8 +48,7 @@ internal sealed class CollectionCheck : ICheck
         }
         finally
         {
-            using var request = Admin(HttpMethod.Delete, new Uri(context.BaseUrl, "api/admin/collections/" + id.Value.ToString(CultureInfo.InvariantCulture)), token);
-            using var _ = await context.Http.SendAsync(request, cancellationToken);
+            using var _ = await context.Http.DeleteAsync(sync, cancellationToken);
         }
     }
 
@@ -129,38 +123,29 @@ internal sealed class CollectionCheck : ICheck
         }
     }
 
-    private static async Task<string?> TokenAsync(CheckContext context, CancellationToken cancellationToken)
+    private static async Task<int?> CreateAsync(CheckContext context, Uri sync, string name, int publicationId, CancellationToken cancellationToken)
     {
-        using var response = await context.Http.GetAsync(new Uri(context.BaseUrl, "api/antiforgery"), cancellationToken);
-        if (response.StatusCode != HttpStatusCode.OK)
+        var body = new
         {
-            return null;
-        }
-
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        return Opds.Text(body.RootElement, "token");
-    }
-
-    private static async Task<int?> CreateAsync(CheckContext context, string token, string name, int publicationId, CancellationToken cancellationToken)
-    {
-        using var create = Admin(HttpMethod.Post, new Uri(context.BaseUrl, "api/admin/collections"), token, new { name });
-        using var created = await context.Http.SendAsync(create, cancellationToken);
+            name,
+            showOnHome = false,
+            updatedAt = DateTimeOffset.UtcNow,
+            items = new[] { new { publicationId, position = 0 } },
+        };
+        using var created = await context.Http.PutAsJsonAsync(sync, body, cancellationToken);
         if (created.StatusCode != HttpStatusCode.Created)
         {
             return null;
         }
 
-        using var body = JsonDocument.Parse(await created.Content.ReadAsStringAsync(cancellationToken));
-        var id = Opds.Number(body.RootElement, "id")!.Value;
-        using var add = Admin(HttpMethod.Post, new Uri(context.BaseUrl, $"api/admin/collections/{id.ToString(CultureInfo.InvariantCulture)}/items"), token, new { publicationIds = new[] { publicationId } });
-        using var added = await context.Http.SendAsync(add, cancellationToken);
-        return added.StatusCode == HttpStatusCode.OK ? id : null;
-    }
-
-    private static HttpRequestMessage Admin(HttpMethod method, Uri uri, string token, object? body = null)
-    {
-        var request = new HttpRequestMessage(method, uri) { Content = body is null ? null : JsonContent.Create(body) };
-        request.Headers.Add("X-CSRF-TOKEN", token);
-        return request;
+        var collections = new Uri(context.BaseUrl, "opds/v2/collections");
+        var (_, list, _) = await Opds.FetchJsonAsync(context, collections, Opds.FeedType, cancellationToken);
+        using (list)
+        {
+            var href = list is null
+                ? null
+                : Opds.Collection(list.RootElement, "navigation").Where(n => Opds.Text(n, "title") == name).Select(n => Opds.Text(n, "href")).FirstOrDefault();
+            return href is not null && int.TryParse(new Uri(collections, href).Segments[^1], CultureInfo.InvariantCulture, out var id) ? id : null;
+        }
     }
 }

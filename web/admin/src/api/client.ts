@@ -25,7 +25,7 @@ interface ProblemBody {
   errors?: string[] | Record<string, string[]>;
 }
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 let antiforgery: Promise<AntiforgeryToken> | undefined;
 let unauthorisedHandler: (() => void) | undefined;
@@ -127,5 +127,6 @@ export const api = {
     request<T>('POST', path, { body: body ?? {} }),
   put: <T>(path: string, body?: unknown): Promise<T> =>
     request<T>('PUT', path, { body: body ?? {} }),
+  patch: <T>(path: string, body: unknown): Promise<T> => request<T>('PATCH', path, { body }),
   delete: <T>(path: string): Promise<T> => request<T>('DELETE', path),
 };

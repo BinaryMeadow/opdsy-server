@@ -1,13 +1,15 @@
-import type { FocusEvent, PointerEvent, ReactNode, RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ErrorMessage, Status } from '../components/Feedback';
 import { cx } from '../components/format';
 import { Icon, type IconName } from '../components/Icon';
 import { useDisclosure } from '../hooks/useDisclosure';
+import { useGlide } from './useGlide';
 import { useMarkProgress } from './api';
 import styles from './bookActions.module.css';
+import { CollectionsItem } from './CollectionsItem';
 import { DeleteBook } from './DeleteBook';
 import { FavouriteButton } from './FavouriteButton';
 import { FixMatch } from './FixMatch';
@@ -181,92 +183,16 @@ function AdminActions({
   );
 }
 
-function useGlide(): {
-  dock: RefObject<HTMLDivElement | null>;
-  glide: RefObject<HTMLSpanElement | null>;
-  handlers: {
-    onPointerOver: (event: PointerEvent<HTMLDivElement>) => void;
-    onPointerLeave: () => void;
-    onFocus: (event: FocusEvent<HTMLDivElement>) => void;
-    onBlur: (event: FocusEvent<HTMLDivElement>) => void;
-  };
-} {
-  const dock = useRef<HTMLDivElement>(null);
-  const glide = useRef<HTMLSpanElement>(null);
-  const hide = (): void => {
-    glide.current?.removeAttribute('data-visible');
-  };
-  useEffect(() => {
-    const container = dock.current;
-    if (container === null || typeof ResizeObserver === 'undefined') {
-      return;
-    }
-    // A layout change leaves the highlight at stale coordinates, so drop it until the next hover or focus.
-    const observer = new ResizeObserver(() => {
-      glide.current?.removeAttribute('data-visible');
-    });
-    observer.observe(container);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-  const move = (target: EventTarget): void => {
-    const indicator = glide.current;
-    const container = dock.current;
-    const item =
-      target instanceof Element ? target.closest<HTMLElement>(`.${styles.item ?? ''}`) : null;
-    const menu = item?.closest(`.${styles.adminItems ?? ''}`);
-    if (
-      indicator === null ||
-      container === null ||
-      item === null ||
-      (menu instanceof HTMLElement && getComputedStyle(menu).display !== 'contents')
-    ) {
-      hide();
-      return;
-    }
-    const box = container.getBoundingClientRect();
-    const rect = item.getBoundingClientRect();
-    const x = rect.left - box.left - container.clientLeft;
-    const y = rect.top - box.top - container.clientTop;
-    indicator.style.inlineSize = `${String(rect.width)}px`;
-    indicator.style.blockSize = `${String(rect.height)}px`;
-    indicator.style.transform = `translate(${String(x)}px, ${String(y)}px)`;
-    indicator.setAttribute('data-visible', '');
-  };
-  return {
-    dock,
-    glide,
-    handlers: {
-      onPointerOver: (event) => {
-        move(event.target);
-      },
-      onPointerLeave: () => {
-        if (dock.current?.contains(document.activeElement) !== true) {
-          hide();
-        }
-      },
-      onFocus: (event) => {
-        move(event.target);
-      },
-      onBlur: (event) => {
-        if (
-          !(event.nativeEvent.relatedTarget instanceof Node) ||
-          !dock.current?.contains(event.nativeEvent.relatedTarget)
-        ) {
-          hide();
-        }
-      },
-    },
-  };
-}
-
 export function BookActions({
   detail,
   admin,
+  collectionsOpen = false,
+  onCollections,
 }: {
   detail: WebPublicationDetail;
   admin: boolean;
+  collectionsOpen?: boolean;
+  onCollections?: (anchor: HTMLElement) => void;
 }): ReactNode {
   const { t } = useTranslation();
   const labels = useReaderLabels();
@@ -285,6 +211,9 @@ export function BookActions({
         <span ref={glide} className={styles.glide} aria-hidden="true" />
         {primary === undefined ? null : <PrimaryRead detail={detail} kind={primary} />}
         <FavouriteButton detail={detail} className={styles.item} />
+        {onCollections === undefined ? null : (
+          <CollectionsItem detail={detail} open={collectionsOpen} onOpen={onCollections} />
+        )}
         {others.map((kind) => (
           <Link key={kind} to={readerPath(detail, kind)} className={styles.item}>
             <Icon name={READER_ICONS[kind]} />

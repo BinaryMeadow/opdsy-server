@@ -1,6 +1,6 @@
 # 0025. Collections
 
-- Status: Superseded by [0035](0035-user-collections.md)
+- Status: Superseded by [0035](0035-user-collections.md). The admin API described here, `/api/admin/collections`, has been removed; collections are managed in the web library.
 - Plan tasks: 14.1
 
 ## Context

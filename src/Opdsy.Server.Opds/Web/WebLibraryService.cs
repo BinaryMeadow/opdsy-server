@@ -7,7 +7,7 @@ using Opdsy.Server.Opds.Http;
 
 namespace Opdsy.Server.Opds.Web;
 
-internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCards cards, WebLibraryFilters filters)
+internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCards cards, WebLibraryFilters filters, WebCollectionService collections)
 {
     private const int ShelfSize = 12;
     private const int FacetSize = 50;
@@ -26,6 +26,11 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
         if (readingIds.Count > 0)
         {
             shelves.Add(new WebShelf("continue", "Continue reading", null, await reading.CountAsync(cancellationToken), await cards.CardsAsync(readingIds, cancellationToken)));
+        }
+
+        foreach (var (collection, ids) in await collections.HomeRowsAsync(ShelfSize, cancellationToken))
+        {
+            shelves.Add(new WebShelf("collection", collection.Name, null, collection.Count, await cards.CardsAsync(ids, cancellationToken), collection.Id));
         }
 
         if (queries.Scope.UserId is not null)
@@ -369,54 +374,6 @@ internal sealed class WebLibraryService(CatalogueQueries queries, WebLibraryCard
 
     public Task<bool> AuthorVisibleAsync(int id, CancellationToken cancellationToken) =>
         queries.Contributors().AnyAsync(c => c.Id == id, cancellationToken);
-
-    public async Task<List<WebCollectionSummary>> CollectionsAsync(CancellationToken cancellationToken)
-    {
-        var files = queries.VisibleFiles();
-        var rows = await queries.Collections()
-            .Select(c => new
-            {
-                c.Id,
-                c.Name,
-                c.Description,
-                c.UpdatedAt,
-                Count = c.Items.Count(i => files.Any(f => f.PublicationId == i.PublicationId)),
-                First = c.Items.Where(i => files.Any(f => f.PublicationId == i.PublicationId)).OrderBy(i => i.Position).Select(i => (int?)i.PublicationId).FirstOrDefault(),
-            })
-            .ToListAsync(cancellationToken);
-        var firstIds = rows.Where(r => r.First is not null).Select(r => r.First!.Value).Distinct().ToList();
-        var images = await queries.Db.Images.AsNoTracking().Where(i => firstIds.Contains(i.PublicationId)).ToListAsync(cancellationToken);
-        return [.. rows.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).Select(r => new WebCollectionSummary(
-            r.Id, r.Name, r.Description, r.Count, r.First, CoverOf(r.First, images), r.UpdatedAt))];
-    }
-
-    private static string? CoverOf(int? publicationId, List<Image> images)
-    {
-        if (publicationId is not { } id)
-        {
-            return null;
-        }
-
-        var publication = new Publication { Id = id, Identifier = string.Empty, Title = string.Empty };
-        foreach (var image in images.Where(i => i.PublicationId == id))
-        {
-            publication.Images.Add(image);
-        }
-
-        return WebLibraryCards.Cover(publication, SmallImages);
-    }
-
-    public async Task<WebCollectionDetail?> CollectionAsync(int id, int skip, int take, CancellationToken cancellationToken)
-    {
-        var collection = await queries.ReachableCollections().Where(c => c.Id == id).Select(c => new { c.Id, c.Name, c.Description, c.UpdatedAt }).FirstOrDefaultAsync(cancellationToken);
-        if (collection is null)
-        {
-            return null;
-        }
-
-        var ids = await queries.CollectionOrderAsync(id, queries.Visible(), cancellationToken);
-        return new WebCollectionDetail(collection.Id, collection.Name, collection.Description, collection.UpdatedAt, ids.Count, await cards.CardsAsync([.. ids.Skip(skip).Take(take)], cancellationToken));
-    }
 
     public async Task<LibraryFile?> FirstFileAsync(int id, Func<LibraryFile, bool> predicate, CancellationToken cancellationToken)
     {

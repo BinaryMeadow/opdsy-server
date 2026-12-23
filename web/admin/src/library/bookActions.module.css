@@ -186,6 +186,11 @@
   color: var(--color-text);
 }
 
+.badgeWrap > svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
 .item:hover > svg,
 .item:focus-visible > svg,
 .item:hover .heart,
@@ -218,6 +223,39 @@
   margin-block: 10px;
   margin-inline: 4px;
   background: var(--color-border);
+}
+
+/* Collections: count badge on the icon */
+
+.badgeWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: transform 260ms var(--ease-spring);
+}
+
+.item:hover .badgeWrap,
+.item:focus-visible .badgeWrap {
+  transform: translateY(-3px) scale(1.14);
+}
+
+.badge {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -10px;
+  min-inline-size: 18px;
+  padding-inline: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.collections[aria-expanded='true'] {
+  color: var(--color-text);
 }
 
 /* Favourite: accent heart that pops and bursts */

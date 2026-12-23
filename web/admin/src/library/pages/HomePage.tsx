@@ -28,6 +28,9 @@ function shelfLink(shelf: WebShelf): string {
   if (shelf.key === 'recent') {
     return '/browse?sort=added';
   }
+  if (shelf.collectionId !== undefined && shelf.collectionId !== null) {
+    return `/collections/${String(shelf.collectionId)}`;
+  }
   return shelf.libraryId === null ? '/browse' : `/browse?library=${String(shelf.libraryId)}`;
 }
 
@@ -83,7 +86,9 @@ export function HomePage(): ReactNode {
             />
           ) : (
             data.shelves.map((shelf, index, shelves) => (
-              <Fragment key={`${shelf.key}-${String(shelf.libraryId)}`}>
+              <Fragment
+                key={`${shelf.key}-${String(shelf.libraryId)}-${String(shelf.collectionId)}`}
+              >
                 {index === 0 && recommendedAfter(shelves) === -1 ? <RecommendedShelf /> : null}
                 <Shelf
                   title={title(shelf)}

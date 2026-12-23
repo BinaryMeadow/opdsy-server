@@ -27,7 +27,7 @@ public sealed record WebCard(
 
 public sealed record WebPage<T>(int Total, int Skip, int Take, IReadOnlyList<T> Items);
 
-public sealed record WebShelf(string Key, string Title, int? LibraryId, int Total, IReadOnlyList<WebCard> Items);
+public sealed record WebShelf(string Key, string Title, int? LibraryId, int Total, IReadOnlyList<WebCard> Items, int? CollectionId = null);
 
 public sealed record WebFavouriteFolder(int LibraryId, string Path, string Name, int Count, string? Cover = null, bool Read = false);
 
@@ -83,10 +83,6 @@ public sealed record WebPublicationDetail(
 public sealed record WebSeries(int Id, string Name, int Total, IReadOnlyList<WebCard> Items);
 
 public sealed record WebAuthor(int Id, string Name, string? SortAs, string? Biography, string? Photo, int Total, IReadOnlyList<WebCard> Items);
-
-public sealed record WebCollectionSummary(int Id, string Name, string? Description, int Count, int? CoverPublicationId, string? Cover, DateTimeOffset UpdatedAt);
-
-public sealed record WebCollectionDetail(int Id, string Name, string? Description, DateTimeOffset UpdatedAt, int Total, IReadOnlyList<WebCard> Items);
 
 public sealed record WebPageItem(int Index, string MediaType, int? Width, int? Height);
 

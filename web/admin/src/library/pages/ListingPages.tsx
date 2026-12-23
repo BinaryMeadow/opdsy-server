@@ -7,11 +7,11 @@ import { EmptyState } from '../../components/EmptyState';
 import { QueryState } from '../../components/Feedback';
 import { Pager } from '../../components/Pager';
 import ui from '../../styles/ui.module.css';
-import { useAuthor, useCollection, useCollections, useSeries } from '../api';
-import { BookGrid, Cover } from '../Cards';
+import { useAuthor, useSeries } from '../api';
+import { BookGrid } from '../Cards';
 import styles from '../library.module.css';
 import { LibraryPage } from '../LibraryPage';
-import type { WebCard, WebListing } from '../types';
+import type { WebListing } from '../types';
 import { usePageSize } from '../../store/preferences';
 
 interface ListingProps {
@@ -40,7 +40,7 @@ function Listing({ listing, skip, take, onPage }: ListingProps): ReactNode {
   );
 }
 
-function listingTitle(t: TFunction, name: string | undefined, isError: boolean): string {
+export function listingTitle(t: TFunction, name: string | undefined, isError: boolean): string {
   if (name !== undefined) {
     return name;
   }
@@ -100,82 +100,6 @@ export function AuthorPage(): ReactNode {
       {author?.biography ? <p className={styles.bio}>{author.biography}</p> : null}
       <QueryState query={query} lines={6}>
         {(listing) => <Listing listing={listing} skip={skip} take={take} onPage={setSkip} />}
-      </QueryState>
-    </LibraryPage>
-  );
-}
-
-export function CollectionPage(): ReactNode {
-  const { t } = useTranslation();
-  const id = Number(useParams().id);
-  const take = usePageSize();
-  const [skip, setSkip] = useState(0);
-  const query = useCollection(id, skip, take);
-  const collection = query.data;
-  return (
-    <LibraryPage
-      eyebrow={t('library.collections.eyebrow')}
-      title={listingTitle(t, collection?.name, query.isError)}
-      description={collection?.description ?? undefined}
-      actions={<BrowseLink to={`/browse?collection=${String(id)}&view=table`} />}
-    >
-      <QueryState query={query} lines={6}>
-        {(listing) => <Listing listing={listing} skip={skip} take={take} onPage={setSkip} />}
-      </QueryState>
-    </LibraryPage>
-  );
-}
-
-function coverCard(id: number, name: string, cover: string | null): WebCard {
-  return {
-    id,
-    title: name,
-    authors: [],
-    series: null,
-    seriesPosition: null,
-    formats: [],
-    kind: 'collection',
-    added: '',
-    published: null,
-    language: null,
-    cover,
-    progress: null,
-    unavailable: false,
-  };
-}
-
-export function CollectionsPage(): ReactNode {
-  const { t } = useTranslation();
-  const query = useCollections();
-  return (
-    <LibraryPage
-      title={t('library.collections.title')}
-      description={t('library.collections.description')}
-    >
-      <QueryState query={query} lines={6}>
-        {(collections) =>
-          collections.length === 0 ? (
-            <EmptyState
-              icon="collection"
-              title={t('library.collections.emptyTitle')}
-              message={t('library.collections.emptyMessage')}
-            />
-          ) : (
-            <ul className={styles.grid}>
-              {collections.map((collection) => (
-                <li key={collection.id}>
-                  <Link to={`/collections/${String(collection.id)}`} className={styles.cardLink}>
-                    <Cover card={coverCard(collection.id, collection.name, collection.cover)} />
-                    <h3 className={styles.cardTitle}>{collection.name}</h3>
-                  </Link>
-                  <p className={styles.cardMeta}>
-                    {t('library.listing.count', { count: collection.count })}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )
-        }
       </QueryState>
     </LibraryPage>
   );

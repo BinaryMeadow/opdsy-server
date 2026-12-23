@@ -27,6 +27,7 @@ public static class WebLibraryEndpoints
         services.TryAddScoped<WebLibraryFilters>();
         services.TryAddScoped<WebLibraryCards>();
         services.TryAddScoped<WebLibraryService>();
+        services.TryAddScoped<WebCollectionService>();
         return services;
     }
 
@@ -50,8 +51,7 @@ public static class WebLibraryEndpoints
         group.MapGet("/series/{id:int}", SeriesAsync);
         group.MapGet("/authors/{id:int}", AuthorAsync);
         group.MapGet("/authors/{id:int}/photo", AuthorPhotoHandler.GetAsync);
-        group.MapGet("/collections", CollectionsAsync);
-        group.MapGet("/collections/{id:int}", CollectionAsync);
+        WebCollectionEndpoints.Map(group);
     }
 
     private static void MapReading(RouteGroupBuilder group)
@@ -74,8 +74,6 @@ public static class WebLibraryEndpoints
 
     private static Task<IResult> FoldersAsync(int id, string? path, string? q, WebLibraryService service, CancellationToken cancellationToken) =>
         service.FoldersAsync(id, path, q, cancellationToken);
-
-    private static Task<List<WebCollectionSummary>> CollectionsAsync(WebLibraryService service, CancellationToken cancellationToken) => service.CollectionsAsync(cancellationToken);
 
     private static async Task<IResult> SeriesAsync(int id, int? skip, int? take, WebLibraryService service, CancellationToken cancellationToken)
     {
@@ -125,16 +123,6 @@ public static class WebLibraryEndpoints
         }
 
         return await service.AuthorAsync(id, skip ?? 0, take ?? 50, cancellationToken) is { } author ? Results.Ok(author) : Problems.NotFound("The author does not exist.");
-    }
-
-    private static async Task<IResult> CollectionAsync(int id, int? skip, int? take, WebLibraryService service, CancellationToken cancellationToken)
-    {
-        if (skip is < 0 || take is < 1 or > WebLibraryFilters.MaximumTake)
-        {
-            return Problems.BadRequest(WebLibraryFilters.PagingError);
-        }
-
-        return await service.CollectionAsync(id, skip ?? 0, take ?? 50, cancellationToken) is { } collection ? Results.Ok(collection) : Problems.NotFound("The collection does not exist.");
     }
 
     private static async Task<IResult> InlineAsync(HttpContext context, int id, int fileId, IPublicationFileResolver resolver, CatalogueScope scope, CancellationToken cancellationToken)

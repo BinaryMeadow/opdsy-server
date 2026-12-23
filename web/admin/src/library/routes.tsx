@@ -12,7 +12,9 @@ import { useWebLibraries } from './api';
 import { BookPage } from './pages/BookPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { HomePage } from './pages/HomePage';
-import { AuthorPage, CollectionPage, CollectionsPage, SeriesPage } from './pages/ListingPages';
+import { CollectionPage } from './pages/CollectionPage';
+import { CollectionsPage } from './pages/CollectionsPage';
+import { AuthorPage, SeriesPage } from './pages/ListingPages';
 import { ReaderPage } from './readers/ReaderPage';
 
 function Root(): ReactNode {

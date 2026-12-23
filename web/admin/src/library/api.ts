@@ -22,6 +22,7 @@ import type {
   WebAuthor,
   WebCard,
   WebCollectionDetail,
+  WebCollectionOrder,
   WebCollectionSummary,
   WebEpub,
   WebFacets,
@@ -209,8 +210,16 @@ export function useCollection(
   id: number,
   skip: number,
   take: number,
+  order: WebCollectionOrder = 'position',
 ): UseQueryResult<WebCollectionDetail> {
-  return useQuery(listing<WebCollectionDetail>('collections', id, skip, take));
+  return useQuery({
+    queryKey: ['library', 'collections', id, skip, take, order],
+    queryFn: () =>
+      api.get<WebCollectionDetail>(
+        `${ROOT}/collections/${String(id)}?skip=${String(skip)}&take=${String(take)}&order=${order}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function usePages(id: number, enabled: boolean): UseQueryResult<WebPages> {

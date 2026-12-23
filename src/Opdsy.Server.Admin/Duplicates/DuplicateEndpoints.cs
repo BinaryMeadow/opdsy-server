@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Auth.Users;
 
 namespace Opdsy.Server.Admin.Duplicates;
@@ -14,11 +13,11 @@ internal static class DuplicateEndpoints
         admin.MapGet("/duplicates/authors", async (int? skip, int? take, AuthorDuplicateService service, CancellationToken ct) =>
             TypedResults.Ok(await service.ListAsync(skip ?? 0, take ?? 50, ct)));
         admin.MapPost("/duplicates/authors/merge", async (AuthorMergeRequest? request, HttpContext context, AuthorDuplicateService service, CancellationToken ct) =>
-            CollectionEndpoints.ToResult(await service.MergeAsync(request, AuditActor.From(context), ct)));
+            AdminProblems.ToResult(await service.MergeAsync(request, AuditActor.From(context), ct)));
         admin.MapDelete("/duplicates/files/{fileId:int}", async (int fileId, HttpContext context, DuplicateService service, CancellationToken ct) =>
         {
             var result = await service.DeleteAsync(fileId, AuditActor.From(context), ct);
-            return result.Succeeded ? Results.NoContent() : CollectionEndpoints.Problem(result);
+            return result.Succeeded ? Results.NoContent() : AdminProblems.Problem(result);
         });
     }
 

@@ -6,9 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- Every user, reader or administrator, can now manage their own collections in the web library. The Collections page creates, edits and deletes collections, shows each one on Home or hides it, and arranges the Home rows. A collection's page sorts by your order, recently added or title, removes selected books and reorders them. The **Collections** button on a book page opens a picker, with Favourites first as in the OPDSy app, to add or remove the book, create a collection with it, and undo the last change. Home shows a row for each collection you show on Home. Changes sync to the OPDSy app ([#45](https://github.com/BinaryMeadow/opdsy-server/issues/45)).
 - The **Logs** page has a retention setting on each card, with a note on where the data is kept. **Delete old security events** sets how long security events are kept in the database, from one week to ten years, and deletes older events straight away after asking you to confirm how many will go. **Messages to keep** sets how many server log messages are kept in memory, from 500 to 10,000. Both settings are stored in the database, so they survive restarts and are included in backups, and each change is audited as `audit.retention-changed` or `logs.retention-changed`. See [operations: log retention](docs/operations.md#log-retention).
 
 ### Changed
+
+- **Breaking:** the admin Collections screen and `/api/admin/collections` are removed, with no alias. Collections are managed in the web library under `/library/collections`, and the old `/collections` address redirects there. Tools that used the admin API should use `/opds/v2/me/collections` instead.
+
+- Collection names are now at most 60 characters and descriptions at most 280, in the sync API and the web library, to match the OPDSy app. Each user's collection names are unique, ignoring case, in the web library. Collection changes are no longer written to the audit log.
 
 - Searching a folder library in the web library now matches folder names at any depth below the current folder, not just books, and shows each matching folder with its location. Book results are unchanged, and the search box reads "Search folders, titles, authors". See [web library](docs/web-library.md).
 

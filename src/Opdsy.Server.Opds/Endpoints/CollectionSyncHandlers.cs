@@ -7,15 +7,16 @@ using Microsoft.Net.Http.Headers;
 using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Opds.Feeds;
 using Opdsy.Server.Opds.Http;
+using Opdsy.Server.Opds.Web;
 
 namespace Opdsy.Server.Opds.Endpoints;
 
 internal static class CollectionSyncHandlers
 {
     public const int MaximumBytes = 1024 * 1024;
-    public const int MaximumNameLength = 200;
-    public const int MaximumDescriptionLength = 2000;
-    public const int MaximumItems = 10_000;
+    public const int MaximumNameLength = CollectionLimits.MaximumNameLength;
+    public const int MaximumDescriptionLength = CollectionLimits.MaximumDescriptionLength;
+    public const int MaximumItems = CollectionLimits.MaximumItems;
 
     public static async Task<IResult> ListAsync(CatalogueQueries queries, CancellationToken cancellationToken)
     {

@@ -1,6 +1,6 @@
 import type { LibraryKind } from '../api/types';
 
-interface WebNamed {
+export interface WebNamed {
   id: number;
   name: string;
 }
@@ -48,6 +48,7 @@ export interface WebShelf {
   libraryId: number | null;
   total: number;
   items: WebCard[];
+  collectionId?: number | null;
 }
 
 export interface WebFavouriteFolder {
@@ -174,11 +175,25 @@ export interface WebCollectionSummary {
   coverPublicationId: number | null;
   cover: string | null;
   updatedAt: string;
+  showOnHome: boolean;
+  homeOrder: number | null;
+  covers: string[] | null;
 }
+
+export type WebCollectionOrder = 'position' | 'added' | 'title';
 
 export interface WebCollectionDetail extends WebListing {
   description: string | null;
   updatedAt: string;
+  showOnHome: boolean;
+  order: WebCollectionOrder;
+}
+
+export interface WebCollectionMembership {
+  id: number;
+  name: string;
+  count: number;
+  contains: boolean;
 }
 
 export interface WebPages {
