@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CollectionSummary } from '../api/collections';
-import { useAdminCollections } from '../api/collections';
 import { Icon } from '../components/Icon';
-import { useDebounced } from '../hooks/useDebounced';
 import ui from '../styles/ui.module.css';
+import { useCollections } from './api';
 import styles from './browse.module.css';
+import type { WebCollectionSummary } from './types';
 
 const PICKER_SIZE = 20;
 
@@ -14,7 +13,7 @@ interface CollectionSearchProps {
   busy: boolean;
   disabled?: boolean;
   exclude?: ReadonlySet<number>;
-  onAdd: (collection: CollectionSummary) => void;
+  onAdd: (collection: WebCollectionSummary) => void;
 }
 
 function SearchField({
@@ -46,13 +45,17 @@ function SearchField({
 }
 
 function useOptions(query: string, exclude: ReadonlySet<number> | undefined) {
-  const debounced = useDebounced(query.trim(), 300);
-  const result = useAdminCollections(debounced, 0, PICKER_SIZE);
-  const items = result.data?.items ?? [];
+  const result = useCollections();
+  const all = result.data ?? [];
+  const needle = query.trim().toLocaleLowerCase();
+  const matched = all.filter(
+    (item) => needle === '' || item.name.toLocaleLowerCase().includes(needle),
+  );
+  const items = matched.slice(0, PICKER_SIZE);
   return {
     loaded: result.data !== undefined,
     shown: items.length,
-    total: result.data?.total ?? 0,
+    total: matched.length,
     options: items.filter((item) => exclude?.has(item.id) !== true),
   };
 }

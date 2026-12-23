@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { lazyNamed } from './components/lazyNamed';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
 import { ApiError, onUnauthorised } from './api/client';
@@ -51,14 +51,6 @@ const UserPage = lazyNamed(async () => (await import('./pages/UserPage')).UserPa
 
 const UsersPage = lazyNamed(async () => (await import('./pages/UsersPage')).UsersPage);
 
-const CollectionAdminPage = lazyNamed(
-  async () => (await import('./pages/CollectionAdminPage')).CollectionAdminPage,
-);
-
-const CollectionsAdminPage = lazyNamed(
-  async () => (await import('./pages/CollectionsAdminPage')).CollectionsAdminPage,
-);
-
 const DuplicatesPage = lazyNamed(
   async () => (await import('./pages/DuplicatesPage')).DuplicatesPage,
 );
@@ -93,6 +85,15 @@ function Root(): ReactNode {
       </Suspense>
     </Shell>
   );
+}
+
+/** Collections moved to the web library; send old admin bookmarks there. */
+function LibraryCollections(): ReactNode {
+  const location = useLocation();
+  useEffect(() => {
+    window.location.replace(`/library${location.pathname}`);
+  }, [location.pathname]);
+  return <Loading />;
 }
 
 function RequireAdmin(): ReactNode {
@@ -137,8 +138,8 @@ function adminRoutes(): ReturnType<typeof createBrowserRouter> {
               { path: 'logs', element: <LogsPage /> },
               { path: 'data', element: <DataPage /> },
               { path: 'settings', element: <SettingsPage /> },
-              { path: 'collections', element: <CollectionsAdminPage /> },
-              { path: 'collections/:id', element: <CollectionAdminPage /> },
+              { path: 'collections', element: <LibraryCollections /> },
+              { path: 'collections/:id', element: <LibraryCollections /> },
               { path: 'uploads', element: <UploadsPage /> },
               { path: 'duplicates', element: <DuplicatesPage /> },
               { path: 'metadata', element: <MetadataSuggestionsPage /> },

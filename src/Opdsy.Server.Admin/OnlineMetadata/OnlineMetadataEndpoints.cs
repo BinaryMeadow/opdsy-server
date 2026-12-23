@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Opdsy.Server.Auth.Users;
-using static Opdsy.Server.Admin.Collections.CollectionEndpoints;
+using static Opdsy.Server.Admin.AdminProblems;
 
 namespace Opdsy.Server.Admin.OnlineMetadata;
 

@@ -46,7 +46,6 @@ const ADMIN_GROUPS: readonly NavGroup[] = [
     items: [
       { to: '/libraries', key: 'nav.libraries', icon: 'library' },
       { to: '/publications', key: 'nav.publications', icon: 'publications' },
-      { to: '/collections', key: 'nav.collections', icon: 'collection' },
       { to: '/uploads', key: 'nav.uploads', icon: 'upload' },
       { to: '/duplicates', key: 'nav.duplicates', icon: 'duplicate' },
       { to: '/metadata', key: 'nav.metadata', icon: 'sparkle' },

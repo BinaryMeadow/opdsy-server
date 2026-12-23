@@ -300,7 +300,7 @@ Each library has one organisation mode.
 4. **Must** allow editing publication metadata and covers.
 5. **Must** check GitHub Releases for a newer version and show an "update available" notice with the exact upgrade command. The server must not attempt to replace its own container.
 6. **Must** be fully responsive from 320 px wide upwards.
-7. **Should** let administrators curate collections of publications across libraries, exposed in OPDS through a navigation feed, a feed per collection and `belongsTo.collection` (7.1 item 7), filtered by library access.
+7. **Should** expose each user's own collections of publications across libraries in OPDS through a navigation feed, a feed per collection and `belongsTo.collection` (7.1 item 7), filtered by library access. Collections are managed in the web library (7.10 item 7) and the OPDSy app, not in the admin interface.
 
 ### 7.9 Data export and import
 
@@ -316,7 +316,7 @@ Each library has one organisation mode.
 4. **Must** store reading positions from the web readers as OPDS Progression documents in the same store as 7.4, so the web and OPDS clients resume from the same place.
 5. **Must** serve EPUB content only from inside the book's archive, safe against path traversal and archive bombs, with a content security policy and a sandboxed frame that stop the book's scripts and any request to another origin.
 6. **Must** let an administrator turn the web library off, in configuration (`Opdsy:WebLibrary:Enabled`) or in the admin interface. When off, its pages and API answer 404 and readers cannot sign in to the web; the admin interface and OPDS are unaffected.
-7. **Should** let administrators select publications in the web library and add or remove them from a collection.
+7. **Should** let every signed-in user, administrator or reader, create, edit, delete and reorder their own private collections in the web library, add or remove publications from a book page or a selection, and show chosen collections as Home rows. Names are limited to 60 characters and descriptions to 280, matching the OPDSy app.
 
 ## 8. Design requirements
 

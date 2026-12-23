@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
-using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Admin.Diagnostics;
 using Opdsy.Server.Admin.Dictionaries;
 using Opdsy.Server.Admin.Duplicates;
@@ -34,7 +33,6 @@ public static class AdminEndpoints
         MapLibraries(admin);
         MapPublications(admin);
         MapSystem(admin);
-        CollectionEndpoints.Map(admin);
         UploadEndpoints.Map(admin);
         DuplicateEndpoints.Map(admin);
         PublicationDeletionEndpoints.Map(admin);

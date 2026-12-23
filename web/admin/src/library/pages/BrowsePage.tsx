@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { isAdmin, useSession } from '../../api/session';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage, Loading } from '../../components/Feedback';
 import { Pager } from '../../components/Pager';
@@ -19,33 +18,8 @@ import { FolderBar, useFolderView } from '../FolderBar';
 import { LibraryPage } from '../LibraryPage';
 import type { BrowseState } from '../query';
 import { browseParams, parseBrowse, withFilter } from '../query';
-import { withIds } from '../../hooks/selection';
+import { useSelection } from '../../hooks/selection';
 import { usePageSize } from '../../store/preferences';
-
-function useSelection(): [
-  Set<number>,
-  (id: number) => void,
-  (ids: number[], on: boolean) => void,
-  () => void,
-] {
-  const [selected, setSelected] = useState<Set<number>>(() => new Set());
-  const toggle = useCallback((id: number) => {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) {
-        next.add(id);
-      }
-      return next;
-    });
-  }, []);
-  const toggleAll = useCallback((ids: number[], on: boolean) => {
-    setSelected((current) => withIds(current, ids, on));
-  }, []);
-  const clear = useCallback(() => {
-    setSelected(new Set());
-  }, []);
-  return [selected, toggle, toggleAll, clear];
-}
 
 interface SelectionProps {
   selected: ReadonlySet<number>;
@@ -131,8 +105,6 @@ export function BrowsePage(): ReactNode {
     pageSize,
   );
   const facets = useFacets(state);
-  const session = useSession();
-  const admin = isAdmin(session.data);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
   const [selected, toggle, toggleAll, clear] = useSelection();
@@ -142,7 +114,7 @@ export function BrowsePage(): ReactNode {
     },
     [setParams, state.q],
   );
-  const selectable = admin && state.view === 'table';
+  const selectable = state.view === 'table';
   return (
     <LibraryPage title={t('library.browse.title')}>
       <RandomBackdrop area="browse" covers={covers} />

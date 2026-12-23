@@ -257,7 +257,7 @@ Rules:
 
 - The app chooses the `uuid`. `publicationId` is the number in the publication's OPDS 2.0 `self` link, `/opds/v2/publications/{id}`.
 - The newest `updatedAt` wins. When the stored `updatedAt` is newer than the one sent, nothing changes and the answer is the stored collection. When they are equal, the write is applied. `updatedAt` is required and may be at most 10 minutes ahead of the server clock.
-- `name` is required unless `deletedAt` is set, and is at most 200 characters. `description` is at most 2,000 characters. Names do not have to be unique.
+- `name` is required unless `deletedAt` is set, and is at most 60 characters. `description` is at most 280 characters. These match the OPDSy app and the web library. Names do not have to be unique here, but the web library keeps each user's names unique, ignoring case.
 - Items are sorted by `position`, then by their order in the array, and renumbered from 0. Unknown publication ids, publications the user cannot read and repeated ids are dropped without an error, so check the answer for what was stored. `addedAt` is optional.
 - `GET` leaves out items the user can no longer read.
 - `DELETE`, or a `PUT` with `deletedAt`, keeps a tombstone with no items so that other devices learn of the delete. A later `PUT` with a newer `updatedAt` and no `deletedAt` restores the collection.

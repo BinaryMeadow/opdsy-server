@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBulkCollection } from '../api/collections';
+import { useCollectionAction } from './collectionsApi';
 import { ErrorMessage, Status } from '../components/Feedback';
 import { cx } from '../components/format';
 import { Icon } from '../components/Icon';
@@ -22,7 +22,7 @@ function barClass(count: number): string | undefined {
 
 export function BulkBar({ state, selected, onClear }: BulkBarProps): ReactNode {
   const { t } = useTranslation();
-  const bulk = useBulkCollection();
+  const bulk = useCollectionAction();
   const [message, setMessage] = useState<string | null>(null);
   const ids = [...selected];
   const collectionAction = (kind: 'add' | 'remove', id: number | null): void => {

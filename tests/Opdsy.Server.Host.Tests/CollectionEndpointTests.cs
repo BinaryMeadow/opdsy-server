@@ -9,64 +9,82 @@ public sealed class CollectionEndpointTests
 {
     private const string Admin = "admin";
     private const string AdminPassword = "correct horse battery";
+    private const string ReaderPassword = "reader password 1";
+
+    private const string Root = "/api/library/collections";
 
     private static readonly int[] UnknownPublication = [9999];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Administrators_curate_collections_that_readers_browse_over_opds()
+    public async Task Readers_manage_their_own_collections_in_the_web_library()
     {
         using var books = new TestDirectory("opdsy-collections-");
         await using var factory = CreateServer(books);
         using var admin = factory.CreateClient(Admin, AdminPassword);
         var (dune, emma) = await WaitForPublicationsAsync(admin);
+        using var opds = await CreateReaderAsync(factory, admin);
+        using var reader = await SignInAsync(factory, "reader", ReaderPassword);
 
-        using var created = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = " Staff picks ", description = "Our favourites" }, Token);
+        using var created = await reader.PostAsJsonAsync(Path(Root), new { name = " Holiday reads ", description = "Beach", publicationIds = new[] { dune } }, Token);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var id = (await JsonAsync(created)).RootElement.GetProperty("id").GetInt32();
-        var collection = $"/api/admin/collections/{id}";
+        var collection = $"{Root}/{id}";
         Assert.Equal(collection, created.Headers.Location!.OriginalString);
 
-        using (var added = await admin.PostAsJsonAsync(Path(collection + "/items"), new { publicationIds = new[] { dune, emma, dune } }, Token))
+        using (var added = await JsonAsync(await reader.PostAsJsonAsync(Path(collection + "/items"), new { publicationIds = new[] { emma, dune } }, Token)))
         {
-            Assert.Equal(HttpStatusCode.OK, added.StatusCode);
+            Assert.Equal(1, added.RootElement.GetProperty("changed").GetInt32());
+            Assert.Equal(2, added.RootElement.GetProperty("collection").GetProperty("count").GetInt32());
         }
 
-        using (var reordered = await admin.PutAsJsonAsync(Path(collection + "/items"), new { publicationIds = new[] { emma, dune } }, Token))
+        using (var reordered = await reader.PutAsJsonAsync(Path(collection + "/items/order"), new { publicationIds = new[] { emma, dune } }, Token))
         {
-            using var body = await JsonAsync(reordered);
-            Assert.Equal([emma, dune], body.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("publicationId").GetInt32()));
+            Assert.Equal(HttpStatusCode.OK, reordered.StatusCode);
         }
 
-        using var list = await JsonAsync(await admin.GetAsync(Path("/api/admin/collections?q=staff"), Token));
-        var summary = list.RootElement.GetProperty("items")[0];
-        Assert.Equal("Staff picks", summary.GetProperty("name").GetString());
-        Assert.Equal(2, summary.GetProperty("itemCount").GetInt32());
-        Assert.Equal(emma, summary.GetProperty("coverPublicationId").GetInt32());
+        Assert.Equal([emma, dune], await ItemIdsAsync(reader, collection));
+        Assert.Equal([dune, emma], await ItemIdsAsync(reader, collection + "?order=title"));
 
-        using var containing = await JsonAsync(await admin.GetAsync(Path($"/api/admin/publications/{dune}/collections"), Token));
-        Assert.Equal(id, containing.RootElement[0].GetProperty("id").GetInt32());
+        using (var renamed = await JsonAsync(await reader.PatchAsJsonAsync(Path(collection), new { name = "Summer", description = "", showOnHome = true }, Token)))
+        {
+            Assert.Equal("Summer", renamed.RootElement.GetProperty("name").GetString());
+            Assert.Equal(JsonValueKind.Null, renamed.RootElement.GetProperty("description").ValueKind);
+            Assert.Equal(0, renamed.RootElement.GetProperty("homeOrder").GetInt32());
+        }
 
-        using var feed = await JsonAsync(await admin.GetAsync(Path($"/opds/v2/collections/{id}"), Token));
+        using (var home = await JsonAsync(await reader.GetAsync(Path("/api/library/home"), Token)))
+        {
+            var shelf = home.RootElement.GetProperty("shelves").EnumerateArray().Single(s => s.GetProperty("key").GetString() == "collection");
+            Assert.Equal("Summer", shelf.GetProperty("title").GetString());
+            Assert.Equal(id, shelf.GetProperty("collectionId").GetInt32());
+        }
+
+        using (var memberships = await JsonAsync(await reader.GetAsync(Path($"/api/library/publications/{emma}/collections"), Token)))
+        {
+            var membership = Assert.Single(memberships.RootElement.EnumerateArray());
+            Assert.True(membership.GetProperty("contains").GetBoolean());
+        }
+
+        using var feed = await JsonAsync(await opds.GetAsync(Path($"/opds/v2/collections/{id}"), Token));
         Assert.Equal(["Emma", "Dune"], feed.RootElement.GetProperty("publications").EnumerateArray().Select(p => p.GetProperty("metadata").GetProperty("title").GetString()));
 
-        using (var removed = await admin.DeleteAsync(Path($"{collection}/items/{emma}"), Token))
+        using (var removed = await JsonAsync(await reader.DeleteAsync(Path($"{collection}/items/{emma}"), Token)))
         {
-            using var body = await JsonAsync(removed);
-            var item = Assert.Single(body.RootElement.GetProperty("items").EnumerateArray());
-            Assert.Equal(0, item.GetProperty("position").GetInt32());
+            Assert.Equal(1, removed.RootElement.GetProperty("collection").GetProperty("count").GetInt32());
         }
 
-        using (var deleted = await admin.DeleteAsync(Path(collection), Token))
+        using (var deleted = await reader.DeleteAsync(Path(collection), Token))
         {
             Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         }
 
-        var audit = await admin.GetStringAsync(Path("/api/admin/audit"), Token);
-        Assert.Contains("collection.created", audit, StringComparison.Ordinal);
-        Assert.Contains("collection.updated", audit, StringComparison.Ordinal);
-        Assert.Contains("collection.deleted", audit, StringComparison.Ordinal);
+        using var list = await JsonAsync(await reader.GetAsync(Path(Root), Token));
+        using var sync = await JsonAsync(await opds.GetAsync(Path("/opds/v2/me/collections"), Token));
+        Assert.Empty(list.RootElement.EnumerateArray());
+        var tombstone = Assert.Single(sync.RootElement.GetProperty("collections").EnumerateArray());
+        Assert.NotEqual(JsonValueKind.Null, tombstone.GetProperty("deletedAt").ValueKind);
     }
 
     [Fact]
@@ -76,78 +94,41 @@ public sealed class CollectionEndpointTests
         await using var factory = CreateServer(books);
         using var admin = factory.CreateClient(Admin, AdminPassword);
         var (dune, emma) = await WaitForPublicationsAsync(admin);
-        using var created = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = "Picks" }, Token);
+        using var web = await SignInAsync(factory, Admin, AdminPassword);
+        using var created = await web.PostAsJsonAsync(Path(Root), new { name = "Picks", publicationIds = new[] { dune } }, Token);
         var id = (await JsonAsync(created)).RootElement.GetProperty("id").GetInt32();
-        await admin.PostAsJsonAsync(Path($"/api/admin/collections/{id}/items"), new { publicationIds = new[] { dune } }, Token);
 
-        using var blank = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = " " }, Token);
-        using var duplicate = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = "PICKS" }, Token);
-        using var unknown = await admin.PostAsJsonAsync(Path($"/api/admin/collections/{id}/items"), new { publicationIds = UnknownPublication }, Token);
-        using var partial = await admin.PutAsJsonAsync(Path($"/api/admin/collections/{id}/items"), new { publicationIds = new[] { emma } }, Token);
-        using var missing = await admin.GetAsync(Path("/api/admin/collections/9999"), Token);
-        using var notMember = await admin.DeleteAsync(Path($"/api/admin/collections/{id}/items/{emma}"), Token);
+        using var blank = await web.PostAsJsonAsync(Path(Root), new { name = " " }, Token);
+        using var longName = await web.PostAsJsonAsync(Path(Root), new { name = new string('a', 61) }, Token);
+        using var longDescription = await web.PostAsJsonAsync(Path(Root), new { name = "Long", description = new string('a', 281) }, Token);
+        using var duplicate = await web.PostAsJsonAsync(Path(Root), new { name = "PICKS" }, Token);
+        using var unknown = await web.PostAsJsonAsync(Path($"{Root}/{id}/items"), new { publicationIds = UnknownPublication }, Token);
+        using var foreignOrder = await web.PutAsJsonAsync(Path($"{Root}/{id}/items/order"), new { publicationIds = new[] { emma } }, Token);
+        using var badOrder = await web.GetAsync(Path($"{Root}/{id}?order=random"), Token);
+        using var missing = await web.GetAsync(Path($"{Root}/9999"), Token);
 
         Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longName.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longDescription.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
-        Assert.Contains("Publication 9999 does not exist.", await unknown.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.BadRequest, partial.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, notMember.StatusCode);
         Assert.Equal("application/problem+json", duplicate.Content.Headers.ContentType?.MediaType);
-    }
-
-    [Fact]
-    public async Task Administrators_add_every_matching_publication_to_a_collection()
-    {
-        using var books = new TestDirectory("opdsy-collections-");
-        await using var factory = CreateServer(books);
-        using var admin = factory.CreateClient(Admin, AdminPassword);
-        var (dune, emma) = await WaitForPublicationsAsync(admin);
-        using var created = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = "Everything" }, Token);
-        var items = $"/api/admin/collections/{(await JsonAsync(created)).RootElement.GetProperty("id").GetInt32()}/items";
-
-        Assert.Equal([dune], await IdsAsync(admin, "/api/admin/publications?author=herbert"));
-        Assert.Equal([dune], await IdsAsync(admin, "/api/admin/publications?series=chronicles"));
-        Assert.Empty(await IdsAsync(admin, "/api/admin/publications?author=dune"));
-
-        using (var first = await JsonAsync(await admin.PostAsJsonAsync(Path(items + "/matching"), new { author = "austen" }, Token)))
-        {
-            Assert.Equal(1, first.RootElement.GetProperty("matched").GetInt32());
-            Assert.Equal(1, first.RootElement.GetProperty("added").GetInt32());
-        }
-
-        using (var all = await JsonAsync(await admin.PostAsJsonAsync(Path(items + "/matching"), new { }, Token)))
-        {
-            Assert.Equal(2, all.RootElement.GetProperty("matched").GetInt32());
-            Assert.Equal(1, all.RootElement.GetProperty("added").GetInt32());
-            Assert.Equal([emma, dune], all.RootElement.GetProperty("collection").GetProperty("items").EnumerateArray().Select(i => i.GetProperty("publicationId").GetInt32()));
-        }
-
-        using var badStatus = await admin.PostAsJsonAsync(Path(items + "/matching"), new { status = "nope" }, Token);
-        using var missing = await admin.PostAsJsonAsync(Path("/api/admin/collections/9999/items/matching"), new { }, Token);
-        Assert.Equal(HttpStatusCode.BadRequest, badStatus.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, foreignOrder.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badOrder.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
     [Fact]
-    public async Task Collection_endpoints_require_an_administrator()
+    public async Task The_admin_collection_api_is_gone()
     {
         using var books = new TestDirectory("opdsy-collections-");
         await using var factory = CreateServer(books);
         using var admin = factory.CreateClient(Admin, AdminPassword);
         await WaitForPublicationsAsync(admin);
-        using (var user = await admin.PostAsJsonAsync(Path("/api/admin/users"), new { userName = "reader", password = "reader password 1", role = "reader" }, Token))
-        {
-            Assert.Equal(HttpStatusCode.Created, user.StatusCode);
-        }
 
-        using var reader = factory.CreateClient("reader", "reader password 1");
-        using var list = await reader.GetAsync(Path("/api/admin/collections"), Token);
-        using var create = await reader.PostAsJsonAsync(Path("/api/admin/collections"), new { name = "Mine" }, Token);
+        using var list = await admin.GetAsync(Path("/api/admin/collections"), Token);
 
-        Assert.Equal(HttpStatusCode.Forbidden, list.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
     }
 
     [Fact]
@@ -157,39 +138,94 @@ public sealed class CollectionEndpointTests
         await using var factory = CreateServer(books);
         using var admin = factory.CreateClient(Admin, AdminPassword);
         var (dune, emma) = await WaitForPublicationsAsync(admin);
-        using (var user = await admin.PostAsJsonAsync(Path("/api/admin/users"), new { userName = "reader", password = "reader password 1", role = "reader" }, Token))
-        {
-            Assert.Equal(HttpStatusCode.Created, user.StatusCode);
-        }
+        using var opds = await CreateReaderAsync(factory, admin);
+        using var reader = await SignInAsync(factory, "reader", ReaderPassword);
+        using var adminWeb = await SignInAsync(factory, Admin, AdminPassword);
 
-        using (var created = await admin.PostAsJsonAsync(Path("/api/admin/collections"), new { name = "Staff picks" }, Token))
+        int adminCollection;
+        using (var created = await adminWeb.PostAsJsonAsync(Path(Root), new { name = "Staff picks", showOnHome = true, publicationIds = new[] { dune } }, Token))
         {
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            adminCollection = (await JsonAsync(created)).RootElement.GetProperty("id").GetInt32();
         }
 
-        using var reader = factory.CreateClient("reader", "reader password 1");
         var uid = Guid.NewGuid();
-        using var put = await reader.PutAsJsonAsync(
+        using var put = await opds.PutAsJsonAsync(
             Path($"/opds/v2/me/collections/{uid}"),
             new { name = "Holiday", updatedAt = DateTimeOffset.UtcNow, items = new[] { new { publicationId = emma, position = 0 }, new { publicationId = dune, position = 1 } } },
             Token);
-        using var readerFeed = await JsonAsync(await reader.GetAsync(Path("/opds/v2/collections"), Token));
-        using var readerSync = await JsonAsync(await reader.GetAsync(Path("/opds/v2/me/collections"), Token));
-        using var adminList = await JsonAsync(await admin.GetAsync(Path("/api/admin/collections"), Token));
-        using var adminSync = await JsonAsync(await admin.GetAsync(Path("/opds/v2/me/collections"), Token));
+        using var sameName = await reader.PostAsJsonAsync(Path(Root), new { name = "Staff picks" }, Token);
+        using var foreignGet = await reader.GetAsync(Path($"{Root}/{adminCollection}"), Token);
+        using var foreignRename = await reader.PatchAsJsonAsync(Path($"{Root}/{adminCollection}"), new { name = "Mine now" }, Token);
+        using var foreignDelete = await reader.DeleteAsync(Path($"{Root}/{adminCollection}"), Token);
+        using var foreignHome = await reader.PutAsJsonAsync(Path($"{Root}/home"), new { ids = new[] { adminCollection } }, Token);
+        using var readerList = await JsonAsync(await reader.GetAsync(Path(Root), Token));
+        using var readerSync = await JsonAsync(await opds.GetAsync(Path("/opds/v2/me/collections"), Token));
+        using var adminList = await JsonAsync(await adminWeb.GetAsync(Path(Root), Token));
 
         Assert.Equal(HttpStatusCode.Created, put.StatusCode);
-        Assert.Equal(["Holiday"], readerFeed.RootElement.GetProperty("navigation").EnumerateArray().Select(n => n.GetProperty("title").GetString()));
-        var synced = Assert.Single(readerSync.RootElement.GetProperty("collections").EnumerateArray());
-        Assert.Equal(uid, synced.GetProperty("id").GetGuid());
-        Assert.Equal([emma, dune], synced.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("publicationId").GetInt32()));
-        Assert.Equal(["Staff picks"], adminList.RootElement.GetProperty("items").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
-        Assert.Equal(["Staff picks"], adminSync.RootElement.GetProperty("collections").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+        Assert.Equal(HttpStatusCode.Created, sameName.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, foreignGet.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, foreignRename.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, foreignDelete.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, foreignHome.StatusCode);
+        Assert.Equal(["Holiday", "Staff picks"], readerList.RootElement.EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+        Assert.Equal(2, readerSync.RootElement.GetProperty("collections").GetArrayLength());
+        Assert.Equal(["Staff picks"], adminList.RootElement.EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+    }
+
+    [Fact]
+    public async Task Arranging_home_sets_the_order_of_collection_shelves()
+    {
+        using var books = new TestDirectory("opdsy-collections-");
+        await using var factory = CreateServer(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var (dune, emma) = await WaitForPublicationsAsync(admin);
+        using var web = await SignInAsync(factory, Admin, AdminPassword);
+        var first = await CreateAsync(web, "First", dune);
+        var second = await CreateAsync(web, "Second", emma);
+        var third = await CreateAsync(web, "Third", emma);
+
+        using var arranged = await JsonAsync(await web.PutAsJsonAsync(Path($"{Root}/home"), new { ids = new[] { third, first } }, Token));
+        using var home = await JsonAsync(await web.GetAsync(Path("/api/library/home"), Token));
+
+        var byId = arranged.RootElement.EnumerateArray().ToDictionary(c => c.GetProperty("id").GetInt32());
+        Assert.False(byId[second].GetProperty("showOnHome").GetBoolean());
+        Assert.Equal(0, byId[third].GetProperty("homeOrder").GetInt32());
+        Assert.Equal(1, byId[first].GetProperty("homeOrder").GetInt32());
+        Assert.Equal(
+            ["Third", "First"],
+            home.RootElement.GetProperty("shelves").EnumerateArray().Where(s => s.GetProperty("key").GetString() == "collection").Select(s => s.GetProperty("title").GetString()));
     }
 
     private static Uri Path(string path) => new(path, UriKind.Relative);
 
-    private static async Task<int[]> IdsAsync(HttpClient client, string path)
+    private static async Task<HttpClient> CreateReaderAsync(OpdsyServerFactory factory, HttpClient admin)
+    {
+        using (var user = await admin.PostAsJsonAsync(Path("/api/admin/users"), new { userName = "reader", password = ReaderPassword, role = "reader" }, Token))
+        {
+            Assert.Equal(HttpStatusCode.Created, user.StatusCode);
+        }
+
+        return factory.CreateClient("reader", ReaderPassword);
+    }
+
+    private static async Task<HttpClient> SignInAsync(OpdsyServerFactory factory, string userName, string password)
+    {
+        var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(Path("/api/session"), new { userName, password }, Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return client;
+    }
+
+    private static async Task<int> CreateAsync(HttpClient client, string name, int publicationId)
+    {
+        using var created = await client.PostAsJsonAsync(Path(Root), new { name, publicationIds = new[] { publicationId } }, Token);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        return (await JsonAsync(created)).RootElement.GetProperty("id").GetInt32();
+    }
+
+    private static async Task<int[]> ItemIdsAsync(HttpClient client, string path)
     {
         using var body = await JsonAsync(await client.GetAsync(Path(path), Token));
         return [.. body.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt32())];

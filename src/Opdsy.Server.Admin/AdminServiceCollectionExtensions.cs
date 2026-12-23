@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Opdsy.Server.Admin.Backups;
-using Opdsy.Server.Admin.Collections;
 using Opdsy.Server.Admin.Diagnostics;
 using Opdsy.Server.Admin.Dictionaries;
 using Opdsy.Server.Admin.Duplicates;
@@ -62,7 +61,6 @@ public static class AdminServiceCollectionExtensions
         services.TryAddScoped<PublicationAdminService>();
         services.TryAddScoped<PublicationDeletionService>();
         services.TryAddScoped<SystemAdminService>();
-        services.TryAddScoped<CollectionAdminService>();
         services.AddOptions<UploadOptions>().BindConfiguration(UploadOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.TryAddScoped<UploadService>();
         services.TryAddScoped<DuplicateService>();

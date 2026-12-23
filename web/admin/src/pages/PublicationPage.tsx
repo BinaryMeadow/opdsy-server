@@ -120,10 +120,10 @@ function Detail({ publication }: { publication: PublicationDetail }): ReactNode 
       <Card title={t('publication.files')} icon="folder">
         <Files publication={publication} />
       </Card>
-      <Card title={t('collections.title')} icon="collection">
+      <Card title={t('library.picker.yourCollections')} icon="collection">
         <AddToCollection
           publicationId={publication.id}
-          collectionHref={(id) => `/admin/collections/${String(id)}`}
+          collectionHref={(id) => `/library/collections/${String(id)}`}
         />
       </Card>
       <DeletePanel publication={publication} />
