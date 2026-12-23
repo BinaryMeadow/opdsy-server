@@ -89,7 +89,7 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [System.Text.Json 11.0.1](https://www.nuget.org/packages/System.Text.Json/11.0.1): MIT. © Microsoft Corporation. All rights reserved.
 - [Ude.NetStandard 1.2.0](https://www.nuget.org/packages/Ude.NetStandard/1.2.0): see COPYING in the package
 - [VersOne.Epub 3.3.6](https://www.nuget.org/packages/VersOne.Epub/3.3.6): Unlicense. Unlicense
-- [YamlDotNet 18.1.0](https://www.nuget.org/packages/YamlDotNet/18.1.0): MIT. Copyright (c) Antoine Aubry and contributors
+- [YamlDotNet 18.1.2](https://www.nuget.org/packages/YamlDotNet/18.1.2): MIT. Copyright (c) Antoine Aubry and contributors
 - [z440.atl.core 7.23.0](https://www.nuget.org/packages/z440.atl.core/7.23.0): MIT. Zeugma440
 
 ## npm packages in the admin UI
