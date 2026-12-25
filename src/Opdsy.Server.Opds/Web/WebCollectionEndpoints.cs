@@ -13,8 +13,6 @@ internal static class WebCollectionEndpoints
     {
         group.MapGet("/collections", (WebCollectionService service, CancellationToken ct) => service.ListAsync(ct));
         group.MapPost("/collections", CreateAsync);
-        group.MapPut("/collections/home", async (WebCollectionHomeRequest? request, WebCollectionService service, CancellationToken ct) =>
-            request is null ? BodyRequired() : ToResult(await service.ArrangeHomeAsync(request, ct)));
         group.MapGet("/collections/{id:int}", GetAsync);
         group.MapPatch("/collections/{id:int}", async (int id, WebCollectionUpdateRequest? request, WebCollectionService service, CancellationToken ct) =>
             request is null ? BodyRequired() : ToResult(await service.UpdateAsync(id, request, ct)));
@@ -26,8 +24,6 @@ internal static class WebCollectionEndpoints
             request is null ? BodyRequired() : ToResult(await service.RemoveItemsAsync(id, request, ct)));
         group.MapDelete("/collections/{id:int}/items/{publicationId:int}", async (int id, int publicationId, WebCollectionService service, CancellationToken ct) =>
             ToResult(await service.RemoveItemsAsync(id, new WebCollectionItemsRequest([publicationId]), ct)));
-        group.MapPut("/collections/{id:int}/items/order", async (int id, WebCollectionItemsRequest? request, WebCollectionService service, CancellationToken ct) =>
-            request is null ? BodyRequired() : ToResult(await service.ReorderAsync(id, request, ct)));
         group.MapGet("/publications/{id:int}/collections", async (int id, WebCollectionService service, CancellationToken ct) =>
             await service.ForPublicationAsync(id, ct) is { } memberships ? Results.Ok(memberships) : Problems.NotFound("The publication does not exist."));
     }

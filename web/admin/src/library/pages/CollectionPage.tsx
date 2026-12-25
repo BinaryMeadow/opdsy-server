@@ -17,10 +17,10 @@ import styles from '../collections.module.css';
 import { DeleteCollection } from '../DeleteCollection';
 import { LibraryPage } from '../LibraryPage';
 import type { WebCollectionDetail, WebCollectionOrder } from '../types';
-import { ReorderList, SelectBar } from './CollectionEditing';
+import { SelectBar } from './CollectionEditing';
 import { listingTitle } from './ListingPages';
 
-type Mode = 'view' | 'select' | 'reorder';
+type Mode = 'view' | 'select';
 
 function CollectionToolbar({
   collection,
@@ -57,34 +57,16 @@ function CollectionToolbar({
         </select>
       </label>
       {mode === 'view' ? (
-        <span className={styles.toolbarGroup}>
-          <button
-            type="button"
-            className={ui.button}
-            onClick={() => {
-              onMode('select');
-            }}
-          >
-            <Icon name="check" size={18} />
-            {t('library.collection.select')}
-          </button>
-          <button
-            type="button"
-            className={ui.button}
-            disabled={order !== 'position' || collection.total < 2}
-            title={
-              order === 'position'
-                ? t('library.collection.reorderTooltip')
-                : t('library.collection.reorderDisabled')
-            }
-            onClick={() => {
-              onMode('reorder');
-            }}
-          >
-            <Icon name="drag" size={18} />
-            {t('library.collection.reorder')}
-          </button>
-        </span>
+        <button
+          type="button"
+          className={ui.button}
+          onClick={() => {
+            onMode('select');
+          }}
+        >
+          <Icon name="check" size={18} />
+          {t('library.collection.select')}
+        </button>
       ) : null}
     </div>
   );
@@ -135,26 +117,15 @@ function CollectionBody({
         onOrder={onOrder}
         onMode={setMode}
       />
-      {mode === 'reorder' ? (
-        <ReorderList
-          collectionId={collection.id}
-          cards={collection.items}
-          offset={skip}
-          onDone={finish}
-        />
-      ) : (
-        <>
-          <BookGrid
-            cards={collection.items}
-            selected={mode === 'select' ? selected : undefined}
-            onToggle={mode === 'select' ? toggle : undefined}
-          />
-          <Pager total={collection.total} skip={skip} take={take} onChange={onPage} />
-          {mode === 'select' ? (
-            <SelectBar collectionId={collection.id} selected={selected} onDone={finish} />
-          ) : null}
-        </>
-      )}
+      <BookGrid
+        cards={collection.items}
+        selected={mode === 'select' ? selected : undefined}
+        onToggle={mode === 'select' ? toggle : undefined}
+      />
+      <Pager total={collection.total} skip={skip} take={take} onChange={onPage} />
+      {mode === 'select' ? (
+        <SelectBar collectionId={collection.id} selected={selected} onDone={finish} />
+      ) : null}
     </>
   );
 }

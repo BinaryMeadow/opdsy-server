@@ -316,7 +316,7 @@ Each library has one organisation mode.
 4. **Must** store reading positions from the web readers as OPDS Progression documents in the same store as 7.4, so the web and OPDS clients resume from the same place.
 5. **Must** serve EPUB content only from inside the book's archive, safe against path traversal and archive bombs, with a content security policy and a sandboxed frame that stop the book's scripts and any request to another origin.
 6. **Must** let an administrator turn the web library off, in configuration (`Opdsy:WebLibrary:Enabled`) or in the admin interface. When off, its pages and API answer 404 and readers cannot sign in to the web; the admin interface and OPDS are unaffected.
-7. **Should** let every signed-in user, administrator or reader, create, edit, delete and reorder their own private collections in the web library, add or remove publications from a book page or a selection, and show chosen collections as Home rows. Names are limited to 60 characters and descriptions to 280, matching the OPDSy app.
+7. **Should** let every signed-in user, administrator or reader, create, edit and delete their own private collections in the web library, add or remove publications from a book page or a selection, and show chosen collections as Home rows. Names are limited to 60 characters and descriptions to 280, matching the OPDSy app.
 
 ## 8. Design requirements
 
