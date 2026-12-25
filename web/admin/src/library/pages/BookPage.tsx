@@ -138,13 +138,7 @@ function Hero({
   );
 }
 
-function Collections({
-  detail,
-  onAdd,
-}: {
-  detail: WebPublicationDetail;
-  onAdd: (anchor: HTMLElement) => void;
-}): ReactNode {
+function Collections({ detail }: { detail: WebPublicationDetail }): ReactNode {
   const { t } = useTranslation();
   const action = useCollectionAction();
   const [message, setMessage] = useState<string | null>(null);
@@ -154,47 +148,36 @@ function Collections({
       <h2 id="book-collections">{t('library.picker.yourCollections')}</h2>
       {detail.collections.length === 0 ? (
         <p className={ui.muted}>{t('library.picker.noMemberships')}</p>
-      ) : null}
-      <ul className={styles.chips}>
-        {detail.collections.map((collection) => (
-          <li key={collection.id} className={styles.chip}>
-            <Link className={styles.chipLink} to={`/collections/${String(collection.id)}`}>
-              {collection.name}
-            </Link>
-            <button
-              type="button"
-              className={styles.chipRemove}
-              aria-label={t('library.picker.removeBook', { title, name: collection.name })}
-              title={t('library.picker.removeTooltip')}
-              disabled={action.isPending}
-              onClick={() => {
-                action.mutate(
-                  { kind: 'remove', id: collection.id, publicationIds: [detail.card.id] },
-                  {
-                    onSuccess: () => {
-                      setMessage(t('library.picker.removed', { name: collection.name }));
+      ) : (
+        <ul className={styles.chips}>
+          {detail.collections.map((collection) => (
+            <li key={collection.id} className={styles.chip}>
+              <Link className={styles.chipLink} to={`/collections/${String(collection.id)}`}>
+                {collection.name}
+              </Link>
+              <button
+                type="button"
+                className={styles.chipRemove}
+                aria-label={t('library.picker.removeBook', { title, name: collection.name })}
+                title={t('library.picker.removeTooltip')}
+                disabled={action.isPending}
+                onClick={() => {
+                  action.mutate(
+                    { kind: 'remove', id: collection.id, publicationIds: [detail.card.id] },
+                    {
+                      onSuccess: () => {
+                        setMessage(t('library.picker.removed', { name: collection.name }));
+                      },
                     },
-                  },
-                );
-              }}
-            >
-              <Icon name="close" size={14} />
-            </button>
-          </li>
-        ))}
-        <li>
-          <button
-            type="button"
-            className={cx(styles.chip, styles.chipAdd)}
-            onClick={(event) => {
-              onAdd(event.currentTarget);
-            }}
-          >
-            <Icon name="plus" size={14} />
-            {t('library.picker.add')}
-          </button>
-        </li>
-      </ul>
+                  );
+                }}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {action.isError ? <ErrorMessage error={action.error} /> : null}
       <Status tone="success" message={message} />
     </section>
@@ -259,7 +242,7 @@ function BookBody({ detail }: { detail: WebPublicationDetail }): ReactNode {
               <BookCredits detail={detail} />
             </section>
             {about ? <Files detail={detail} /> : null}
-            <Collections detail={detail} onAdd={setPicker} />
+            <Collections detail={detail} />
           </aside>
         </div>
         {series !== null && detail.seriesItems.length > 1 ? (

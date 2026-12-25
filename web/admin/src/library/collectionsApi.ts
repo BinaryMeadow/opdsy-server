@@ -24,9 +24,7 @@ export type CollectionAction =
   | { kind: 'update'; id: number; fields: Partial<CollectionFields> }
   | { kind: 'delete'; id: number }
   | { kind: 'add'; id: number; publicationIds: number[] }
-  | { kind: 'remove'; id: number; publicationIds: number[] }
-  | { kind: 'reorder'; id: number; publicationIds: number[] }
-  | { kind: 'home'; ids: number[] };
+  | { kind: 'remove'; id: number; publicationIds: number[] };
 
 function collectionPath(id: number, suffix = ''): string {
   return `${ROOT}/${String(id)}${suffix}`;
@@ -79,12 +77,6 @@ function runCollectionAction(action: CollectionAction): Promise<unknown> {
     case 'add':
     case 'remove':
       return inBatches(action.kind, action.id, action.publicationIds);
-    case 'reorder':
-      return api.put<CollectionChange>(collectionPath(action.id, '/items/order'), {
-        publicationIds: action.publicationIds,
-      });
-    case 'home':
-      return api.put<WebCollectionSummary[]>(`${ROOT}/home`, { ids: action.ids });
   }
 }
 

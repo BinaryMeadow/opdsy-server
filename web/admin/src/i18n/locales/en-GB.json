@@ -501,6 +501,7 @@
       "emptyTitle": "No collections yet",
       "emptyMessage": "Group books your way, such as Summer reading or Book club. Only you can see your collections.",
       "new": "New collection",
+      "noBooks": "No books yet",
       "privacy": "Your collections are private. Other people on this server cannot see them.",
       "options": "More options for {{name}}",
       "optionsTooltip": "More options",
@@ -661,16 +662,11 @@
       "selection": "Selected books",
       "removeSelected_one": "Remove {{count}} book from collection",
       "removeSelected_other": "Remove {{count}} books from collection",
-      "reorderHint": "Move books up or down, then save. Changes apply to the books on this page.",
-      "saveOrder": "Save order",
       "order": "Order",
       "orderPosition": "Your order",
       "orderAdded": "Recently added",
       "orderTitle": "Title",
       "select": "Select",
-      "reorder": "Reorder",
-      "reorderTooltip": "Change the order of books in this collection",
-      "reorderDisabled": "Choose Your order with at least two books to reorder",
       "emptyTitle": "This collection is empty",
       "emptyMessage": "Add books from a book page or by selecting them in Browse.",
       "browse": "Browse books"
@@ -704,21 +700,10 @@
       "autosave": "Changes save automatically.",
       "done": "Done",
       "yourCollections": "Your collections",
-      "noMemberships": "This book is not in any of your collections yet.",
+      "noMemberships": "This book is not in any of your collections yet. Use Collections in the actions bar to add it.",
       "removeFrom": "Remove from {{name}}",
       "removeBook": "Remove {{title}} from {{name}}",
-      "removeTooltip": "Remove from this collection",
-      "add": "Add to collection"
-    },
-    "arrange": {
-      "open": "Arrange Home",
-      "tooltip": "Choose which collections appear on Home, and in what order",
-      "title": "Arrange Home",
-      "description": "Ticked collections appear as rows on your Home page, in this order.",
-      "moved_one": "{{name}} moved to position {{position}} of {{count}}.",
-      "moved_other": "{{name}} moved to position {{position}} of {{count}}.",
-      "up": "Move {{name}} up",
-      "down": "Move {{name}} down"
+      "removeTooltip": "Remove from this collection"
     },
     "collectionForm": {
       "nameRequired": "Enter a name for the collection.",

@@ -10,7 +10,6 @@ import { Icon } from '../../components/Icon';
 import { useDismiss } from '../../hooks/useDismiss';
 import ui from '../../styles/ui.module.css';
 import { useCollections } from '../api';
-import { ArrangeHomeDialog } from '../ArrangeHomeDialog';
 import type { EditableCollection } from '../CollectionFormDialog';
 import { CollectionFormDialog, editable } from '../CollectionFormDialog';
 import styles from '../collections.module.css';
@@ -19,23 +18,38 @@ import libraryStyles from '../library.module.css';
 import { LibraryPage } from '../LibraryPage';
 import type { WebCollectionSummary } from '../types';
 
-function Mosaic({ covers }: { covers: readonly string[] }): ReactNode {
-  if (covers.length === 0) {
+/** The first book's cover, the name when that book has no cover, or an empty frame. */
+function CollectionCover({ collection }: { collection: WebCollectionSummary }): ReactNode {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  if (collection.count === 0) {
     return (
-      <div className={cx(styles.mosaic, styles.emptyMosaic)} aria-hidden="true">
-        <Icon name="collection" size={36} />
+      <div className={cx(libraryStyles.cover, styles.emptyCover)} aria-hidden="true">
+        <Icon name="collection" size={32} />
+        <span>{t('library.collections.noBooks')}</span>
       </div>
     );
   }
   return (
-    <div className={styles.mosaic} aria-hidden="true">
-      <div className={styles.stack}>
-        {covers.slice(0, 3).map((cover) => (
-          <div key={cover} className={styles.stackCover}>
-            <img src={cover} alt="" loading="lazy" decoding="async" />
-          </div>
-        ))}
-      </div>
+    <div className={libraryStyles.cover} aria-hidden="true">
+      {collection.cover === null || failed ? (
+        <div className={cx(libraryStyles.placeholder, styles.placeholderClear)}>
+          <span className={libraryStyles.placeholderTitle}>{collection.name}</span>
+        </div>
+      ) : (
+        <img
+          src={collection.cover}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            setFailed(true);
+          }}
+        />
+      )}
+      <span className={libraryStyles.kindBadge}>
+        <Icon name="collection" size={16} />
+      </span>
     </div>
   );
 }
@@ -144,10 +158,10 @@ function CollectionCard({
 }): ReactNode {
   const { t } = useTranslation();
   return (
-    <li className={styles.card}>
+    <li className={libraryStyles.card}>
       <Link to={`/collections/${String(collection.id)}`} className={libraryStyles.cardLink}>
-        <Mosaic covers={collection.covers ?? []} />
-        <h3 className={styles.cardTitleText}>{collection.name}</h3>
+        <CollectionCover collection={collection} />
+        <h3 className={libraryStyles.cardTitle}>{collection.name}</h3>
       </Link>
       <p className={styles.meta}>
         <span>{t('library.listing.count', { count: collection.count })}</span>
@@ -167,40 +181,23 @@ export function CollectionsPage(): ReactNode {
   const { t } = useTranslation();
   const query = useCollections();
   const [creating, setCreating] = useState(false);
-  const [arranging, setArranging] = useState(false);
   const [editing, setEditing] = useState<EditableCollection | null>(null);
   const [deleting, setDeleting] = useState<WebCollectionSummary | null>(null);
-  const collections = query.data ?? [];
   return (
     <LibraryPage
       title={t('library.collections.title')}
       description={t('library.collections.description')}
       actions={
-        <>
-          {collections.length > 0 ? (
-            <button
-              type="button"
-              className={ui.button}
-              title={t('library.arrange.tooltip')}
-              onClick={() => {
-                setArranging(true);
-              }}
-            >
-              <Icon name="home" size={18} />
-              {t('library.arrange.open')}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className={ui.primary}
-            onClick={() => {
-              setCreating(true);
-            }}
-          >
-            <Icon name="plus" size={18} />
-            {t('library.collections.new')}
-          </button>
-        </>
+        <button
+          type="button"
+          className={ui.primary}
+          onClick={() => {
+            setCreating(true);
+          }}
+        >
+          <Icon name="plus" size={18} />
+          {t('library.collections.new')}
+        </button>
       }
     >
       <p className={styles.privacy}>
@@ -216,7 +213,7 @@ export function CollectionsPage(): ReactNode {
               message={t('library.collections.emptyMessage')}
             />
           ) : (
-            <ul className={styles.grid}>
+            <ul className={libraryStyles.grid}>
               {items.map((collection) => (
                 <CollectionCard
                   key={collection.id}
@@ -239,13 +236,6 @@ export function CollectionsPage(): ReactNode {
         onClose={() => {
           setCreating(false);
           setEditing(null);
-        }}
-      />
-      <ArrangeHomeDialog
-        open={arranging}
-        collections={collections}
-        onClose={() => {
-          setArranging(false);
         }}
       />
       <DeleteCollection

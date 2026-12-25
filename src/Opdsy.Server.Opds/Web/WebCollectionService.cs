@@ -238,69 +238,6 @@ internal sealed class WebCollectionService(CatalogueQueries queries, WebLibraryC
         return await TouchAsync(collection, removed.Count, cancellationToken);
     }
 
-    public async Task<CollectionResult<WebCollectionChange>> ReorderAsync(int id, WebCollectionItemsRequest request, CancellationToken cancellationToken)
-    {
-        var order = request.PublicationIds ?? [];
-        if (order.Count is 0 or > CollectionLimits.MaximumIdsPerRequest || order.Distinct().Count() != order.Count)
-        {
-            return Fail<WebCollectionChange>(Problems.BadRequest($"List between 1 and {CollectionLimits.MaximumIdsPerRequest} different books."));
-        }
-
-        var collection = await OwnedAsync(id, withItems: true, cancellationToken);
-        if (collection is null)
-        {
-            return Fail<WebCollectionChange>(Missing());
-        }
-
-        var current = collection.Items.ToDictionary(i => i.PublicationId);
-        if (!order.All(current.ContainsKey))
-        {
-            return Fail<WebCollectionChange>(Problems.BadRequest("Every book in the order must already be in the collection."));
-        }
-
-        // The listed books swap places only amongst the positions they already hold, so books on other pages or in hidden libraries stay put.
-        var slots = order.Select(p => current[p].Position).Order().ToList();
-        for (var index = 0; index < order.Count; index++)
-        {
-            current[order[index]].Position = slots[index];
-        }
-
-        return await TouchAsync(collection, order.Count, cancellationToken);
-    }
-
-    public async Task<CollectionResult<List<WebCollectionSummary>>> ArrangeHomeAsync(WebCollectionHomeRequest request, CancellationToken cancellationToken)
-    {
-        var ids = request.Ids ?? [];
-        if (ids.Distinct().Count() != ids.Count)
-        {
-            return Fail<List<WebCollectionSummary>>(Problems.BadRequest("Each collection can appear only once."));
-        }
-
-        var userId = queries.Scope.UserId;
-        var owned = await queries.Db.Collections.Where(c => c.OwnerUserId == userId && c.DeletedAt == null).ToListAsync(cancellationToken);
-        var byId = owned.ToDictionary(c => c.Id);
-        if (!ids.All(byId.ContainsKey))
-        {
-            return Fail<List<WebCollectionSummary>>(Missing());
-        }
-
-        var now = time.GetUtcNow();
-        var order = ids.Select((collectionId, index) => (collectionId, index)).ToDictionary(x => x.collectionId, x => (int?)x.index);
-        foreach (var collection in owned)
-        {
-            var show = order.TryGetValue(collection.Id, out var homeOrder);
-            if (collection.ShowOnHome != show || collection.HomeOrder != homeOrder)
-            {
-                collection.ShowOnHome = show;
-                collection.HomeOrder = homeOrder;
-                collection.UpdatedAt = now;
-            }
-        }
-
-        await queries.Db.SaveChangesAsync(cancellationToken);
-        return await ListAsync(cancellationToken);
-    }
-
     public async Task<List<(WebCollectionSummary Summary, List<int> Ids)>> HomeRowsAsync(int size, CancellationToken cancellationToken)
     {
         var rows = new List<(WebCollectionSummary, List<int>)>();
@@ -331,10 +268,18 @@ internal sealed class WebCollectionService(CatalogueQueries queries, WebLibraryC
 
         var visible = queries.Visible();
         var items = queries.Db.CollectionItems.AsNoTracking().Where(i => i.CollectionId == id && visible.Any(p => p.Id == i.PublicationId));
-        var ordered = order == WebCollectionOrders.Added
-            ? items.OrderByDescending(i => i.AddedAt).ThenBy(i => i.Position)
-            : items.OrderBy(i => EF.Functions.Collate(i.Publication!.SortTitle ?? i.Publication.Title, NaturalCollation.Name)).ThenBy(i => i.Position);
-        return await ordered.Select(i => i.PublicationId).ToListAsync(cancellationToken);
+        if (order == WebCollectionOrders.Added)
+        {
+            // SQLite cannot ORDER BY a DateTimeOffset, so this sort runs in memory.
+            var rows = await items.Select(i => new { i.PublicationId, i.AddedAt, i.Position }).ToListAsync(cancellationToken);
+            return [.. rows.OrderByDescending(i => i.AddedAt).ThenBy(i => i.Position).Select(i => i.PublicationId)];
+        }
+
+        return await items
+            .OrderBy(i => EF.Functions.Collate(i.Publication!.SortTitle ?? i.Publication.Title, NaturalCollation.Name))
+            .ThenBy(i => i.Position)
+            .Select(i => i.PublicationId)
+            .ToListAsync(cancellationToken);
     }
 
     private async Task<WebCollectionChange> TouchAsync(Collection collection, int changed, CancellationToken cancellationToken)

@@ -607,16 +607,3 @@
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
-
-.chipAdd {
-  gap: var(--space-1);
-  padding-inline: var(--space-3);
-  border-style: dashed;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.chipAdd:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text);
-}

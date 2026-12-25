@@ -38,8 +38,6 @@ public sealed record WebCollectionUpdateRequest(string? Name, string? Descriptio
 
 public sealed record WebCollectionItemsRequest(IReadOnlyList<int>? PublicationIds);
 
-public sealed record WebCollectionHomeRequest(IReadOnlyList<int>? Ids);
-
 public sealed record WebCollectionChange(WebCollectionSummary Collection, int Changed);
 
 public static class WebCollectionOrders
