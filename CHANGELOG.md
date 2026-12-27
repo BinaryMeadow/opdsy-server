@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-27
+
 ### Added
 
 - Every user, reader or administrator, can now manage their own collections in the web library. The Collections page creates, edits and deletes collections, shows each one as a card with the cover of its first book, and shows each one on Home or hides it. A collection's page sorts by your order (as set in the OPDSy app), recently added or title, and removes selected books. The **Collections** button on a book page opens a picker, with Favourites first as in the OPDSy app, to add or remove the book, create a collection with it, and undo the last change. Home shows a row for each collection you show on Home. Changes sync to the OPDSy app ([#45](https://github.com/BinaryMeadow/opdsy-server/issues/45)).
@@ -18,6 +20,8 @@ All notable changes to this project are documented in this file. The format foll
 - Searching a folder library in the web library now matches folder names at any depth below the current folder, not just books, and shows each matching folder with its location. Book results are unchanged, and the search box reads "Search folders, titles, authors". See [web library](docs/web-library.md).
 
 - Every server now trims its logs by default, including servers upgraded from earlier versions with no setting saved. Security events older than 365 days (or `Opdsy:Housekeeping:AuditRetention`, if set) are deleted by the daily housekeeping, which first runs five minutes after start-up, and the in-memory server log keeps the newest 1,000 messages. Neither setting offers "keep forever".
+
+- Updated dependencies to their latest minor and patch releases. Server: HtmlSanitizer 11.0.103, Markdig 1.8.0, Scalar.AspNetCore 3.6.0, OpenTelemetry 1.22.0 (with the Prometheus exporter 1.22.0-beta.1), and Microsoft.AspNetCore.OpenApi 10.0.16 to match Entity Framework Core 10.0.16. Build and test tooling: xunit.v3 4.0.4, Microsoft.AspNetCore.Mvc.Testing 10.0.16, and for the web interface Vite 8.4.6, React Router 8.5.5, TanStack Query 5.108.11, i18next 27.2.17, react-i18next 18.0.5, Zustand 5.1.1, Playwright 1.66.1, ESLint 10.17.0, typescript-eslint 8.77.0, Stylelint 18.3.0, Prettier 3.10.3, jsdom 31.3.0 and markdownlint-cli2 0.25.0. `npm audit fix` also moves a development-only copy of semver past GHSA-rfgr-cjwv-66j6. Major upgrades (.NET 11 packages, PDFtoImage 6, ATL 8, TypeScript 7 and fallow 4) are left for a later release.
 
 ### Security
 

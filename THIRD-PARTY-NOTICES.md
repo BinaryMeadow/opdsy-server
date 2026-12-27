@@ -6,15 +6,15 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 
 ## NuGet packages
 
-- [AngleSharp 1.11.0](https://www.nuget.org/packages/AngleSharp/1.11.0): MIT. Copyright 2013-2026, AngleSharp.
-- [AngleSharp.Css 1.6.0](https://www.nuget.org/packages/AngleSharp.Css/1.6.0): MIT
+- [AngleSharp 1.11.3](https://www.nuget.org/packages/AngleSharp/1.11.3): MIT. Copyright 2013-2027, AngleSharp.
+- [AngleSharp.Css 1.6.1](https://www.nuget.org/packages/AngleSharp.Css/1.6.1): MIT. Copyright 2013-2027, AngleSharp.
 - [bblanchon.PDFium.Linux 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.Linux/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
 - [bblanchon.PDFium.macOS 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.macOS/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
 - [bblanchon.PDFium.Win32 152.0.7961](https://www.nuget.org/packages/bblanchon.PDFium.Win32/152.0.7961): Apache-2.0. Copyright © Benoît Blanchon 2017-2025
-- [HtmlSanitizer 11.0.75](https://www.nuget.org/packages/HtmlSanitizer/11.0.75): MIT. Copyright 2013-2026 Michael Ganss
+- [HtmlSanitizer 11.0.103](https://www.nuget.org/packages/HtmlSanitizer/11.0.103): MIT. Copyright 2013-2026 Michael Ganss
 - [Humanizer.Core 2.14.1](https://www.nuget.org/packages/Humanizer.Core/2.14.1): MIT. Copyright (c) .NET Foundation and Contributors
-- [Markdig 1.6.0](https://www.nuget.org/packages/Markdig/1.6.0): BSD-2-Clause. Alexandre Mutel
-- [Microsoft.AspNetCore.OpenApi 10.0.15](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/10.0.15): MIT. © Microsoft Corporation. All rights reserved.
+- [Markdig 1.8.0](https://www.nuget.org/packages/Markdig/1.8.0): BSD-2-Clause. Alexandre Mutel
+- [Microsoft.AspNetCore.OpenApi 10.0.16](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/10.0.16): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.Build.Framework 18.0.2](https://www.nuget.org/packages/Microsoft.Build.Framework/18.0.2): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.Common 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Common/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
 - [Microsoft.CodeAnalysis.CSharp 5.0.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp/5.0.0): MIT. © Microsoft Corporation. All rights reserved.
@@ -48,15 +48,15 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 - [Microsoft.VisualStudio.SolutionPersistence 1.0.52](https://www.nuget.org/packages/Microsoft.VisualStudio.SolutionPersistence/1.0.52): MIT. © Microsoft Corporation. All rights reserved.
 - [Mono.TextTemplating 3.0.0](https://www.nuget.org/packages/Mono.TextTemplating/3.0.0): MIT
 - [Newtonsoft.Json 13.0.4](https://www.nuget.org/packages/Newtonsoft.Json/13.0.4): MIT. Copyright © James Newton-King 2008
-- [OpenTelemetry 1.21.0](https://www.nuget.org/packages/OpenTelemetry/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Api 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Api/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Api.ProviderBuilderExtensions 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Api.ProviderBuilderExtensions/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Exporter.Prometheus.AspNetCore 1.19.1-beta.1](https://www.nuget.org/packages/OpenTelemetry.Exporter.Prometheus.AspNetCore/1.19.1-beta.1): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Extensions.Hosting 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Extensions.Hosting/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
-- [OpenTelemetry.Instrumentation.AspNetCore 1.21.0](https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore/1.21.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry 1.22.0](https://www.nuget.org/packages/OpenTelemetry/1.22.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Api 1.22.0](https://www.nuget.org/packages/OpenTelemetry.Api/1.22.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Api.ProviderBuilderExtensions 1.22.0](https://www.nuget.org/packages/OpenTelemetry.Api.ProviderBuilderExtensions/1.22.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Exporter.Prometheus.AspNetCore 1.22.0-beta.1](https://www.nuget.org/packages/OpenTelemetry.Exporter.Prometheus.AspNetCore/1.22.0-beta.1): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Extensions.Hosting 1.22.0](https://www.nuget.org/packages/OpenTelemetry.Extensions.Hosting/1.22.0): Apache-2.0. Copyright The OpenTelemetry Authors
+- [OpenTelemetry.Instrumentation.AspNetCore 1.22.0](https://www.nuget.org/packages/OpenTelemetry.Instrumentation.AspNetCore/1.22.0): Apache-2.0. Copyright The OpenTelemetry Authors
 - [PdfPig 0.1.16](https://www.nuget.org/packages/PdfPig/0.1.16): Apache-2.0
 - [PDFtoImage 5.4.0](https://www.nuget.org/packages/PDFtoImage/5.4.0): MIT
-- [Scalar.AspNetCore 3.4.2](https://www.nuget.org/packages/Scalar.AspNetCore/3.4.2): MIT
+- [Scalar.AspNetCore 3.6.0](https://www.nuget.org/packages/Scalar.AspNetCore/3.6.0): MIT
 - [Serilog 4.4.2](https://www.nuget.org/packages/Serilog/4.4.2): Apache-2.0. Copyright © Serilog Contributors
 - [Serilog.AspNetCore 11.0.1](https://www.nuget.org/packages/Serilog.AspNetCore/11.0.1): Apache-2.0
 - [Serilog.Extensions.Hosting 11.0.1](https://www.nuget.org/packages/Serilog.Extensions.Hosting/11.0.1): Apache-2.0
@@ -95,14 +95,14 @@ The .NET runtime and ASP.NET Core shared frameworks are licensed by the .NET Fou
 ## npm packages in the admin UI
 
 - [@remix-run/route-pattern 0.22.1](https://www.npmjs.com/package/@remix-run/route-pattern/v/0.22.1): MIT. Copyright (c) 2025 Shopify Inc.
-- [@tanstack/query-core 5.108.4](https://www.npmjs.com/package/@tanstack/query-core/v/5.108.4): MIT. Copyright (c) 2021-present Tanner Linsley
-- [@tanstack/react-query 5.108.4](https://www.npmjs.com/package/@tanstack/react-query/v/5.108.4): MIT. Copyright (c) 2021-present Tanner Linsley
+- [@tanstack/query-core 5.108.11](https://www.npmjs.com/package/@tanstack/query-core/v/5.108.11): MIT. Copyright (c) 2021-present Tanner Linsley
+- [@tanstack/react-query 5.108.11](https://www.npmjs.com/package/@tanstack/react-query/v/5.108.11): MIT. Copyright (c) 2021-present Tanner Linsley
 - [cookie-es 3.1.1](https://www.npmjs.com/package/cookie-es/v/3.1.1): MIT. Copyright (c) 2012-2014 Roman Shtylman
 - [html-parse-stringify 4.0.1](https://www.npmjs.com/package/html-parse-stringify/v/4.0.1): MIT. Copyright (c) 2025 Henrik Joreteg
-- [i18next 27.2.10](https://www.npmjs.com/package/i18next/v/27.2.10): MIT. Copyright (c) 2011-present i18next
+- [i18next 27.2.17](https://www.npmjs.com/package/i18next/v/27.2.17): MIT. Copyright (c) 2011-present i18next
 - [react 19.3.1](https://www.npmjs.com/package/react/v/19.3.1): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
 - [react-dom 19.3.1](https://www.npmjs.com/package/react-dom/v/19.3.1): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
-- [react-i18next 18.0.3](https://www.npmjs.com/package/react-i18next/v/18.0.3): MIT. Copyright (c) 2015-present i18next
-- [react-router 8.5.3](https://www.npmjs.com/package/react-router/v/8.5.3): MIT. Copyright (c) React Training LLC 2015-2019
+- [react-i18next 18.0.5](https://www.npmjs.com/package/react-i18next/v/18.0.5): MIT. Copyright (c) 2015-present i18next
+- [react-router 8.5.5](https://www.npmjs.com/package/react-router/v/8.5.5): MIT. Copyright (c) React Training LLC 2015-2019
 - [scheduler 0.28.0](https://www.npmjs.com/package/scheduler/v/0.28.0): MIT. Copyright (c) Meta Platforms, Inc. and affiliates.
-- [zustand 5.1.0](https://www.npmjs.com/package/zustand/v/5.1.0): MIT. Copyright (c) 2019 Paul Henschel
+- [zustand 5.1.1](https://www.npmjs.com/package/zustand/v/5.1.1): MIT. Copyright (c) 2019 Paul Henschel
