@@ -49,7 +49,7 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 
 ### 📖 Web library and readers
 
-- 🏠 **Web library**: every user can browse at `/library`, with home shelves for continue reading, recommended for you, recently added and each library. Switch between a cover grid and a dense table, search, filter by library, format, author, series, tag, language and read status, and sort by title, author, dates, series order or rating. Filters live in the address, so a view can be bookmarked or shared. Turn it off for an OPDS-only server
+- 🏠 **Web library**: every user can browse at `/library`, with home shelves for continue reading, recommended for you, recently added, each library and each collection you show on Home. Switch between a cover grid and a dense table, search, filter by library, format, author, series, tag, language and read status, and sort by title, author, dates, series order or rating. Filters live in the address, so a view can be bookmarked or shared. Turn it off for an OPDS-only server
 - 📄 **EPUB and MOBI reader**: chapter by chapter with the table of contents, font size and light, dark or sepia themes. MOBI books are converted on the server and open in the same reader. Book content runs in a sandboxed frame where scripts cannot run
 - 🦸 **Comic and PDF reader**: one or two pages at a time, fit to width or height, left to right or right to left, with a strip of page previews, keyboard and swipe controls, and the next pages loaded ahead. PDFs are rendered on the server, so PDF comics read like any other comic
 - 🎵 **Audiobook player**: large artwork, the chapter or track list, a seek bar with time left, 30 second skips, speeds from 0.75 to 2 times, an LED-style spectrum analyser, and media key and lock screen controls
@@ -57,7 +57,8 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 - 📕 **Dictionary look-up**: select a word and press **Define** to see its meaning from an English dictionary (Open English WordNet) that an administrator downloads once. Every look-up is answered by your server
 - 🖍️ **Highlights, notes and bookmarks**: highlight text in a choice of colours, attach notes and bookmark pages in EPUBs, and bookmark pages in comics and PDFs, all listed in one place and synced with the OPDSy app
 - ⭐ **Ratings and recommendations**: star ratings from book files or online metadata, sorting by rating, and a **Recommended for you** shelf that suggests the next book in a series, more from an author you have finished, or highly rated books
-- 📁 **Folders and favourites**: filesystem and hybrid libraries show their folders as covers with book counts, and favourite books and folders carry a heart, just like in the OPDSy app
+- 📁 **Folders and favourites**: filesystem and hybrid libraries show their folders as covers with book counts, and searching finds folders by name at any depth as well as books. Favourite books and folders carry a heart, just like in the OPDSy app
+- 🏷️ **Personal collections**: every user, reader or administrator, keeps their own private collections such as "Summer reading" or "Book club", shown as cards with the cover of their first book. Add or remove a book from its page with a picker that has undo, add a selection of books at once, and show any collection as a row on Home. Collections sync with the OPDSy app, keep the order set there, and appear as feeds in reading apps
 
 ### 🗂️ Library management
 
@@ -65,7 +66,6 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 - 👀 **Automatic scanning**: library folders are watched and rescanned shortly after a change, with a scheduled full rescan from every hour to every week to catch anything missed. An unmounted share marks its library offline instead of emptying the catalogue, and a missing book keeps its identity and reading progress if it reappears within the grace period
 - ⬆️ **Uploads**: drag books, comics, PDFs and audiobooks into any library from the browser. Every file is checked for a safe name, a supported format, matching content and size before it is filed, and an existing file is never overwritten
 - 📥 **Incoming folder**: drop files into a library's incoming folder and the server files them into place with the library's template
-- 🏷️ **Curated collections**: build shelves such as "Book club" or "Staff picks" from any library, in the order you choose, with up to 10,000 books each. Add books one at a time, as a selection or every book matching a search, and readers see each collection as its own feed
 - 👯 **Duplicate detection**: exact duplicates by content hash, likely duplicates by title and author across formats, and author names spelt several ways, which can be merged in one step as an edit that can be undone
 
 ### 🔎 Metadata
@@ -89,6 +89,7 @@ A self-hosted, standards-conformant [OPDS](https://specs.opds.io/) catalogue ser
 - 🐳 **One container**: a single image for `linux/amd64` and `linux/arm64` with no external database, running as a non-root user
 - 💾 **Automatic backups**: a consistent SQLite backup every day, with retention by count and optionally by age, on-demand backups and downloads from the admin interface, and a `restore` command
 - 📦 **Export and import**: a versioned archive of users, settings, metadata edits, reading progress, favourites and annotations, for moving to a new server or merging into another. Imports never overwrite existing data
+- 🧹 **Log retention**: security events and the server log are trimmed automatically, and the **Logs** page sets how long security events are kept (one week to ten years) and how many server log messages are kept (500 to 10,000). Both settings survive restarts and are included in backups
 - ❤️ **Health checks and metrics**: liveness and readiness endpoints for monitoring, and optional Prometheus metrics protected by a token
 - 🔔 **Update notifications**: the admin interface shows when a new version is out, with the `docker pull` command to upgrade and the release notes
 - ♿ **Accessible and translated**: the interface comes in the OPDSy app's languages, including right-to-left layouts, and works with a keyboard alone and on screens from 320 pixels wide

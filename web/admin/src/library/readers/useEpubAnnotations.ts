@@ -48,7 +48,7 @@ function visibleCaret(doc: Document): Range | null {
   const scroller = doc.scrollingElement ?? doc.documentElement;
   for (let y = PROBE_INSET; y < scroller.clientHeight; y += PROBE_INSET) {
     const caret = caretAt(doc, PROBE_INSET, y);
-    if (caret !== null && caret.node.nodeType === Node.TEXT_NODE) {
+    if (caret?.node.nodeType === Node.TEXT_NODE) {
       const range = doc.createRange();
       range.setStart(caret.node, caret.offset);
       range.collapse(true);
