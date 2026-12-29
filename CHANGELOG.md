@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.15.1] - 2026-12-29
+
 ### Fixed
 
 - A book that comes back as a changed file at a new path, for example after you edit it in Calibre, download it again or upload a new copy, now keeps its identity. The scan matches it to the missing book by its own identifier (such as an ISBN or UUID) and title or author, or by title, author and format when either copy has no identifier, and keeps the same OPDS id, download links, reading progress, favourites, highlights and collections. Before, the server made a new book and later deleted the old one with all its reader data, so phones showed the book twice in Continue Reading. A copy added while the original is still on disk stays a separate book, and a book that matches more than one missing book is left alone. The scan log reports these as "replaced".
