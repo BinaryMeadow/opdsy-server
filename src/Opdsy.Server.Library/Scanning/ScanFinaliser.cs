@@ -5,10 +5,11 @@ using Opdsy.Server.Data.Entities;
 using Opdsy.Server.Library.Configuration;
 using Opdsy.Server.Library.Covers;
 using Opdsy.Server.Library.Paths;
+using Opdsy.Server.Library.Publications;
 
 namespace Opdsy.Server.Library.Scanning;
 
-public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks, IOptions<LibraryOptions> options, TimeProvider timeProvider)
+public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks, PublicationReconciler reconciler, IOptions<LibraryOptions> options, TimeProvider timeProvider)
 {
     public const int ScanHistoryPerLibrary = 100;
 
@@ -22,7 +23,7 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
         var now = timeProvider.GetUtcNow();
         var cutoff = now - options.Value.Scanning.MissingGracePeriod;
         var libraryId = scan.LibraryId;
-        List<string> orphans;
+        var orphans = new List<string>();
         var shortened = new List<(bool Parts, string Directory)>();
 
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
@@ -44,10 +45,11 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
                     .ToListAsync(cancellationToken);
                 var purge = expired.Where(f => f.MissingSince <= cutoff).Select(f => f.Id).ToList();
                 counters.Purged += await db.LibraryFiles.Where(f => purge.Contains(f.Id)).ExecuteDeleteAsync(cancellationToken);
+
+                orphans.AddRange(await ReconcileAsync(db, counters, cutoff, cancellationToken));
             }
 
-            orphans = await db.Publications.Where(p => !p.Files.Any()).Select(p => p.Identifier).ToListAsync(cancellationToken);
-            await db.Publications.Where(p => !p.Files.Any()).ExecuteDeleteAsync(cancellationToken);
+            orphans.AddRange(await DeleteUnusedPublicationsAsync(db, cancellationToken));
             await DeleteOrphansAsync(db, cancellationToken);
 
             scan.CompletedAt = now;
@@ -68,6 +70,21 @@ public sealed class ScanFinaliser(CoverStore covers, AudiobookGrouper audiobooks
                 ? audiobooks.AssemblePartsAsync(db, root, directory, context, cancellationToken)
                 : audiobooks.AssembleAsync(db, root, directory, context, cancellationToken));
         }
+    }
+
+    private async Task<IReadOnlyList<string>> ReconcileAsync(OpdsyDbContext db, ScanCounters counters, DateTimeOffset addedSince, CancellationToken cancellationToken)
+    {
+        var replaced = await reconciler.ReconcileAsync(db, addedSince, cancellationToken);
+        counters.Replaced += replaced.Count;
+        return replaced;
+    }
+
+    private static async Task<List<string>> DeleteUnusedPublicationsAsync(OpdsyDbContext db, CancellationToken cancellationToken)
+    {
+        var unused = db.Publications.WithoutFilesOrUserState(db);
+        var identifiers = await unused.Select(p => p.Identifier).ToListAsync(cancellationToken);
+        await unused.ExecuteDeleteAsync(cancellationToken);
+        return identifiers;
     }
 
     private static async Task DeleteOrphansAsync(OpdsyDbContext db, CancellationToken cancellationToken)

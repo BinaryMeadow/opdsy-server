@@ -5,7 +5,13 @@ public sealed record ResolvedPublicationFile(int LibraryId, string FullPath, str
 public interface IPublicationFileResolver
 {
     Task<ResolvedPublicationFile?> ResolveAsync(int publicationId, int fileId, CancellationToken cancellationToken);
+
+    /// <summary>Finds the file that took over from a file record that no longer exists, for example after a book was re-imported.</summary>
+    Task<ResolvedPublicationFileId?> FindReplacementAsync(int publicationId, int fileId, CancellationToken cancellationToken) =>
+        Task.FromResult<ResolvedPublicationFileId?>(null);
 }
+
+public sealed record ResolvedPublicationFileId(int LibraryId, int FileId);
 
 public sealed record CoverImageFile(string FullPath, string MediaType);
 

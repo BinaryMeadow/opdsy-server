@@ -104,7 +104,7 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
         return ids.Count == 0 ? 0 : await RemoveFileRecordsAsync(ids, cancellationToken);
     }
 
-    public async Task<int> RemoveFileRecordsAsync(IReadOnlyCollection<int> fileIds, CancellationToken cancellationToken)
+    public async Task<int> RemoveFileRecordsAsync(IReadOnlyCollection<int> fileIds, CancellationToken cancellationToken, bool keepPublicationsWithUserState = true)
     {
         ArgumentNullException.ThrowIfNull(fileIds);
         var publicationIds = await db.LibraryFiles.Where(f => fileIds.Contains(f.Id) && f.PublicationId != null)
@@ -114,7 +114,8 @@ public sealed class PublicationAdminService(OpdsyDbContext db, MetadataOverrideS
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
             removed = await db.LibraryFiles.Where(f => fileIds.Contains(f.Id)).ExecuteDeleteAsync(cancellationToken);
-            var empty = db.Publications.Where(p => publicationIds.Contains(p.Id) && !p.Files.Any());
+            var empty = (keepPublicationsWithUserState ? db.Publications.WithoutFilesOrUserState(db) : db.Publications.Where(p => !p.Files.Any()))
+                .Where(p => publicationIds.Contains(p.Id));
             orphans = await empty.Select(p => p.Identifier).ToListAsync(cancellationToken);
             await empty.ExecuteDeleteAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

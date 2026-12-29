@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- A book that comes back as a changed file at a new path, for example after you edit it in Calibre, download it again or upload a new copy, now keeps its identity. The scan matches it to the missing book by its own identifier (such as an ISBN or UUID) and title or author, or by title, author and format when either copy has no identifier, and keeps the same OPDS id, download links, reading progress, favourites, highlights and collections. Before, the server made a new book and later deleted the old one with all its reader data, so phones showed the book twice in Continue Reading. A copy added while the original is still on disk stays a separate book, and a book that matches more than one missing book is left alone. The scan log reports these as "replaced".
+- Books that have reading progress, favourites, highlights or collection entries are no longer deleted when their file goes missing, either by the scan after the grace period or by **Clear missing**. They are hidden until the file comes back, so it rejoins them. Deleting a book on purpose still removes it completely.
+- A download link for a file the server has since renumbered now redirects (308) to the book's current file instead of returning 404.
+
+Books that were deleted before this release cannot be recovered, and copies already in the library twice are not merged.
+
 ## [2.15.0] - 2026-12-27
 
 ### Added

@@ -24,6 +24,11 @@ internal static class ResourceHandlers
             return scope.Denied();
         }
 
+        if (file is null && await resolver.FindReplacementAsync(id, fileId, cancellationToken) is { } replacement && scope.Permits(replacement.LibraryId))
+        {
+            return TypedResults.Redirect(ReplacementUrl(context.Request, replacement.FileId), permanent: true, preserveMethod: true);
+        }
+
         if (file is null || !System.IO.File.Exists(file.FullPath))
         {
             return Problems.NotFound("The file is not available.");
@@ -42,6 +47,13 @@ internal static class ResourceHandlers
             HttpCaching.Truncate(file.LastModified),
             DownloadTag(file),
             enableRangeProcessing: true);
+    }
+
+    private static string ReplacementUrl(HttpRequest request, int fileId)
+    {
+        var path = request.Path.Value ?? string.Empty;
+        var stem = path[..(path.LastIndexOf('/') + 1)];
+        return string.Concat(request.PathBase.Value, stem, fileId.ToString(CultureInfo.InvariantCulture), request.QueryString.Value);
     }
 
     public static async Task<IResult> ImageAsync(HttpContext context, int id, string rel, ICoverImageSource covers, CatalogueQueries queries, CancellationToken cancellationToken)

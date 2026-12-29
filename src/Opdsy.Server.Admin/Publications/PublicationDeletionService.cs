@@ -73,7 +73,7 @@ public sealed partial class PublicationDeletionService(
                 RemoveEmptyFolders(root, Path.GetDirectoryName(fullPath));
             }
 
-            await publications.RemoveFileRecordsAsync([.. files.Select(f => f.Id)], cancellationToken);
+            await publications.RemoveFileRecordsAsync([.. files.Select(f => f.Id)], cancellationToken, keepPublicationsWithUserState: false);
             await db.Publications.Where(p => p.Id == publicationId).ExecuteDeleteAsync(cancellationToken);
             LogDeleted(publicationId, present.Count);
             var paths = string.Join(", ", files.Select(f => $"'{f.RelativePath}'"));
