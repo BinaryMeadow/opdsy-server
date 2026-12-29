@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Opdsy.Server.Data;
 using Opdsy.Server.Testing;
 
 namespace Opdsy.Server.Host.Tests;
@@ -327,6 +330,32 @@ public sealed class OpdsEndpointTests
         client.BaseAddress = new Uri("http://localhost");
         client.DefaultRequestHeaders.Authorization = OpdsyServerFactory.Basic(Admin, AdminPassword);
         return client;
+    }
+
+    [Fact]
+    public async Task Download_link_for_a_replaced_file_redirects_to_the_current_file()
+    {
+        using var books = new TestDirectory("opdsy-host-books-");
+        await using var factory = await CreateLibraryServerAsync(books);
+        using var admin = factory.CreateClient(Admin, AdminPassword);
+        var open = (await WaitForLibrariesAsync(admin))["Open"];
+        var staleId = int.Parse(open.Download[(open.Download.LastIndexOf('/') + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+        var currentId = staleId + 1000;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OpdsyDbContext>();
+            await db.LibraryFiles.Where(f => f.Id == staleId).ExecuteUpdateAsync(s => s.SetProperty(f => f.Id, currentId), Token);
+        }
+
+        using var raw = factory.CreateDefaultClient();
+        raw.DefaultRequestHeaders.Authorization = admin.DefaultRequestHeaders.Authorization;
+        using var response = await raw.GetAsync(new Uri(open.Download), Token);
+        var current = open.Publication + "/files/" + currentId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(HttpStatusCode.PermanentRedirect, response.StatusCode);
+        Assert.Equal(new Uri(current).PathAndQuery, response.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(admin, current));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(admin, open.Publication + "/files/" + (currentId + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     private static Task<HttpResponseMessage> SendAsync(HttpClient client, string remoteAddress, string? forwardedProto = null, string? forwardedFor = null)

@@ -100,7 +100,6 @@ describe('FolderBar search', () => {
       render(
         <BrowseToolbar
           state={parseBrowse(new URLSearchParams('library=3'))}
-          total={undefined}
           filtersOpen={false}
           filtersId="filters"
           folders={folders}

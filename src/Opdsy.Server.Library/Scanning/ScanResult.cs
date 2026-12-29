@@ -14,6 +14,7 @@ public sealed class ScanCounters
     public int Updated { get; set; }
     public int Moved { get; set; }
     public int Restored { get; set; }
+    public int Replaced { get; set; }
     public int MarkedMissing { get; set; }
     public int Purged { get; set; }
     public int Failed { get; set; }

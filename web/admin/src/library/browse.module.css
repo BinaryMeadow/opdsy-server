@@ -41,11 +41,8 @@
   font: inherit;
 }
 
-.total {
+.toolbarSpacer {
   margin-inline-end: auto;
-  color: var(--color-text-muted);
-  font-size: var(--font-caption-size);
-  font-weight: var(--font-caption-weight);
 }
 
 .select {

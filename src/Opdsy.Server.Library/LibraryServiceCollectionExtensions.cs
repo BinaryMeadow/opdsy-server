@@ -69,6 +69,7 @@ public static class LibraryServiceCollectionExtensions
         services.TryAddSingleton<PublicationWriter>();
         services.TryAddSingleton<AudiobookGrouper>();
         services.TryAddSingleton<ScanBatchProcessor>();
+        services.TryAddSingleton<PublicationReconciler>();
         services.TryAddSingleton<ScanFinaliser>();
         services.TryAddSingleton<LibraryDefinitionStore>();
         AddCatalogue(services);

@@ -19,4 +19,19 @@ internal sealed class LibraryFileResolver(OpdsyDbContext db) : IPublicationFileR
 
         return new ResolvedPublicationFile(file.LibraryId, fullPath, file.MediaType, Path.GetFileName(fullPath), file.Length, file.LastModified, file.ContentHash);
     }
+
+    public async Task<ResolvedPublicationFileId?> FindReplacementAsync(int publicationId, int fileId, CancellationToken cancellationToken)
+    {
+        if (await db.LibraryFiles.AnyAsync(f => f.Id == fileId, cancellationToken))
+        {
+            return null;
+        }
+
+        var live = await db.LibraryFiles.AsNoTracking()
+            .Where(f => f.PublicationId == publicationId && !f.IsMissing && !f.Library!.IsOffline)
+            .Select(f => new { f.Id, f.LibraryId })
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        return live is [var only] && only.Id > fileId ? new ResolvedPublicationFileId(only.LibraryId, only.Id) : null;
+    }
 }

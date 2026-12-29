@@ -81,7 +81,7 @@ public sealed partial class LibraryScanner(
             progress.Finish(run);
         }
 
-        LogScanCompleted(library.Name, scan.Id, counters.Processed, counters.Added, counters.Updated, counters.Moved, counters.MarkedMissing, counters.Purged, counters.Failed);
+        LogScanCompleted(library.Name, scan.Id, counters.Processed, counters.Added, counters.Updated, counters.Moved, counters.Replaced, counters.MarkedMissing, counters.Purged, counters.Failed);
         return new ScanResult(libraryId, scan.Id, ScanOutcome.Completed, resumed, counters);
     }
 
@@ -173,8 +173,8 @@ public sealed partial class LibraryScanner(
     [LoggerMessage(Level = LogLevel.Information, Message = "Scan {ScanId} of library {Library} started (resumed: {Resumed})")]
     private partial void LogScanStarted(string library, int scanId, bool resumed);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Scan {ScanId} of library {Library} completed: {Processed} files processed, {Added} added, {Updated} updated, {Moved} moved, {Missing} marked missing, {Purged} purged, {Failed} failed")]
-    private partial void LogScanCompleted(string library, int scanId, int processed, int added, int updated, int moved, int missing, int purged, int failed);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Scan {ScanId} of library {Library} completed: {Processed} files processed, {Added} added, {Updated} updated, {Moved} moved, {Replaced} replaced, {Missing} marked missing, {Purged} purged, {Failed} failed")]
+    private partial void LogScanCompleted(string library, int scanId, int processed, int added, int updated, int moved, int replaced, int missing, int purged, int failed);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Library {Library} root {RootPath} is unreachable because {Reason}; marked offline and nothing was purged")]
     private partial void LogLibraryOffline(string library, string rootPath, string reason);

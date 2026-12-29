@@ -80,7 +80,6 @@ function PageSizeSelect({ onChange }: { onChange: () => void }): ReactNode {
 
 interface ToolbarProps {
   state: BrowseState;
-  total: number | undefined;
   filtersOpen: boolean;
   filtersId: string;
   folders?: boolean;
@@ -90,7 +89,6 @@ interface ToolbarProps {
 
 export function BrowseToolbar({
   state,
-  total,
   filtersOpen,
   filtersId,
   folders = false,
@@ -133,9 +131,7 @@ export function BrowseToolbar({
           <Icon name="filter" size={16} />
           {t('library.filters.title')}
         </button>
-        <span className={styles.total} aria-live="polite">
-          {total === undefined ? null : t('library.browse.total', { count: total })}
-        </span>
+        <span className={styles.toolbarSpacer} aria-hidden="true" />
         <label htmlFor={sortId} className={ui.visuallyHidden}>
           {t('library.sort.label')}
         </label>
