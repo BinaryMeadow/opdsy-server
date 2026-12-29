@@ -394,6 +394,8 @@
       "title": "Browse",
       "total_one": "{{count}} book",
       "total_other": "{{count}} books",
+      "count_one": "{{formatted}} book",
+      "count_other": "{{formatted}} books",
       "emptyTitle": "No books match",
       "emptyMessage": "Try a different search or remove some filters."
     },

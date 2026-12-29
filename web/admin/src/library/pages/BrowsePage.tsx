@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage, Loading } from '../../components/Feedback';
+import { formatNumber } from '../../components/format';
 import { Pager } from '../../components/Pager';
 import { useBrowse, useFacets } from '../api';
 import { RandomBackdrop } from '../Backdrop';
@@ -116,11 +117,17 @@ export function BrowsePage(): ReactNode {
   );
   const selectable = state.view === 'table';
   return (
-    <LibraryPage title={t('library.browse.title')}>
+    <LibraryPage
+      title={t('library.browse.title')}
+      count={
+        total === undefined
+          ? undefined
+          : t('library.browse.count', { count: total, formatted: formatNumber(total) })
+      }
+    >
       <RandomBackdrop area="browse" covers={covers} />
       <BrowseToolbar
         state={state}
-        total={total}
         filtersOpen={filtersOpen}
         filtersId={filtersId}
         folders={folderView.enabled}

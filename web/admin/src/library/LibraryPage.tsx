@@ -8,6 +8,7 @@ interface LibraryPageProps {
   title: string;
   eyebrow?: string;
   description?: string | undefined;
+  count?: string | undefined;
   actions?: ReactNode;
   hideHeading?: boolean;
   children: ReactNode;
@@ -17,6 +18,7 @@ export function LibraryPage({
   title,
   eyebrow,
   description,
+  count,
   actions,
   hideHeading = false,
   children,
@@ -30,7 +32,14 @@ export function LibraryPage({
       <div className={hideHeading ? ui.visuallyHidden : styles.heading}>
         <div>
           {eyebrow === undefined ? null : <span className={styles.eyebrow}>{eyebrow}</span>}
-          <h1>{title}</h1>
+          <div className={styles.titleRow}>
+            <h1>{title}</h1>
+            {count === undefined ? null : (
+              <span className={styles.countBadge} aria-live="polite">
+                {count}
+              </span>
+            )}
+          </div>
           {description === undefined ? null : <p className={ui.muted}>{description}</p>}
         </div>
         {actions === undefined ? null : <div className={ui.row}>{actions}</div>}
