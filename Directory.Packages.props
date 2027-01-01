@@ -15,12 +15,12 @@
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="PdfPig" Version="0.1.16" />
-    <PackageVersion Include="PDFtoImage" Version="5.4.0" />
-    <PackageVersion Include="SharpCompress" Version="0.50.12" />
-    <PackageVersion Include="z440.atl.core" Version="7.23.0" />
+    <PackageVersion Include="PDFtoImage" Version="6.1.0" />
+    <PackageVersion Include="SharpCompress" Version="0.51.0" />
+    <PackageVersion Include="z440.atl.core" Version="8.2.0" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.103" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.113" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
