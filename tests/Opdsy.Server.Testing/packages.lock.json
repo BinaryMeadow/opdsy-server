@@ -4,9 +4,9 @@
     "net10.0": {
       "SharpCompress": {
         "type": "Direct",
-        "requested": "[0.50.12, )",
-        "resolved": "0.50.12",
-        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
+        "requested": "[0.51.0, )",
+        "resolved": "0.51.0",
+        "contentHash": "1PVdZDzcM9ZK+i0xf/KgEUKiN8pmPy8NSKvtYVZnPdndVr06j+V169igahTiaEIEzHTW5yLEX2S5RJ5/AWKsug=="
       },
       "SkiaSharp": {
         "type": "Direct",
@@ -26,9 +26,9 @@
       },
       "z440.atl.core": {
         "type": "Direct",
-        "requested": "[7.23.0, )",
-        "resolved": "7.23.0",
-        "contentHash": "d/KLQtm1+lt7/i0u65AF31CUVUIYLpp+p2T7JOgdTPNr7uz79YBTp+qUAZahlIZ+hudoLMgksJ0UwC2prvp9/g==",
+        "requested": "[8.2.0, )",
+        "resolved": "8.2.0",
+        "contentHash": "hTI2IJuuiaZqYkgUZhNMjtTbbyecKsAWa7SUm9+kwFi6BuNIPPHH/c4a2ArzWYWTwOE8xKD3eAelJgy6XDl8Mw==",
         "dependencies": {
           "Ude.NetStandard": "1.2.0"
         }

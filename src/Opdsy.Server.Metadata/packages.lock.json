@@ -4,12 +4,12 @@
     "net10.0": {
       "HtmlSanitizer": {
         "type": "Direct",
-        "requested": "[11.0.103, )",
-        "resolved": "11.0.103",
-        "contentHash": "b1fY7I03XOSLI20MF9cCl52DSV6iKOOT50VECQvr5pZLh4jPt23i8+k8ndd83aRuwmr7lXwYyRCWjuXD1DDxwg==",
+        "requested": "[11.0.113, )",
+        "resolved": "11.0.113",
+        "contentHash": "qX5rHIm1HbFC2KWNwPIFQ6ZgWxKDBrXWgRw/Nxj4niSyAReamK/Mzkwg1khFNN2KVNxNGTSsf+hyzxeBvWK1SA==",
         "dependencies": {
-          "AngleSharp": "1.11.3",
-          "AngleSharp.Css": "1.6.1"
+          "AngleSharp": "1.11.4",
+          "AngleSharp.Css": "1.6.2"
         }
       },
       "Markdig": {
@@ -26,24 +26,25 @@
       },
       "PDFtoImage": {
         "type": "Direct",
-        "requested": "[5.4.0, )",
-        "resolved": "5.4.0",
-        "contentHash": "2eb8rDolYj9B7O87RpuqRG6oA6jEHV7z5PcBHmIP2KD75HNwJDxR91sXIYEh5DCCuvNxtSXtN8Bllfmma3RWBg==",
+        "requested": "[6.1.0, )",
+        "resolved": "6.1.0",
+        "contentHash": "ac2XttGecG8W/afA4SUZ28S/k/+u9ob0KgGJXxbsGcndwN+7/Iw/B6//XFMXkvzyj2I69iEIgtiK9eXzQJU9FA==",
         "dependencies": {
-          "SkiaSharp": "4.150.1",
-          "SkiaSharp.NativeAssets.Linux.NoDependencies": "4.150.1",
-          "SkiaSharp.NativeAssets.Win32": "4.150.1",
-          "SkiaSharp.NativeAssets.macOS": "4.150.1",
-          "bblanchon.PDFium.Linux": "152.0.7961",
-          "bblanchon.PDFium.Win32": "152.0.7961",
-          "bblanchon.PDFium.macOS": "152.0.7961"
+          "Microsoft.Bcl.Memory": "11.0.1",
+          "SkiaSharp": "4.159.0",
+          "SkiaSharp.NativeAssets.Linux.NoDependencies": "4.159.0",
+          "SkiaSharp.NativeAssets.Win32": "4.159.0",
+          "SkiaSharp.NativeAssets.macOS": "4.159.0",
+          "bblanchon.PDFium.Linux": "160.0.8193",
+          "bblanchon.PDFium.Win32": "160.0.8193",
+          "bblanchon.PDFium.macOS": "160.0.8193"
         }
       },
       "SharpCompress": {
         "type": "Direct",
-        "requested": "[0.50.12, )",
-        "resolved": "0.50.12",
-        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
+        "requested": "[0.51.0, )",
+        "resolved": "0.51.0",
+        "contentHash": "1PVdZDzcM9ZK+i0xf/KgEUKiN8pmPy8NSKvtYVZnPdndVr06j+V169igahTiaEIEzHTW5yLEX2S5RJ5/AWKsug=="
       },
       "SkiaSharp": {
         "type": "Direct",
@@ -69,40 +70,45 @@
       },
       "z440.atl.core": {
         "type": "Direct",
-        "requested": "[7.23.0, )",
-        "resolved": "7.23.0",
-        "contentHash": "d/KLQtm1+lt7/i0u65AF31CUVUIYLpp+p2T7JOgdTPNr7uz79YBTp+qUAZahlIZ+hudoLMgksJ0UwC2prvp9/g==",
+        "requested": "[8.2.0, )",
+        "resolved": "8.2.0",
+        "contentHash": "hTI2IJuuiaZqYkgUZhNMjtTbbyecKsAWa7SUm9+kwFi6BuNIPPHH/c4a2ArzWYWTwOE8xKD3eAelJgy6XDl8Mw==",
         "dependencies": {
           "Ude.NetStandard": "1.2.0"
         }
       },
       "AngleSharp": {
         "type": "Transitive",
-        "resolved": "1.11.3",
-        "contentHash": "VTXXf7DLTrve51pM1oXc6FyzDc+vR5mQdbQnbDV5KWiO/QzwbdwSrCSdm6TajLH4eSvIb9ss86i/tbBEH9aZcw=="
+        "resolved": "1.11.4",
+        "contentHash": "LYU+UxlKjeKNflWAum3Of3gyhvv5hZW8oXftKZhMlriHQ++7iqBS9vJx3rCVfayJWSyXPc3TqJYT0x79zPdT1w=="
       },
       "AngleSharp.Css": {
         "type": "Transitive",
-        "resolved": "1.6.1",
-        "contentHash": "Msu5W/zry7dwI/otmGvyCm+h+Ol/K9Etyjkf9XFxqyFs8wgvaJ9spF0SvlvPsLC3fLWDVpte3+LLhZUmD6XaCA==",
+        "resolved": "1.6.2",
+        "contentHash": "d1Yd7/G+S5wEI0PkvqXR3r8eX15HWsjpTauB9aKRA/OmkqxMd236Lc0W+pAMOhRZOtfvtggk9rjw3E0NAbElAQ==",
         "dependencies": {
           "AngleSharp": "[1.11.0, 2.0.0)"
         }
       },
       "bblanchon.PDFium.Linux": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "80m1PwszVp53avI/l+BCov8/6jl7B2FU+hQNTSrApMrkwKcCSRDHkXYYrGYsxpc8NAs/44tyrEQdCfX1yRzPhw=="
+        "resolved": "160.0.8193",
+        "contentHash": "weegEAohD1oD/cxucq+TrGQ2dex5NU6hDZlW+nXJWMn7+WnYzz/XdXUaeVtr3QRaWmUAkDyjqfqeJK55nL98cQ=="
       },
       "bblanchon.PDFium.macOS": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "GaBNtpfoiYbXTi9WLeEWSxWi2zG9kJMfuDMF7AH4kK0zjXz3C/Qg9epKIZKN3nfPaS48Qy3uV2VM14QBI/iAGg=="
+        "resolved": "160.0.8193",
+        "contentHash": "PPA4YTXS1O7fDjVAoHoWJVxcDAAaOI5oVMeoolRqfERb8VrY+hRxtExHJwOyv0FYgtnyXj4NhGfLKBez3KAQHA=="
       },
       "bblanchon.PDFium.Win32": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "E6m7Y/OZ/eySQBy4drjDCF6pspBdp2PaF6vC04K1BgGbS8UtXOdL0SnReg3zE309hBZ6U/ZDMys9QE5VhBzDDQ=="
+        "resolved": "160.0.8193",
+        "contentHash": "X/PKlgXjlaOaQ0et8WSfAAXmj+21tCHP1c2MHAZkLJBTd7iyLx+NCd7bgfZhKWZXqZR8HOp6Ao9+MuKexziPZQ=="
+      },
+      "Microsoft.Bcl.Memory": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "SIaRgk38vJVWEI2rjd1RnMHmMiaVlphqIIYtmUm+yKTyVr6ShCcpksQ9x9mKk8fYE8GaBlMc/U4oJOA3h2rdAQ=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
@@ -129,18 +135,18 @@
     "net10.0/linux-arm64": {
       "bblanchon.PDFium.Linux": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "80m1PwszVp53avI/l+BCov8/6jl7B2FU+hQNTSrApMrkwKcCSRDHkXYYrGYsxpc8NAs/44tyrEQdCfX1yRzPhw=="
+        "resolved": "160.0.8193",
+        "contentHash": "weegEAohD1oD/cxucq+TrGQ2dex5NU6hDZlW+nXJWMn7+WnYzz/XdXUaeVtr3QRaWmUAkDyjqfqeJK55nL98cQ=="
       },
       "bblanchon.PDFium.macOS": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "GaBNtpfoiYbXTi9WLeEWSxWi2zG9kJMfuDMF7AH4kK0zjXz3C/Qg9epKIZKN3nfPaS48Qy3uV2VM14QBI/iAGg=="
+        "resolved": "160.0.8193",
+        "contentHash": "PPA4YTXS1O7fDjVAoHoWJVxcDAAaOI5oVMeoolRqfERb8VrY+hRxtExHJwOyv0FYgtnyXj4NhGfLKBez3KAQHA=="
       },
       "bblanchon.PDFium.Win32": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "E6m7Y/OZ/eySQBy4drjDCF6pspBdp2PaF6vC04K1BgGbS8UtXOdL0SnReg3zE309hBZ6U/ZDMys9QE5VhBzDDQ=="
+        "resolved": "160.0.8193",
+        "contentHash": "X/PKlgXjlaOaQ0et8WSfAAXmj+21tCHP1c2MHAZkLJBTd7iyLx+NCd7bgfZhKWZXqZR8HOp6Ao9+MuKexziPZQ=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
@@ -162,18 +168,18 @@
     "net10.0/linux-x64": {
       "bblanchon.PDFium.Linux": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "80m1PwszVp53avI/l+BCov8/6jl7B2FU+hQNTSrApMrkwKcCSRDHkXYYrGYsxpc8NAs/44tyrEQdCfX1yRzPhw=="
+        "resolved": "160.0.8193",
+        "contentHash": "weegEAohD1oD/cxucq+TrGQ2dex5NU6hDZlW+nXJWMn7+WnYzz/XdXUaeVtr3QRaWmUAkDyjqfqeJK55nL98cQ=="
       },
       "bblanchon.PDFium.macOS": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "GaBNtpfoiYbXTi9WLeEWSxWi2zG9kJMfuDMF7AH4kK0zjXz3C/Qg9epKIZKN3nfPaS48Qy3uV2VM14QBI/iAGg=="
+        "resolved": "160.0.8193",
+        "contentHash": "PPA4YTXS1O7fDjVAoHoWJVxcDAAaOI5oVMeoolRqfERb8VrY+hRxtExHJwOyv0FYgtnyXj4NhGfLKBez3KAQHA=="
       },
       "bblanchon.PDFium.Win32": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "E6m7Y/OZ/eySQBy4drjDCF6pspBdp2PaF6vC04K1BgGbS8UtXOdL0SnReg3zE309hBZ6U/ZDMys9QE5VhBzDDQ=="
+        "resolved": "160.0.8193",
+        "contentHash": "X/PKlgXjlaOaQ0et8WSfAAXmj+21tCHP1c2MHAZkLJBTd7iyLx+NCd7bgfZhKWZXqZR8HOp6Ao9+MuKexziPZQ=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
@@ -195,18 +201,18 @@
     "net10.0/osx-arm64": {
       "bblanchon.PDFium.Linux": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "80m1PwszVp53avI/l+BCov8/6jl7B2FU+hQNTSrApMrkwKcCSRDHkXYYrGYsxpc8NAs/44tyrEQdCfX1yRzPhw=="
+        "resolved": "160.0.8193",
+        "contentHash": "weegEAohD1oD/cxucq+TrGQ2dex5NU6hDZlW+nXJWMn7+WnYzz/XdXUaeVtr3QRaWmUAkDyjqfqeJK55nL98cQ=="
       },
       "bblanchon.PDFium.macOS": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "GaBNtpfoiYbXTi9WLeEWSxWi2zG9kJMfuDMF7AH4kK0zjXz3C/Qg9epKIZKN3nfPaS48Qy3uV2VM14QBI/iAGg=="
+        "resolved": "160.0.8193",
+        "contentHash": "PPA4YTXS1O7fDjVAoHoWJVxcDAAaOI5oVMeoolRqfERb8VrY+hRxtExHJwOyv0FYgtnyXj4NhGfLKBez3KAQHA=="
       },
       "bblanchon.PDFium.Win32": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "E6m7Y/OZ/eySQBy4drjDCF6pspBdp2PaF6vC04K1BgGbS8UtXOdL0SnReg3zE309hBZ6U/ZDMys9QE5VhBzDDQ=="
+        "resolved": "160.0.8193",
+        "contentHash": "X/PKlgXjlaOaQ0et8WSfAAXmj+21tCHP1c2MHAZkLJBTd7iyLx+NCd7bgfZhKWZXqZR8HOp6Ao9+MuKexziPZQ=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
@@ -228,18 +234,18 @@
     "net10.0/osx-x64": {
       "bblanchon.PDFium.Linux": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "80m1PwszVp53avI/l+BCov8/6jl7B2FU+hQNTSrApMrkwKcCSRDHkXYYrGYsxpc8NAs/44tyrEQdCfX1yRzPhw=="
+        "resolved": "160.0.8193",
+        "contentHash": "weegEAohD1oD/cxucq+TrGQ2dex5NU6hDZlW+nXJWMn7+WnYzz/XdXUaeVtr3QRaWmUAkDyjqfqeJK55nL98cQ=="
       },
       "bblanchon.PDFium.macOS": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "GaBNtpfoiYbXTi9WLeEWSxWi2zG9kJMfuDMF7AH4kK0zjXz3C/Qg9epKIZKN3nfPaS48Qy3uV2VM14QBI/iAGg=="
+        "resolved": "160.0.8193",
+        "contentHash": "PPA4YTXS1O7fDjVAoHoWJVxcDAAaOI5oVMeoolRqfERb8VrY+hRxtExHJwOyv0FYgtnyXj4NhGfLKBez3KAQHA=="
       },
       "bblanchon.PDFium.Win32": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "E6m7Y/OZ/eySQBy4drjDCF6pspBdp2PaF6vC04K1BgGbS8UtXOdL0SnReg3zE309hBZ6U/ZDMys9QE5VhBzDDQ=="
+        "resolved": "160.0.8193",
+        "contentHash": "X/PKlgXjlaOaQ0et8WSfAAXmj+21tCHP1c2MHAZkLJBTd7iyLx+NCd7bgfZhKWZXqZR8HOp6Ao9+MuKexziPZQ=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
@@ -261,18 +267,18 @@
     "net10.0/win-x64": {
       "bblanchon.PDFium.Linux": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "80m1PwszVp53avI/l+BCov8/6jl7B2FU+hQNTSrApMrkwKcCSRDHkXYYrGYsxpc8NAs/44tyrEQdCfX1yRzPhw=="
+        "resolved": "160.0.8193",
+        "contentHash": "weegEAohD1oD/cxucq+TrGQ2dex5NU6hDZlW+nXJWMn7+WnYzz/XdXUaeVtr3QRaWmUAkDyjqfqeJK55nL98cQ=="
       },
       "bblanchon.PDFium.macOS": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "GaBNtpfoiYbXTi9WLeEWSxWi2zG9kJMfuDMF7AH4kK0zjXz3C/Qg9epKIZKN3nfPaS48Qy3uV2VM14QBI/iAGg=="
+        "resolved": "160.0.8193",
+        "contentHash": "PPA4YTXS1O7fDjVAoHoWJVxcDAAaOI5oVMeoolRqfERb8VrY+hRxtExHJwOyv0FYgtnyXj4NhGfLKBez3KAQHA=="
       },
       "bblanchon.PDFium.Win32": {
         "type": "Transitive",
-        "resolved": "152.0.7961",
-        "contentHash": "E6m7Y/OZ/eySQBy4drjDCF6pspBdp2PaF6vC04K1BgGbS8UtXOdL0SnReg3zE309hBZ6U/ZDMys9QE5VhBzDDQ=="
+        "resolved": "160.0.8193",
+        "contentHash": "X/PKlgXjlaOaQ0et8WSfAAXmj+21tCHP1c2MHAZkLJBTd7iyLx+NCd7bgfZhKWZXqZR8HOp6Ao9+MuKexziPZQ=="
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
